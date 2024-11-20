@@ -1,0 +1,13 @@
+{
+  "type": "sadsad",
+  "patterns": [
+    "asdsad",
+    "asdsad",
+    "asdsad",
+    "asdas"
+  ],
+  "responses": [
+    "sadsa",
+    "asdsadsa"
+  ]
+}
