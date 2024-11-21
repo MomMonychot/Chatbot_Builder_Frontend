@@ -3,7 +3,11 @@ const tage = defineModel("tage", { default: "" });
 const search = defineModel("search");
 import patternBlock from "./patternBlock.vue";
 import responseBlock from "./responseBlock.vue";
+import key from "./key.vue";
+const dynamic = defineModel("dynamic");
 
+let numPattern = 2;
+const patterns = [null, null, null];
 
 function saveDataToFile() {
   const plainData = {
@@ -65,7 +69,7 @@ function saveDataToFile() {
                   Question Tage:
                 </v-col>
                 <v-col class="text-grey" cols="8">
-                  <v-fade-transition >
+                  <v-fade-transition>
                     <span class="tagPreview">
                       {{ tage }}
                     </span>
@@ -78,40 +82,74 @@ function saveDataToFile() {
           <v-expansion-panel-text>
             <v-row>
               <v-col>
-                <v-text-field label="Tage" 
-                bg-color="grey-lighten-4"
-                v-model="tage"
-                variant="solo-filled"
-                auto-grow
-                shaped></v-text-field>
-                <!-- <v-combobox
-                  
+                <v-text-field
                   label="Tage"
-                  
-                  :items="['California', 'Colorado']"
+                  bg-color="grey-lighten-4"
+                  v-model="tage"
                   variant="solo-filled"
                   auto-grow
                   shaped
-                ></v-combobox> -->
-                
+                ></v-text-field>
+                <v-checkbox
+                  label="Dynamic"
+                  color="success"
+                  v-model="dynamic"
+                ></v-checkbox>
               </v-col>
             </v-row>
 
-            <v-row>
-              <!-- pattern -->
+            <!-- static -->
+            <div v-if="!dynamic">
+              <v-row>
+                <!-- pattern -->
+                <v-col>
+                  <h2>Questions</h2>
+                  <patternBlock
+                    v-for="(pattern, index) in numPattern"
+                    :key="index"
+                    v-model="patterns[index]"
+                  ></patternBlock>
+                </v-col>
+              </v-row>
 
-              <v-col>
-                <h1>Questions</h1>
-                <patternBlock></patternBlock>
-              </v-col>
-            </v-row>
+              <v-row>
+                <!-- respone -->
+                <v-col>
+                  <h2>Responses</h2>
+                  <responseBlock></responseBlock>
+                </v-col>
+              </v-row>
+            </div>
+            <div v-else-if="dynamic">
+              <v-row>
+                <!-- pattern -->
+                <v-col style="max-width: 400px;">
+                  <h2>Keys</h2>
+                  <key></key>
+                </v-col>
+                <v-col>
+                  <v-row>
+                    <!-- pattern -->
+                    <v-col>
+                      <h2>Questions</h2>
+                      <patternBlock
+                        v-for="(pattern, index) in numPattern"
+                        :key="index"
+                        v-model="patterns[index]"
+                      ></patternBlock>
+                    </v-col>
+                  </v-row>
 
-            <v-row>
-              <v-col>
-                <h1>Responses</h1>
-                <responseBlock></responseBlock>
-              </v-col>
-            </v-row>
+                  <v-row>
+                    <!-- respone -->
+                    <v-col>
+                      <h2>Responses</h2>
+                      <responseBlock></responseBlock>
+                    </v-col>
+                  </v-row>
+                </v-col>
+              </v-row>
+            </div>
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>

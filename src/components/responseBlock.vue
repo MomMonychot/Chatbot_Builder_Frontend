@@ -7,7 +7,7 @@ components: {
   QuillEditor;
 }
 //Refs
-const responses = defineModel("responses");
+const response = defineModel("response");
 //Props $ Emit
 </script>
 <template>
@@ -16,8 +16,9 @@ const responses = defineModel("responses");
       style="border: 0px"
       theme="snow"
       toolbar=""
-      v-model:content="responses"
+      v-model:content="response"
       contentType="html"
+      placeholder="Responses"
     ></QuillEditor>
   </div>
 
