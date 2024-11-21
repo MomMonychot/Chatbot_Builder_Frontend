@@ -1,13 +1,7 @@
 {
-  "type": "sadsad",
-  "patterns": [
-    "asdsad",
-    "asdsad",
-    "asdsad",
-    "asdas"
-  ],
+  "type": "asdsadsadsasda",
+  "patterns": "<p>asdasdads</p><p><strong>asdads</strong></p><p><strong>asdasdas</strong></p><p><br></p><ol><li>asdasdsadas</li></ol><p><br></p><p><a href=\"asdadssa\" rel=\"noopener noreferrer\" target=\"_blank\"><strong>asdsadsadsad</strong></a></p>",
   "responses": [
-    "sadsa",
-    "asdsadsa"
+    "<p><u>asdsadas</u></p><p><u>asdadsa</u></p><p><br></p><p><a href=\"asdasdsaads\" rel=\"noopener noreferrer\" target=\"_blank\">asadssad</a></p><p><br></p><p><a href=\"asdasdsaads\" rel=\"noopener noreferrer\" target=\"_blank\">asdasdsad</a></p>"
   ]
 }

@@ -11,7 +11,7 @@ function toggleTheme() {
 
 <template>
   <div>
-    <v-toolbar :elevation="8" class="toolbar" color="#198754">
+    <v-toolbar :elevation="8" class="toolbar" color="#5cb874">
       <v-avatar size="large">
         <v-img
           alt="Avatar"

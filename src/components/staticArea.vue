@@ -3,32 +3,36 @@ const type = defineModel("type", { default: "" });
 const pattern = defineModel("pattern");
 const responses = defineModel("responses");
 
-const data = {
-  type: type,
-  patterns: pattern,
-  responses: responses,
-};
+import { QuillEditor } from "@vueup/vue-quill";
+import "@vueup/vue-quill/dist/vue-quill.snow.css";
+
+components: {
+  QuillEditor;
+}
+
 function saveDataToFile() {
   const plainData = {
     type: type._value,
-    patterns: pattern._value.split("\n").filter(line => line.trim() !== ""),
-    responses: responses._value.split("\n").filter(line => line.trim() !== ""),
+    patterns: pattern._value,
+    responses: responses._value
+      .split("\n")
+      .filter((line) => line.trim() !== ""),
   };
-  console.log(plainData)
+  console.log(plainData);
   // Convert the data object to a JSON string
   const jsonData = JSON.stringify(plainData, null, 2);
 
   // Create a Blob from the JSON data
-  const blob = new Blob([jsonData], { type: 'text/plain' });
+  const blob = new Blob([jsonData], { type: "text/plain" });
 
   // Create a link element
-  const link = document.createElement('a');
+  const link = document.createElement("a");
 
   // Create a URL for the Blob and set it as the href attribute
   link.href = URL.createObjectURL(blob);
 
   // Set the download attribute with a filename
-  link.download = 'data.txt';
+  link.download = "data.txt";
 
   // Append the link to the body
   document.body.appendChild(link);
@@ -39,12 +43,12 @@ function saveDataToFile() {
   // Remove the link from the document
   document.body.removeChild(link);
 }
-
 </script>
 <style scoped></style>
 
 <template>
   <v-btn @click="saveDataToFile">download json</v-btn>
+
   <v-form>
     <v-container>
       <v-expansion-panels>
@@ -75,8 +79,6 @@ function saveDataToFile() {
                   v-model="type"
                   :items="['California', 'Colorado']"
                   variant="outlined"
-                  auto-grow
-                  shaped
                 ></v-combobox>
               </v-col>
             </v-row>
@@ -86,7 +88,6 @@ function saveDataToFile() {
 
               <v-col>
                 <h1>Questions</h1>
-
                 <v-textarea
                   bg-color="grey-lighten-4"
                   label="Questions"
@@ -94,28 +95,26 @@ function saveDataToFile() {
                   row-height="25"
                   rows="3"
                   variant="outlined"
-                  auto-grow
-                  shaped
                 >
                 </v-textarea>
+                
               </v-col>
             </v-row>
 
             <v-row>
               <v-col>
                 <h1>Responses</h1>
+                <div class="textBox">
 
-                <v-textarea
-                  bg-color="grey-lighten-4"
-                  label="Responses"
-                  v-model="responses"
-                  row-height="25"
-                  rows="3"
-                  variant="outlined"
-                  auto-grow
-                  shaped
-                >
-                </v-textarea>
+                  <QuillEditor
+                  style="border:0px"
+                  theme="snow"
+                  toolbar=""
+                  v-model:content="responses"
+                  contentType="html"
+                ></QuillEditor>
+                </div>
+                
               </v-col>
             </v-row>
           </v-expansion-panel-text>

@@ -1,3 +1,25 @@
 .toolbar{
     padding:0 20px;
 }
+
+.textBox{
+    margin: 15px 0px;
+    border:none;
+
+}
+.ql-editing{
+    z-index: 10;
+}
+.ql-editor{
+    background-color: #F5F5F5;
+    min-height: 120px;
+    font-size: 16px;
+    border:1px solid rgb(118, 118, 118);
+    border-radius: 0 0 4px 4px;
+
+    border-top-width:0px;
+}
+.ql-toolbar{
+    border: 1px solid rgb(118, 118, 118) !important;
+    border-radius: 4px 4px 0 0;
+}
