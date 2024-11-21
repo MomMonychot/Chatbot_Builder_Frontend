@@ -1,18 +1,13 @@
 <script setup>
-const type = defineModel("type", { default: "" });
-const pattern = defineModel("pattern");
-const responses = defineModel("responses");
+const tage = defineModel("tage", { default: "" });
+const search = defineModel("search");
+import patternBlock from "./patternBlock.vue";
+import responseBlock from "./responseBlock.vue";
 
-import { QuillEditor } from "@vueup/vue-quill";
-import "@vueup/vue-quill/dist/vue-quill.snow.css";
-
-components: {
-  QuillEditor;
-}
 
 function saveDataToFile() {
   const plainData = {
-    type: type._value,
+    tage: tage._value,
     patterns: pattern._value,
     responses: responses._value
       .split("\n")
@@ -47,7 +42,17 @@ function saveDataToFile() {
 <style scoped></style>
 
 <template>
-  <v-btn @click="saveDataToFile">download json</v-btn>
+  <v-container class="topbar">
+    <v-btn @click="saveDataToFile">download json</v-btn>
+    <v-combobox
+      bg-color="grey-lighten-4"
+      label="Search"
+      v-model="search"
+      :items="['California', 'Colorado']"
+      variant="outlined"
+      style="max-width: 300px"
+    ></v-combobox>
+  </v-container>
 
   <v-form>
     <v-container>
@@ -57,12 +62,12 @@ function saveDataToFile() {
             <template v-slot>
               <v-row no-gutters>
                 <v-col class="d-flex justify-start" cols="4">
-                  Question Type:
+                  Question Tage:
                 </v-col>
                 <v-col class="text-grey" cols="8">
-                  <v-fade-transition leave-absolute>
-                    <span>
-                      {{ type }}
+                  <v-fade-transition >
+                    <span class="tagPreview">
+                      {{ tage }}
                     </span>
                   </v-fade-transition>
                 </v-col>
@@ -73,13 +78,22 @@ function saveDataToFile() {
           <v-expansion-panel-text>
             <v-row>
               <v-col>
-                <v-combobox
-                  bg-color="grey-lighten-4"
-                  label="Question Type"
-                  v-model="type"
+                <v-text-field label="Tage" 
+                bg-color="grey-lighten-4"
+                v-model="tage"
+                variant="solo-filled"
+                auto-grow
+                shaped></v-text-field>
+                <!-- <v-combobox
+                  
+                  label="Tage"
+                  
                   :items="['California', 'Colorado']"
-                  variant="outlined"
-                ></v-combobox>
+                  variant="solo-filled"
+                  auto-grow
+                  shaped
+                ></v-combobox> -->
+                
               </v-col>
             </v-row>
 
@@ -88,33 +102,14 @@ function saveDataToFile() {
 
               <v-col>
                 <h1>Questions</h1>
-                <v-textarea
-                  bg-color="grey-lighten-4"
-                  label="Questions"
-                  v-model="pattern"
-                  row-height="25"
-                  rows="3"
-                  variant="outlined"
-                >
-                </v-textarea>
-                
+                <patternBlock></patternBlock>
               </v-col>
             </v-row>
 
             <v-row>
               <v-col>
                 <h1>Responses</h1>
-                <div class="textBox">
-
-                  <QuillEditor
-                  style="border:0px"
-                  theme="snow"
-                  toolbar=""
-                  v-model:content="responses"
-                  contentType="html"
-                ></QuillEditor>
-                </div>
-                
+                <responseBlock></responseBlock>
               </v-col>
             </v-row>
           </v-expansion-panel-text>

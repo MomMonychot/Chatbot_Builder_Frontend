@@ -1,25 +1,52 @@
-.toolbar{
-    padding:0 20px;
+.toolbar {
+    padding: 0 20px;
 }
 
-.textBox{
+.textBox {
     margin: 15px 0px;
-    border:none;
+    border: none;
 
 }
-.ql-editing{
+
+.ql-editing {
     z-index: 10;
 }
-.ql-editor{
-    background-color: #F5F5F5;
+
+.ql-editor {
+    background-color: #ebebeb;
     min-height: 120px;
     font-size: 16px;
-    border:1px solid rgb(118, 118, 118);
+    border: 0, 0, 0;
     border-radius: 0 0 4px 4px;
-
-    border-top-width:0px;
+    box-shadow: 0px 3px 1px -2px rgba(0, 0, 0, 0.2), 0px 2px 2px 0px rgba(0, 0, 0, 0.14), 0px 1px 5px 0px rgba(0, 0, 0, 0.12);
+    border-top-width: 0px;
 }
-.ql-toolbar{
-    border: 1px solid rgb(118, 118, 118) !important;
+
+.ql-editor:focus {
+    background-color: #d0cccc;
+}
+
+.ql-toolbar {
+    border: none !important;
     border-radius: 4px 4px 0 0;
+    box-shadow: 0px 3px 1px -2px rgba(0, 0, 0, 0.2), 0px 2px 2px 0px rgba(0, 0, 0, 0.14), 0px 1px 5px 0px rgba(0, 0, 0, 0.12);
+    border-bottom-width: 0px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+}
+
+.tagPreview {
+    white-space: nowrap;
+    /* Prevents the text from wrapping to the next line */
+    overflow: hidden;
+    /* Hides the overflowing text */
+    text-overflow: ellipsis;
+    /* Adds '...' at the end of the truncated text */
+    display: block;
+    /* Make sure it's treated as a block-level element */
+    max-width: 400px;
+    /* Ensure it doesn't exceed the parent's width */
 }
