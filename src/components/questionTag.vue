@@ -1,14 +1,13 @@
 <script setup>
 const tage = defineModel("tage", { default: "" });
 const search = defineModel("search");
-import patternBlock from "./patternBlock.vue";
 import responseBlock from "./responseBlock.vue";
 import key from "./key.vue";
 const dynamic = defineModel("dynamic");
 
 let numPattern = 2;
-const patterns = [null, null, null];
 
+const patterns = [null, null, null];
 function saveDataToFile() {
   const plainData = {
     tage: tage._value,
@@ -46,18 +45,6 @@ function saveDataToFile() {
 <style scoped></style>
 
 <template>
-  <v-container class="topbar">
-    <v-btn @click="saveDataToFile">download json</v-btn>
-    <v-combobox
-      bg-color="grey-lighten-4"
-      label="Search"
-      v-model="search"
-      :items="['California', 'Colorado']"
-      variant="outlined"
-      style="max-width: 300px"
-    ></v-combobox>
-  </v-container>
-
   <v-form>
     <v-container>
       <v-expansion-panels>
@@ -104,11 +91,17 @@ function saveDataToFile() {
                 <!-- pattern -->
                 <v-col>
                   <h2>Questions</h2>
-                  <patternBlock
-                    v-for="(pattern, index) in numPattern"
-                    :key="index"
-                    v-model="patterns[index]"
-                  ></patternBlock>
+                  <!-- v-model="patterns[index]" -->
+                  <v-textarea
+                    bg-color="grey-lighten-4"
+                    label="Questions"
+                    row-height="25"
+                    rows="3"
+                    variant="solo-filled"
+                    auto-grow
+                    shaped
+                  >
+                  </v-textarea>
                 </v-col>
               </v-row>
 
@@ -120,10 +113,11 @@ function saveDataToFile() {
                 </v-col>
               </v-row>
             </div>
+            <!-- dynamic -->
             <div v-else-if="dynamic">
               <v-row>
-                <!-- pattern -->
-                <v-col style="max-width: 400px;">
+                <!-- key -->
+                <v-col style="max-width: 400px">
                   <h2>Keys</h2>
                   <key></key>
                 </v-col>
@@ -132,11 +126,16 @@ function saveDataToFile() {
                     <!-- pattern -->
                     <v-col>
                       <h2>Questions</h2>
-                      <patternBlock
-                        v-for="(pattern, index) in numPattern"
-                        :key="index"
-                        v-model="patterns[index]"
-                      ></patternBlock>
+                      <!-- v-model="patterns[index]" -->
+                      <v-textarea
+                        bg-color="grey-lighten-4"
+                        label="Questions"
+                        row-height="25"
+                        rows="3"
+                        variant="solo-filled"
+                        auto-grow
+                        shaped
+                      ></v-textarea>
                     </v-col>
                   </v-row>
 

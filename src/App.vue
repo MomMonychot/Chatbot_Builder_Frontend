@@ -1,12 +1,13 @@
-<script setup lang="ts">
+<script setup>
+// lang="ts"
 import { RouterView } from "vue-router";
 import { useTheme } from "vuetify";
 
 const theme = useTheme();
 
-function toggleTheme() {
-  theme.global.name.value = theme.global.current.value.dark ? "light" : "dark";
-}
+// function toggleTheme() {
+//   theme.global.name.value = theme.global.current.value.dark ? "light" : "dark";
+// }
 </script>
 
 <template>
@@ -19,13 +20,13 @@ function toggleTheme() {
         ></v-img>
       </v-avatar>
       <v-spacer></v-spacer>
-      <v-btn icon>
+      <!-- <v-btn icon>
         <v-icon
           @click="toggleTheme"
           icon="mdi-brightness-4"
           size="large"
         ></v-icon>
-      </v-btn>
+      </v-btn> -->
     </v-toolbar>
   </div>
 
