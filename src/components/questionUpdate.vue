@@ -1,29 +1,42 @@
 <script setup>
+//Imports
 import responseBlock from "./responseBlock.vue";
 import key from "./key.vue";
-import { ref, onMounted, watch ,computed} from "vue";
-
+import { ref, onMounted, watch, computed } from "vue";
+import { QuillEditor } from "@vueup/vue-quill";
+import "@vueup/vue-quill/dist/vue-quill.snow.css";
+//component
+components: {
+  QuillEditor;
+}
+//data
 const parentData = defineProps(["data"]);
 const dynamic = defineModel("dynamic");
 const tag = defineModel("tag", { default: "" });
 const patterns = defineModel("patterns", { default: "" });
-
+const keyData = defineModel("keyData",{ default: "" })
+const response = ref([]);
+const staticRes = defineModel("staticRes",{ default: "" })
+const dynamicRes = defineModel("dynamicRes",{ default: "" })
 tag.value = parentData.data.tag;
 patterns.value = parentData.data.patterns;
-
-const response = ref([])
 response.value = parentData.data.responses;
-console.log(response.value)
-const is2DArray = response.value[0] && typeof response.value[0] === 'object' && !response.value[0].hasOwnProperty('length');
-dynamic.value = is2DArray
+const is2DArray =
+  response.value[0] &&
+  typeof response.value[0] === "object" &&
+  !response.value[0].hasOwnProperty("length");
+dynamic.value = is2DArray;
+
+
 
 //set respond base on is2DArray
-if(is2DArray){
-
-}else if(!is2DArray){
+if (!is2DArray) {
+  //static
+  staticRes.value = response.value;
   
+} else if (is2DArray) {
+  dynamicRes.value = response.value;
 }
-
 
 // onMounted(() => {
 
@@ -45,7 +58,9 @@ const hasAnyChanges = computed(() => {
     <v-container>
       <v-expansion-panels>
         <v-expansion-panel>
-          <v-expansion-panel-title :color="hasAnyChanges ? 'yellow-lighten-4' : ''">
+          <v-expansion-panel-title
+            :color="hasAnyChanges ? 'yellow-lighten-4' : ''"
+          >
             <v-row no-gutters>
               <v-col class="d-flex justify-start" cols="4">
                 Question Tag:
@@ -107,17 +122,33 @@ const hasAnyChanges = computed(() => {
                 <!-- respone -->
                 <v-col>
                   <h2>Responses</h2>
-                  <responseBlock></responseBlock>
+                  <div class="textBox" v-for="(res, index) in staticRes" :key="index">
+                        <QuillEditor
+                          style="border: 0px"
+                          theme="snow"
+                          toolbar=""
+                          v-model:content="staticRes[index]"
+                          contentType="html"
+                          placeholder="Responses"
+                        ></QuillEditor>
+                      </div>
                 </v-col>
               </v-row>
             </div>
             <!-- dynamic -->
-            <div v-else-if="dynamic">
+            <div v-else-if="dynamic" v-for="(res, index) in dynamicRes" :key="index">
               <v-row>
                 <!-- key -->
                 <v-col style="max-width: 400px">
                   <h2>Keys</h2>
-                  <key></key>
+                  <v-text-field
+                    label="Key"
+                    bg-color="grey-lighten-4"
+                    v-model="dynamicRes[index].key"
+                    variant="solo-filled"
+                    auto-grow
+                    shaped
+                  ></v-text-field>
                 </v-col>
                 <v-col>
                   <v-row>
@@ -148,7 +179,16 @@ const hasAnyChanges = computed(() => {
                     <!-- respone -->
                     <v-col>
                       <h2>Responses</h2>
-                      <responseBlock></responseBlock>
+                      <div class="textBox">
+                        <QuillEditor
+                          style="border: 0px"
+                          theme="snow"
+                          toolbar=""
+                          v-model:content="staticRes"
+                          contentType="html"
+                          placeholder="Responses"
+                        ></QuillEditor>
+                      </div>
                     </v-col>
                   </v-row>
                 </v-col>
