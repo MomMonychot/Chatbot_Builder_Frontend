@@ -38,8 +38,7 @@ onMounted(async () => {
         bg-color="grey-lighten-4"
         label="Search"
         :items="tags"
-        variant="outlined"
-        class="txt13"
+        variant="solo-filled"
         style="max-width: 300px"
       ></v-combobox>
     </v-container>

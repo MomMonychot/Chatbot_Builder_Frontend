@@ -1,8 +1,6 @@
 <script setup>
 //Imports
-import responseBlock from "./responseBlock.vue";
-import key from "./key.vue";
-import { ref, onMounted, watch, computed } from "vue";
+import { ref, computed } from "vue";
 import { QuillEditor } from "@vueup/vue-quill";
 import "@vueup/vue-quill/dist/vue-quill.snow.css";
 //component
@@ -14,10 +12,11 @@ const parentData = defineProps(["data"]);
 const dynamic = defineModel("dynamic");
 const tag = defineModel("tag", { default: "" });
 const patterns = defineModel("patterns", { default: "" });
-const keyData = defineModel("keyData",{ default: "" })
+// const keyData = defineModel("keyData", { default: "" });
+const staticRes = defineModel("staticRes", { default: "" });
+const dynamicRes = defineModel("dynamicRes", { default: "" });
 const response = ref([]);
-const staticRes = defineModel("staticRes",{ default: "" })
-const dynamicRes = defineModel("dynamicRes",{ default: "" })
+// const chip = ref(true)
 tag.value = parentData.data.tag;
 patterns.value = parentData.data.patterns;
 response.value = parentData.data.responses;
@@ -27,20 +26,15 @@ const is2DArray =
   !response.value[0].hasOwnProperty("length");
 dynamic.value = is2DArray;
 
-
-
 //set respond base on is2DArray
 if (!is2DArray) {
   //static
   staticRes.value = response.value;
-  
 } else if (is2DArray) {
   dynamicRes.value = response.value;
+  // console.log(dynamicRes.value)
 }
 
-// onMounted(() => {
-
-// });
 const originalPatterns = [...patterns.value]; // Store initial values
 
 const isChanged = (index) => {
@@ -51,7 +45,19 @@ const hasAnyChanges = computed(() => {
   return patterns.value.some((_, index) => isChanged(index));
 });
 </script>
-<style scoped></style>
+<style scoped>
+
+.wrap-chips .v-chip {
+  height: auto;
+  min-height: 32px;
+  white-space: normal !important; /* Allow text to wrap */
+  max-width: 100%; /* Ensure the chip doesn't overflow */
+  word-break: break-word; /* Break long words for better fit */
+}
+.wrap-chips .v-chip__content {
+  white-space: normal; /* Ensure the text inside the chip wraps */
+}
+</style>
 
 <template>
   <v-form>
@@ -122,33 +128,58 @@ const hasAnyChanges = computed(() => {
                 <!-- respone -->
                 <v-col>
                   <h2>Responses</h2>
-                  <div class="textBox" v-for="(res, index) in staticRes" :key="index">
-                        <QuillEditor
-                          style="border: 0px"
-                          theme="snow"
-                          toolbar=""
-                          v-model:content="staticRes[index]"
-                          contentType="html"
-                          placeholder="Responses"
-                        ></QuillEditor>
-                      </div>
+                  <div
+                    class="textBox"
+                    v-for="(res, index) in staticRes"
+                    :key="index"
+                  >
+                    <QuillEditor
+                      style="border: 0px"
+                      theme="snow"
+                      toolbar=""
+                      v-model:content="staticRes[index]"
+                      contentType="html"
+                      placeholder="Responses"
+                    ></QuillEditor>
+                  </div>
                 </v-col>
               </v-row>
             </div>
             <!-- dynamic -->
-            <div v-else-if="dynamic" v-for="(res, index) in dynamicRes" :key="index">
+            <div
+              v-else-if="dynamic"
+              v-for="(res, index) in dynamicRes"
+              :key="index"
+            >
               <v-row>
                 <!-- key -->
                 <v-col style="max-width: 400px">
                   <h2>Keys</h2>
-                  <v-text-field
-                    label="Key"
+                  <v-combobox
                     bg-color="grey-lighten-4"
-                    v-model="dynamicRes[index].key"
+                    label="Keys"
+                    :items="dynamicRes[index].key"
                     variant="solo-filled"
-                    auto-grow
-                    shaped
-                  ></v-text-field>
+                    class="wrap-chips"
+                    style="max-width: 365px;"
+                    chips
+                    multiple
+                  ></v-combobox>
+                  <div v-for="(res, num) in dynamicRes[index].key" :key="num">
+                    <v-chip
+                      style="
+                        height: auto;
+                        min-height: 32px;
+                        justify-content: center;
+                        padding: 10px 15px;
+                      "
+                      class="ma-2 text-wrap"
+                      closable
+                      @click:close="chip = false"
+                    >
+                      {{ res }}
+                    </v-chip>
+                  </div>
                 </v-col>
                 <v-col>
                   <v-row>

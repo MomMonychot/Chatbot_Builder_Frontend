@@ -1,6 +1,18 @@
 /* .txt13{
     font-size: 13px !important;
 } */
+.v-chip{
+    
+    white-space: normal !important;
+    height: auto;
+    min-height: 35px;
+}
+.v-combobox__selection{
+    margin: 5px 0px;
+}
+.v-field__input{
+    padding-top: 35px !important;
+}
 .toolbar {
     padding: 0 20px;
 }
