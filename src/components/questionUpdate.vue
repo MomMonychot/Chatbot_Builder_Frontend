@@ -46,7 +46,6 @@ const hasAnyChanges = computed(() => {
 });
 </script>
 <style scoped>
-
 .wrap-chips .v-chip {
   height: auto;
   min-height: 32px;
@@ -84,6 +83,7 @@ const hasAnyChanges = computed(() => {
           <v-expansion-panel-text>
             <v-row>
               <v-col>
+                <h2>Question Tag</h2>
                 <v-text-field
                   label="Tag"
                   bg-color="grey-lighten-4"
@@ -92,80 +92,83 @@ const hasAnyChanges = computed(() => {
                   auto-grow
                   shaped
                 ></v-text-field>
-                <v-checkbox
-                  label="Dynamic"
-                  color="success"
-                  v-model="dynamic"
-                ></v-checkbox>
               </v-col>
             </v-row>
-
-            <!-- static -->
-            <div v-if="!dynamic">
-              <v-row>
-                <!-- pattern -->
-                <v-col>
-                  <h2>Questions</h2>
-                  <div v-for="(item, index) in patterns" :key="index">
-                    <v-textarea
-                      :bg-color="
-                        isChanged(index) ? 'yellow-lighten-4' : 'grey-lighten-4'
-                      "
-                      label="Questions"
-                      v-model="patterns[index]"
-                      row-height="25"
-                      rows="3"
-                      variant="solo-filled"
-                      auto-grow
-                      shaped
-                    >
-                    </v-textarea>
-                  </div>
-                </v-col>
-              </v-row>
-
-              <v-row>
-                <!-- respone -->
-                <v-col>
-                  <h2>Responses</h2>
-                  <div
-                    class="textBox"
-                    v-for="(res, index) in staticRes"
-                    :key="index"
+            <v-row>
+              <!-- pattern -->
+              <v-col>
+                <h2>Questions</h2>
+                <div v-for="(item, index) in patterns" :key="index">
+                  <v-textarea
+                    :bg-color="
+                      isChanged(index) ? 'yellow-lighten-4' : 'grey-lighten-4'
+                    "
+                    label="Questions"
+                    v-model="patterns[index]"
+                    row-height="25"
+                    rows="1"
+                    variant="solo-filled"
+                    auto-grow
+                    shaped
                   >
-                    <QuillEditor
-                      style="border: 0px"
-                      theme="snow"
-                      toolbar=""
-                      v-model:content="staticRes[index]"
-                      contentType="html"
-                      placeholder="Responses"
-                    ></QuillEditor>
-                  </div>
-                </v-col>
-              </v-row>
-            </div>
+                  </v-textarea>
+                </div>
+              </v-col>
+            </v-row>
+            <v-row>
+              <v-col>
+                <h2>Response Type</h2>
+                <v-checkbox
+                label="Dynamic"
+                color="success"
+                v-model="dynamic"
+              ></v-checkbox>
+              </v-col>
+              
+            </v-row>
+            <!-- static -->
+            <v-row v-if="!dynamic">
+              <v-col>
+                <h2>Responses</h2>
+                <div
+                  class="textBox"
+                  v-for="(res, index) in staticRes"
+                  :key="index"
+                >
+                  <QuillEditor
+                    style="border: 0px"
+                    theme="snow"
+                    toolbar=""
+                    v-model:content="staticRes[index]"
+                    contentType="html"
+                    placeholder="Responses"
+                  ></QuillEditor>
+                </div>
+              </v-col>
+              <!-- respone -->
+            </v-row>
+
             <!-- dynamic -->
-            <div
+            <v-row
               v-else-if="dynamic"
               v-for="(res, index) in dynamicRes"
               :key="index"
             >
-              <v-row>
-                <!-- key -->
-                <v-col style="max-width: 400px">
-                  <h2>Keys</h2>
-                  <v-combobox
-                    bg-color="grey-lighten-4"
-                    label="Keys"
-                    :items="dynamicRes[index].key"
-                    variant="solo-filled"
-                    class="wrap-chips"
-                    style="max-width: 365px;"
-                    chips
-                    multiple
-                  ></v-combobox>
-                  <div v-for="(res, num) in dynamicRes[index].key" :key="num">
+              <!-- key -->
+              <v-col style="max-width: 400px">
+                <h2>Keys</h2>
+                <v-combobox
+                  bg-color="grey-lighten-4"
+                  label="Keys"
+                  :items="dynamicRes[index].key"
+                  v-model="dynamicRes[index].key"
+                  variant="solo-filled"
+                  class="wrap-chips"
+                  style="max-width: 365px"
+                  chips
+                  multiple
+                ></v-combobox>
+                <!-- <div v-for="(res, num) in dynamicRes[index].key" :key="num">
                     <v-chip
                       style="
                         height: auto;
@@ -179,52 +182,27 @@ const hasAnyChanges = computed(() => {
                     >
                       {{ res }}
                     </v-chip>
-                  </div>
-                </v-col>
-                <v-col>
-                  <v-row>
-                    <!-- pattern -->
-                    <v-col>
-                      <h2>Questions</h2>
-                      <div v-for="(item, index) in patterns" :key="index">
-                        <v-textarea
-                          :bg-color="
-                            isChanged(index)
-                              ? 'yellow-lighten-4'
-                              : 'grey-lighten-4'
-                          "
-                          label="Questions"
-                          v-model="patterns[index]"
-                          row-height="25"
-                          rows="3"
-                          variant="solo-filled"
-                          auto-grow
-                          shaped
-                        >
-                        </v-textarea>
-                      </div>
-                    </v-col>
-                  </v-row>
-
-                  <v-row>
-                    <!-- respone -->
-                    <v-col>
-                      <h2>Responses</h2>
-                      <div class="textBox">
-                        <QuillEditor
-                          style="border: 0px"
-                          theme="snow"
-                          toolbar=""
-                          v-model:content="staticRes"
-                          contentType="html"
-                          placeholder="Responses"
-                        ></QuillEditor>
-                      </div>
-                    </v-col>
-                  </v-row>
-                </v-col>
-              </v-row>
-            </div>
+                  </div> -->
+              </v-col>
+              <v-col>
+                <v-row>
+                  <!-- respone -->
+                  <v-col>
+                    <h2>Responses</h2>
+                    <div class="textBox">
+                      <QuillEditor
+                        style="border: 0px"
+                        theme="snow"
+                        toolbar=""
+                        v-model:content="staticRes"
+                        contentType="html"
+                        placeholder="Responses"
+                      ></QuillEditor>
+                    </div>
+                  </v-col>
+                </v-row>
+              </v-col>
+            </v-row>
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>
