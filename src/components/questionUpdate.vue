@@ -32,7 +32,6 @@ if (!is2DArray) {
   staticRes.value = response.value;
 } else if (is2DArray) {
   dynamicRes.value = response.value;
-  console.log(dynamicRes.value)
 }
 
 const originalPatterns = [...patterns.value]; // Store initial values
