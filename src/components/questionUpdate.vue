@@ -32,7 +32,7 @@ if (!is2DArray) {
   staticRes.value = response.value;
 } else if (is2DArray) {
   dynamicRes.value = response.value;
-  // console.log(dynamicRes.value)
+  console.log(dynamicRes.value)
 }
 
 const originalPatterns = [...patterns.value]; // Store initial values
@@ -115,18 +115,19 @@ const hasAnyChanges = computed(() => {
                 </div>
               </v-col>
             </v-row>
+
+            <!-- dynamic or static -->
             <v-row>
               <v-col>
                 <h2>Response Type</h2>
                 <v-checkbox
-                label="Dynamic"
-                color="success"
-                v-model="dynamic"
-              ></v-checkbox>
+                  label="Dynamic"
+                  color="success"
+                  v-model="dynamic"
+                ></v-checkbox>
               </v-col>
-              
             </v-row>
-            <!-- static -->
+            <!-- static respone -->
             <v-row v-if="!dynamic">
               <v-col>
                 <h2>Responses</h2>
@@ -145,7 +146,6 @@ const hasAnyChanges = computed(() => {
                   ></QuillEditor>
                 </div>
               </v-col>
-              <!-- respone -->
             </v-row>
 
             <!-- dynamic -->
@@ -168,37 +168,23 @@ const hasAnyChanges = computed(() => {
                   chips
                   multiple
                 ></v-combobox>
-                <!-- <div v-for="(res, num) in dynamicRes[index].key" :key="num">
-                    <v-chip
-                      style="
-                        height: auto;
-                        min-height: 32px;
-                        justify-content: center;
-                        padding: 10px 15px;
-                      "
-                      class="ma-2 text-wrap"
-                      closable
-                      @click:close="chip = false"
-                    >
-                      {{ res }}
-                    </v-chip>
-                  </div> -->
               </v-col>
               <v-col>
+                <!-- dybamic respone -->
                 <v-row>
-                  <!-- respone -->
                   <v-col>
                     <h2>Responses</h2>
-                    <div class="textBox">
+                    <div v-for="(res,number) in dynamicRes[index].values" :key="number" style="margin-bottom: 15px;">
                       <QuillEditor
                         style="border: 0px"
                         theme="snow"
                         toolbar=""
-                        v-model:content="staticRes"
+                        v-model:content="dynamicRes[index].values[number]"
                         contentType="html"
                         placeholder="Responses"
                       ></QuillEditor>
                     </div>
+                      
                   </v-col>
                 </v-row>
               </v-col>
