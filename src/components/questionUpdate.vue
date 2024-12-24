@@ -9,33 +9,36 @@ components: {
 }
 //data
 const parentData = defineProps(["data"]);
-const dynamic = defineModel("dynamic");
+const dynamic = defineModel("dynamic"); //form is dynamic or not
 const tag = defineModel("tag", { default: "" });
 const patterns = defineModel("patterns", { default: "" });
-// const keyData = defineModel("keyData", { default: "" });
 const staticRes = defineModel("staticRes", { default: "" });
 const dynamicRes = defineModel("dynamicRes", { default: "" });
 const response = ref([]);
-// const chip = ref(true)
+
 tag.value = parentData.data.tag;
 patterns.value = parentData.data.patterns;
 response.value = parentData.data.responses;
-const is2DArray =
-  response.value[0] &&
-  typeof response.value[0] === "object" &&
-  !response.value[0].hasOwnProperty("length");
-dynamic.value = is2DArray;
+
+//check if data in dynamic or static
+const check2D = (data)=>{
+  return data.value[0] &&
+  typeof data.value[0] === "object" &&
+  !data.value[0].hasOwnProperty("length");
+}
+dynamic.value = check2D(response);
 
 //set respond base on is2DArray
-if (!is2DArray) {
+if (!dynamic.value) {
   //static
   staticRes.value = response.value;
-} else if (is2DArray) {
+} else if (dynamic.value) {
   dynamicRes.value = response.value;
 }
 
 const originalPatterns = [...patterns.value]; // Store initial values
 
+//check if under edit pattern
 const isChanged = (index) => {
   return patterns.value[index] !== originalPatterns[index];
 };
@@ -43,14 +46,39 @@ const isChanged = (index) => {
 const hasAnyChanges = computed(() => {
   return patterns.value.some((_, index) => isChanged(index));
 });
+
+//check of type change
+const changeType = ()=>{
+  //this function fire before v-model change dynamic value
+  //so if dynamic mean current state is static,
+  // if not dynamic mean current state is dynamics
+
+  //dynamice to static
+  if(dynamic.value){
+    console.log('dynamice to static')
+    let data = []
+    response.value.forEach(element => {
+      data.push(element.values)
+    });
+    console.log(data)
+  }
+  //static to dynamic
+  else{
+    console.log('static to dynamic')
+    
+  }
+}
+
+
 </script>
 <style scoped>
 .wrap-chips .v-chip {
-  height: auto;
+  height: 1000px;
   min-height: 32px;
   white-space: normal !important; /* Allow text to wrap */
   max-width: 100%; /* Ensure the chip doesn't overflow */
   word-break: break-word; /* Break long words for better fit */
+  padding: 20px;
 }
 .wrap-chips .v-chip__content {
   white-space: normal; /* Ensure the text inside the chip wraps */
@@ -87,7 +115,7 @@ const hasAnyChanges = computed(() => {
                   label="Tag"
                   bg-color="grey-lighten-4"
                   v-model="tag"
-                  variant="solo-filled"
+                  variant="solo"
                   auto-grow
                   shaped
                 ></v-text-field>
@@ -106,7 +134,7 @@ const hasAnyChanges = computed(() => {
                     v-model="patterns[index]"
                     row-height="25"
                     rows="1"
-                    variant="solo-filled"
+                    variant="solo"
                     auto-grow
                     shaped
                   >
@@ -123,6 +151,7 @@ const hasAnyChanges = computed(() => {
                   label="Dynamic"
                   color="success"
                   v-model="dynamic"
+                  @click="changeType"
                 ></v-checkbox>
               </v-col>
             </v-row>
@@ -161,8 +190,7 @@ const hasAnyChanges = computed(() => {
                   label="Keys"
                   :items="dynamicRes[index].key"
                   v-model="dynamicRes[index].key"
-                  variant="solo-filled"
-                  class="wrap-chips"
+                  variant="solo"
                   style="max-width: 365px"
                   chips
                   multiple

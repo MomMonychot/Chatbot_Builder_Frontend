@@ -12,7 +12,27 @@
 }
 .v-field__input{
     padding-top: 35px !important;
+    padding-bottom: 15px !important;
 }
+
+/* combo box chips */
+.v-chip__underlay{
+    background-color: #616161 !important;
+    height: auto !important;
+}
+.v-chip.v-chip--size-small{
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    padding-left: 20px !important;
+    height: auto !important;
+}
+.v-combobox__selection{
+    height: auto !important;
+    margin: 0px !important;
+}
+
+
+
 .toolbar {
     padding: 0 20px;
 }
