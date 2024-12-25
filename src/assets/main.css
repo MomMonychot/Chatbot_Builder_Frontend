@@ -14,7 +14,9 @@
     padding-top: 35px !important;
     padding-bottom: 15px !important;
 }
-
+.v-field__input:focus{
+    background-color: #EEEEEE;
+}
 /* combo box chips */
 .v-chip__underlay{
     background-color: #616161 !important;
@@ -23,14 +25,14 @@
 .v-chip.v-chip--size-small{
     padding-top: 10px !important;
     padding-bottom: 10px !important;
-    padding-left: 20px !important;
+    padding-left: 12px !important;
     height: auto !important;
 }
 .v-combobox__selection{
     height: auto !important;
     margin: 0px !important;
 }
-
+/* combo box chips */
 
 
 .toolbar {
@@ -48,7 +50,7 @@
 }
 
 .ql-editor {
-    background-color: #ebebeb;
+    background-color: #F5F5F5;
     min-height: 100px;
     font-size: 14px;
     border-radius: 0 0 4px 4px;
@@ -57,7 +59,7 @@
 }
 
 .ql-editor:focus {
-    background-color: #d0cccc;
+    background-color: #EEEEEE;
 }
 
 .ql-toolbar {

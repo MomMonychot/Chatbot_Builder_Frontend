@@ -55,15 +55,18 @@ const changeType = ()=>{
 
   //dynamice to static
   if(dynamic.value){
+
+    //need to track orignal data type first
     console.log('dynamice to static')
     let data = []
     response.value.forEach(element => {
-      data.push(element.values)
+      data.push(...element.values);
     });
-    console.log(data)
+    staticRes.value = data
   }
   //static to dynamic
   else{
+    //need to track orignal data type first
     console.log('static to dynamic')
     
   }
