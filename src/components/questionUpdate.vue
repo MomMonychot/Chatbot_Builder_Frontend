@@ -21,12 +21,12 @@ patterns.value = parentData.data.patterns;
 response.value = parentData.data.responses;
 
 //check if data in dynamic or static
-const check2D = (data)=>{
+const checkDynamic = (data)=>{
   return data.value[0] &&
   typeof data.value[0] === "object" &&
   !data.value[0].hasOwnProperty("length");
 }
-dynamic.value = check2D(response);
+dynamic.value = checkDynamic(response);
 
 //set respond base on is2DArray
 if (!dynamic.value) {
@@ -36,9 +36,34 @@ if (!dynamic.value) {
   dynamicRes.value = response.value;
 }
 
-const originalPatterns = [...patterns.value]; // Store initial values
+//check of type change
+const changeType = ()=>{
+  //this function fire before v-model change dynamic value
+  //so the value is revers
 
-//check if under edit pattern
+  //if default value is dynamic
+  if(checkDynamic(response)){
+    //dynamice to static
+    if(dynamic.value){
+      // console.log('dynamice to static')
+      let data = []
+      response.value.forEach(element => {
+        data.push(...element.values);
+      });
+      staticRes.value = data
+    }
+  }
+  //static to dynamic
+  else{
+    // console.log('static to dynamic')
+    let values = []
+    values.push(...response.value)
+    dynamicRes.value = [{key:[],values:values}];
+  }
+}
+
+//check if user input
+const originalPatterns = [...patterns.value]; // Store initial values
 const isChanged = (index) => {
   return patterns.value[index] !== originalPatterns[index];
 };
@@ -46,33 +71,6 @@ const isChanged = (index) => {
 const hasAnyChanges = computed(() => {
   return patterns.value.some((_, index) => isChanged(index));
 });
-
-//check of type change
-const changeType = ()=>{
-  //this function fire before v-model change dynamic value
-  //so if dynamic mean current state is static,
-  // if not dynamic mean current state is dynamics
-
-  //dynamice to static
-  if(dynamic.value){
-
-    //need to track orignal data type first
-    console.log('dynamice to static')
-    let data = []
-    response.value.forEach(element => {
-      data.push(...element.values);
-    });
-    staticRes.value = data
-  }
-  //static to dynamic
-  else{
-    //need to track orignal data type first
-    console.log('static to dynamic')
-    
-  }
-}
-
-
 </script>
 <style scoped>
 .wrap-chips .v-chip {
