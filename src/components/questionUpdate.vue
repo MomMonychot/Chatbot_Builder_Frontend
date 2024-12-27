@@ -62,14 +62,23 @@ const changeType = ()=>{
   }
 }
 
-//check if user input
+//check if user input change
 const originalPatterns = [...patterns.value]; // Store initial values
-const isChanged = (index) => {
+const originalTag = tag.value
+//pattern change
+const changePat = (index) => {
+  console.log('changePat')
   return patterns.value[index] !== originalPatterns[index];
 };
-// Add this computed property
+const changeTag= (tag)=>{
+  console.log('changeTag')
+  return tag !== originalTag
+}
+
+//check if any pattern change
 const hasAnyChanges = computed(() => {
-  return patterns.value.some((_, index) => isChanged(index));
+  console.log('hasAnyChanges')
+  // return patterns.value.some((_, index) => changePat(index));
 });
 </script>
 <style scoped>
@@ -91,6 +100,7 @@ const hasAnyChanges = computed(() => {
     <v-container>
       <v-expansion-panels>
         <v-expansion-panel>
+          <!-- this show when the panel not yet expand -->
           <v-expansion-panel-title
             :color="hasAnyChanges ? 'yellow-lighten-4' : ''"
           >
@@ -100,6 +110,7 @@ const hasAnyChanges = computed(() => {
               </v-col>
               <v-col class="text-grey" cols="8">
                 <v-fade-transition>
+                  
                   <span class="tagPreview">
                     {{ tag }}
                   </span>
@@ -107,14 +118,16 @@ const hasAnyChanges = computed(() => {
               </v-col>
             </v-row>
           </v-expansion-panel-title>
-
+          <!-- this show when the panel expanded -->
           <v-expansion-panel-text>
             <v-row>
               <v-col>
                 <h2>Question Tag</h2>
                 <v-text-field
                   label="Tag"
-                  bg-color="grey-lighten-4"
+                  :bg-color="
+                    changeTag(tag) ? 'yellow-lighten-4' : 'grey-lighten-4'
+                  "
                   v-model="tag"
                   variant="solo"
                   auto-grow
@@ -129,7 +142,7 @@ const hasAnyChanges = computed(() => {
                 <div v-for="(item, index) in patterns" :key="index">
                   <v-textarea
                     :bg-color="
-                      isChanged(index) ? 'yellow-lighten-4' : 'grey-lighten-4'
+                      changePat(index) ? 'yellow-lighten-4' : 'grey-lighten-4'
                     "
                     label="Questions"
                     v-model="patterns[index]"

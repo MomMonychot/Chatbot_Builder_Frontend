@@ -8,9 +8,7 @@
     padding-top: 35px !important;
     padding-bottom: 15px !important;
 }
-.v-field__input:focus{
-    background-color: #EEEEEE;
-}
+
 .v-expansion-panel-title{
     height: 56px;
 }

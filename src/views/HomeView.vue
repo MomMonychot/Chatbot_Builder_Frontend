@@ -3,31 +3,30 @@ import questionTag from "../components/questionTag.vue";
 import questionUpdate from "../components/questionUpdate.vue";
 import { ref, onMounted } from "vue";
 
-const fetchData = ref([]);
+const fetchData = ref([]); //original data
 const tags = ref([]);
 const searchKey = ref();
+const filteredData = ref([]);//data we show
 const searchText = () => {
-  let result = tags.value.filter((tag) =>
-    tag.toLowerCase().includes(searchKey.value.toLowerCase())
+  //filter data base on the result we need
+  let result = fetchData.value.filter((item) =>
+    item.tag.toLowerCase().includes(searchKey.value.toLowerCase())
   );
-  console.log(fetchData.value);
-  console.log(result);
-  // // Filter data array based on tags
-  // const filteredData = fetchData.value.filter(item => tags.value.includes(item.tag));
-  // console.log(filteredData);
+  filteredData.value = result;
+  console.log(result)
+  console.log(filteredData.value)
 };
 onMounted(async () => {
-
   try {
     const response = await fetch("/test.json");
     const data = await response.json();
     fetchData.value = data.intents;
     tags.value = fetchData.value.map((item) => item.tag);
+    filteredData.value = fetchData.value
   } catch (error) {
     console.error("Error fetching data:", error);
   }
 });
-
 </script>
 
 <template>
@@ -59,11 +58,7 @@ onMounted(async () => {
           <v-btn color="rgb(92, 184, 116)">Save</v-btn>
         </div>
       </v-container>
-      <questionUpdate
-        v-for="(question, index) in fetchData"
-        :key="index"
-        :data="question"
-      ></questionUpdate>
+      <questionUpdate v-for="(question, index) in filteredData" :key="index+'-'+question.tag" :data="question"></questionUpdate>
     </v-container>
   </div>
 </template>
