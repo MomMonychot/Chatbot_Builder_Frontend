@@ -101,8 +101,9 @@ const hasAnyChanges = computed(() => {
       <v-expansion-panels>
         <v-expansion-panel>
           <!-- this show when the panel not yet expand -->
+          <!-- :color="hasAnyChanges ? 'yellow-lighten-4' : ''" -->
           <v-expansion-panel-title
-            :color="hasAnyChanges ? 'yellow-lighten-4' : ''"
+
           >
             <v-row no-gutters>
               <v-col class="d-flex justify-start" cols="4">

@@ -13,8 +13,6 @@ const searchText = () => {
     item.tag.toLowerCase().includes(searchKey.value.toLowerCase())
   );
   filteredData.value = result;
-  console.log(result)
-  console.log(filteredData.value)
 };
 onMounted(async () => {
   try {
@@ -53,8 +51,9 @@ onMounted(async () => {
             variant="solo"
             class="searchBox"
             v-model:search="searchKey"
-            @input="searchText"
+            @update:search="searchText"
           ></v-combobox>
+          <!-- @input="searchText" -->
           <v-btn color="rgb(92, 184, 116)">Save</v-btn>
         </div>
       </v-container>
