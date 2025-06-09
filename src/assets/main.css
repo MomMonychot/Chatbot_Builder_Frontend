@@ -1,5 +1,19 @@
 
-
+/* medium green */
+.green-600{
+    background-color: #16a34a !important;
+    color: white !important;
+}
+.green-600:hover{
+    background-color: #166534 !important;
+    color: white !important;
+    transform: scale(1.02);
+}
+/* dark green */
+.green-700{
+    background-color: #166534 !important; 
+    color: white !important;
+}
 /*expansion*/
 .v-expansion-panel{
     border-radius: 0.375rem !important;
@@ -48,7 +62,8 @@
 /* combo box search box*/
 
 .toolbar {
-    padding: 0 20px;
+    padding: 10px 20px 0px;
+    height: 75px;
 }
 
 .textBox {

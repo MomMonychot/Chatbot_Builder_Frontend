@@ -34,7 +34,7 @@ onMounted(async () => {
       <v-container>
         <h2>Add New Data</h2>
         <div style="display: flex; justify-content: end">
-          <v-btn color="rgb(92, 184, 116)">Submit</v-btn>
+          <v-btn>Submit</v-btn>
         </div>
       </v-container>
       <questionTag></questionTag>
