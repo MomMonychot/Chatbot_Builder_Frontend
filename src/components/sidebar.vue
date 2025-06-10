@@ -129,7 +129,7 @@ function toggleSidebar() {
       height: 100vh;
     }
     .sidebar {
-      width: 280px;
+      width: 230px;
       background-color: #166534; /* Dark Green (approx green-800) */
       color: white;
       display: flex;
