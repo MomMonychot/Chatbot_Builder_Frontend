@@ -34,6 +34,7 @@ export default {
             const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
             const appSidebar = document.getElementById('app-sidebar');
             const logo = document.getElementById('logo');
+            const content = document.getElementById('content');
 
             function renderSidebarItems() {
                 if (!sidebarListElement) return;
@@ -92,6 +93,7 @@ export default {
                 if (appSidebar) {
                     appSidebar.classList.toggle('collapsed', !isSidebarOpen);
                     logo.classList.toggle('collapsed', !isSidebarOpen);
+                    content.classList.toggle('collapsed', !isSidebarOpen);
                 }
                 renderSidebarToggleButton(); // Update button icon, text, and ARIA attributes
             }
@@ -106,8 +108,22 @@ export default {
 }
 </script>
 <style>
+    .logo-box{
+        margin: 20px;
+        align-self: center;
+    }
+    .logo{
+        width: 90px;
+        height: 90px;
+    }
+    .logo.collapsed{
+        width: 55px;
+        height: 55px;
+    }
     .app-body {
       display: flex;
+      position: fixed;
+      height: 100vh;
     }
     .sidebar {
       width: 280px;
@@ -122,18 +138,6 @@ export default {
       transition: width 0.3s ease-in-out, padding 0.3s ease-in-out;
       overflow: hidden; 
       position: relative; /* For positioning elements */
-    }
-    .logo-box{
-        margin: 20px;
-        align-self: center;
-    }
-    .logo{
-        width: 90px;
-        height: 90px;
-    }
-    .logo.collapsed{
-        width: 55px;
-        height: 55px;
     }
     .sidebar.collapsed {
       width: 72px !important; /* Width for collapsed state (icon + padding) */

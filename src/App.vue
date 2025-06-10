@@ -16,7 +16,7 @@ import Sidebar from "./components/sidebar.vue";
 
   <div style="display: flex; justify-content: space-between;">
     <Sidebar />
-    <div style="width: 100%;">
+    <div class="content" id="content">
       <RouterView />
     </div>
     

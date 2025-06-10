@@ -1,4 +1,16 @@
 
+.content{
+    width: 100%;
+    flex: 1;
+    overflow-y: auto;
+    transition: margin-left 0.3s ease-in-out;
+    margin-left: 280px;
+    
+}
+.content.collapsed{
+    margin-left: 72px !important;
+}
+
 /* medium green */
 .green-600{
     background-color: #16a34a !important;
