@@ -1,11 +1,13 @@
 
+.main-container{
+    margin: 20px;
+}
 .content{
     width: 100%;
     flex: 1;
     overflow-y: auto;
     transition: margin-left 0.3s ease-in-out;
-    margin-left: 280px;
-    
+    margin-left: 280px; 
 }
 .content.collapsed{
     margin-left: 72px !important;

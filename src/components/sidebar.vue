@@ -1,110 +1,113 @@
 <template>
-    <div class="app-body">
-        <aside id="app-sidebar" class="sidebar">
-            <div class="logo-box">
-                <img src="/logo.png" alt="" class="logo" id="logo" />
-            </div>
-            <button id="sidebar-toggle-btn" class="sidebar-internal-toggle-button" aria-controls="app-sidebar">
-                <!-- SVG icon and text span will be injected by JavaScript -->
+  <!-- The root element no longer needs an ID if not used elsewhere -->
+  <div class="app-body">
+    <!-- 
+      - The 'collapsed' class is now dynamically bound using :class.
+      - Vue will automatically add or remove the class when 'isSidebarOpen' changes.
+    -->
+    <aside id="app-sidebar" class="sidebar" :class="{ 'collapsed': !isSidebarOpen }">
+      
+      <div class="logo-box">
+        <!-- The 'collapsed' class is also bound here -->
+        <img src="/logo.png" alt="Company Logo" class="logo" :class="{ 'collapsed': !isSidebarOpen }" />
+      </div>
+
+      <nav>
+        <!-- 
+          - We use v-for to declaratively render the list from our data.
+          - Vue will create an <li> for each item in the 'sidebarItemsData' array.
+          - :key is essential for Vue to track each item efficiently.
+        -->
+        <ul>
+          <li v-for="item in sidebarItemsData" :key="item.id">
+            <!-- 
+              - v-if conditionally renders the arrow only for the selected item.
+            -->
+            <div 
+              v-if="item.id === currentSelectedItemId" 
+              class="arrow-indicator" 
+              aria-hidden="true"
+            ></div>
+
+            <!--
+              - @click replaces the old addEventListener.
+              - :class dynamically applies the 'selected' class.
+              - :aria-label provides accessible text for the button.
+            -->
+            <button
+              class="nav-item-button"
+              :class="{ 'selected': item.id === currentSelectedItemId }"
+              :aria-label="item.label"
+              role="button"
+              @click="handleSelectItem(item.id)"
+            >
+              <!-- v-html is used to render the SVG string. It's safe here as we control the SVG source. -->
+              <span class="icon-svg" v-html="item.icon"></span>
+              <span>{{ item.label }}</span>
             </button>
-            <nav>
-                <ul id="sidebar-list">
-                <!-- Sidebar items will be injected here by JavaScript -->
-                </ul>
-            </nav>
-        </aside>
-    </div>
+          </li>
+        </ul>
+      </nav>
+
+      <!--
+        - @click toggles the sidebar's state.
+        - The button's content (icon and text) is now rendered conditionally with v-if/v-else.
+        - ARIA attributes are dynamically bound to reflect the current state.
+      -->
+      <button 
+        class="sidebar-internal-toggle-button"
+        :aria-expanded="isSidebarOpen"
+        :aria-label="isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'"
+        @click="toggleSidebar"
+      >
+        <template v-if="isSidebarOpen">
+          <span class="icon-svg" v-html="collapseIcon"></span>
+          <span class="button-text">Collapse</span>
+        </template>
+        <template v-else>
+          <span class="icon-svg" v-html="expandIcon"></span>
+          <span class="button-text">Expand</span>
+        </template>
+      </button>
+
+    </aside>
+  </div>
 </template>
-<script>
-import { onMounted } from 'vue'
 
-export default {
-    setup() {
+<script setup>
+  import { ref } from 'vue';
 
-        const sidebarItemsData = [
-            { id: 'data', label: 'Data', icon: `<svg  xmlns="http://www.w3.org/2000/svg" fill="none" stroke-width="3.8" stroke="currentColor" class="icon-svg" viewBox="0 0 64 64"><path d="M56 16v32c0 4.42-10.75 8-24 8S8 52.42 8 48V16c0-4.42 10.75-8 24-8s24 3.58 24 8z"></path><path d="M56 16c0 4.42-10.75 8-24 8S8 20.42 8 16"></path><path d="M56 32c0 4.42-10.75 8-24 8S8 36.42 8 32"></path></svg>` },
-            { id: 'training', label: 'Training', icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="icon-svg"><path d="M19 22V11" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M19 7V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M12 22V17" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M12 13V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M5 22V11"  stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M5 7V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M3 11H7" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M17 11H21" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M10 13H14" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path></svg>` },
-            { id: 'chat', label: 'Chat', icon:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="icon-svg" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke-width="1.5"stroke-linecap="round" stroke-linejoin="round"></path></svg>`},
-        ];
-        let currentSelectedItemId = sidebarItemsData[0].id; // Default to 'Search'
-        let isSidebarOpen = true; // Sidebar is open by default
+// 1. Define the event that this component can emit
+const emit = defineEmits(['toggled']);
 
-        onMounted(() => {
-            const sidebarListElement = document.getElementById('sidebar-list');
-            const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
-            const appSidebar = document.getElementById('app-sidebar');
-            const logo = document.getElementById('logo');
-            const content = document.getElementById('content');
+// --- STATE ---
+// 'ref' makes these variables reactive. When their .value changes, the template will automatically update.
+const isSidebarOpen = ref(true); // Sidebar is open by default
+const currentSelectedItemId = ref('data'); // Default selected item ID
 
-            function renderSidebarItems() {
-                if (!sidebarListElement) return;
-                sidebarListElement.innerHTML = ''; // Clear existing items
+// --- DATA ---
+// Store static data like this. It doesn't need to be reactive itself.
+const sidebarItemsData = [
+  { id: 'data', label: 'Data', icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke-width="3.8" stroke="currentColor" class="icon-svg" viewBox="0 0 64 64"><path d="M56 16v32c0 4.42-10.75 8-24 8S8 52.42 8 48V16c0-4.42 10.75-8 24-8s24 3.58 24 8z"></path><path d="M56 16c0 4.42-10.75 8-24 8S8 20.42 8 16"></path><path d="M56 32c0 4.42-10.75 8-24 8S8 36.42 8 32"></path></svg>` },
+  { id: 'training', label: 'Training', icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 22V11" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M19 7V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M12 22V17" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M12 13V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M5 22V11"  stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M5 7V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M3 11H7" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M17 11H21" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M10 13H14" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path></svg>` },
+  { id: 'chat', label: 'Chat', icon:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="icon-svg" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke-width="1.5"stroke-linecap="round" stroke-linejoin="round"></path></svg>`},
+];
 
-                sidebarItemsData.forEach(item => {
-                    const listItem = document.createElement('li');
-                    
-                    const button = document.createElement('button');
-                    button.classList.add('nav-item-button'); // Add class for specific styling
-                    button.innerHTML = `${item.icon}<span>${item.label}</span>`;
-                    button.setAttribute('aria-label', item.label);
-                    button.setAttribute('role', 'button');
-                    button.setAttribute('data-id', item.id);
+const collapseIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" /></svg>`;
+const expandIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 4.5l7.5 7.5-7.5 7.5m6-15l7.5 7.5-7.5 7.5" /></svg>`;
 
-                    if (item.id === currentSelectedItemId) {
-                    button.classList.add('selected');
-                    const arrow = document.createElement('div');
-                    arrow.classList.add('arrow-indicator');
-                    arrow.setAttribute('aria-hidden', 'true');
-                    listItem.appendChild(arrow);
-                    }
 
-                    button.addEventListener('click', () => {
-                    handleSelectItem(item.id);
-                    });
+// --- METHODS ---
+// These functions now only need to change the state. Vue handles the rest.
 
-                    listItem.appendChild(button);
-                    sidebarListElement.appendChild(listItem);
-                });
-            }
-            function handleSelectItem(itemId) {
-                currentSelectedItemId = itemId;
-                renderSidebarItems(); // Re-render to update selection and arrow
-            }
-            function renderSidebarToggleButton() {
-                if (!sidebarToggleBtn) return;
+function handleSelectItem(itemId) {
+  currentSelectedItemId.value = itemId;
+}
 
-                if (isSidebarOpen) {
-                    sidebarToggleBtn.innerHTML = `
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" /></svg>
-                        <span class="button-text">Collapse</span>
-                    `;
-                    sidebarToggleBtn.setAttribute('aria-label', 'Collapse sidebar');
-                } else {
-                    sidebarToggleBtn.innerHTML = `
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 4.5l7.5 7.5-7.5 7.5m6-15l7.5 7.5-7.5 7.5" /></svg>
-                        <span class="button-text">Expand</span> 
-                    `; // Text will be hidden by CSS when collapsed
-                    sidebarToggleBtn.setAttribute('aria-label', 'Expand sidebar');
-                }
-                sidebarToggleBtn.setAttribute('aria-expanded', isSidebarOpen.toString());
-            }
-            function toggleSidebar() {
-                isSidebarOpen = !isSidebarOpen;
-                if (appSidebar) {
-                    appSidebar.classList.toggle('collapsed', !isSidebarOpen);
-                    logo.classList.toggle('collapsed', !isSidebarOpen);
-                    content.classList.toggle('collapsed', !isSidebarOpen);
-                }
-                renderSidebarToggleButton(); // Update button icon, text, and ARIA attributes
-            }
-            // Set initial state for sidebar 
-            appSidebar.classList.toggle('collapsed', !isSidebarOpen);
-            // Render and set up the new sidebar toggle button
-            renderSidebarToggleButton();
-            sidebarToggleBtn.addEventListener('click', toggleSidebar);
-            renderSidebarItems();
-        });
-    }
+function toggleSidebar() {
+  isSidebarOpen.value = !isSidebarOpen.value;
+  // 2. Emit the 'toggled' event and pass the new state as the payload
+  emit('toggled', isSidebarOpen.value);
 }
 </script>
 <style>
@@ -187,7 +190,7 @@ export default {
       padding: 0.875rem 0.5rem; /* Match collapsed nav item padding concept */
     }
 
-    .sidebar.collapsed .sidebar-internal-toggle-button span {
+    .sidebar.collapsed .sidebar-internal-toggle-button span:not(.icon-svg) {
       display: none; /* Hide text when collapsed */
     }
     
@@ -231,7 +234,7 @@ export default {
         padding: 0.75rem 0.5rem; /* Adjusted padding for collapsed state icons */
     }
 
-    .sidebar.collapsed .nav-item-button span {
+    .sidebar.collapsed .nav-item-button span:not(.icon-svg) {
         display: none; /* Hide text when sidebar is collapsed */
     }
 

@@ -28,7 +28,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="inputbox">
+  <div class="main-container">
     <h1 class="textcenter">Dataset</h1>
     <v-container class="border-gray">
       <v-container>
@@ -62,9 +62,7 @@ onMounted(async () => {
   </div>
 </template>
 <style scoped>
-.inputbox {
-  margin: 20px;
-}
+
 .textcenter {
   text-align: center;
 }
