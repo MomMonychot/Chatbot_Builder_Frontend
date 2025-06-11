@@ -16,7 +16,7 @@ const vuetify = createVuetify({
     directives,
     defaults: {
       VBtn: {
-        class:'green-600',
+        class:'green-700',
       },
     }
 

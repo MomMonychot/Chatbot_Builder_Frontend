@@ -14,6 +14,9 @@ const searchText = () => {
   );
   filteredData.value = result;
 };
+const goback = () => {
+  window.history.back();
+};
 onMounted(async () => {
   try {
     const response = await fetch("/test.json");
@@ -29,7 +32,17 @@ onMounted(async () => {
 
 <template>
   <div class="main-container">
-    <h1 class="textcenter">Dataset</h1>
+    <div class="header">
+      <h1 style="text-align: center;">Dataset</h1>
+      <div class="btn-container">
+        <button
+            class="add-dataset-button"
+            @click="goback"
+          >
+            Back
+        </button>
+        </div>
+    </div>
     <v-container class="border-gray">
       <v-container>
         <h2>Add New Data</h2>
@@ -54,6 +67,7 @@ onMounted(async () => {
             @update:search="searchText"
           ></v-combobox>
           <!-- @input="searchText" -->
+           
           <v-btn color="rgb(92, 184, 116)">Save</v-btn>
         </div>
       </v-container>
@@ -65,5 +79,18 @@ onMounted(async () => {
 
 .textcenter {
   text-align: center;
+}
+.add-dataset-button {
+  background-color: white;
+  color: black;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.375rem;
+  border: solid 1px #ccc;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out;
+  display: inline-block;
+  margin-bottom: 20px;
 }
 </style>

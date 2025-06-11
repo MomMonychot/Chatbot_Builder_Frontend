@@ -1,39 +1,42 @@
 <template>
   <div class="main-container">
-    
-    <div class="header">
-      <h1 style="text-align: center;">Dataset</h1>
-      <div class="btn-container">
-        <button
-            id="add-new-dataset-btn"
-            class="add-dataset-button"
-            aria-label="Add new dataset"
-            @click="handleAddNew"
-          >
-            Add New Dataset
-        </button>
+    <div class="content-wrapper ">
+      <div class="header">
+        <h1>Dataset</h1>
+        <div class="btn-container">
+          <button
+              id="add-new-dataset-btn"
+              class="add-dataset-button green-700"
+              aria-label="Add new dataset"
+              @click="handleAddNew"
+            >
+              Add New Dataset
+          </button>
+        </div>
       </div>
-
-    </div>
-
-    <div class="dataset-grid-container">
-      <a
-        v-for="dataset in datasets"
-        :key="dataset.id"
-        href="javascript:void(0);"
-        class="dataset-card"
-        role="article"
-        :aria-labelledby="`dataset-name-${dataset.id}`"
-      >
-        <h3 :id="`dataset-name-${dataset.id}`">{{ dataset.title }}</h3>
-        <p><strong>Date:</strong> {{ dataset.date }}</p>
-        <p><strong>Questions:</strong> {{ dataset.questions }}</p>
-      </a>
+      <div class="dataset-grid-container">
+        <a
+          v-for="dataset in datasets"
+          :key="dataset.id"
+          href="javascript:void(0);"
+          class="dataset-card"
+          role="article"
+          :aria-labelledby="`dataset-name-${dataset.id}`"
+        >
+          <h3 :id="`dataset-name-${dataset.id}`">{{ dataset.title }}</h3>
+          <p><strong>Date:</strong> {{ dataset.date }}</p>
+          <p><strong>Questions:</strong> {{ dataset.questions }}</p>
+        </a>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
+
+import { useRouter } from 'vue-router';
+const router = useRouter();
+
   const datasets = [
     { id: 'ds1', title: 'Customer Feedback Q1 2024', date: '2024-03-15', questions: 120 },
     { id: 'ds2', title: 'Product Usability Study - Alpha', date: '2024-04-02', questions: 75 },
@@ -49,7 +52,7 @@
 
 function handleAddNew() {
   // Add your logic here
-  alert('Add new dataset clicked!')
+  router.push('/dataDetail')
 }
 </script>
 
@@ -84,20 +87,12 @@ h1 {
   text-align: left; /* Aligns to the left, as in the original image */
 }
 
-.btn-container{
-  /* No styles needed here anymore, the header's flex handles it */
-}
-
 .add-dataset-button {
-  background-color: #166534;
-  color: white;
   padding: 0.625rem 1.25rem;
   border-radius: 0.375rem;
   border: none;
   font-size: 0.95rem;
   font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease-in-out;
   display: inline-block;
 }
 
@@ -105,17 +100,10 @@ h1 {
   background-color: #15803d;
 }
 
-.add-dataset-button:focus {
-  outline: 2px solid #4ade80;
-  outline-offset: 2px;
-}
 
 .dataset-grid-container {
   flex-grow: 1; /* This is correct! It tells the grid to take all remaining space */
   overflow-y: auto; /* This is correct! It adds the scrollbar when needed */
-  
-  /* Remove the top margin, spacing is now handled by the header's padding */
-  /* margin-top: 40px; */ 
 
   /* Add some padding so the scrollbar doesn't overlap the content */
   padding-right: 10px;
@@ -143,6 +131,7 @@ h1 {
 .dataset-card:hover {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07),
     0 4px 6px -2px rgba(0, 0, 0, 0.04);
+  transform: scale(1.03);
 }
 
 .dataset-card h3 {
