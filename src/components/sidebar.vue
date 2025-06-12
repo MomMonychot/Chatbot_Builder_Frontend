@@ -85,7 +85,9 @@
   const emit = defineEmits(['toggled']);
   const isSidebarOpen = ref(true); // Sidebar is open by default
   const currentSelectedItemId = ref(window.location.pathname.split('/')[1]); // Default selected item ID
-
+  if(currentSelectedItemId.value === '') {
+    currentSelectedItemId.value = 'data'; // Default to 'data' if no path is set
+  }
   // --- DATA ---
   // Store static data like this. It doesn't need to be reactive itself.
   const sidebarItemsData = [
@@ -101,14 +103,11 @@
   // --- METHODS ---
 
   function handleSelectItem(itemId) {
-    console.log('trigger select sidebar')
-    console.log(itemId)
     if (itemId === currentSelectedItemId.value) {
       // If the item is already selected, do nothing
       return;
     }
     currentSelectedItemId.value = itemId;
-    console.log(`Selected item ID: ${itemId}`);
     if(itemId=== 'data') {
       router.push('/');
       return;
