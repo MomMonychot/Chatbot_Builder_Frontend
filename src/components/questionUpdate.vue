@@ -93,6 +93,18 @@ const hasAnyChanges = computed(() => {
 .wrap-chips .v-chip__content {
   white-space: normal; /* Ensure the text inside the chip wraps */
 }
+.responseType{
+  display: flex;
+  align-items: center;
+  margin-top: -5px;
+  font-size: 18px;
+  margin-bottom: 25px;
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+}
 </style>
 
 <template>
@@ -159,17 +171,15 @@ const hasAnyChanges = computed(() => {
             </v-row>
 
             <!-- dynamic or static -->
-            <v-row>
-              <v-col>
-                <h2>Response Type</h2>
-                <v-checkbox
-                  label="Dynamic"
-                  color="success"
-                  v-model="dynamic"
-                  @click="changeType"
-                ></v-checkbox>
-              </v-col>
-            </v-row>
+
+              <div class="responseType">
+                <b>Response Type:</b>
+                <div class="checkbox">
+                  <input type="checkbox" id="vehicle1" name="vehicle1" @click="changeType" v-model="dynamic">
+                  <div class="checkbox">Dynamic</div>
+                </div>
+              </div>
+
             <!-- static respone -->
             <v-row v-if="!dynamic">
               <v-col>
