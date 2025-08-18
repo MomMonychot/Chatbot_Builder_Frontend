@@ -11,7 +11,10 @@
         <!-- The 'collapsed' class is also bound here -->
         <img src="/logo.png" alt="Company Logo" class="logo" :class="{ 'collapsed': !isSidebarOpen }" />
       </div>
-
+      <div class="FSA">
+        <h3 class=" text-lg" v-if="isSidebarOpen">Fintech Center of FSA</h3>
+        <h4 class=" text-lg collapsed" v-else>FTC</h4>
+      </div>
       <nav>
         <!-- 
           - We use v-for to declaratively render the list from our data.
@@ -299,5 +302,11 @@
     .sidebar.collapsed .arrow-indicator {
         opacity: 0;
         visibility: hidden;
+    }
+    .FSA{
+        text-align: center;
+        margin: -15px 10px 15px;
+        color: #c3973f;/* Gold color */
+        font-family: Times New Roman, TimesNewRomanPSMT, Times New Roman Bold, TimesNewRomanPS-BoldMT, Times New Roman Italic;
     }
 </style>
