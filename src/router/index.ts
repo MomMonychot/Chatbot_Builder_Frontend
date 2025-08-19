@@ -16,7 +16,7 @@ const router = createRouter({
       // path: '/dataDetail',
       path: '/',
       name:'dataDetail',
-      component: () => import('../views/DatasetDetail.vue'),
+      component: () => import('../views/dataList.vue'),
     },
     {
       path: '/chat',
