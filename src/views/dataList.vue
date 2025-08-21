@@ -24,12 +24,12 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Tag Name</th>
+              <th>Tag</th>
               <th style="width: 1%">&nbsp;</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(tag,index) in paginatedTags" :key="index">
+            <tr v-for="(tag, index) in paginatedTags" :key="index">
               <td>{{ tag }}</td>
               <td class="table-actions">
                 <button
@@ -63,67 +63,59 @@
         </span>
 
         <div class="pagination-buttons" v-if="totalPages > 1">
+          <!-- Previous -->
           <button
-            v-for="i in totalPages"
+            class="pagination-btn"
+            :disabled="tagCurrentPage === 1"
+            @click="goPrev"
+            aria-label="Previous page"
+          >
+            &lt;
+          </button>
+
+          <!-- Page Numbers -->
+          <button
+            v-for="i in visiblePages"
             :key="i"
+            class="pagination-btn"
             :class="{ active: i === tagCurrentPage }"
             @click="tagCurrentPage = i"
             :aria-label="`Go to page ${i}`"
-            :aria-current="i === tagCurrentPage ? 'page' : null"
+            :aria-current="i === tagCurrentPage ? 'page' : 'false'"
           >
             {{ i }}
+          </button>
+
+          <!-- Next -->
+          <button
+            class="pagination-btn"
+            :disabled="tagCurrentPage === totalPages"
+            @click="goNext"
+            aria-label="Next page"
+          >
+            &gt;
           </button>
         </div>
       </div>
 
-      <!-- Modal -->
-      <div
-        v-if="isModalOpen"
-        id="tag-modal"
-        class="modal-overlay"
-        @click.self="closeTagModal"
-      >
-        <div class="modal-content">
-          <div class="modal-header">
-            <h2>{{ modalTitle }}</h2>
-            <button
-              @click="closeTagModal"
-              class="modal-close-button"
-              aria-label="Close dialog"
-            >
-              &times;
-            </button>
-          </div>
-          <div class="modal-body">
-            <label for="tag-name-input">Tag Name:</label>
-            <input
-              type="text"
-              id="tag-name-input"
-              v-model="tagNameInput"
-              placeholder="Enter a tag name"
-            />
-          </div>
-          <div class="modal-footer">
-            <button @click="closeTagModal" class="cancel-button">Cancel</button>
-            <button @click="handleSaveTag" class="save-button">Save</button>
-          </div>
-        </div>
-      </div>
+      <!-- end -->
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed ,onMounted} from "vue";
+import { ref, computed, onMounted } from "vue";
 import axios from "axios";
+import { useRouter } from "vue-router";
+const router = useRouter();
 const pencilIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" /></svg>`;
 const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
-
 
 const rawData = ref([]);
 // Fetch tags from the backend
 onMounted(async () => {
-    const response = await axios.get("https://welcome-bass-thankful.ngrok-free.app/intents/tags",
+  const response = await axios.get(
+    "https://welcome-bass-thankful.ngrok-free.app/intents/tags",
     {
       withCredentials: true, //need for backend
       headers: {
@@ -135,23 +127,28 @@ onMounted(async () => {
 });
 
 // handle search and paging
+const tagsPerPage = 10;
+const tagCurrentPage = ref(1);
+const maxVisiblePages = 3;
 const tagSearchQuery = ref("");
+
 const filteredTags = computed(() =>
   rawData.value.filter((tag) =>
     tag.toLowerCase().includes(tagSearchQuery.value.toLowerCase())
   )
 );
 
-const tagsPerPage = 10;
-const totalPages = computed(() =>{
-    return Math.ceil(filteredTags.value.length / tagsPerPage);
-});
-const tagCurrentPage = ref(1);
+const totalPages = computed(() =>
+  Math.ceil(filteredTags.value.length / tagsPerPage)
+);
+
 const startIndex = computed(() => (tagCurrentPage.value - 1) * tagsPerPage);
 const endIndex = computed(() => startIndex.value + tagsPerPage);
+
 const paginatedTags = computed(() =>
   filteredTags.value.slice(startIndex.value, endIndex.value)
 );
+
 const startItem = computed(() =>
   filteredTags.value.length > 0 ? startIndex.value + 1 : 0
 );
@@ -159,47 +156,71 @@ const endItem = computed(() =>
   Math.min(endIndex.value, filteredTags.value.length)
 );
 
+// Compute the sliding window of visible pages
+const visiblePages = computed(() => {
+  const total = totalPages.value;
+  const current = tagCurrentPage.value;
+  let start, end;
 
-const isModalOpen = ref(false);
-const modalTitle = ref("");
-const tagNameInput = ref("");
-const editingTagId = ref("");
+  if (total <= maxVisiblePages) {
+    start = 1;
+    end = total;
+  } else {
+    const buffer = Math.floor(maxVisiblePages / 2);
+    if (current - buffer <= 1) {
+      start = 1;
+      end = maxVisiblePages;
+    } else if (current + buffer >= total) {
+      start = total - maxVisiblePages + 1;
+      end = total;
+    } else {
+      start = current - buffer;
+      end = current + buffer;
+    }
+  }
+
+  const pages = [];
+  for (let i = start; i <= end; i++) pages.push(i);
+  return pages;
+});
+
+// Methods for previous/next buttons
+function goPrev() {
+  if (tagCurrentPage.value > 1) tagCurrentPage.value--;
+}
+function goNext() {
+  if (tagCurrentPage.value < totalPages.value) tagCurrentPage.value++;
+}
+
+// Functions to handle tag actions
 
 function openTagModal(tagId = null) {
-  if (tagId!=null) {
-    modalTitle.value = "Edit Tag";
-    tagNameInput.value = rawData.value[tagId];
-    editingTagId.value = tagId;
+  if (tagId != null) {
+    console.log("Editing tag with ID:", tagId);
+    //redirect to edit tag
+    router.push({ name: "dataForm", params: { id: tagId } });
   } else {
-    modalTitle.value = "Add New Tag";
-    tagNameInput.value = "";
-    editingTagId.value = "";
+    console.log("Creating new tag");
+    // redirect to create new tag
+    router.push({ name: "dataForm" });
   }
-  isModalOpen.value = true;
 }
-
-function closeTagModal() {
-  isModalOpen.value = false;
-}
-
-function handleSaveTag() {
-  const name = tagNameInput.value.trim();
-  if (!name) {
-    alert("Tag name cannot be empty.");
-    return;
-  }
-  if (editingTagId.value!== "") {
-    const tag = rawData.value[editingTagId.value];
-    if (tag) rawData.value[editingTagId.value] = name; //if tag exists, update it
-  } else {
-    rawData.value.push(name);//if no tag, add it
-  }
-  closeTagModal();
-}
-
-function handleDeleteTag(tagId, tagName) {
+async function handleDeleteTag(tagId, tagName) {
   if (window.confirm(`Are you sure you want to delete the tag "${tagName}"?`)) {
-    rawData.value = rawData.value.filter((t) => t !== tagName);
+    // Call backend API to delete tag
+    const response = await axios.delete("https://welcome-bass-thankful.ngrok-free.app/intents/"+tagName,
+    {
+      withCredentials: true, //need for backend
+      headers: {
+        Accept: "application/json",
+      },
+    })
+    if(response.status===404) alert("Tag not found or already deleted.");
+    else if(response.status===200) {
+      alert(response.data.message);
+      // Optionally, refresh the page or update the list
+      window.location.reload();
+    } else alert("Failed to delete tag. Please try again.");
   }
 }
 </script>
@@ -259,7 +280,7 @@ function handleDeleteTag(tagId, tagName) {
 .model-action-button:hover {
   background-color: #f3f4f6;
   border-color: lightblue;
-  color:blue;
+  color: blue;
 }
 .model-action-button.delete:hover {
   background-color: #fef2f2;
@@ -360,108 +381,5 @@ function handleDeleteTag(tagId, tagName) {
   color: white;
   font-weight: 600;
   cursor: default;
-}
-
-/* Modal */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(17, 24, 39, 0.6);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 2000;
-}
-.modal-content {
-  background-color: #ffffff;
-  border-radius: 0.5rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  width: 90%;
-  max-width: 500px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-}
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-.modal-header h2 {
-  margin: 0;
-  font-size: 1.25rem;
-  color: #166534;
-}
-.modal-close-button {
-  background: transparent;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: #6b7280;
-  padding: 0;
-  line-height: 1;
-}
-.modal-body {
-  padding: 1.5rem;
-  overflow-y: auto;
-}
-.modal-body label {
-  display: block;
-  font-weight: 500;
-  margin-bottom: 0.5rem;
-  color: #374151;
-}
-.modal-body input {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  font-size: 0.95rem;
-  box-sizing: border-box;
-  background-color: #ffffff;
-  color: #1f2937;
-}
-.modal-body input:focus {
-  outline: none;
-  border-color: #166534;
-  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.2);
-}
-.modal-footer {
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #e5e7eb;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  background-color: #f9fafb;
-}
-.modal-footer button {
-  padding: 0.625rem 1.25rem;
-  border-radius: 0.375rem;
-  border: 1px solid transparent;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease-in-out;
-}
-.modal-footer .save-button {
-  background-color: #166534;
-  color: white;
-}
-.modal-footer .save-button:hover {
-  background-color: #15803d;
-}
-.modal-footer .cancel-button {
-  background-color: #ffffff;
-  color: #374151;
-  border-color: #d1d5db;
-}
-.modal-footer .cancel-button:hover {
-  background-color: #f3f4f6;
 }
 </style>
