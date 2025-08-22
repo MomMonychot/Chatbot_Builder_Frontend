@@ -30,7 +30,10 @@
         >
           <div class="section-header" @click="toggleSection('questions')">
             <h3>Questions</h3>
-            <span class="section-toggle-icon icon-svg" v-html="chevronDownSVG"></span>
+            <span
+              class="section-toggle-icon icon-svg"
+              v-html="chevronDownSVG"
+            ></span>
           </div>
           <div class="section-content">
             <div id="questions-list">
@@ -104,13 +107,13 @@
             <div class="response-groups-container">
               <div
                 v-for="(group, gIndex) in currentTag.answerGroups"
-                :key="group.id"
+                :key="gIndex"
                 class="response-group-card section-container"
-                :class="{ collapsed: collapsedGroups.includes(group.id) }"
+                :class="{ collapsed: collapsedGroups.includes(gIndex) }"
               >
                 <div
                   class="response-group-header section-header"
-                  @click="toggleGroup(group.id)"
+                  @click="toggleGroup(gIndex)"
                 >
                   <h3>Response Group</h3>
                   <div class="header-actions">
@@ -120,7 +123,10 @@
                     >
                       &times;
                     </button>
-                    <span class="section-toggle-icon icon-svg" v-html="chevronDownSVG"></span>
+                    <span
+                      class="section-toggle-icon icon-svg"
+                      v-html="chevronDownSVG"
+                    ></span>
                   </div>
                 </div>
                 <div class="response-group-body section-content">
@@ -129,13 +135,13 @@
                     <h3>Keys</h3>
                     <div class="keys-list">
                       <div
-                        v-for="(key, kIndex) in group.keys"
+                        v-for="(k, kIndex) in group.key"
                         :key="kIndex"
                         class="key-item"
                       >
                         <input
                           class="form-input"
-                          v-model="currentTag.answerGroups[gIndex].keys[kIndex]"
+                          v-model="currentTag.answerGroups[gIndex].key[kIndex]"
                           placeholder="Enter a key"
                         />
                         <button
@@ -150,13 +156,12 @@
                       + Add Key
                     </button>
                   </div>
-
                   <!-- Answers -->
                   <div class="answers-section">
                     <h3>Answers</h3>
                     <div class="answers-list">
                       <div
-                        v-for="(ans, aIndex) in group.answers"
+                        v-for="(ans, aIndex) in group.values"
                         :key="aIndex"
                         class="answer-item"
                       >
@@ -165,14 +170,13 @@
                             style="border: 0px"
                             theme="snow"
                             toolbar=""
-                            v-model="
-                              currentTag.answerGroups[gIndex].answers[aIndex]
+                            v-model:content="
+                              currentTag.answerGroups[gIndex].values[aIndex]
                             "
                             contentType="html"
                             placeholder="Enter a bot answer"
                           ></QuillEditor>
                         </div>
-
                         <button
                           class="delete-item-btn"
                           @click="removeGroupAnswer(gIndex, aIndex)"
@@ -257,7 +261,8 @@ const isDynamic = computed({
 
 // Save
 async function saveTag() {
-  //send to api
+  console.log("Current Tag Data:", currentTag.value);
+  // send to api
   await axios
     .post(
       "https://welcome-bass-thankful.ngrok-free.app/intents/",
@@ -284,19 +289,17 @@ async function saveTag() {
         router.push("/");
       } else {
         alert(
-          "An error occurred while saving the tag. Please try again. response",
-          response
+          "An error occurred while saving the tag. Please try again. response"
         );
+        console.error("Error response:", response);
       }
     })
     .catch((error) => {
       if (error.response.status === 400) {
         alert(error.response.data.detail);
       } else {
-        alert(
-          "An error occurred while saving the tag. Please try again.",
-          error.response
-        );
+        alert("An error occurred while saving the tag. Please try again.");
+        console.error("Error response:", error.response);
       }
     });
 
@@ -388,9 +391,8 @@ function removeAnswer(index) {
 // Dynamic groups
 function addGroup() {
   currentTag.value.answerGroups.push({
-    id: `group${Date.now()}`,
-    keys: [""],
-    answers: [""],
+    key: [""],
+    values: [""],
   });
 }
 function removeGroup(index) {
@@ -398,19 +400,19 @@ function removeGroup(index) {
   if (currentTag.value.answerGroups.length === 0) addGroup();
 }
 function addKey(groupIndex) {
-  currentTag.value.answerGroups[groupIndex].keys.push("");
+  currentTag.value.answerGroups[groupIndex].key.push("");
 }
 function removeKey(groupIndex, keyIndex) {
-  currentTag.value.answerGroups[groupIndex].keys.splice(keyIndex, 1);
-  if (currentTag.value.answerGroups[groupIndex].keys.length === 0)
+  currentTag.value.answerGroups[groupIndex].key.splice(keyIndex, 1);
+  if (currentTag.value.answerGroups[groupIndex].key.length === 0)
     addKey(groupIndex);
 }
 function addGroupAnswer(groupIndex) {
-  currentTag.value.answerGroups[groupIndex].answers.push("");
+  currentTag.value.answerGroups[groupIndex].values.push("");
 }
 function removeGroupAnswer(groupIndex, answerIndex) {
-  currentTag.value.answerGroups[groupIndex].answers.splice(answerIndex, 1);
-  if (currentTag.value.answerGroups[groupIndex].answers.length === 0)
+  currentTag.value.answerGroups[groupIndex].values.splice(answerIndex, 1);
+  if (currentTag.value.answerGroups[groupIndex].values.length === 0)
     addGroupAnswer(groupIndex);
 }
 </script>
@@ -704,7 +706,7 @@ input:checked + .slider:before {
 }
 .section-toggle-icon {
   transition: transform 0.2s ease-in-out;
-  color: #4B5563;
+  color: #4b5563;
 }
 .section-container.collapsed .section-toggle-icon,
 .response-group-card.collapsed .section-toggle-icon {
