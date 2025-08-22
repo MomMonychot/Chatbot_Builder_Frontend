@@ -207,7 +207,12 @@
         <button class="secondary-action-button" @click="cancelEdit">
           Cancel
         </button>
-        <button class="primary-action-button" @click="saveTag">Save</button>
+        <button
+          class="primary-action-button"
+          @click="isEditMode ? updateTag() : saveTag()"
+        >
+          Save
+        </button>
       </div>
     </div>
   </div>
@@ -225,8 +230,7 @@ const chevronDownSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" view
 // Determine if we are in edit mode based on route params
 const tagName = route.params.tag ?? "";
 const isEditMode = !!tagName;
-
-
+const originalData = ref({});
 // Reactive state
 const currentTag = ref({
   name: "",
@@ -239,22 +243,30 @@ const currentTag = ref({
 onMounted(async () => {
   //read data when in edit mode
   if (isEditMode) {
-    const tag = await axios
-      .get(`https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}`, {
+    const tag = await axios.get(
+      `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}`,
+      {
         withCredentials: true,
-        headers: {
-          Accept: "application/json",
-        },
+      }
+    );
+    const isObject = typeof tag.data.responses[0] === "object";
+    originalData.value = JSON.parse(
+      JSON.stringify({
+        name: tag.data.tag,
+        questions: tag.data.patterns,
+        responseType: isObject ? "dynamic" : "normal",
+        answerGroups: isObject ? tag.data.responses : [],
+        answers: isObject ? [""] : tag.data.responses,
       })
-    const isObject =  typeof tag.data.responses[0] === "object";
-    currentTag.value ={
+    );
+
+    currentTag.value = {
       name: tag.data.tag,
       questions: tag.data.patterns,
-      responseType: isObject ? "dynamic": "normal" ,
-      answerGroups: isObject ? tag.data.responses: [],
-      answers: isObject ? [""]: tag.data.responses,
-    }
-    console.log("Current Tag Data:", currentTag.value);
+      responseType: isObject ? "dynamic" : "normal",
+      answerGroups: isObject ? tag.data.responses : [],
+      answers: isObject ? [""] : tag.data.responses,
+    };
   }
 });
 // Cancel
@@ -263,7 +275,6 @@ function cancelEdit() {
     router.push("/");
   }
 }
-
 
 const isDynamic = computed({
   //returns true if responseType is "dynamic"
@@ -282,101 +293,241 @@ const isDynamic = computed({
   },
 });
 
-// Save
-async function saveTag() {
-  console.log("Current Tag Data:", currentTag.value);
-  // send to api
-  await axios
-    .post(
-      "https://welcome-bass-thankful.ngrok-free.app/intents/",
-      [
-        {
-          tag: currentTag.value.name,
-          patterns: currentTag.value.questions,
-          // if dynamic, send answerGroups, else send answers
-          responses: isDynamic.value
-            ? currentTag.value.answerGroups
-            : currentTag.value.answers,
-        },
-      ],
-      {
-        withCredentials: true,
-        headers: {
-          Accept: "application/json",
-        },
+// vlidation
+const cleanText = (text) =>
+  text
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, "")
+    .trim();
+
+function validateTag() {
+  // --- Helper to clean rich text ---
+
+  // --- Tag name validation ---
+  if (!currentTag.value.name.trim()) {
+    alert("Tag Name is required.");
+    return false;
+  }
+  // --- Questions validation ---
+  if (!currentTag.value.questions.some((q) => q.trim())) {
+    alert("At least one valid question is required.");
+    return false;
+  }
+
+  // --- Answers validation ---
+  if (isDynamic.value) {
+    for (const group of currentTag.value.answerGroups) {
+      const hasKey = group.key?.some((k) => k.trim()) ?? false;
+      const hasAnswer = group.values?.some((a) => cleanText(a) !== "") ?? false;
+
+      if (!hasKey || !hasAnswer) {
+        alert("Each dynamic group must have at least one key and one answer.");
+        return false;
       }
-    )
-    .then((response) => {
-      if (response.status === 201) {
-        alert("Tag saved successfully!");
-        router.push("/");
-      } else {
-        alert(
-          "An error occurred while saving the tag. Please try again. response"
-        );
-        console.error("Error response:", response);
-      }
-    })
-    .catch((error) => {
-      if (error.response.status === 400) {
-        alert(error.response.data.detail);
-      } else {
-        alert("An error occurred while saving the tag. Please try again.");
-        console.error("Error response:", error.response);
-      }
-    });
+    }
+  } else {
+    const hasStaticAnswer = currentTag.value.answers.some(
+      (a) => cleanText(a) !== ""
+    );
 
-  // const name = currentTag.value.name.trim();
-  // if (!name) return alert("Tag Name is required.");
-
-  // if (
-  //   !isEditMode &&
-  //   allTags.value.some((t) => t.name.toLowerCase() === name.toLowerCase())
-  // ) {
-  //   return alert("A tag with this name already exists.");
-  // }
-
-  // if (!currentTag.value.questions.some((q) => q.trim()))
-  //   return alert("At least one valid question is required.");
-
-  // if (isDynamic.value) {
-  //   for (const group of currentTag.value.answerGroups) {
-  //     if (
-  //       !group.keys.some((k) => k.trim()) ||
-  //       !group.answers.some((a) => a.trim())
-  //     ) {
-  //       return alert(
-  //         "Each dynamic group must have at least one key and one answer."
-  //       );
-  //     }
-  //   }
-  // } else {
-  //   if (!currentTag.value.answers.some((a) => a.trim())) {
-  //     return alert("At least one valid answer is required.");
-  //   }
-  // }
-
-  // if (isEditMode) {
-  //   const idx = allTags.value.findIndex((t) => t.id === tagId);
-  //   if (idx !== -1) allTags.value[idx] = { ...currentTag.value, id: tagId };
-  // } else {
-  //   allTags.value.push({ ...currentTag.value, id: `tag${Date.now()}` });
-  // }
-
-  // alert("Tag saved successfully!");
-  // console.log("Current Tags Data:", allTags.value);
+    if (!hasStaticAnswer) {
+      alert("At least one valid answer is required.");
+      return false;
+    }
+  }
+  // If all validations passed
+  return true;
 }
 
-// Mock DB
-// const allTags = ref([
-//   {
-//     id: "tag1",
-//     name: "Greeting",
-//     responseType: "normal",
-//     questions: ["Hi", "Hello"],
-//     answers: ["Hello there!"],
-//   },
-// ]);
+// Update tag
+async function updateTag() {
+  if (validateTag()) {
+    // update tag
+    const isChanged =
+      JSON.stringify(originalData.value) !== JSON.stringify(currentTag.value);
+    if (!isChanged) return alert("No changes detected. Nothing to save.");
+    else if (isChanged) {
+      // Determine changed fields
+      const changedKeys = Object.keys(originalData.value).filter(
+        (key) =>
+          JSON.stringify(originalData.value[key]) !==
+          JSON.stringify(currentTag.value[key])
+      );
+      console.log("Changed fields:", changedKeys);
+
+      //change only name
+      if (changedKeys.length === 1 && changedKeys[0] === "name") {
+        await axios
+          .patch(
+            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/tag`,
+            {
+              new_tag: currentTag.value.name,
+            },
+            {
+              withCredentials: true,
+            }
+          )
+          .then((response) => {
+            console.log(response);
+            alert("Tag update successfully!");
+            router.push("/");
+          })
+          .catch((error) => {
+            console.log(error);
+            alert(
+              "An error occurred while updating the tag. Please try again."
+            );
+          });
+      }
+      //change only questions
+      else if (changedKeys.length === 1 && changedKeys[0] === "questions") {
+        await axios
+          .patch(
+            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/patterns`,
+            {
+              new_patterns: currentTag.value.questions,
+            },
+            {
+              withCredentials: true,
+            }
+          )
+          .then((response) => {
+            console.log(response);
+            alert("Tag update successfully!");
+            router.push("/");
+          })
+          .catch((error) => {
+            console.log(error);
+            alert(
+              "An error occurred while updating the tag. Please try again."
+            );
+          });
+      }
+      //change only answers and it is static
+      else if (
+        (changedKeys.length === 1&&
+        changedKeys[0] === "answers"&&
+        !isDynamic.value)
+      ) {
+        await axios
+          .patch(
+            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/responses/static`,
+            {
+              new_responses: currentTag.value.answers,
+            },
+            {
+              withCredentials: true,
+            }
+          )
+          .then((response) => {
+            console.log(response);
+            alert("Tag update successfully!");
+            router.push("/");
+          })
+          .catch((error) => {
+            console.log(error);
+            alert(
+              "An error occurred while updating the tag. Please try again."
+            );
+          });
+      }
+      //change only answers and it is dynamic
+      else if (
+        (changedKeys.length === 1&&
+        changedKeys[0] === "answerGroups"&&
+        isDynamic.value)
+      ) {
+        await axios
+          .patch(
+            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/responses/dynamic`,
+            {
+              new_responses: currentTag.value.answerGroups,
+            },
+            {
+              withCredentials: true,
+            }
+          )
+          .then((response) => {
+            console.log(response);
+            alert("Tag update successfully!");
+            router.push("/");
+          })
+          .catch((error) => {
+            console.log(error);
+            alert(
+              "An error occurred while updating the tag. Please try again."
+            );
+          });
+      }
+      //change multiple fields
+      else if (changedKeys.length > 1) {
+        console.log("Multiple fields changed, updating all.");
+        console.log("Current Tag Data to be sent:", currentTag.value);
+
+        await axios
+          .put(
+            "https://welcome-bass-thankful.ngrok-free.app/intents/" + tagName,
+            {
+              tag: currentTag.value.name,
+              patterns: currentTag.value.questions,
+              // if dynamic, send answerGroups, else send answers
+              responses: isDynamic.value
+                ? currentTag.value.answerGroups
+                : currentTag.value.answers,
+            },
+            {
+              withCredentials: true,
+            }
+          )
+          .then((response) => {
+            console.log(response);
+            alert("Tag update successfully!");
+            router.push("/");
+          })
+          .catch((error) => {
+            console.log(error);
+            alert(
+              "An error occurred while updating the tag. Please try again."
+            );
+          });
+      }
+    }
+  }
+}
+// Save and edit
+async function saveTag() {
+  console.log("Saving tag:", currentTag.value);
+  // send to api
+  if (validateTag()) {
+    console.log("Tag is valid. Proceeding to save.");
+    await axios
+      .post(
+        "https://welcome-bass-thankful.ngrok-free.app/intents/",
+        [
+          {
+            tag: currentTag.value.name,
+            patterns: currentTag.value.questions,
+            // if dynamic, send answerGroups, else send answers
+            responses: isDynamic.value
+              ? currentTag.value.answerGroups
+              : currentTag.value.answers,
+          },
+        ],
+        {
+          withCredentials: true,
+        }
+      )
+      .then((response) => {
+        console.log(response);
+        alert("Tag update successfully!");
+        router.push("/");
+      })
+      .catch((error) => {
+        console.log(error);
+        alert("An error occurred while updating the tag. Please try again.");
+      });
+  }
+}
 
 // Collapsible sections
 const collapsedSections = ref({ questions: false });
@@ -734,5 +885,8 @@ input:checked + .slider:before {
 .section-container.collapsed .section-toggle-icon,
 .response-group-card.collapsed .section-toggle-icon {
   transform: rotate(-90deg);
+}
+.main-container {
+  height: 100%;
 }
 </style>
