@@ -213,7 +213,7 @@
   </div>
 </template>
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import { QuillEditor } from "@vueup/vue-quill";
@@ -223,15 +223,9 @@ const router = useRouter(); // for go to other page
 const route = useRoute(); // for accessing route parameters
 const chevronDownSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>`;
 // Determine if we are in edit mode based on route params
-const tagId = route.params.id ?? "";
-const isEditMode = !!tagId;
+const tagName = route.params.tag ?? "";
+const isEditMode = !!tagName;
 
-// Cancel
-function cancelEdit() {
-  if (confirm("Are you sure you want to cancel?")) {
-    router.push("/");
-  }
-}
 
 // Reactive state
 const currentTag = ref({
@@ -241,6 +235,35 @@ const currentTag = ref({
   answers: [""], //responses
   answerGroups: [], //for dynamic responses
 });
+
+onMounted(async () => {
+  //read data when in edit mode
+  if (isEditMode) {
+    const tag = await axios
+      .get(`https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}`, {
+        withCredentials: true,
+        headers: {
+          Accept: "application/json",
+        },
+      })
+    const isObject =  typeof tag.data.responses[0] === "object";
+    currentTag.value ={
+      name: tag.data.tag,
+      questions: tag.data.patterns,
+      responseType: isObject ? "dynamic": "normal" ,
+      answerGroups: isObject ? tag.data.responses: [],
+      answers: isObject ? [""]: tag.data.responses,
+    }
+    console.log("Current Tag Data:", currentTag.value);
+  }
+});
+// Cancel
+function cancelEdit() {
+  if (confirm("Are you sure you want to cancel?")) {
+    router.push("/");
+  }
+}
+
 
 const isDynamic = computed({
   //returns true if responseType is "dynamic"
@@ -345,15 +368,15 @@ async function saveTag() {
 }
 
 // Mock DB
-const allTags = ref([
-  {
-    id: "tag1",
-    name: "Greeting",
-    responseType: "normal",
-    questions: ["Hi", "Hello"],
-    answers: ["Hello there!"],
-  },
-]);
+// const allTags = ref([
+//   {
+//     id: "tag1",
+//     name: "Greeting",
+//     responseType: "normal",
+//     questions: ["Hi", "Hello"],
+//     answers: ["Hello there!"],
+//   },
+// ]);
 
 // Collapsible sections
 const collapsedSections = ref({ questions: false });

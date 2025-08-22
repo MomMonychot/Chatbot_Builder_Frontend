@@ -23,7 +23,7 @@ const router = createRouter({
       component: () => import('../views/DatasetDetail.vue'),
     },
     {
-      path: '/dataForm/:id?',
+      path: '/dataForm/:tag?',
       name:'dataForm',
       component: () => import('../views/Dataform.vue'),
     },

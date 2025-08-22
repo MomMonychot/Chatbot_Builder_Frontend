@@ -34,14 +34,14 @@
               <td class="table-actions">
                 <button
                   class="model-action-button"
-                  @click="openTagModal(index)"
+                  @click="openTagModal(tag)"
                   :aria-label="`Edit ${tag}`"
                 >
                   <span class="icon-svg" v-html="pencilIconSVG"></span>
                 </button>
                 <button
                   class="model-action-button delete"
-                  @click="handleDeleteTag(index, tag)"
+                  @click="handleDeleteTag(tag)"
                   :aria-label="`Delete ${tag}`"
                 >
                   <span class="icon-svg" v-html="trashIconSVG"></span>
@@ -194,18 +194,18 @@ function goNext() {
 
 // Functions to handle tag actions
 
-function openTagModal(tagId = null) {
-  if (tagId != null) {
-    console.log("Editing tag with ID:", tagId);
+function openTagModal(tagName = null) {
+  if (tagName != null) {
+    console.log("Editing tag with ID:", tagName);
     //redirect to edit tag
-    router.push({ name: "dataForm", params: { id: tagId } });
+    router.push({ name: "dataForm", params: { tag: tagName } });
   } else {
     console.log("Creating new tag");
     // redirect to create new tag
     router.push({ name: "dataForm" });
   }
 }
-async function handleDeleteTag(tagId, tagName) {
+async function handleDeleteTag(tagName) {
   if (window.confirm(`Are you sure you want to delete the tag "${tagName}"?`)) {
     // Call backend API to delete tag
     const response = await axios.delete("https://welcome-bass-thankful.ngrok-free.app/intents/"+tagName,
