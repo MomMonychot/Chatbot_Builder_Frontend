@@ -157,16 +157,26 @@ async function handleSubmit() {
 
   // Check if we are in "edit" mode
   if (editingDataset.value) {
-    // Find the dataset in the array and update it
-    const index = datasets.value.findIndex(
-      (d) => d.id === editingDataset.value.id
+    // // Find the dataset in the array and update it
+    // const index = datasets.value.findIndex(
+    //   (d) => d.id === editingDataset.value.id
+    // );
+    // if (index !== -1) {
+    //   datasets.value[index].name = newDatasetName.value;
+    //   datasets.value[index].description = newDatasetDescription.value;
+    //   datasets.value[index].last_update = new Date().toISOString();
+    //   datasets.value[index].last_update_human = "Just now";
+    // }
+    await axios.put(
+      `https://welcome-bass-thankful.ngrok-free.app/datasets/${editingDataset.value.name}`,
+      {
+        name: newDatasetName.value,
+        description: newDatasetDescription.value,
+      },
+      { withCredentials: true }
     );
-    if (index !== -1) {
-      datasets.value[index].name = newDatasetName.value;
-      datasets.value[index].description = newDatasetDescription.value;
-      datasets.value[index].last_update = new Date().toISOString();
-      datasets.value[index].last_update_human = "Just now";
-    }
+    alert("Dataset updated successfully!");
+    window.location.reload();
   } else {
     // Create a new dataset
     await axios.post(
@@ -368,5 +378,10 @@ h1 {
   background-color: #fef2f2;
   border-color: #fca5a5;
   color: #b91c1c;
+}
+.green-700:disabled {
+  background-color: #38a05ece !important; 
+  box-shadow: none;
+  cursor: not-allowed;
 }
 </style>
