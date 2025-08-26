@@ -18,7 +18,7 @@
               :key="model.id"
               :value="model.id"
             >
-              {{ model.name }}
+              {{ model.model_type }} Version {{ model.version }}
             </option>
           </select>
         </div>
@@ -39,9 +39,7 @@
               message.sender === 'user' ? 'user-message' : 'system-message'
             "
           >
-            <div class="chat-bubble" v-html="message.text ">
-              
-            </div>
+            <div class="chat-bubble" v-html="message.text"></div>
           </div>
         </div>
         <div class="chat-input-area">
@@ -85,11 +83,8 @@ const messages = ref([]);
 const newMessage = ref("");
 const chatMessagesContainerRef = ref(null);
 
-const availableChatModels = ref([
-  { id: "gemini-2.5-flash-preview-04-17", name: "Gemini 2.5 Flash" },
-  { id: "experimental-alpha", name: "Experimental (Example Only)" },
-]);
-const selectedChatModelId = ref(availableChatModels.value[0].id);
+const availableChatModels = ref();
+const selectedChatModelId = ref();
 
 const scrollToBottom = async () => {
   await nextTick();
@@ -115,17 +110,16 @@ const sendMessage = async () => {
     newMessage.value = "";
     console.log(`Message sent using model: ${selectedChatModelId.value}`);
 
-    const respone = await axios.get(
-      "https://welcome-bass-thankful.ngrok-free.app/chatbot/handle-chat-request/?query=" +
-        text,
+    const respone = await axios.post(
+      "https://welcome-bass-thankful.ngrok-free.app/chatbot/handle-chat-request/",
       {
-        withCredentials: true,
-        headers: {
-          Accept: "application/json",
-        },
-      }
+        model_id: selectedChatModelId.value,
+        query: text,
+      },
+      { withCredentials: true }
     );
-    console.log("Response from server:", respone.data);
+
+    console.log("Response from server:", respone);
     addMessage("system", respone.data.response);
   }
 };
@@ -136,8 +130,16 @@ watch(selectedChatModelId, (newModelId) => {
   // For now, it just logs the change.
 });
 
-onMounted(() => {
+onMounted(async () => {
   addMessage("system", "Hello! How can I help you today?");
+  const model = await axios.get(
+    "https://welcome-bass-thankful.ngrok-free.app/chatbot/available-classifiers/",
+    {
+      withCredentials: true,
+    }
+  );
+  availableChatModels.value = model.data;
+  selectedChatModelId.value = availableChatModels.value[0].id;
 });
 </script>
 
