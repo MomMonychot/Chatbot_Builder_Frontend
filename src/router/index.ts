@@ -13,17 +13,17 @@ const router = createRouter({
       component: () => import('../views/Dataset.vue'),
     },
     {
-      path: '/dataList/:id?',
+      path: '/data-list/:name?',
       name:'dataList',
       component: () => import('../views/DataList.vue'),
     },
     {
-      path: '/dataDetail',
+      path: '/data-detail',
       name:'dataDetail',
       component: () => import('../views/DatasetDetail.vue'),
     },
     {
-      path: '/dataForm/:tag?',
+      path: '/data-form/:tag?',
       name:'dataForm',
       component: () => import('../views/Dataform.vue'),
     },

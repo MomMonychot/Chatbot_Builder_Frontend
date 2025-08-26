@@ -16,16 +16,19 @@
       </div>
       <div class="dataset-grid-container">
         <a
-          v-for="(data,index) in datasets"
+          v-for="(data, index) in datasets"
           :key="index"
-          @click="goPageDetail(data.id)"
+          @click="goPageDetail(data.name)"
           class="dataset-card"
           role="article"
           :aria-labelledby="`dataset-name-${data.id}`"
         >
           <h3 :id="`dataset-name-${data.id}`">{{ data.name }}</h3>
           <p><strong>Number of Tags:</strong> {{ data.intent_count }}</p>
-          <p><strong>Date:</strong> {{ new Date(data.last_update).toLocaleDateString() }}</p>
+          <p>
+            <strong>Date:</strong>
+            {{ new Date(data.last_update).toLocaleDateString() }}
+          </p>
           <p><strong>Last Update:</strong> {{ data.last_update_human }}</p>
         </a>
       </div>
@@ -36,21 +39,17 @@
 <script setup>
 import { useRouter } from "vue-router";
 import axios from "axios";
-import { ref , onMounted} from "vue";
+import { ref, onMounted } from "vue";
 
 const datasets = ref([]);
 onMounted(async () => {
-  try {
-    const response = await axios.get("https://welcome-bass-thankful.ngrok-free.app/datasets",{
-      withCredentials: true
-    });
-    datasets.value = response.data.data;
-    console.log("Fetched datasets:", datasets.value); 
-  } catch (error) {
-    console.error("Error fetching datasets:", error);
-  }
+  const response = await axios.get(
+    "https://welcome-bass-thankful.ngrok-free.app/datasets",
+    { withCredentials: true }
+  );
+  datasets.value = response.data.data;
+  // Save to localStorage
 });
-
 
 const router = useRouter();
 
@@ -58,8 +57,8 @@ const router = useRouter();
 //   // Add your logic here
 //   router.push("/dataDetail");
 // }
-function goPageDetail(id) {
-  router.push("/dataList/" + id);
+function goPageDetail(name) {
+  router.push("/data-list/" + name);
 }
 </script>
 
