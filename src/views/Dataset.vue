@@ -14,37 +14,47 @@
           </button>
         </div>
       </div>
-      <div class="dataset-grid-container">
-        <a
-          v-for="(data, index) in datasets"
-          :key="index"
-          @click="goPageDetail(data.name)"
-          class="dataset-card"
-          role="article"
-          :aria-labelledby="`dataset-name-${data.id}`"
-        >
-          <h3 :id="`dataset-name-${data.id}`">{{ data.name }}</h3>
-          <p><strong>Number of Tags:</strong> {{ data.intent_count }}</p>
-          <p>
-            <strong>Date:</strong>
-            {{ new Date(data.last_update).toLocaleDateString() }}
-          </p>
-          <p><strong>Last Update:</strong> {{ data.last_update_human }}</p>
-          <div class="card-actions">
-            <button
-              class="model-action-button"
-              @click.stop="openEditModal(data)"
-            >
-              <span class="icon-svg" v-html="pencilIconSVG"></span>
-            </button>
-            <button
-              class="model-action-button delete"
-              @click.stop="handleDeleteDataset(data.name)"
-            >
-              <span class="icon-svg" v-html="trashIconSVG"></span>
-            </button>
+      <div>
+        <div v-if="isLoading" class="dataset-grid-container">
+          <div v-for="n in 3" :key="n" class="skeleton-card">
+            <div class="skeleton-line title"></div>
+            <div class="skeleton-line text"></div>
+            <div class="skeleton-line text short"></div>
+            <div class="skeleton-line text"></div>
           </div>
-        </a>
+        </div>
+        <div v-else class="dataset-grid-container">
+          <a
+            v-for="(data, index) in datasets"
+            :key="index"
+            @click="goPageDetail(data.name)"
+            class="dataset-card"
+            role="article"
+            :aria-labelledby="`dataset-name-${data.id}`"
+          >
+            <h3 :id="`dataset-name-${data.id}`">{{ data.name }}</h3>
+            <p><strong>Number of Tags:</strong> {{ data.intent_count }}</p>
+            <p>
+              <strong>Date:</strong>
+              {{ new Date(data.last_update).toLocaleDateString() }}
+            </p>
+            <p><strong>Last Update:</strong> {{ data.last_update_human }}</p>
+            <div class="card-actions">
+              <button
+                class="model-action-button"
+                @click.stop="openEditModal(data)"
+              >
+                <span class="icon-svg" v-html="pencilIconSVG"></span>
+              </button>
+              <button
+                class="model-action-button delete"
+                @click.stop="handleDeleteDataset(data.name)"
+              >
+                <span class="icon-svg" v-html="trashIconSVG"></span>
+              </button>
+            </div>
+          </a>
+        </div>
       </div>
 
       <div v-if="isModalVisible" class="modal-overlay" @click.self="closeModal">
@@ -74,7 +84,11 @@
               <button type="button" class="cancel-btn" @click="closeModal">
                 Cancel
               </button>
-              <button type="submit" class="submit-btn green-700" :disabled="isSubmitting">
+              <button
+                type="submit"
+                class="submit-btn green-700"
+                :disabled="isSubmitting"
+              >
                 <span v-if="isSubmitting">Saving...</span>
                 <span v-else>{{ editingDataset ? "Update" : "Create" }}</span>
               </button>
@@ -99,6 +113,7 @@ const newDatasetDescription = ref("");
 const editingDataset = ref(null);
 const datasets = ref([]);
 const isSubmitting = ref(false);
+const isLoading = ref(true);
 
 onMounted(async () => {
   const response = await axios.get(
@@ -106,6 +121,7 @@ onMounted(async () => {
     { withCredentials: true }
   );
   datasets.value = response.data.data;
+  isLoading.value = false;
   // Save to localStorage
 });
 
@@ -152,7 +168,7 @@ async function handleSubmit() {
     alert("Dataset name is required.");
     return;
   }
-  
+
   isSubmitting.value = true;
 
   // Check if we are in "edit" mode
@@ -380,8 +396,46 @@ h1 {
   color: #b91c1c;
 }
 .green-700:disabled {
-  background-color: #38a05ece !important; 
+  background-color: #38a05ece !important;
   box-shadow: none;
   cursor: not-allowed;
+}
+.skeleton-card {
+  /* Mimic the real card's styling */
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
+.skeleton-line {
+  background-color: #e5e7eb; /* A light gray */
+  border-radius: 0.25rem;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  margin-bottom: 0.75rem;
+}
+
+.skeleton-line.title {
+  height: 1.25rem; /* Matches h3 font size */
+  width: 60%;
+  margin-bottom: 1rem;
+}
+
+.skeleton-line.text {
+  height: 0.875rem; /* Matches p font size */
+  width: 90%;
+}
+
+.skeleton-line.text.short {
+  width: 75%;
+}
+
+/* The pulsing animation */
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
 }
 </style>
