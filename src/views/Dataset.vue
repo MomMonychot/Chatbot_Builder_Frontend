@@ -151,15 +151,16 @@ async function handleSubmit() {
       datasets.value[index].last_update_human = "Just now";
     }
   } else {
-    // "Add new" mode logic (same as before)
-    datasets.value.unshift({
-      id: Date.now(), // Temporary unique ID
-      name: newDatasetName.value,
-      description: newDatasetDescription.value,
-      intent_count: 0,
-      last_update: new Date().toISOString(),
-      last_update_human: "Just now",
-    });
+    const response = await axios.post(
+      "https://welcome-bass-thankful.ngrok-free.app/datasets",
+      {
+        name: newDatasetName.value,
+        description: newDatasetDescription.value,
+      },
+      { withCredentials: true }
+    );
+    alert("Dataset created successfully!");
+    window.location.reload();
   }
 
   // Close the modal and reset state
