@@ -1,31 +1,32 @@
 <template>
   <div class="main-container">
-    <div class="content-wrapper ">
+    <div class="content-wrapper">
       <div class="header">
         <h1>Dataset</h1>
         <div class="btn-container">
           <button
-              id="add-new-dataset-btn"
-              class="add-dataset-button green-700"
-              aria-label="Add new dataset"
-              @click="handleAddNew"
-            >
-              Add New Dataset
+            id="add-new-dataset-btn"
+            class="add-dataset-button green-700"
+            aria-label="Add new dataset"
+            @click="handleAddNew"
+          >
+            Add New Dataset
           </button>
         </div>
       </div>
       <div class="dataset-grid-container">
         <a
-          v-for="dataset in datasets"
-          :key="dataset.id"
-          href="javascript:void(0);"
+          v-for="(data,index) in datasets"
+          :key="index"
+          @click="goPageDetail(data.id)"
           class="dataset-card"
           role="article"
-          :aria-labelledby="`dataset-name-${dataset.id}`"
+          :aria-labelledby="`dataset-name-${data.id}`"
         >
-          <h3 :id="`dataset-name-${dataset.id}`">{{ dataset.title }}</h3>
-          <p><strong>Date:</strong> {{ dataset.date }}</p>
-          <p><strong>Questions:</strong> {{ dataset.questions }}</p>
+          <h3 :id="`dataset-name-${data.id}`">{{ data.name }}</h3>
+          <p><strong>Number of Tags:</strong> {{ data.intent_count }}</p>
+          <p><strong>Date:</strong> {{ new Date(data.last_update).toLocaleDateString() }}</p>
+          <p><strong>Last Update:</strong> {{ data.last_update_human }}</p>
         </a>
       </div>
     </div>
@@ -33,26 +34,32 @@
 </template>
 
 <script setup>
+import { useRouter } from "vue-router";
+import axios from "axios";
+import { ref , onMounted} from "vue";
 
-import { useRouter } from 'vue-router';
+const datasets = ref([]);
+onMounted(async () => {
+  try {
+    const response = await axios.get("https://welcome-bass-thankful.ngrok-free.app/datasets",{
+      withCredentials: true
+    });
+    datasets.value = response.data.data;
+    console.log("Fetched datasets:", datasets.value); 
+  } catch (error) {
+    console.error("Error fetching datasets:", error);
+  }
+});
+
+
 const router = useRouter();
 
-  const datasets = [
-    { id: 'ds1', title: 'Customer Feedback Q1 2024', date: '2024-03-15', questions: 120 },
-    { id: 'ds2', title: 'Product Usability Study - Alpha', date: '2024-04-02', questions: 75 },
-    { id: 'ds3', title: 'Employee Satisfaction Survey FY23', date: '2024-04-20', questions: 250 },
-    { id: 'ds4', title: 'Market Research - New Feature X', date: '2024-05-01', questions: 90 },
-    { id: 'ds5', title: 'Website Performance Metrics - May', date: '2024-05-10', questions: 55 },
-    { id: 'ds6', title: 'Beta Tester Input - App V2.1', date: '2024-05-18', questions: 180 },
-    { id: 'ds7', title: 'Old Records Archive - 2022', date: '2022-12-31', questions: 1500 },
-    { id: 'ds8', title: 'User Onboarding Funnel Data', date: '2024-06-01', questions: 88 },
-    { id: 'ds9', title: 'Competitive Analysis - Q2', date: '2024-06-05', questions: 110 },
-    { id: 'ds10', title: 'A/B Test Results - Homepage CTA', date: '2024-06-10', questions: 45 },
-  ]
-
-function handleAddNew() {
-  // Add your logic here
-  router.push('/dataDetail')
+// function handleAddNew() {
+//   // Add your logic here
+//   router.push("/dataDetail");
+// }
+function goPageDetail(id) {
+  router.push("/dataList/" + id);
 }
 </script>
 
@@ -64,7 +71,7 @@ function handleAddNew() {
   display: flex;
   flex-direction: column;
   /* This is the most important part: give the container a fixed height */
-  height: 100vh; 
+  height: 100vh;
   /* Add padding to the whole content area, and use box-sizing to keep it within 100vh */
   padding: 2rem;
   box-sizing: border-box;
@@ -80,7 +87,6 @@ function handleAddNew() {
 }
 
 /* --- KEY CHANGES END HERE --- */
-
 
 /* No changes needed to the h1 or btn-container, but these styles now work better */
 h1 {
@@ -100,14 +106,13 @@ h1 {
   background-color: #15803d;
 }
 
-
 .dataset-grid-container {
   flex-grow: 1; /* This is correct! It tells the grid to take all remaining space */
   overflow-y: auto; /* This is correct! It adds the scrollbar when needed */
 
   /* Add some padding so the scrollbar doesn't overlap the content */
   padding-right: 10px;
-
+  padding: 10px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1.5rem;
