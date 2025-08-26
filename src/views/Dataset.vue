@@ -31,12 +31,15 @@
           </p>
           <p><strong>Last Update:</strong> {{ data.last_update_human }}</p>
           <div class="card-actions">
-            <button class="model-action-button" @click.stop="openEditModal(data)">
+            <button
+              class="model-action-button"
+              @click.stop="openEditModal(data)"
+            >
               <span class="icon-svg" v-html="pencilIconSVG"></span>
             </button>
             <button
               class="model-action-button delete"
-              @click.stop="handleDeleteDataset(data.id)"
+              @click.stop="handleDeleteDataset(data.name)"
             >
               <span class="icon-svg" v-html="trashIconSVG"></span>
             </button>
@@ -46,7 +49,7 @@
 
       <div v-if="isModalVisible" class="modal-overlay" @click.self="closeModal">
         <div class="modal-content">
-          <h2>{{ editingDataset ? 'Edit Dataset' : 'Add New Dataset' }}</h2>
+          <h2>{{ editingDataset ? "Edit Dataset" : "Add New Dataset" }}</h2>
           <form @submit.prevent="handleSubmit">
             <div class="form-group">
               <label for="datasetName">Dataset Name</label>
@@ -71,7 +74,10 @@
               <button type="button" class="cancel-btn" @click="closeModal">
                 Cancel
               </button>
-              <button type="submit" class="submit-btn green-700">{{ editingDataset ? 'Update' : 'Create' }}</button>
+              <button type="submit" class="submit-btn green-700" :disabled="isSubmitting">
+                <span v-if="isSubmitting">Saving...</span>
+                <span v-else>{{ editingDataset ? "Update" : "Create" }}</span>
+              </button>
             </div>
           </form>
         </div>
@@ -92,6 +98,7 @@ const newDatasetName = ref("");
 const newDatasetDescription = ref("");
 const editingDataset = ref(null);
 const datasets = ref([]);
+const isSubmitting = ref(false);
 
 onMounted(async () => {
   const response = await axios.get(
@@ -115,9 +122,14 @@ function closeModal() {
   newDatasetDescription.value = "";
 }
 
-function handleDeleteDataset(datasetId) {
+function handleDeleteDataset(dbName) {
   if (confirm("Are you sure you want to delete this dataset?")) {
-    datasets.value = datasets.value.filter(d => d.id !== datasetId);
+    axios.delete(
+      `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}`,
+      { withCredentials: true }
+    );
+    alert("Dataset deleted successfully!");
+    datasets.value = datasets.value.filter((d) => d.name !== dbName);
   }
 }
 
@@ -135,15 +147,20 @@ function openEditModal(dataset) {
 }
 
 async function handleSubmit() {
+  if (isSubmitting.value) return; // Prevent multiple submissions
   if (!newDatasetName.value) {
     alert("Dataset name is required.");
     return;
   }
+  
+  isSubmitting.value = true;
 
   // Check if we are in "edit" mode
   if (editingDataset.value) {
     // Find the dataset in the array and update it
-    const index = datasets.value.findIndex(d => d.id === editingDataset.value.id);
+    const index = datasets.value.findIndex(
+      (d) => d.id === editingDataset.value.id
+    );
     if (index !== -1) {
       datasets.value[index].name = newDatasetName.value;
       datasets.value[index].description = newDatasetDescription.value;
@@ -151,7 +168,8 @@ async function handleSubmit() {
       datasets.value[index].last_update_human = "Just now";
     }
   } else {
-    const response = await axios.post(
+    // Create a new dataset
+    await axios.post(
       "https://welcome-bass-thankful.ngrok-free.app/datasets",
       {
         name: newDatasetName.value,
@@ -162,9 +180,6 @@ async function handleSubmit() {
     alert("Dataset created successfully!");
     window.location.reload();
   }
-
-  // Close the modal and reset state
-  closeModal();
 }
 
 function goPageDetail(name) {
