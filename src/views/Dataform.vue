@@ -248,12 +248,13 @@ const currentTag = ref({
   answers: [""], //responses
   answerGroups: [], //for dynamic responses
 });
+const dbName = window.location.pathname.split("/")[2];
 
 onMounted(async () => {
   //read data when in edit mode
   if (isEditMode) {
     const tag = await axios.get(
-      `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}`,
+      `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}`,
       {
         withCredentials: true,
       }
@@ -507,36 +508,37 @@ async function updateTag() {
 // Save and edit
 async function saveTag() {
   console.log("Saving tag:", currentTag.value);
-  // send to api
-  if (validateTag()) {
-    console.log("Tag is valid. Proceeding to save.");
-    await axios
-      .post(
-        "https://welcome-bass-thankful.ngrok-free.app/intents/",
-        [
-          {
-            tag: currentTag.value.name,
-            patterns: currentTag.value.questions,
-            // if dynamic, send answerGroups, else send answers
-            responses: isDynamic.value
-              ? currentTag.value.answerGroups
-              : currentTag.value.answers,
-          },
-        ],
-        {
-          withCredentials: true,
-        }
-      )
-      .then((response) => {
-        console.log(response);
-        alert("Tag update successfully!");
-        router.push("/");
-      })
-      .catch((error) => {
-        console.log(error);
-        alert("An error occurred while updating the tag. Please try again.");
-      });
-  }
+  console.log("dbName:", dbName);
+  // // send to api
+  // if (validateTag()) {
+  //   console.log("Tag is valid. Proceeding to save.");
+  //   await axios
+  //     .post(
+  //       "https://welcome-bass-thankful.ngrok-free.app/intents/",
+  //       [
+  //         {
+  //           tag: currentTag.value.name,
+  //           patterns: currentTag.value.questions,
+  //           // if dynamic, send answerGroups, else send answers
+  //           responses: isDynamic.value
+  //             ? currentTag.value.answerGroups
+  //             : currentTag.value.answers,
+  //         },
+  //       ],
+  //       {
+  //         withCredentials: true,
+  //       }
+  //     )
+  //     .then((response) => {
+  //       console.log(response);
+  //       alert("Tag update successfully!");
+  //       router.push("/");
+  //     })
+  //     .catch((error) => {
+  //       console.log(error);
+  //       alert("An error occurred while updating the tag. Please try again.");
+  //     });
+  // }
 }
 
 // Collapsible sections

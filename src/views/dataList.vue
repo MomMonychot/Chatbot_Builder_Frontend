@@ -20,7 +20,7 @@
       <!-- Header -->
       <div class="page-header">
         <p class="description-top">Tags Management:</p>
-        <button @click="openTagModal()" class="primary-action-button">
+        <button @click="openTagModal(dbDetail.name)" class="primary-action-button">
           Add New Tag
         </button>
       </div>
@@ -50,7 +50,7 @@
               <td class="table-actions">
                 <button
                   class="model-action-button"
-                  @click="openTagModal(tag)"
+                  @click="openTagModal(dbDetail.name,tag)"
                   :aria-label="`Edit ${tag}`"
                 >
                   <span class="icon-svg" v-html="pencilIconSVG"></span>
@@ -221,13 +221,13 @@ function goNext() {
 
 // Functions to handle tag actions
 
-function openTagModal(tagName = null) {
+function openTagModal(dbName, tagName = null) {
   if (tagName != null) {
     //redirect to edit tag
-    router.push("/data-form/tagName");
+    router.push("/data-form/" + dbName + "/" + tagName);
   } else {
     // redirect to create new tag
-    router.push("/data-form");
+    router.push("/data-form"+"/" + dbName);
   }
 }
 async function handleDeleteTag(tagName) {
