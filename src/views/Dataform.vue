@@ -1,9 +1,17 @@
 <template>
   <div class="main-container">
     <div class="content-wrapper">
+
       <!-- Page Header -->
       <div class="page-header">
-        <h1>{{ isEditMode ? "Edit Tag" : "Add New Tag" }}</h1>
+        <button @click="cancelEdit()" class="back-btn">
+          <span class="icon-svg" v-html="backIconSVG"></span>
+          Back
+        </button>
+        <div class="text-center" style="width: 100%;">
+           <h1>{{ isEditMode ? "Edit Tag" : "Add New Tag" }}</h1>
+        </div>
+       
       </div>
 
       <!-- Form -->
@@ -226,6 +234,7 @@ import "@vueup/vue-quill/dist/vue-quill.snow.css";
 
 const router = useRouter(); // for go to other page
 const route = useRoute(); // for accessing route parameters
+const backIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="#000000" viewBox="0 0 1024 1024" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"/></svg>`;
 const chevronDownSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>`;
 // Determine if we are in edit mode based on route params
 const tagName = route.params.tag ?? "";
@@ -272,9 +281,10 @@ onMounted(async () => {
 // Cancel
 function cancelEdit() {
   if (confirm("Are you sure you want to cancel?")) {
-    router.push("/");
+    router.back();
   }
 }
+
 
 const isDynamic = computed({
   //returns true if responseType is "dynamic"
@@ -405,9 +415,9 @@ async function updateTag() {
       }
       //change only answers and it is static
       else if (
-        (changedKeys.length === 1&&
-        changedKeys[0] === "answers"&&
-        !isDynamic.value)
+        changedKeys.length === 1 &&
+        changedKeys[0] === "answers" &&
+        !isDynamic.value
       ) {
         await axios
           .patch(
@@ -433,9 +443,9 @@ async function updateTag() {
       }
       //change only answers and it is dynamic
       else if (
-        (changedKeys.length === 1&&
-        changedKeys[0] === "answerGroups"&&
-        isDynamic.value)
+        changedKeys.length === 1 &&
+        changedKeys[0] === "answerGroups" &&
+        isDynamic.value
       ) {
         await axios
           .patch(
@@ -858,10 +868,7 @@ input:checked + .slider:before {
 }
 
 /* --- Collapsible Sections --- */
-.icon-svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
+
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -888,5 +895,20 @@ input:checked + .slider:before {
 }
 .main-container {
   height: 100%;
+}
+.back-btn {
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.375rem;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  background-color: #e5e7eb;
+  color: #374151;
+  display: flex;
+  align-items: center;
+}
+.back-btn:hover {
+  background-color: #d1d5db;
 }
 </style>
