@@ -2,53 +2,67 @@
   <div class="main-container">
     <div class="content-wrapper">
       <!-- Page Header -->
-      <div class="page-header">
+      <div>
         <button @click="cancelEdit()" class="back-btn">
           <span class="icon-svg" v-html="backIconSVG"></span>
           Back
         </button>
-        <div class="text-center" style="width: 100%">
-          <h1>{{ isEditMode ? "Edit Tag" : "Add New Tag" }}</h1>
-        </div>
+      </div>
+      <div class="page-header text-center" style="width: 100%">
+        <h1>{{ isEditMode ? "Edit Tag" : "Add New Tag" }}</h1>
       </div>
 
       <!-- Form -->
       <form @submit.prevent="isEditMode ? updateTag() : saveTag()">
         <div class="form-container">
-          <!-- Tag Name -->
-          <div class="form-section">
+          <!-- Tag info -->
+          <div
+            class="form-section section-container"
+            :class="{ collapsed: collapsedSections.tags }"
+          >
+            <div class="section-header" @click="toggleSection('tags')">
+              <span
+                class="section-toggle-icon icon-svg"
+                v-html="chevronDownSVG"
+              ></span>
+            </div>
             <div class="form-group">
-              <label for="tag-name-input" class="label"
-                ><h3>Tag <span style="color: red">*</span></h3></label
-              >
-              <input
-                id="tag-name-input"
-                class="form-input"
-                type="text"
-                placeholder="e.g., Greeting"
-                v-model="currentTag.name"
-                required
-              />
-              <label for="tag-name-input" class="label"
-                ><h3>Context Set</h3></label
-              >
-              <input
-                id="tag-name-input"
-                class="form-input"
-                type="text"
-                placeholder="e.g., Greeting"
-                v-model="currentTag.context_set"
-              />
-              <label for="tag-name-input" class="label"
-                ><h3>Context Filter</h3></label
-              >
-              <input
-                id="tag-name-input"
-                class="form-input"
-                type="text"
-                placeholder="e.g., Greeting"
-                v-model="currentTag.context_filter"
-              />
+              <div class="text-center">
+                <h2>Tag Info</h2>
+              </div>
+              <div class="section-content">
+                <label for="tag-name-input" class="label"
+                  ><h3>Tag Name <span style="color: red">*</span></h3></label
+                >
+                <input
+                  id="tag-name-input"
+                  class="form-input"
+                  type="text"
+                  placeholder="e.g., askAboutFTCLocation"
+                  v-model="currentTag.name"
+                  required
+                />
+                <label for="tag-name-input" class="label"
+                  ><h3>Context Set</h3></label
+                >
+                <input
+                  id="tag-name-input"
+                  class="form-input"
+                  type="text"
+                  placeholder="e.g., bookAppointment"
+                  v-model="currentTag.context_set"
+                />
+                <label for="tag-name-input" class="label"
+                  ><h3>Context Filter</h3></label
+                >
+                <input
+                  id="tag-name-input"
+                  class="form-input"
+                  type="text"
+                  placeholder="e.g.,providePhoneNumber,provideEmail"
+                  v-model="currentTag.context_filter"
+                />
+              </div>
             </div>
           </div>
 
@@ -62,27 +76,26 @@
                 class="section-toggle-icon icon-svg"
                 v-html="chevronDownSVG"
               ></span>
-              <h3 style="width: 100%" class="text-center">Questions</h3>
             </div>
+            <h2 style="width: 100%" class="text-center">Questions</h2>
             <div class="section-content">
               <div id="questions-list">
-                <div
-                  v-for="(q, index) in currentTag.questions"
-                  :key="index"
-                  class="question-item"
-                >
-                  <textarea
-                    class="form-input"
-                    v-model="currentTag.questions[index]"
-                    placeholder="Enter a user question or phrase"
-                    required
-                  ></textarea>
-                  <button
-                    class="delete-item-btn"
-                    @click="removeQuestion(index)"
-                  >
-                    &times;
-                  </button>
+                <div v-for="(q, index) in currentTag.questions" :key="index">
+                  <h4>Question {{ index + 1 }}</h4>
+                  <div class="question-item">
+                    <textarea
+                      class="form-input"
+                      v-model="currentTag.questions[index]"
+                      placeholder="Enter a user question or phrase"
+                      required
+                    ></textarea>
+                    <button
+                      class="delete-item-btn"
+                      @click="removeQuestion(index)"
+                    >
+                      &times;
+                    </button>
+                  </div>
                 </div>
               </div>
               <button class="add-more-btn mt-4" @click="addQuestion">
@@ -92,147 +105,164 @@
           </div>
 
           <!-- Response Type -->
-          <div class="form-section">
-            <div class="form-group border-b pb-6">
-              <label>Response Type</label>
-              <div class="toggle-switch-container">
-                <span>Normal</span>
-                <label class="toggle-switch">
-                  <input type="checkbox" v-model="isDynamic" />
-                  <span class="slider"></span>
-                </label>
-                <span>Dynamic</span>
-              </div>
+          <div
+            class="form-section section-container"
+            :class="{ collapsed: collapsedSections.answers }"
+          >
+            <div class="section-header" @click="toggleSection('answers')">
+              <span
+                class="section-toggle-icon icon-svg"
+                v-html="chevronDownSVG"
+              ></span>
             </div>
+            <h2 class="text-center">Answer</h2>
 
-            <!-- Normal Answers -->
-            <div v-if="!isDynamic" class="mt-4">
-              <h3>Answers</h3>
-              <div id="answers-list">
-                <div
-                  v-for="(answer, index) in currentTag.answers"
-                  :key="index"
-                  class="answer-item"
-                >
-                  <div class="textBox">
-                    <QuillEditor
-                      style="border: 0px"
-                      theme="snow"
-                      toolbar=""
-                      v-model:content="currentTag.answers[index]"
-                      contentType="html"
-                      placeholder="Enter a bot answer"
-                    ></QuillEditor>
-                  </div>
-                  <button class="delete-item-btn" @click="removeAnswer(index)">
-                    &times;
-                  </button>
+            <div class="section-content">
+              <div class="form-group border-b pb-6 response-box">
+                <h3 style="margin-right: 20px;">Response Type</h3>
+                <div class="toggle-switch-container">
+                  <span>Static</span>
+                  <label class="toggle-switch">
+                    <input type="checkbox" v-model="isDynamic" />
+                    <span class="slider"></span>
+                  </label>
+                  <span>Dynamic</span>
                 </div>
               </div>
-              <button class="add-more-btn" @click="addAnswer">
-                + Add Answer
-              </button>
-            </div>
 
-            <!-- Dynamic Answers -->
-            <div v-else class="mt-4">
-              <h3>Response Groups</h3>
-              <div class="response-groups-container">
-                <div
-                  v-for="(group, gIndex) in currentTag.answerGroups"
-                  :key="gIndex"
-                  class="response-group-card section-container"
-                  :class="{ collapsed: collapsedGroups.includes(gIndex) }"
-                >
+
+              <!-- Normal Answers -->
+              <div v-if="!isDynamic" class="mt-4">
+                <div id="answers-list">
                   <div
-                    class="response-group-header section-header"
-                    @click="toggleGroup(gIndex)"
+                    v-for="(answer, index) in currentTag.answers"
+                    :key="index"
                   >
-                    <h3>Response Group</h3>
-                    <div class="header-actions">
+                    <h4>Answer {{ index + 1 }}</h4>
+                    <div class="answer-item">
+                      <div class="textBox">
+                        <QuillEditor
+                          style="border: 0px"
+                          theme="snow"
+                          toolbar=""
+                          v-model:content="currentTag.answers[index]"
+                          contentType="html"
+                          placeholder="Enter a bot answer"
+                        ></QuillEditor>
+                      </div>
                       <button
-                        class="delete-item-btn delete-group-btn"
-                        @click.stop="removeGroup(gIndex)"
+                        class="delete-item-btn"
+                        @click="removeAnswer(index)"
                       >
                         &times;
                       </button>
-                      <span
-                        class="section-toggle-icon icon-svg"
-                        v-html="chevronDownSVG"
-                      ></span>
-                    </div>
-                  </div>
-                  <div class="response-group-body section-content">
-                    <!-- Keys -->
-                    <div class="keys-section">
-                      <h3>Keys</h3>
-                      <div class="keys-list">
-                        <div
-                          v-for="(k, kIndex) in group.key"
-                          :key="kIndex"
-                          class="key-item"
-                        >
-                          <input
-                            class="form-input"
-                            v-model="
-                              currentTag.answerGroups[gIndex].key[kIndex]
-                            "
-                            placeholder="Enter a key"
-                          />
-                          <button
-                            class="delete-item-btn"
-                            @click="removeKey(gIndex, kIndex)"
-                          >
-                            &times;
-                          </button>
-                        </div>
-                      </div>
-                      <button class="add-more-btn" @click="addKey(gIndex)">
-                        + Add Key
-                      </button>
-                    </div>
-                    <!-- Answers -->
-                    <div class="answers-section">
-                      <h3>Answers</h3>
-                      <div class="answers-list">
-                        <div
-                          v-for="(ans, aIndex) in group.values"
-                          :key="aIndex"
-                          class="answer-item"
-                        >
-                          <div class="textBox">
-                            <QuillEditor
-                              style="border: 0px"
-                              theme="snow"
-                              toolbar=""
-                              v-model:content="
-                                currentTag.answerGroups[gIndex].values[aIndex]
-                              "
-                              contentType="html"
-                              placeholder="Enter a bot answer"
-                            ></QuillEditor>
-                          </div>
-                          <button
-                            class="delete-item-btn"
-                            @click="removeGroupAnswer(gIndex, aIndex)"
-                          >
-                            &times;
-                          </button>
-                        </div>
-                      </div>
-                      <button
-                        class="add-more-btn"
-                        @click="addGroupAnswer(gIndex)"
-                      >
-                        + Add Answer
-                      </button>
                     </div>
                   </div>
                 </div>
+                <button class="add-more-btn" @click="addAnswer">
+                  + Add Answer
+                </button>
               </div>
-              <button class="add-more-btn mt-4" @click="addGroup">
-                + Add Response Group
-              </button>
+
+              <!-- Dynamic Answers -->
+              <div v-else class="mt-4">
+                <div class="response-groups-container">
+                  <div
+                    v-for="(group, gIndex) in currentTag.answerGroups"
+                    :key="gIndex"
+                    class="response-group-card section-container"
+                    :class="{ collapsed: collapsedGroups.includes(gIndex) }"
+                  >
+                    <div
+                      class="response-group-header section-header"
+                      @click="toggleGroup(gIndex)"
+                    >
+                      <h3>Group {{ gIndex + 1 }}</h3>
+                      <div class="header-actions">
+                        <button
+                          class="delete-item-btn delete-group-btn"
+                          @click.stop="removeGroup(gIndex)"
+                        >
+                          &times;
+                        </button>
+                        <span
+                          class="section-toggle-icon icon-svg"
+                          v-html="chevronDownSVG"
+                        ></span>
+                      </div>
+                    </div>
+                    <div class="response-group-body section-content">
+                      <!-- Keys -->
+                      <div class="keys-section">
+                        <h3>Keys</h3>
+                        <div class="keys-list">
+                          <div
+                            v-for="(k, kIndex) in group.key"
+                            :key="kIndex"
+                            class="key-item"
+                          >
+                            <input
+                              class="form-input"
+                              v-model="
+                                currentTag.answerGroups[gIndex].key[kIndex]
+                              "
+                              placeholder="Enter a key"
+                            />
+                            <button
+                              class="delete-item-btn"
+                              @click="removeKey(gIndex, kIndex)"
+                            >
+                              &times;
+                            </button>
+                          </div>
+                        </div>
+                        <button class="add-more-btn" @click="addKey(gIndex)">
+                          + Add Key
+                        </button>
+                      </div>
+                      <!-- Answers -->
+                      <div class="answers-section">
+                        <h3>Answers</h3>
+                        <div class="answers-list">
+                          <div
+                            v-for="(ans, aIndex) in group.values"
+                            :key="aIndex"
+                            class="answer-item"
+                          >
+                            <div class="textBox">
+                              <QuillEditor
+                                style="border: 0px"
+                                theme="snow"
+                                toolbar=""
+                                v-model:content="
+                                  currentTag.answerGroups[gIndex].values[aIndex]
+                                "
+                                contentType="html"
+                                placeholder="Enter a bot answer"
+                              ></QuillEditor>
+                            </div>
+                            <button
+                              class="delete-item-btn"
+                              @click="removeGroupAnswer(gIndex, aIndex)"
+                            >
+                              &times;
+                            </button>
+                          </div>
+                        </div>
+                        <button
+                          class="add-more-btn"
+                          @click="addGroupAnswer(gIndex)"
+                        >
+                          + Add Answer
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <button class="add-more-btn mt-4" @click="addGroup">
+                  + Add Response Group
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -635,20 +665,13 @@ body {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -2px rgba(0, 0, 0, 0.1);
 }
-
-.page-header {
+.response-box{
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+}
+.page-header {
   margin-bottom: 1.5rem;
   border-bottom: 1px solid #e5e7eb;
   padding-bottom: 1rem;
-}
-.page-header h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #111827;
 }
 
 .form-container {
@@ -671,7 +694,7 @@ body {
 .form-group label {
   display: block;
   font-weight: 500;
-  margin-bottom: 0.5rem;
+
   color: #374151;
   font-size: 1rem;
 }
@@ -681,6 +704,7 @@ body {
 .question-item textarea,
 .key-item input,
 .answer-item textarea {
+  margin-top: 10px;
   width: 100%;
   padding: 0.625rem 0.75rem;
   border: 1px solid #d1d5db;
@@ -795,11 +819,12 @@ body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  margin-top: 3px;
 }
 .toggle-switch-container span {
   font-weight: 500;
   color: #374151;
-  font-size: 0.9rem;
+  font-size: 17px;
 }
 .toggle-switch {
   position: relative;
