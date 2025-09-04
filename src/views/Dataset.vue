@@ -62,7 +62,7 @@
           <h2>{{ editingDataset ? "Edit Dataset" : "Add New Dataset" }}</h2>
           <form @submit.prevent="handleSubmit">
             <div class="form-group">
-              <label for="datasetName">Dataset Name</label>
+              <label for="datasetName">Dataset Name <span style="color: red;">*</span></label>
               <input
                 id="datasetName"
                 v-model="newDatasetName"
@@ -72,12 +72,13 @@
               />
             </div>
             <div class="form-group">
-              <label for="datasetDescription">Description</label>
+              <label for="datasetDescription">Description <span style="color: red;">*</span></label>
               <textarea
                 id="datasetDescription"
                 v-model="newDatasetDescription"
                 rows="4"
                 placeholder="Enter a brief description"
+                required
               ></textarea>
             </div>
             <div class="modal-actions">
@@ -122,7 +123,6 @@ onMounted(async () => {
   );
   datasets.value = response.data.data;
   isLoading.value = false;
-  // Save to localStorage
 });
 
 const router = useRouter();
