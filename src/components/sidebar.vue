@@ -16,27 +16,12 @@
         <h4 class=" text-lg collapsed" v-else>FTC</h4>
       </div>
       <nav>
-        <!-- 
-          - We use v-for to declaratively render the list from our data.
-          - Vue will create an <li> for each item in the 'sidebarItemsData' array.
-          - :key is essential for Vue to track each item efficiently.
-        -->
         <ul>
           <li v-for="item in sidebarItemsData" :key="item.id">
-            <!-- 
-              - v-if conditionally renders the arrow only for the selected item.
-            -->
             <div 
               v-if="item.id === currentSelectedItemId" 
               class="arrow-indicator" 
-              aria-hidden="true"
             ></div>
-
-            <!--
-              - @click replaces the old addEventListener.
-              - :class dynamically applies the 'selected' class.
-              - :aria-label provides accessible text for the button.
-            -->
             <button
               class="nav-item-button"
               :class="{ 'selected': item.id === currentSelectedItemId }"
@@ -78,19 +63,25 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue';
-  import { useRouter } from 'vue-router';
-
-  
+  import { ref , watch } from 'vue';
+  import { useRouter,useRoute } from 'vue-router';
 
   // --- STATE ---
   const router = useRouter();
+  const route = useRoute();
   const emit = defineEmits(['toggled']);
   const isSidebarOpen = ref(true); // Sidebar is open by default
-  const currentSelectedItemId = ref(window.location.pathname.split('/')[1]); // Default selected item ID
-  if(currentSelectedItemId.value === '') {
-    currentSelectedItemId.value = 'data'; // Default to 'data' if no path is set
-  }
+  // Default to 'data' if no path is set, use window because route may not be ready on initial load
+  // window is always up-to-date and synchronous
+  const currentSelectedItemId = ref(window.location.pathname.split('/')[1] || 'data'); 
+  
+  // Watch for route changes to update the selected item
+  watch( () => route.path,   // or route.fullPath
+    (newPath) => {
+      currentSelectedItemId.value = newPath.split('/')[1] || 'data'
+    }
+  )
+
   // --- DATA ---
   // Store static data like this. It doesn't need to be reactive itself.
   const sidebarItemsData = [
