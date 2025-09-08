@@ -554,11 +554,8 @@ async function updateTag() {
 }
 // Save and edit
 async function saveTag() {
-  console.log("Saving tag:", currentTag.value);
-  console.log("dbName:", dbName);
   // send to api
   if (validateTag()) {
-    console.log("Tag is valid. Proceeding to save.");
     await axios
       .post(
         `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/`,

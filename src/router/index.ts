@@ -18,11 +18,6 @@ const router = createRouter({
       component: () => import('../views/DataList.vue'),
     },
     {
-      path: '/data-detail',
-      name:'dataDetail',
-      component: () => import('../views/DatasetDetail.vue'),
-    },
-    {
       path: '/data-form/:dbName?/:tag?',
       name:'dataForm',
       component: () => import('../views/Dataform.vue'),
