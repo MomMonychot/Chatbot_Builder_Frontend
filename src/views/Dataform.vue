@@ -90,6 +90,7 @@
                       required
                     ></textarea>
                     <button
+                      type="button" 
                       class="delete-item-btn"
                       @click="removeQuestion(index)"
                     >
@@ -98,7 +99,7 @@
                   </div>
                 </div>
               </div>
-              <button class="add-more-btn mt-4" @click="addQuestion">
+              <button class="add-more-btn mt-4" @click="addQuestion" type="button" >
                 + Add Question
               </button>
             </div>
@@ -151,6 +152,7 @@
                         ></QuillEditor>
                       </div>
                       <button
+                        type="button" 
                         class="delete-item-btn"
                         @click="removeAnswer(index)"
                       >
@@ -159,7 +161,7 @@
                     </div>
                   </div>
                 </div>
-                <button class="add-more-btn" @click="addAnswer">
+                <button class="add-more-btn" @click="addAnswer" type="button" >
                   + Add Answer
                 </button>
               </div>
@@ -180,6 +182,7 @@
                       <h3>Group {{ gIndex + 1 }}</h3>
                       <div class="header-actions">
                         <button
+                          type="button" 
                           class="delete-item-btn delete-group-btn"
                           @click.stop="removeGroup(gIndex)"
                         >
@@ -216,7 +219,7 @@
                             </button>
                           </div>
                         </div>
-                        <button class="add-more-btn" @click="addKey(gIndex)">
+                        <button type="button" class="add-more-btn" @click="addKey(gIndex)">
                           + Add Key
                         </button>
                       </div>
@@ -242,6 +245,7 @@
                               ></QuillEditor>
                             </div>
                             <button
+                              type="button" 
                               class="delete-item-btn"
                               @click="removeGroupAnswer(gIndex, aIndex)"
                             >
@@ -250,6 +254,7 @@
                           </div>
                         </div>
                         <button
+                          type="button"
                           class="add-more-btn"
                           @click="addGroupAnswer(gIndex)"
                         >
@@ -259,7 +264,7 @@
                     </div>
                   </div>
                 </div>
-                <button class="add-more-btn mt-4" @click="addGroup">
+                <button class="add-more-btn mt-4" @click="addGroup" type="button">
                   + Add Response Group
                 </button>
               </div>
@@ -269,10 +274,10 @@
 
         <!-- Footer Actions -->
         <div class="page-footer-actions mt-6">
-          <button class="secondary-action-button" @click="cancelEdit">
+          <button class="secondary-action-button" @click="cancelEdit" type="button">
             Cancel
           </button>
-          <button type="submit" class="primary-action-button">Save</button>
+          <button type="submit" class="primary-action-button" >Save</button>
         </div>
       </form>
     </div>
@@ -393,6 +398,7 @@ function validateTag() {
 
 // Update tag
 async function updateTag() {
+  console.log("Updating tag:", currentTag.value);
   if (validateTag()) {
     // update tag
     const isChanged =
@@ -574,7 +580,7 @@ async function saveTag() {
       )
       .then((response) => {
         console.log(response);
-        alert("Tag update successfully!");
+        alert("Tag added!");
         router.back();
       })
       .catch((error) => {
