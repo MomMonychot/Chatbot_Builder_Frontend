@@ -386,7 +386,7 @@ const isDynamic = computed({
 
 // vlidation
 const cleanText = (text) => {
-  text
+  return text
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/g, "")
     .trim();
@@ -397,8 +397,14 @@ function validateTag() {
   // if dynamic, each group must have at least one key and one answer
   if (isDynamic.value) {
     for (const group of currentTag.value.answerGroups) {
-      const hasKey = group.key?.some((k) => k.trim()) ?? false;
-      const hasAnswer = group.values?.some((a) => cleanText(a) !== "") ?? false;
+      group.key = (group.key || [])
+        .map((k) => k.trim())
+        .filter((k) => k !== "");
+      const hasKey = group.key.length > 0;
+      group.values = (group.values || [])
+        .map((a) => cleanText(a))
+        .filter((a) => a !== "");
+      const hasAnswer = group.values.length > 0;
 
       if (!hasKey || !hasAnswer) {
         alert("Each dynamic group must have at least one key and one answer.");
@@ -407,9 +413,11 @@ function validateTag() {
     }
   } else {
     // if normal, must have at least one non-empty answer
-    const hasStaticAnswer = currentTag.value.answers.some(
-      (a) => cleanText(a) !== ""
-    );
+    currentTag.value.answers = currentTag.value.answers
+      .map((a) => cleanText(a))
+      .filter((a) => a !== "");
+    const hasStaticAnswer = currentTag.value.answers.length > 0;
+
     if (!hasStaticAnswer) {
       alert("At least one valid answer is required.");
       return false;
@@ -525,9 +533,9 @@ async function updateTag() {
       ) {
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/responses/dynamic`,
+            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/responses/dynamic`,
             {
-              new_responses: currentTag.value.answerGroups,
+              new_response_dicts: currentTag.value.answerGroups,
             },
             {
               withCredentials: true,
@@ -536,7 +544,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-            router.push("/");
+            router.back();
           })
           .catch((error) => {
             console.log(error);
@@ -552,7 +560,7 @@ async function updateTag() {
 
         await axios
           .put(
-            "https://welcome-bass-thankful.ngrok-free.app/intents/" + tagName,
+            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}`,
             {
               tag: currentTag.value.name,
               patterns: currentTag.value.questions,
@@ -568,7 +576,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-            router.push("/");
+            router.back();
           })
           .catch((error) => {
             console.log(error);
