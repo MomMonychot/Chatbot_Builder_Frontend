@@ -246,7 +246,10 @@ async function handleDeleteTag(tagName) {
     else if (response.status === 200) {
       alert(response.data.message);
       // Optionally, refresh the page or update the list
-      window.location.reload();
+      // window.location.reload();
+      rawData.value = rawData.value.filter((d) => d !== tagName);
+      console.log(rawData.value);
+
     } else alert("Failed to delete tag. Please try again.");
   }
 }

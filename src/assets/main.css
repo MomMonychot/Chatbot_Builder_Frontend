@@ -47,6 +47,12 @@
     color: white !important;
     transform: scale(1.02);
 }
+.green-700:disabled {
+  background-color: #38a05ece !important;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 /*expansion*/
 .v-expansion-panel{
     border-radius: 0.375rem !important;
@@ -164,3 +170,4 @@ font-style: normal !important;
   height: 1rem;
   flex-shrink: 0;
 }
+

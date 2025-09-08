@@ -90,7 +90,7 @@
                       required
                     ></textarea>
                     <button
-                      type="button" 
+                      type="button"
                       class="delete-item-btn"
                       @click="removeQuestion(index)"
                     >
@@ -99,7 +99,11 @@
                   </div>
                 </div>
               </div>
-              <button class="add-more-btn mt-4" @click="addQuestion" type="button" >
+              <button
+                class="add-more-btn mt-4"
+                @click="addQuestion"
+                type="button"
+              >
                 + Add Question
               </button>
             </div>
@@ -120,7 +124,7 @@
 
             <div class="section-content">
               <div class="form-group border-b pb-6 response-box">
-                <h3 style="margin-right: 20px;">Response Type</h3>
+                <h3 style="margin-right: 20px">Response Type</h3>
                 <div class="toggle-switch-container">
                   <span>Static</span>
                   <label class="toggle-switch">
@@ -130,7 +134,6 @@
                   <span>Dynamic</span>
                 </div>
               </div>
-
 
               <!-- Normal Answers -->
               <div v-if="!isDynamic" class="mt-4">
@@ -152,7 +155,7 @@
                         ></QuillEditor>
                       </div>
                       <button
-                        type="button" 
+                        type="button"
                         class="delete-item-btn"
                         @click="removeAnswer(index)"
                       >
@@ -161,7 +164,7 @@
                     </div>
                   </div>
                 </div>
-                <button class="add-more-btn" @click="addAnswer" type="button" >
+                <button class="add-more-btn" @click="addAnswer" type="button">
                   + Add Answer
                 </button>
               </div>
@@ -182,7 +185,7 @@
                       <h3>Group {{ gIndex + 1 }}</h3>
                       <div class="header-actions">
                         <button
-                          type="button" 
+                          type="button"
                           class="delete-item-btn delete-group-btn"
                           @click.stop="removeGroup(gIndex)"
                         >
@@ -219,7 +222,11 @@
                             </button>
                           </div>
                         </div>
-                        <button type="button" class="add-more-btn" @click="addKey(gIndex)">
+                        <button
+                          type="button"
+                          class="add-more-btn"
+                          @click="addKey(gIndex)"
+                        >
                           + Add Key
                         </button>
                       </div>
@@ -245,7 +252,7 @@
                               ></QuillEditor>
                             </div>
                             <button
-                              type="button" 
+                              type="button"
                               class="delete-item-btn"
                               @click="removeGroupAnswer(gIndex, aIndex)"
                             >
@@ -264,7 +271,11 @@
                     </div>
                   </div>
                 </div>
-                <button class="add-more-btn mt-4" @click="addGroup" type="button">
+                <button
+                  class="add-more-btn mt-4"
+                  @click="addGroup"
+                  type="button"
+                >
                   + Add Response Group
                 </button>
               </div>
@@ -274,10 +285,20 @@
 
         <!-- Footer Actions -->
         <div class="page-footer-actions mt-6">
-          <button class="secondary-action-button" @click="cancelEdit" type="button">
+          <button
+            class="secondary-action-button"
+            @click="cancelEdit"
+            type="button"
+          >
             Cancel
           </button>
-          <button type="submit" class="primary-action-button" >Save</button>
+          <button
+            type="submit"
+            class="primary-action-button green-700"
+            :disabled="isSaving"
+          >
+            Save
+          </button>
         </div>
       </form>
     </div>
@@ -298,6 +319,8 @@ const chevronDownSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" view
 const tagName = route.params.tag ?? "";
 const isEditMode = !!tagName;
 const originalData = ref({});
+const isSaving = ref(false);
+
 // Reactive state
 const currentTag = ref({
   name: "",
@@ -398,6 +421,9 @@ function validateTag() {
 
 // Update tag
 async function updateTag() {
+  if (isSaving.value) return; // Prevent multiple submissions
+  isSaving.value = true;
+
   console.log("Updating tag:", currentTag.value);
   if (validateTag()) {
     // update tag
@@ -551,9 +577,12 @@ async function updateTag() {
       }
     }
   }
+  isSaving.value = false;
 }
 // Save and edit
 async function saveTag() {
+  if (isSaving.value) return; // Prevent multiple submissions
+  isSaving.value = true;
   // send to api
   if (validateTag()) {
     await axios
@@ -581,11 +610,12 @@ async function saveTag() {
         router.back();
       })
       .catch((error) => {
-        console.log(error);
-        console.log("Error data:", error);
-        alert("An error occurred while updating the tag. Please try again.");
+        alert(
+          `An error occurred while updating the tag. Please try again. error: ${error.response.data.detail}`
+        );
       });
   }
+  isSaving.value = false;
 }
 
 // Collapsible sections
@@ -668,7 +698,7 @@ body {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -2px rgba(0, 0, 0, 0.1);
 }
-.response-box{
+.response-box {
   display: flex;
 }
 .page-header {
@@ -735,8 +765,6 @@ body {
 /* --- Buttons --- */
 .primary-action-button,
 .secondary-action-button {
-  background-color: #166534;
-  color: white;
   padding: 0.625rem 1.25rem;
   border-radius: 0.375rem;
   border: 1px solid transparent;
@@ -744,9 +772,6 @@ body {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
-}
-.primary-action-button:hover {
-  background-color: #15803d;
 }
 .secondary-action-button {
   background-color: #ffffff;
