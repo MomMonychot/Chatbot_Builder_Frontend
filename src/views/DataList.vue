@@ -234,7 +234,7 @@ async function handleDeleteTag(tagName) {
   if (window.confirm(`Are you sure you want to delete the tag "${tagName}"?`)) {
     // Call backend API to delete tag
     const response = await axios.delete(
-      "https://welcome-bass-thankful.ngrok-free.app/intents/" + tagName,
+      "https://welcome-bass-thankful.ngrok-free.app/datasets/"+dbName+"/intents/" + tagName,
       {
         withCredentials: true, //need for backend
         headers: {
