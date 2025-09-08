@@ -9,7 +9,7 @@
         </button>
       </div>
       <div class="page-header text-center" style="width: 100%">
-        <h1>{{ isEditMode ? "Edit Tag" : "Add New Tag" }}</h1>
+        <h1>{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</h1>
       </div>
 
       <!-- Form -->
@@ -28,7 +28,7 @@
             </div>
             <div class="form-group">
               <div class="text-center">
-                <h2>Tag Info</h2>
+                <h2>Intent Info</h2>
               </div>
               <div class="section-content">
                 <label for="tag-name-input" class="label"
@@ -77,7 +77,7 @@
                 v-html="chevronDownSVG"
               ></span>
             </div>
-            <h2 style="width: 100%" class="text-center">Questions</h2>
+            <h2 style="width: 100%" class="text-center">Patterns</h2>
             <div class="section-content">
               <div id="questions-list">
                 <div v-for="(q, index) in currentTag.questions" :key="index">
@@ -120,7 +120,7 @@
                 v-html="chevronDownSVG"
               ></span>
             </div>
-            <h2 class="text-center">Answer</h2>
+            <h2 class="text-center">Responses</h2>
 
             <div class="section-content">
               <div class="form-group border-b pb-6 response-box">
@@ -443,7 +443,7 @@ async function updateTag() {
       if (changedKeys.length === 1 && changedKeys[0] === "name") {
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/tag`,
+            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/tag`,
             {
               new_tag: currentTag.value.name,
             },
@@ -453,8 +453,8 @@ async function updateTag() {
           )
           .then((response) => {
             console.log(response);
-            alert("Tag update successfully!");
-            router.push("/");
+            alert("Intent update successfully!");
+            router.back();
           })
           .catch((error) => {
             console.log(error);
@@ -465,9 +465,11 @@ async function updateTag() {
       }
       //change only questions
       else if (changedKeys.length === 1 && changedKeys[0] === "questions") {
+        console.log("Updating questions only");
+        console.log("Current Questions:", currentTag.value.questions);
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/patterns`,
+            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/patterns`,
             {
               new_patterns: currentTag.value.questions,
             },
@@ -477,8 +479,8 @@ async function updateTag() {
           )
           .then((response) => {
             console.log(response);
-            alert("Tag update successfully!");
-            router.push("/");
+            alert("Intent update successfully!");
+            router.back();
           })
           .catch((error) => {
             console.log(error);
@@ -495,7 +497,7 @@ async function updateTag() {
       ) {
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/intents/${tagName}/responses/static`,
+            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/responses/static`,
             {
               new_responses: currentTag.value.answers,
             },
@@ -505,8 +507,8 @@ async function updateTag() {
           )
           .then((response) => {
             console.log(response);
-            alert("Tag update successfully!");
-            router.push("/");
+            alert("Intent update successfully!");
+            router.back();
           })
           .catch((error) => {
             console.log(error);
@@ -533,7 +535,7 @@ async function updateTag() {
           )
           .then((response) => {
             console.log(response);
-            alert("Tag update successfully!");
+            alert("Intent update successfully!");
             router.push("/");
           })
           .catch((error) => {
@@ -565,7 +567,7 @@ async function updateTag() {
           )
           .then((response) => {
             console.log(response);
-            alert("Tag update successfully!");
+            alert("Intent update successfully!");
             router.push("/");
           })
           .catch((error) => {
@@ -606,7 +608,7 @@ async function saveTag() {
       )
       .then((response) => {
         console.log(response);
-        alert("Tag added!");
+        alert("Intent added!");
         router.back();
       })
       .catch((error) => {
