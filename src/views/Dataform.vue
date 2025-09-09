@@ -59,7 +59,7 @@
                   id="tag-name-input"
                   class="form-input"
                   type="text"
-                  placeholder="e.g.,providePhoneNumber,provideEmail"
+                  placeholder="e.g., providePhoneNumber,provideEmail"
                   v-model="currentTag.context_filter"
                 />
               </div>
@@ -467,7 +467,7 @@ async function updateTag() {
           .catch((error) => {
             console.log(error);
             alert(
-              "An error occurred while updating the tag. Please try again."
+              "An error occurred while updating the tag. Please try again.\n"+ error.response.data.detail
             );
           });
       }
