@@ -33,7 +33,7 @@
             :aria-labelledby="`dataset-name-${data.id}`"
           >
             <h3 :id="`dataset-name-${data.id}`">{{ data.name }}</h3>
-            <p><strong>Number of Tags:</strong> {{ data.intent_count }}</p>
+            <p><strong>Number of Intent:</strong> {{ data.intent_count }}</p>
             <p>
               <strong>Date:</strong>
               {{ new Date(data.last_update).toLocaleDateString() }}

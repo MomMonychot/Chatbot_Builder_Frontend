@@ -19,9 +19,12 @@
       </div>
       <!-- Header -->
       <div class="page-header">
-        <p class="description-top">Tags Management:</p>
-        <button @click="openTagModal(dbDetail.name)" class="primary-action-button">
-          Add New Tag
+        <p class="description-top">Intents Management:</p>
+        <button
+          @click="openTagModal(dbDetail.name)"
+          class="primary-action-button"
+        >
+          Add New Intent
         </button>
       </div>
 
@@ -40,7 +43,7 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Tag</th>
+              <th>Intent</th>
               <th style="width: 1%">&nbsp;</th>
             </tr>
           </thead>
@@ -50,7 +53,7 @@
               <td class="table-actions">
                 <button
                   class="model-action-button"
-                  @click="openTagModal(dbDetail.name,tag)"
+                  @click="openTagModal(dbDetail.name, tag)"
                   :aria-label="`Edit ${tag}`"
                 >
                   <span class="icon-svg" v-html="pencilIconSVG"></span>
@@ -159,17 +162,22 @@ const tagCurrentPage = ref(1);
 const maxVisiblePages = 3;
 const tagSearchQuery = ref("");
 
-const filteredTags = computed(() =>
-  rawData.value.filter((tag) =>
+//filter tags based on search query
+const filteredTags = computed(() => {
+  const searchData = rawData.value.filter((tag) =>
     tag.toLowerCase().includes(tagSearchQuery.value.toLowerCase())
-  )
-);
+  );
+  return searchData;
+});
 
 const totalPages = computed(() =>
-  Math.ceil(filteredTags.value.length / tagsPerPage)
+  Math.max(1, Math.ceil(filteredTags.value.length / tagsPerPage))
 );
 
-const startIndex = computed(() => (tagCurrentPage.value - 1) * tagsPerPage);
+const startIndex = computed(() => {
+  const currentPage = Math.min(tagCurrentPage.value, totalPages.value); // clamp
+  return (currentPage - 1) * tagsPerPage;
+});
 const endIndex = computed(() => startIndex.value + tagsPerPage);
 
 const paginatedTags = computed(() =>
@@ -227,14 +235,17 @@ function openTagModal(dbName, tagName = null) {
     router.push("/data-form/" + dbName + "/" + tagName);
   } else {
     // redirect to create new tag
-    router.push("/data-form"+"/" + dbName);
+    router.push("/data-form" + "/" + dbName);
   }
 }
 async function handleDeleteTag(tagName) {
   if (window.confirm(`Are you sure you want to delete the tag "${tagName}"?`)) {
     // Call backend API to delete tag
     const response = await axios.delete(
-      "https://welcome-bass-thankful.ngrok-free.app/datasets/"+dbName+"/intents/" + tagName,
+      "https://welcome-bass-thankful.ngrok-free.app/datasets/" +
+        dbName +
+        "/intents/" +
+        tagName,
       {
         withCredentials: true, //need for backend
         headers: {
@@ -249,7 +260,6 @@ async function handleDeleteTag(tagName) {
       // window.location.reload();
       rawData.value = rawData.value.filter((d) => d !== tagName);
       console.log(rawData.value);
-
     } else alert("Failed to delete tag. Please try again.");
   }
 }
@@ -259,7 +269,6 @@ const goBack = () => {
 </script>
 
 <style scoped>
-
 /* Header */
 .page-header {
   display: flex;
