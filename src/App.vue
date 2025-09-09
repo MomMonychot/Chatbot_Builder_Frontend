@@ -1,7 +1,6 @@
 <script setup>
 import { ref } from 'vue';
 import { RouterView } from "vue-router";
-
 import Sidebar from "./components/sidebar.vue";
 
 // This state variable now lives in the parent, where it belongs.
