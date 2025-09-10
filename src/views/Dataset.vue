@@ -119,7 +119,7 @@ const isLoading = ref(true);
 onMounted(async () => {
   const response = await axios.get(
     "https://welcome-bass-thankful.ngrok-free.app/datasets",
-    { withCredentials: true }
+    { headers:{"ngrok-skip-browser-warning":"true"}, withCredentials: true }
   );
   datasets.value = response.data.data;
   isLoading.value = false;
