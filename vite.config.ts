@@ -18,4 +18,10 @@ export default defineConfig({
   build: {
     sourcemap: true,
   },
+  server: {
+    host: true, // allows access from network
+    allowedHosts: [
+      'verified-mullet-simply.ngrok-free.app', // your allowed host
+    ],
+  },
 })
