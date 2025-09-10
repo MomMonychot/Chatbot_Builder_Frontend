@@ -116,7 +116,12 @@ const sendMessage = async () => {
         model_id: selectedChatModelId.value,
         query: text,
       },
-      { withCredentials: true }
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
     );
 
     console.log("Response from server:", respone);
@@ -135,7 +140,10 @@ onMounted(async () => {
   const model = await axios.get(
     "https://welcome-bass-thankful.ngrok-free.app/chatbot/available-classifiers/",
     {
-      withCredentials: true,
+      headers: {
+        "ngrok-skip-browser-warning": true,
+        withCredentials: true,
+      },
     }
   );
   availableChatModels.value = model.data;

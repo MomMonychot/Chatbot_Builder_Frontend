@@ -337,7 +337,10 @@ onMounted(async () => {
     const tag = await axios.get(
       `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}`,
       {
-        withCredentials: true,
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
       }
     );
     const isObject = typeof tag.data.responses[0] === "object";
@@ -454,9 +457,6 @@ async function updateTag() {
             `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/tag`,
             {
               new_tag: currentTag.value.name,
-            },
-            {
-              withCredentials: true,
             }
           )
           .then((response) => {
@@ -467,7 +467,8 @@ async function updateTag() {
           .catch((error) => {
             console.log(error);
             alert(
-              "An error occurred while updating the tag. Please try again.\n"+ error.response.data.detail
+              "An error occurred while updating the tag. Please try again.\n" +
+                error.response.data.detail
             );
           });
       }
@@ -482,7 +483,10 @@ async function updateTag() {
               new_patterns: currentTag.value.questions,
             },
             {
-              withCredentials: true,
+              headers: {
+                "ngrok-skip-browser-warning": true,
+                withCredentials: true,
+              },
             }
           )
           .then((response) => {
@@ -510,7 +514,10 @@ async function updateTag() {
               new_responses: currentTag.value.answers,
             },
             {
-              withCredentials: true,
+              headers: {
+                "ngrok-skip-browser-warning": true,
+                withCredentials: true,
+              },
             }
           )
           .then((response) => {
@@ -538,7 +545,10 @@ async function updateTag() {
               new_response_dicts: currentTag.value.answerGroups,
             },
             {
-              withCredentials: true,
+              headers: {
+                "ngrok-skip-browser-warning": true,
+                withCredentials: true,
+              },
             }
           )
           .then((response) => {
@@ -570,7 +580,10 @@ async function updateTag() {
                 : currentTag.value.answers,
             },
             {
-              withCredentials: true,
+              headers: {
+                "ngrok-skip-browser-warning": true,
+                withCredentials: true,
+              },
             }
           )
           .then((response) => {
@@ -611,7 +624,10 @@ async function saveTag() {
           },
         ],
         {
-          withCredentials: true,
+          headers: {
+            "ngrok-skip-browser-warning": true,
+            withCredentials: true,
+          },
         }
       )
       .then((response) => {

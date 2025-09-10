@@ -142,7 +142,10 @@ onMounted(async () => {
       dbName +
       "/intents/tags",
     {
-      withCredentials: true, //need for backend
+      headers: {
+        "ngrok-skip-browser-warning": true,
+        withCredentials: true,
+      },
     }
   );
   rawData.value = await response.data.data;
@@ -150,7 +153,10 @@ onMounted(async () => {
   const rawDB = await axios.get(
     "https://welcome-bass-thankful.ngrok-free.app/datasets/" + dbName,
     {
-      withCredentials: true, //need for backend
+      headers: {
+        "ngrok-skip-browser-warning": true,
+        withCredentials: true,
+      },
     }
   );
   dbDetail.value = await rawDB.data;
@@ -247,9 +253,9 @@ async function handleDeleteTag(tagName) {
         "/intents/" +
         tagName,
       {
-        withCredentials: true, //need for backend
         headers: {
-          Accept: "application/json",
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
         },
       }
     );

@@ -62,7 +62,9 @@
           <h2>{{ editingDataset ? "Edit Dataset" : "Add New Dataset" }}</h2>
           <form @submit.prevent="handleSubmit">
             <div class="form-group">
-              <label for="datasetName">Dataset Name <span style="color: red;">*</span></label>
+              <label for="datasetName"
+                >Dataset Name <span style="color: red">*</span></label
+              >
               <input
                 id="datasetName"
                 v-model="newDatasetName"
@@ -72,7 +74,9 @@
               />
             </div>
             <div class="form-group">
-              <label for="datasetDescription">Description <span style="color: red;">*</span></label>
+              <label for="datasetDescription"
+                >Description <span style="color: red">*</span></label
+              >
               <textarea
                 id="datasetDescription"
                 v-model="newDatasetDescription"
@@ -119,7 +123,12 @@ const isLoading = ref(true);
 onMounted(async () => {
   const response = await axios.get(
     "https://welcome-bass-thankful.ngrok-free.app/datasets",
-    { headers:{"ngrok-skip-browser-warning":"true"}, withCredentials: true }
+    {
+      headers: {
+        "ngrok-skip-browser-warning": true,
+        withCredentials: true,
+      },
+    }
   );
   datasets.value = response.data.data;
   isLoading.value = false;
@@ -142,7 +151,12 @@ function handleDeleteDataset(dbName) {
   if (confirm("Are you sure you want to delete this dataset?")) {
     axios.delete(
       `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}`,
-      { withCredentials: true }
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
     );
     alert("Dataset deleted successfully!");
     datasets.value = datasets.value.filter((d) => d.name !== dbName);
@@ -189,7 +203,12 @@ async function handleSubmit() {
         name: newDatasetName.value,
         description: newDatasetDescription.value,
       },
-      { withCredentials: true }
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
     );
     alert("Dataset updated successfully!");
     window.location.reload();
@@ -201,7 +220,12 @@ async function handleSubmit() {
         name: newDatasetName.value,
         description: newDatasetDescription.value,
       },
-      { withCredentials: true }
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
     );
     alert("Dataset created successfully!");
     window.location.reload();
