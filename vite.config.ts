@@ -19,6 +19,9 @@ export default defineConfig({
     sourcemap: true,
   },
   server: {
+    headers: {
+      'ngrok-skip-browser-warning': 'true',
+    },
     host: true, // allows access from network
     allowedHosts: [
       'verified-mullet-simply.ngrok-free.app', // your allowed host
