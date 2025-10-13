@@ -15,8 +15,8 @@
           >
             <option
               v-for="model in availableChatModels"
-              :key="model.id"
-              :value="model.id"
+              :key="model.model_id"
+              :value="model.model_id"
             >
               <span v-if="model.display_name">{{ model.display_name }}</span>
               <span v-else>{{ model.model_type }}  {{ model.model_id }}</span>
