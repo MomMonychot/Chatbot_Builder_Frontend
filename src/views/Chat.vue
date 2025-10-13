@@ -18,7 +18,8 @@
               :key="model.id"
               :value="model.id"
             >
-              {{ model.model_type }} Version {{ model.version }}
+              <span v-if="model.display_name">{{ model.display_name }}</span>
+              <span v-else>{{ model.model_type }}  {{ model.model_id }}</span>
             </option>
           </select>
         </div>
@@ -123,7 +124,7 @@ const sendMessage = async () => {
         },
       }
     );
-
+    console.log(selectedChatModelId.value)
     console.log("Response from server:", respone);
     addMessage("system", respone.data.response);
   }
@@ -138,7 +139,7 @@ watch(selectedChatModelId, (newModelId) => {
 onMounted(async () => {
   addMessage("system", "Hello! How can I help you today?");
   const model = await axios.get(
-    "https://welcome-bass-thankful.ngrok-free.app/chatbot/available-classifiers/",
+    "https://welcome-bass-thankful.ngrok-free.app/models/?fetch_full=false",
     {
       headers: {
         "ngrok-skip-browser-warning": true,
@@ -147,7 +148,7 @@ onMounted(async () => {
     }
   );
   availableChatModels.value = model.data;
-  selectedChatModelId.value = availableChatModels.value[0].id;
+  selectedChatModelId.value = availableChatModels.value[0].model_id;
 });
 </script>
 

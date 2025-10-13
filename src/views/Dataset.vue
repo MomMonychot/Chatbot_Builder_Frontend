@@ -8,7 +8,7 @@
             id="add-new-dataset-btn"
             class="add-dataset-button green-700"
             aria-label="Add new dataset"
-            @click="openModal"
+            @click="addnewDataset"
           >
             Add New Dataset
           </button>
@@ -138,6 +138,10 @@ const router = useRouter();
 
 function openModal() {
   isModalVisible.value = true;
+}
+function addnewDataset() {
+  editingDataset.value = false;
+  openModal();
 }
 
 function closeModal() {
