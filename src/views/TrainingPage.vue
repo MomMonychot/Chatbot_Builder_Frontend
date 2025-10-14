@@ -58,17 +58,21 @@
             @keydown.enter="goToModelDetail(model.id)"
             @keydown.space.prevent="goToModelDetail(model.id)"
           >
-            <h3>{{ model.name }}</h3>
+            <h3 v-if="model.display_name">{{ model.display_name }}</h3>
+            <h3 v-else>{{ model.model_type }} {{ model.model_id }}</h3>
             <p>
-              <strong>Trained:</strong> {{ model.trainingDate }}<br />
-              <strong>Dataset:</strong> {{ model.dataset }}
+              <strong>Trained at:</strong>
+              {{ new Date(model.updated_at).toLocaleString() }}<br />
+              <strong>Dataset:</strong> {{ model.dataset_name }}<br />
+              <strong>Items:</strong> {{ model.intent_count }}
             </p>
             <div class="trained-model-actions">
               <button
                 class="model-action-button delete"
                 @click.stop="deleteModel(model)"
               >
-                🗑 Delete
+                <span v-html="trashIconSVG"></span>
+                Delete
               </button>
             </div>
           </div>
@@ -115,7 +119,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onUnmounted } from "vue";
+import axios from "axios";
+import { ref, reactive, computed, onUnmounted, onMounted } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -135,7 +140,32 @@ const statusType = ref("");
 const showModal = ref(false);
 const modelName = ref("My New Model");
 const selectedDataset = ref("");
-const intervalId = ref(null);
+// const intervalId = ref(null);
+const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
+
+//get model from server
+
+onMounted(() => {
+  // fetching trained models from an API
+  axios
+    .get(
+      "https://welcome-bass-thankful.ngrok-free.app/models/?fetch_full=false",
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
+    )
+    .then((response) => {
+      trainedModels.value = response.data;
+      console.log("Fetched models:", response.data);
+    })
+    .catch((error) => {
+      console.error("Error fetching trained models:", error);
+      updateStatus("Failed to load trained models.", "info");
+    });
+});
 
 // --- Timer ---
 const elapsedTime = computed(() => {
@@ -149,49 +179,71 @@ function closeModal() {
   selectedDataset.value = "";
 }
 
-function startTraining() {
-  if (!modelName.value || !selectedDataset.value) {
-    alert("Please provide a model name and select a dataset.");
-    return;
-  }
+// function startTraining() {
+//   if (!modelName.value || !selectedDataset.value) {
+//     alert("Please provide a model name and select a dataset.");
+//     return;
+//   }
 
-  const dataset = datasets.find((d) => d.id === selectedDataset.value);
-  closeModal();
+//   const dataset = datasets.find((d) => d.id === selectedDataset.value);
+//   closeModal();
 
-  currentSession.value = {
-    modelName: modelName.value,
-    datasetName: dataset.name,
-    startTime: Date.now(),
-  };
+//   currentSession.value = {
+//     modelName: modelName.value,
+//     datasetName: dataset.name,
+//     startTime: Date.now(),
+//   };
 
-  const duration = 10000; // simulate 10s training
-  intervalId.value = setInterval(() => {
-    const elapsed = Date.now() - currentSession.value.startTime;
-    if (elapsed >= duration) {
-      clearInterval(intervalId.value);
-      const newModel = {
-        id: `model_${Date.now()}`,
-        name: currentSession.value.modelName,
-        dataset: currentSession.value.datasetName,
-        trainingDate: new Date().toLocaleString(),
-      };
-      trainedModels.value.push(newModel);
-      updateStatus(`Successfully trained model: "${newModel.name}"`, "success");
-      currentSession.value = null;
-    }
-  }, 500);
-}
+//   const duration = 10000; // simulate 10s training
+//   intervalId.value = setInterval(() => {
+//     const elapsed = Date.now() - currentSession.value.startTime;
+//     if (elapsed >= duration) {
+//       clearInterval(intervalId.value);
+//       const newModel = {
+//         id: `model_${Date.now()}`,
+//         name: currentSession.value.modelName,
+//         dataset: currentSession.value.datasetName,
+//         trainingDate: new Date().toLocaleString(),
+//       };
+//       trainedModels.value.push(newModel);
+//       updateStatus(`Successfully trained model: "${newModel.name}"`, "success");
+//       currentSession.value = null;
+//     }
+//   }, 500);
+// }
 
-function cancelTraining() {
-  clearInterval(intervalId.value);
-  currentSession.value = null;
-  updateStatus("Training canceled.", "info");
-}
+// function cancelTraining() {
+//   clearInterval(intervalId.value);
+//   currentSession.value = null;
+//   updateStatus("Training canceled.", "info");
+// }
 
 function deleteModel(model) {
-  if (confirm(`Are you sure you want to delete "${model.name}"?`)) {
-    trainedModels.value = trainedModels.value.filter((m) => m.id !== model.id);
-    updateStatus(`Model "${model.name}" deleted.`, "info");
+  const modelName = model.display_name
+    ? model.display_name
+    : `${model.model_type} ${model.model_id}`;
+
+  if (confirm(`Are you sure you want to delete "${modelName}"?`)) {
+    axios
+      .delete(
+        `https://welcome-bass-thankful.ngrok-free.app/models/${model.model_id}/`,
+        {
+          headers: {
+            "ngrok-skip-browser-warning": true,
+            withCredentials: true,
+          },
+        }
+      )
+      .then(() => {
+        trainedModels.value = trainedModels.value.filter(
+          (m) => m.model_id !== model.model_id
+        );
+        updateStatus(`Model "${modelName}" deleted.`, "info");
+      })
+      .catch((error) => {
+        console.error("Error deleting model:", error);
+        updateStatus(`Failed to delete model "${modelName}".`, "error");
+      });
   }
 }
 
@@ -205,9 +257,26 @@ function goToModelDetail(modelId) {
   router.push(`/model/${modelId}`);
 }
 
-onUnmounted(() => clearInterval(intervalId.value));
+// onUnmounted(() => clearInterval(intervalId.value));
 </script>
 <style scoped>
+/* Spinner Animation */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid rgba(22, 101, 52, 0.2); /* Light green */
+  border-top-color: #166534; /* Dark Green */
+  animation: spin 0.9s linear infinite;
+  vertical-align: middle;
+  margin-left: 0.75rem;
+}
 /* Training Page Specific Styles */
 .training-status-message {
   margin-top: 1rem;
@@ -215,7 +284,7 @@ onUnmounted(() => clearInterval(intervalId.value));
   border-radius: 0.375rem;
   font-size: 0.9rem;
   border: 1px solid transparent;
-  display: none; /* Initially hidden, shown by JS */
+  margin-bottom: 10px;
 }
 .training-status-message.success {
   background-color: #f0fdf4;
@@ -226,6 +295,11 @@ onUnmounted(() => clearInterval(intervalId.value));
   background-color: #eff6ff;
   color: #1e40af;
   border-color: #bfdbfe;
+}
+.training-status-message.error {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
 }
 .training-in-progress-card {
   background-color: #f9fafb;
@@ -390,12 +464,8 @@ onUnmounted(() => clearInterval(intervalId.value));
   border-bottom: 1px solid #e5e7eb; /* A light grey underline */
   padding-bottom: 1rem;
 }
-.page-header h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #111827; /* A dark, near-black color for contrast */
-} /* Button styles used within the header and elsewhere */
+
+/* Button styles used within the header and elsewhere */
 .primary-action-button,
 .secondary-action-button,
 .danger-action-button {
@@ -409,45 +479,13 @@ onUnmounted(() => clearInterval(intervalId.value));
   cursor: pointer;
   transition: all 0.15s ease-in-out;
 }
-.primary-action-button:hover {
-  background-color: #15803d; /* Slightly darker green on hover */
-}
+
 .secondary-action-button {
   background-color: #ffffff;
   color: #374151;
   border-color: #d1d5db;
 }
-.secondary-action-button:hover {
-  background-color: #f3f4f6; /* Light grey hover for secondary buttons */
-}
-.danger-action-button {
-  background-color: #991b1b; /* Red for destructive actions */
-  color: white;
-}
-.danger-action-button:hover {
-  background-color: #b91c1c;
-} /* General Form Styles */
-.form-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.form-section {
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-}
-.form-group {
-  margin-bottom: 1.5rem;
-}
-.form-group label {
-  display: block;
-  font-weight: 500;
-  margin-bottom: 0.5rem;
-  color: #374151;
-  font-size: 1rem;
-}
+
 .form-input,
 .form-select {
   width: 100%;

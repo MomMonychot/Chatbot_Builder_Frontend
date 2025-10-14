@@ -284,12 +284,8 @@ const goBack = () => {
 
   padding-bottom: 1rem;
 }
-.page-header h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #111827;
-}
+
+
 
 /* Action buttons */
 .primary-action-button {
@@ -303,9 +299,7 @@ const goBack = () => {
   cursor: pointer;
   transition: background-color 0.15s ease-in-out;
 }
-.primary-action-button:hover {
-  background-color: #15803d;
-}
+
 .back-btn {
   padding: 0.625rem 1.25rem;
   border-radius: 0.375rem;

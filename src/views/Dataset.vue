@@ -345,12 +345,7 @@ h1 {
 .form-group {
   margin-bottom: 1rem;
 }
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-}
+
 .form-group input,
 .form-group textarea {
   width: 100%;
@@ -394,35 +389,7 @@ h1 {
   justify-content: flex-end;
   gap: 0.5rem;
 }
-.model-action-button {
-  background: transparent;
-  border: 1px solid #d1d5db;
-  color: #374151;
-  border-radius: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  transition: background-color 0.15s ease, color 0.15s ease,
-    border-color 0.15s ease;
-}
-.model-action-button .icon-svg {
-  width: 1rem;
-  height: 1rem;
-}
-.model-action-button:hover {
-  background-color: #f3f4f6;
-  border-color: lightblue;
-  color: blue;
-}
-.model-action-button.delete:hover {
-  background-color: #fef2f2;
-  border-color: #fca5a5;
-  color: #b91c1c;
-}
+
 .green-700:disabled {
   background-color: #38a05ece !important;
   box-shadow: none;

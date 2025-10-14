@@ -733,30 +733,11 @@ body {
   padding-bottom: 1rem;
 }
 
-.form-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.form-section {
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-}
-.form-group {
-  margin-bottom: 1.5rem;
-}
 .form-group:last-child {
   margin-bottom: 0;
 }
-.form-group label {
-  display: block;
-  font-weight: 500;
 
-  color: #374151;
-  font-size: 1rem;
-}
+
 
 /* --- Form Inputs and Textareas --- */
 .form-input,
@@ -803,9 +784,6 @@ body {
   background-color: #ffffff;
   color: #374151;
   border-color: #d1d5db;
-}
-.secondary-action-button:hover {
-  background-color: #f3f4f6;
 }
 
 .page-footer-actions {

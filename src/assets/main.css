@@ -1,16 +1,17 @@
 .content-wrapper {
     background-color: white;
-    padding: 2rem; 
-    border-radius: 0.75rem; 
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); 
-    min-height: calc(100% - 4rem); 
-    overflow-y: auto; 
+    padding: 2rem;
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    min-height: calc(100% - 4rem);
+    overflow-y: auto;
     box-sizing: border-box;
 }
-.main-container{
+
+.main-container {
     background-color: #F3F4F6;
     padding: 2rem;
-    height: 100vh; 
+    height: 100vh;
 }
 
 
@@ -20,49 +21,53 @@
   box-sizing: border-box;
 } */
 
-.content{
+.content {
     width: 100%;
     flex: 1;
     overflow-y: auto;
     transition: margin-left 0.3s ease-in-out;
-    margin-left: 230px; 
+    margin-left: 230px;
 }
-.content.collapsed{
+
+.content.collapsed {
     margin-left: 72px !important;
 }
 
 /* medium green */
-.green-600{
+.green-600 {
     background-color: #15803d !important;
     color: white !important;
 }
 
 /* dark green */
-.green-700{
-    background-color: #166534 !important; 
+.green-700 {
+    background-color: #166534 !important;
     color: white !important;
 }
-.green-700:hover{
+
+.green-700:hover {
     background-color: #15803d !important;
     color: white !important;
     transform: scale(1.02);
 }
+
 .green-700:disabled {
-  background-color: #38a05ece !important;
-  box-shadow: none;
-  cursor: not-allowed;
+    background-color: #38a05ece !important;
+    box-shadow: none;
+    cursor: not-allowed;
 }
 
 /*expansion*/
-.v-expansion-panel{
+.v-expansion-panel {
     border-radius: 0.375rem !important;
 }
-.v-field__input{
+
+.v-field__input {
     padding-top: 35px !important;
     padding-bottom: 15px !important;
 }
 
-.v-expansion-panel-title{
+.v-expansion-panel-title {
     height: 56px;
 }
 
@@ -70,34 +75,41 @@
 
 
 /* combo box chips keys chips*/
-.v-chip{    
+.v-chip {
     white-space: normal !important;
     height: auto;
     min-height: 35px;
 }
-.v-chip__content{
+
+.v-chip__content {
     padding: 10px;
 }
-.v-chip__underlay{
+
+.v-chip__underlay {
     background-color: #616161 !important;
     height: auto !important;
 }
-.v-chip.v-chip--size-small{
+
+.v-chip.v-chip--size-small {
     height: auto !important;
 }
+
 /* combo box chips keys chips*/
 
 /* combo box search box*/
-.v-combobox__selection{
+.v-combobox__selection {
     height: auto !important;
     margin: 0px !important;
 }
-.searchBox{
+
+.searchBox {
     max-width: 400px !important;
 }
-.v-menu > .v-overlay__content {
+
+.v-menu>.v-overlay__content {
     max-width: 400px !important;
 }
+
 /* combo box search box*/
 
 .toolbar {
@@ -136,8 +148,8 @@
     background-color: white;
 }
 
-.ql-editor.ql-blank::before{
-font-style: normal !important;
+.ql-editor.ql-blank::before {
+    font-style: normal !important;
 
 }
 
@@ -160,14 +172,97 @@ font-style: normal !important;
     /* Ensure it doesn't exceed the parent's width */
 }
 
-.border-gray{
-    border: 1px solid rgba(0, 0, 0, 0.175) ;
+.border-gray {
+    border: 1px solid rgba(0, 0, 0, 0.175);
     border-radius: 0.375rem;
 }
 
 .icon-svg {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
 }
 
+.model-action-button {
+    background: transparent;
+    border: 1px solid #d1d5db;
+    color: #374151;
+    border-radius: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    transition: background-color 0.15s ease, color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.model-action-button .icon-svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.model-action-button:hover {
+    background-color: #f3f4f6;
+    border-color: lightblue;
+    color: blue;
+}
+
+.model-action-button.delete:hover {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #111827;
+    /* A dark, near-black color for contrast */
+}
+
+.primary-action-button:hover {
+    background-color: #15803d;
+    /* Slightly darker green on hover */
+}
+
+.secondary-action-button:hover {
+    background-color: #f3f4f6;
+    /* Light grey hover for secondary buttons */
+}
+
+.danger-action-button {
+    background-color: #991b1b;
+    /* Red for destructive actions */
+    color: white;
+}
+
+.danger-action-button:hover {
+    background-color: #b91c1c;
+}
+
+/* General Form Styles */
+.form-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.form-section {
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+}
+.form-group {
+  margin-bottom: 1.5rem;
+}
+.form-group label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.2rem;
+  color: #374151;
+  font-size: 1rem;
+}
