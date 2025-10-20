@@ -24,6 +24,12 @@
           </div>
         </div>
         <div v-else class="dataset-grid-container">
+          <div
+            v-if="datasets.length === 0"
+            class="empty-trained-models-message"
+          >
+            No dataset yet. Start create a new dataset to begin.
+          </div>
           <a
             v-for="(data, index) in datasets"
             :key="index"
@@ -120,18 +126,22 @@ const datasets = ref([]);
 const isSubmitting = ref(false);
 const isLoading = ref(true);
 
-onMounted(async () => {
-  const response = await axios.get(
-    "https://welcome-bass-thankful.ngrok-free.app/datasets",
-    {
+onMounted(() => {
+  axios
+    .get("https://welcome-bass-thankful.ngrok-free.app/datasets", {
       headers: {
         "ngrok-skip-browser-warning": true,
         withCredentials: true,
       },
-    }
-  );
-  datasets.value = response.data.data;
-  isLoading.value = false;
+    })
+    .then((response) => {
+      datasets.value = response.data.data;
+      isLoading.value = false;
+    })
+    .catch((error) => {
+      console.error("Error fetching datasets:", error);
+      isLoading.value = false;
+    });
 });
 
 const router = useRouter();
@@ -395,42 +405,5 @@ h1 {
   box-shadow: none;
   cursor: not-allowed;
 }
-.skeleton-card {
-  /* Mimic the real card's styling */
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
-    0 2px 4px -1px rgba(0, 0, 0, 0.03);
-}
 
-.skeleton-line {
-  background-color: #e5e7eb; /* A light gray */
-  border-radius: 0.25rem;
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  margin-bottom: 0.75rem;
-}
-
-.skeleton-line.title {
-  height: 1.25rem; /* Matches h3 font size */
-  width: 60%;
-  margin-bottom: 1rem;
-}
-
-.skeleton-line.text {
-  height: 0.875rem; /* Matches p font size */
-  width: 90%;
-}
-
-.skeleton-line.text.short {
-  width: 75%;
-}
-
-/* The pulsing animation */
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
 </style>
