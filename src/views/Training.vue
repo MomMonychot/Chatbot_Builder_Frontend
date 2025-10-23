@@ -68,7 +68,7 @@
                 <strong>Trained at:</strong>
                 {{ new Date(model.updated_at).toLocaleString() }}<br />
                 <strong>Dataset:</strong> {{ model.dataset_name }}<br />
-                <strong>Items:</strong> {{ model.intent_count }}
+                <strong>Number of Intents:</strong> {{ model.intent_count }}
               </p>
               <div class="trained-model-actions">
                 <button
@@ -125,7 +125,7 @@
 
 <script setup>
 import axios from "axios";
-import { ref, reactive, computed, onUnmounted, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();

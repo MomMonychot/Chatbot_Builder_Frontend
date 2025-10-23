@@ -366,7 +366,7 @@ onMounted(async () => {
 // Cancel
 function cancelEdit() {
   if (confirm("Are you sure you want to cancel?")) {
-    router.back();
+    router.push("/data-list/"+dbName);
   }
 }
 
@@ -969,21 +969,7 @@ input:checked + .slider:before {
 .main-container {
   height: 100%;
 }
-.back-btn {
-  padding: 0.625rem 1.25rem;
-  border-radius: 0.375rem;
-  border: none;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  background-color: #e5e7eb;
-  color: #374151;
-  display: flex;
-  align-items: center;
-}
-.back-btn:hover {
-  background-color: #d1d5db;
-}
+
 .label {
   margin-top: 20px;
 }

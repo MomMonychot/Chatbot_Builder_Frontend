@@ -1,65 +1,165 @@
 <template>
-  <div class="model-detail-container" v-if="model">
-    <div class="page-header">
-      <h1>{{ model.name }}</h1>
-      <div style="display: flex; gap: 0.75rem">
-        <button class="danger-action-button" @click="deleteModel">
-          Delete Model
-        </button>
-        <button class="secondary-action-button" @click="goBack">
-          Back to Training
-        </button>
+  <div class="main-container">
+    <div class="content-wrapper">
+      <div class="model-page">
+        <div v-if="isLoading">
+          <div v-for="n in 1" :key="n" class="skeleton-card">
+            <div class="skeleton-line title"></div>
+            <div class="skeleton-line text"></div>
+            <div class="skeleton-line text short"></div>
+            <div class="skeleton-line text"></div>
+          </div>
+        </div>
+        <div v-else>
+          <div class="model-detail-container" v-if="model">
+            <div class="page-header">
+              <h1>{{ model.name }}</h1>
+              <div class="top-btn-container">
+                <button class="back-btn" @click="goBack">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="#000000"
+                    viewBox="0 0 1024 1024"
+                    stroke-width="1.5"
+                    stroke="currentColor"
+                    class="icon-svg"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
+                    />
+                  </svg>
+                  Back
+                </button>
+
+                <button class="model-action-button delete" @click="deleteModel">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.5"
+                    stroke="currentColor"
+                    class="icon-svg"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
+                    />
+                  </svg>
+                  Delete Model
+                </button>
+              </div>
+            </div>
+
+            <div class="detail-card">
+              <h3>Model Details:</h3>
+              <br />
+              <p>
+                <strong>Model Name: </strong>
+                <span v-if="model.display_name">{{ model.display_name }}</span>
+                <span v-else>{{ model.model_type }} {{ model.model_id }}</span>
+                <strong style="margin-left: 2rem">Model Type:</strong>
+                {{ model.model_type }} <br /><br />
+                <strong>Source Dataset:</strong> {{ model.dataset_name }}
+                <strong style="margin-left: 2rem">Oversampler:</strong>
+                {{ model.oversampler }} <br /><br />
+                <strong>Training Date:</strong>
+                {{ Date(model.updated_at).toLocaleString() }}
+              </p>
+            </div>
+            <div class="detail-card" v-if="performance">
+              <div class="table-header">
+                <h3>Performance Metrics:</h3>
+                <p>Overall Accuracy: {{ (accuracy * 100).toFixed(2) }}%</p>
+              </div>
+
+              <div class="table-responsive" style="margin-top: 1rem">
+                <div class="table-header">
+                  <p><strong>Performance Summary:</strong></p>
+                </div>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Avg</th>
+                      <th>Precision</th>
+                      <th>Recall</th>
+                      <th>F1-Score</th>
+                      <th>Support</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(stats, key) in summary" :key="key">
+                      <td>{{ key }}</td>
+                      <td>{{ format(stats.precision) }}</td>
+                      <td>{{ format(stats.recall) }}</td>
+                      <td>{{ format(stats["f1-score"]) }}</td>
+                      <td>{{ stats.support ?? "N/A" }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="table-header">
+                  <p><strong>Performance Details:</strong></p>
+                  <p v-if="model">
+                    Total Number of Intents: {{ model.intent_count }}
+                  </p>
+                </div>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Class</th>
+                      <th>Precision</th>
+                      <th>Recall</th>
+                      <th>F1-Score</th>
+                      <th>Support</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(stats, key, index) in performance" :key="key">
+                      <td>{{ index + 1 }}</td>
+                      <td>{{ format(stats.precision) }}</td>
+                      <td>{{ format(stats.recall) }}</td>
+                      <td>{{ format(stats["f1-score"]) }}</td>
+                      <td>{{ stats.support ?? "N/A" }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div v-else>
+            <div class="no-model">
+              <button class="back-btn" @click="goBack">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="#000000"
+                  viewBox="0 0 1024 1024"
+                  stroke-width="1.5"
+                  stroke="currentColor"
+                  class="icon-svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
+                  />
+                </svg>
+                Back
+              </button>
+              <h2 class="text-center error-text">Error Occurred! Cannot Load or Find the model. Please go back.</h2>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-
-    <div class="detail-card">
-      <h3>Model Details</h3>
-      <p>
-        <strong>Model ID:</strong> <code>{{ model.id }}</code>
-      </p>
-      <p><strong>Training Date:</strong> {{ model.trainingDate }}</p>
-      <p><strong>Source Dataset:</strong> {{ model.dataset }}</p>
-    </div>
-
-    <div class="detail-card">
-      <h3>Performance Metrics</h3>
-      <p>
-        <strong>Overall Accuracy:</strong>
-        {{ (performance.accuracy * 100).toFixed(2) }}%
-      </p>
-      <div class="table-responsive" style="margin-top: 1rem">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Class / Avg</th>
-              <th>Precision</th>
-              <th>Recall</th>
-              <th>F1-Score</th>
-              <th>Support</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(stats, key) in filteredPerformance" :key="key">
-              <td>{{ key }}</td>
-              <td>{{ format(stats.precision) }}</td>
-              <td>{{ format(stats.recall) }}</td>
-              <td>{{ format(stats["f1-score"]) }}</td>
-              <td>{{ stats.support ?? "N/A" }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <div v-else>
-    <p>Model not found. <a @click.prevent="goBack" href="#">Go back</a>.</p>
   </div>
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import axios from "axios";
 
 // Use localStorage as mock data persistence
 const router = useRouter();
@@ -67,31 +167,71 @@ const route = useRoute();
 const modelId = route.params.id;
 
 // Retrieve stored models from TrainingPage (mock persistence)
-const models = JSON.parse(localStorage.getItem("trainedModels") || "[]");
-const model = models.find((m) => m.id === modelId);
+const model = ref();
 
-const performance = {
-  0: { recall: 0.5, support: 2, "f1-score": 0.6666, precision: 1 },
-  1: { recall: 1, support: 2, "f1-score": 1, precision: 1 },
-  accuracy: 0.9349593495,
-  "macro avg": {
-    recall: 0.917,
-    support: 123,
-    "f1-score": 0.907,
-    precision: 0.946,
-  },
-  "weighted avg": {
-    recall: 0.935,
-    support: 123,
-    "f1-score": 0.932,
-    precision: 0.96,
-  },
-};
+const performance = ref();
+const accuracy = ref();
+const summary = ref();
+const isLoading = ref(true);
 
-const filteredPerformance = computed(() => {
-  const data = { ...performance };
-  delete data.accuracy;
-  return data;
+onMounted(() => {
+  //get model data from backend
+  axios
+    .get(
+      "https://welcome-bass-thankful.ngrok-free.app/models/" +
+        modelId +
+        "/?fetch_full=false",
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
+    )
+    .then((response) => {
+      // Handle the response data
+      model.value = response.data;
+      isLoading.value = false;
+    })
+    .catch((error) => {
+      console.error("There was an error fetching the model data!", error);
+      if (error.response && error.response.status === 404) {
+        model.value = ""; // Model not found
+        isLoading.value = false;
+      }
+    });
+
+  //get model metrics from backend
+  axios
+    .get(
+      "https://welcome-bass-thankful.ngrok-free.app/models/" +
+        modelId +
+        "/metrics",
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
+    )
+    .then((response) => {
+      // Handle the response data
+      accuracy.value = response.data.accuracy;
+      summary.value = {
+        "macro avg": response.data["macro avg"],
+        "weighted avg": response.data["weighted avg"],
+      };
+
+      const data = { ...response.data };
+      delete data.accuracy; // remove accuracy field once
+      delete data["macro avg"]; // remove macro avg field once
+      delete data["weighted avg"]; // remove weighted avg field once
+
+      performance.value = data;
+    })
+    .catch((error) => {
+      console.error("There was an error fetching the model data!", error);
+    });
 });
 
 function format(val) {
@@ -112,10 +252,7 @@ function goBack() {
 </script>
 
 <style scoped>
-/* Model Detail Page Styles */
-.model-detail-container {
-  max-width: 800px;
-}
+
 .detail-card {
   background-color: #f9fafb;
   border: 1px solid #e5e7eb;
@@ -124,10 +261,6 @@ function goBack() {
   margin-top: 1.5rem;
 }
 .detail-card h3 {
-  margin-top: 0;
-  border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 0.75rem;
-  margin-bottom: 1rem;
   font-size: 1.1rem;
   color: #166534;
 }
@@ -155,22 +288,6 @@ function goBack() {
 }
 
 /* Button styles used within the header and elsewhere */
-.primary-action-button,
-.secondary-action-button,
-.danger-action-button {
-  background-color: #166534; /* Default to primary green */
-  color: white;
-  padding: 0.625rem 1.25rem;
-  border-radius: 0.375rem;
-  border: 1px solid transparent;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease-in-out;
-}
-
-
-
 
 .form-input,
 .form-select {
@@ -196,6 +313,7 @@ function goBack() {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
+  margin-bottom: 2rem;
 }
 .data-table thead {
   background-color: #f3f4f6; /* Light grey table header */
@@ -246,5 +364,20 @@ function goBack() {
   border-color: #166534;
   color: white;
   font-weight: 600;
+}
+
+.table-header {
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+}
+.model-info {
+  display: flex;
+  justify-content: space-between;
+}
+.top-btn-container {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
 }
 </style>

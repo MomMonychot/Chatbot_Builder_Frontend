@@ -300,22 +300,6 @@ const goBack = () => {
   transition: background-color 0.15s ease-in-out;
 }
 
-.back-btn {
-  padding: 0.625rem 1.25rem;
-  border-radius: 0.375rem;
-  border: none;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  background-color: #e5e7eb;
-  color: #374151;
-  display: flex;
-  align-items: center;
-}
-.back-btn:hover {
-  background-color: #d1d5db;
-}
-
 .model-action-button {
   background: transparent;
   border: 1px solid #d1d5db;

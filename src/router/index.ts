@@ -33,9 +33,9 @@ const router = createRouter({
       component: () => import('../views/Training.vue'),
     },
     {
-      path: '/model',
+      path: '/model/:id?',
       name:'model',
-      component: () => import('../views/model.vue'),
+      component: () => import('../views/Model.vue'),
     }
   ],
 })
