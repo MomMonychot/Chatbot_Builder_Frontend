@@ -365,9 +365,11 @@ onMounted(async () => {
 });
 // Cancel
 function cancelEdit() {
-  if (confirm("Are you sure you want to cancel?")) {
-    router.push("/data-list/"+dbName);
-  }
+  router.push("/data-list/"+dbName);
+
+  // if (confirm("Are you sure you want to cancel?")) {
+    
+  // }
 }
 
 const isDynamic = computed({
@@ -462,7 +464,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-            router.back();
+             router.push("/data-list/"+dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -492,7 +494,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-            router.back();
+             router.push("/data-list/"+dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -523,7 +525,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-            router.back();
+             router.push("/data-list/"+dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -554,7 +556,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-            router.back();
+             router.push("/data-list/"+dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -589,7 +591,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-            router.back();
+             router.push("/data-list/"+dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -633,7 +635,7 @@ async function saveTag() {
       .then((response) => {
         console.log(response);
         alert("Intent added!");
-        router.back();
+         router.push("/data-list/"+dbName);
       })
       .catch((error) => {
         alert(
