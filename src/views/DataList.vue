@@ -53,7 +53,7 @@
               <td class="table-actions">
                 <button
                   class="model-action-button"
-                  @click="openTagModal(dbDetail.name, tag)"
+                  @click="openTagModal(dbName, tag)"
                   :aria-label="`Edit ${tag}`"
                 >
                   <span class="icon-svg" v-html="pencilIconSVG"></span>
@@ -241,7 +241,7 @@ function openTagModal(dbName, tagName = null) {
     router.push("/data-form/" + dbName + "/" + tagName);
   } else {
     // redirect to create new tag
-    router.push("/data-form" + "/" + dbName);
+    router.push("/data-form/" + dbName);
   }
 }
 async function handleDeleteTag(tagName) {
