@@ -16,6 +16,21 @@ export default defineConfig({
     },
   },
   build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('vuetify')) {
+              return 'vuetify';
+            }
+            if (id.includes('@vueup/vue-quill')) {
+              return 'quill';
+            }
+            return 'vendor';
+          }
+        },
+      },
+    },
     sourcemap: true,
   },
   server: {
