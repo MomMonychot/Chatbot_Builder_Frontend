@@ -272,11 +272,12 @@ async function handleExportDataset(dbName) {
         headers: {
           "ngrok-skip-browser-warning": true,
           withCredentials: true,
-          responseType: "blob",
+          responseType: "application/json",
         },
       }
     ).then((res) => {
-      const blob = new Blob([res.data], {
+      const jsonData = JSON.stringify(res.data);
+      const blob = new Blob([jsonData], {
         type: "application/json",
       });
 
