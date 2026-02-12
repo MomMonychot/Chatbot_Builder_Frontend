@@ -20,22 +20,14 @@
       <!-- Header -->
       <div class="page-header">
         <p class="description-top">Intents Management:</p>
-        <button
-          @click="openTagModal(dbDetail.name)"
-          class="primary-action-button"
-        >
+        <button @click="openTagModal(dbDetail.name)" class="primary-action-button">
           Add New Intent
         </button>
       </div>
 
       <!-- Search -->
       <div class="table-controls">
-        <input
-          type="search"
-          v-model="tagSearchQuery"
-          class="search-input"
-          placeholder="Search tags by name..."
-        />
+        <input type="search" v-model="tagSearchQuery" class="search-input" placeholder="Search tags by name..." />
       </div>
 
       <!-- Table -->
@@ -51,18 +43,10 @@
             <tr v-for="(tag, index) in paginatedTags" :key="index">
               <td>{{ tag }}</td>
               <td class="table-actions">
-                <button
-                  class="model-action-button"
-                  @click="openTagModal(dbName, tag)"
-                  :aria-label="`Edit ${tag}`"
-                >
+                <button class="model-action-button" @click="openTagModal(dbName, tag)" :aria-label="`Edit ${tag}`">
                   <span class="icon-svg" v-html="pencilIconSVG"></span>
                 </button>
-                <button
-                  class="model-action-button delete"
-                  @click="handleDeleteTag(tag)"
-                  :aria-label="`Delete ${tag}`"
-                >
+                <button class="model-action-button delete" @click="handleDeleteTag(tag)" :aria-label="`Delete ${tag}`">
                   <span class="icon-svg" v-html="trashIconSVG"></span>
                 </button>
               </td>
@@ -83,35 +67,20 @@
 
         <div class="pagination-buttons" v-if="totalPages > 1">
           <!-- Previous -->
-          <button
-            class="pagination-btn"
-            :disabled="tagCurrentPage === 1"
-            @click="goPrev"
-            aria-label="Previous page"
-          >
+          <button class="pagination-btn" :disabled="tagCurrentPage === 1" @click="goPrev" aria-label="Previous page">
             &lt;
           </button>
 
           <!-- Page Numbers -->
-          <button
-            v-for="i in visiblePages"
-            :key="i"
-            class="pagination-btn"
-            :class="{ active: i === tagCurrentPage }"
-            @click="tagCurrentPage = i"
-            :aria-label="`Go to page ${i}`"
-            :aria-current="i === tagCurrentPage ? 'page' : 'false'"
-          >
+          <button v-for="i in visiblePages" :key="i" class="pagination-btn" :class="{ active: i === tagCurrentPage }"
+            @click="tagCurrentPage = i" :aria-label="`Go to page ${i}`"
+            :aria-current="i === tagCurrentPage ? 'page' : 'false'">
             {{ i }}
           </button>
 
           <!-- Next -->
-          <button
-            class="pagination-btn"
-            :disabled="tagCurrentPage === totalPages"
-            @click="goNext"
-            aria-label="Next page"
-          >
+          <button class="pagination-btn" :disabled="tagCurrentPage === totalPages" @click="goNext"
+            aria-label="Next page">
             &gt;
           </button>
         </div>
@@ -139,8 +108,8 @@ const rawData = ref([]);
 onMounted(async () => {
   const response = await axios.get(
     "https://welcome-bass-thankful.ngrok-free.app/datasets/" +
-      dbName +
-      "/intents/tags",
+    dbName +
+    "/intents/tags",
     {
       headers: {
         "ngrok-skip-browser-warning": true,
@@ -249,9 +218,9 @@ async function handleDeleteTag(tagName) {
     // Call backend API to delete tag
     const response = await axios.delete(
       "https://welcome-bass-thankful.ngrok-free.app/datasets/" +
-        dbName +
-        "/intents/" +
-        tagName,
+      dbName +
+      "/intents/" +
+      tagName,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
@@ -315,15 +284,18 @@ const goBack = () => {
   transition: background-color 0.15s ease, color 0.15s ease,
     border-color 0.15s ease;
 }
+
 .model-action-button .icon-svg {
   width: 1rem;
   height: 1rem;
 }
+
 .model-action-button:hover {
   background-color: #f3f4f6;
   border-color: lightblue;
   color: blue;
 }
+
 .model-action-button.delete:hover {
   background-color: #fef2f2;
   border-color: #fca5a5;
@@ -334,6 +306,7 @@ const goBack = () => {
 .table-controls {
   margin-bottom: 1.5rem;
 }
+
 .search-input {
   width: 100%;
   max-width: 400px;
@@ -344,6 +317,7 @@ const goBack = () => {
   background-color: #ffffff;
   color: #1f2937;
 }
+
 .search-input:focus {
   outline: none;
   border-color: #166534;
@@ -354,35 +328,43 @@ const goBack = () => {
 .table-responsive {
   overflow-x: auto;
 }
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
+
 .data-table thead {
   background-color: #f3f4f6;
 }
+
 .data-table th,
 .data-table td {
   padding: 0.75rem 1rem;
   text-align: left;
   border-bottom: 1px solid #e5e7eb;
 }
+
 .data-table th {
   font-weight: 600;
   color: #374151;
 }
+
 .data-table td {
   color: #4b5563;
 }
+
 .data-table tbody tr:hover {
   background-color: #f9fafb;
 }
+
 .table-actions {
   display: flex;
   gap: 0.5rem;
   justify-content: flex-end;
 }
+
 .table-actions .icon-svg {
   width: 1.125rem;
   height: 1.125rem;
@@ -397,6 +379,7 @@ const goBack = () => {
   font-size: 0.9rem;
   color: #4b5563;
 }
+
 .pagination-buttons button {
   background-color: #ffffff;
   border: 1px solid #d1d5db;
@@ -410,13 +393,16 @@ const goBack = () => {
   min-width: 36px;
   text-align: center;
 }
+
 .pagination-buttons button:hover:not(:disabled):not(.active) {
   background-color: #f3f4f6;
 }
+
 .pagination-buttons button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 .pagination-buttons button.active {
   background-color: #166534;
   border-color: #166534;
@@ -424,19 +410,23 @@ const goBack = () => {
   font-weight: 600;
   cursor: default;
 }
+
 .description {
   margin: 20px 0px 30px;
 }
+
 .description-top {
   margin: 10px 0px 20px;
   color: black;
   font-size: 1.15rem;
   font-weight: 600;
 }
+
 .description-container {
   border-bottom: 1px solid #e5e7eb;
   margin-bottom: 20px;
 }
+
 .main-container {
   height: auto;
 }

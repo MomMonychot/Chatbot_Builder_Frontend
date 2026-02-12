@@ -40,4 +40,10 @@ const router = createRouter({
   ],
 })
 
+//save url history
+router.beforeEach((to, from, next) => {
+  localStorage.setItem('previousUrl', from.fullPath)
+  next()
+})
+
 export default router
