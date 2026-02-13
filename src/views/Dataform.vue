@@ -314,11 +314,8 @@ async function updateTag() {
     // update tag
     const isChanged =
       JSON.stringify(originalData.value) !== JSON.stringify(currentTag.value);
-    console.log("Is changed:", isChanged);
-    console.log("Original Data:", originalData.value.answerGroups);
-    console.log("Current Tag:", currentTag.value.answerGroups);
 
-    if (!isChanged) return alert("No changes detected. Nothing to save.");
+    if (!isChanged) alert("No changes detected. Nothing to save.");
     else if (isChanged) {
       // Determine changed fields
       const changedKeys = Object.keys(originalData.value).filter(
@@ -326,8 +323,6 @@ async function updateTag() {
           JSON.stringify(originalData.value[key]) !==
           JSON.stringify(currentTag.value[key])
       );
-      console.log("Changed fields:", changedKeys);
-
       //change only name
       if (changedKeys.length === 1 && changedKeys[0] === "name") {
         await axios
