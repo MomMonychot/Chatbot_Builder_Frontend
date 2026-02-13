@@ -41,7 +41,7 @@
           </thead>
           <tbody>
             <tr v-for="(tag, index) in paginatedTags" :key="index">
-              <td>{{ tag }}</td>
+              <td @click="openTagModal(dbName, tag)" style="cursor: pointer;">{{ tag }}</td>
               <td class="table-actions">
                 <button class="model-action-button" @click="openTagModal(dbName, tag)" :aria-label="`Edit ${tag}`">
                   <span class="icon-svg" v-html="pencilIconSVG"></span>

@@ -16,112 +16,63 @@
       <form @submit.prevent="isEditMode ? updateTag() : saveTag()">
         <div class="form-container">
           <!-- Tag info -->
-          <div
-            class="form-section section-container"
-            :class="{ collapsed: collapsedSections.tags }"
-          >
-            <div class="section-header" @click="toggleSection('tags')">
-              <span
-                class="section-toggle-icon icon-svg"
-                v-html="chevronDownSVG"
-              ></span>
-            </div>
+          <div class="form-section section-container" :class="{ collapsed: collapsedSections.tags }">
             <div class="form-group">
-              <div class="text-center">
-                <h2>Intent Info</h2>
+              <div class="section-header" @click="toggleSection('tags')">
+                <span class="section-toggle-icon icon-svg" v-html="chevronDownSVG"></span>
+                <h2 class="title">Intent Info</h2>
               </div>
               <div class="section-content">
-                <label for="tag-name-input" class="label"
-                  ><h3>Tag Name <span style="color: red">*</span></h3></label
-                >
-                <input
-                  id="tag-name-input"
-                  class="form-input"
-                  type="text"
-                  placeholder="e.g., askAboutFTCLocation"
-                  v-model="currentTag.name"
-                  required
-                />
-                <label for="tag-name-input" class="label"
-                  ><h3>Context Set</h3></label
-                >
-                <input
-                  id="tag-name-input"
-                  class="form-input"
-                  type="text"
-                  placeholder="e.g., bookAppointment"
-                  v-model="currentTag.context_set"
-                />
-                <label for="tag-name-input" class="label"
-                  ><h3>Context Filter</h3></label
-                >
-                <input
-                  id="tag-name-input"
-                  class="form-input"
-                  type="text"
-                  placeholder="e.g., providePhoneNumber,provideEmail"
-                  v-model="currentTag.context_filter"
-                />
+                <label for="tag-name-input" class="label">
+                  <h3>Tag Name <span style="color: red">*</span></h3>
+                </label>
+                <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., askAboutFTCLocation"
+                  v-model="currentTag.name" required />
+                <label for="tag-name-input" class="label">
+                  <h3>Context Set</h3>
+                </label>
+                <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., bookAppointment"
+                  v-model="currentTag.context_set" />
+                <label for="tag-name-input" class="label">
+                  <h3>Context Filter</h3>
+                </label>
+                <input id="tag-name-input" class="form-input" type="text"
+                  placeholder="e.g., providePhoneNumber,provideEmail" v-model="currentTag.context_filter" />
               </div>
             </div>
           </div>
 
           <!-- Questions -->
-          <div
-            class="form-section section-container"
-            :class="{ collapsed: collapsedSections.questions }"
-          >
+          <div class="form-section section-container" :class="{ collapsed: collapsedSections.questions }">
             <div class="section-header" @click="toggleSection('questions')">
-              <span
-                class="section-toggle-icon icon-svg"
-                v-html="chevronDownSVG"
-              ></span>
+              <span class="section-toggle-icon icon-svg" v-html="chevronDownSVG"></span>
+              <h2 class="title">Patterns</h2>
             </div>
-            <h2 style="width: 100%" class="text-center">Patterns</h2>
             <div class="section-content">
               <div id="questions-list">
                 <div v-for="(q, index) in currentTag.questions" :key="index">
                   <h4>Question {{ index + 1 }}</h4>
                   <div class="question-item">
-                    <textarea
-                      class="form-input"
-                      v-model="currentTag.questions[index]"
-                      placeholder="Enter a user question or phrase"
-                      required
-                    ></textarea>
-                    <button
-                      type="button"
-                      class="delete-item-btn"
-                      @click="removeQuestion(index)"
-                    >
+                    <textarea class="form-input" v-model="currentTag.questions[index]"
+                      placeholder="Enter a user question or phrase" required></textarea>
+                    <button type="button" class="delete-item-btn" @click="removeQuestion(index)">
                       &times;
                     </button>
                   </div>
                 </div>
               </div>
-              <button
-                class="add-more-btn mt-4"
-                @click="addQuestion"
-                type="button"
-              >
+              <button class="add-more-btn mt-4" @click="addQuestion" type="button">
                 + Add Question
               </button>
             </div>
           </div>
 
           <!-- Response Type -->
-          <div
-            class="form-section section-container"
-            :class="{ collapsed: collapsedSections.answers }"
-          >
+          <div class="form-section section-container" :class="{ collapsed: collapsedSections.answers }">
             <div class="section-header" @click="toggleSection('answers')">
-              <span
-                class="section-toggle-icon icon-svg"
-                v-html="chevronDownSVG"
-              ></span>
+              <span class="section-toggle-icon icon-svg" v-html="chevronDownSVG"></span>
+              <h2 class="title">Responses</h2>
             </div>
-            <h2 class="text-center">Responses</h2>
-
             <div class="section-content">
               <div class="form-group border-b pb-6 response-box">
                 <h3 style="margin-right: 20px">Response Type</h3>
@@ -138,27 +89,15 @@
               <!-- Normal Answers -->
               <div v-if="!isDynamic" class="mt-4">
                 <div id="answers-list">
-                  <div
-                    v-for="(answer, index) in currentTag.answers"
-                    :key="index"
-                  >
+                  <div v-for="(answer, index) in currentTag.answers" :key="index">
                     <h4>Answer {{ index + 1 }}</h4>
                     <div class="answer-item">
                       <div class="textBox">
-                        <QuillEditor
-                          style="border: 0px"
-                          theme="snow"
-                          toolbar=""
-                          v-model:content="currentTag.answers[index]"
-                          contentType="html"
-                          placeholder="Enter a bot answer"
-                        ></QuillEditor>
+                        <QuillEditor style="border: 0px" theme="snow" toolbar=""
+                          v-model:content="currentTag.answers[index]" contentType="html"
+                          placeholder="Enter a bot answer"></QuillEditor>
                       </div>
-                      <button
-                        type="button"
-                        class="delete-item-btn"
-                        @click="removeAnswer(index)"
-                      >
+                      <button type="button" class="delete-item-btn" @click="removeAnswer(index)">
                         &times;
                       </button>
                     </div>
@@ -172,29 +111,17 @@
               <!-- Dynamic Answers -->
               <div v-else class="mt-4">
                 <div class="response-groups-container">
-                  <div
-                    v-for="(group, gIndex) in currentTag.answerGroups"
-                    :key="gIndex"
+                  <div v-for="(group, gIndex) in currentTag.answerGroups" :key="gIndex"
                     class="response-group-card section-container"
-                    :class="{ collapsed: collapsedGroups.includes(gIndex) }"
-                  >
-                    <div
-                      class="response-group-header section-header"
-                      @click="toggleGroup(gIndex)"
-                    >
+                    :class="{ collapsed: collapsedGroups.includes(gIndex) }">
+                    <div class="response-group-header section-header" @click="toggleGroup(gIndex)">
                       <h3>Group {{ gIndex + 1 }}</h3>
                       <div class="header-actions">
-                        <button
-                          type="button"
-                          class="delete-item-btn delete-group-btn"
-                          @click.stop="removeGroup(gIndex)"
-                        >
+                        <button type="button" class="delete-item-btn delete-group-btn"
+                          @click.stop="removeGroup(gIndex)">
                           &times;
                         </button>
-                        <span
-                          class="section-toggle-icon icon-svg"
-                          v-html="chevronDownSVG"
-                        ></span>
+                        <span class="section-toggle-icon icon-svg" v-html="chevronDownSVG"></span>
                       </div>
                     </div>
                     <div class="response-group-body section-content">
@@ -202,31 +129,15 @@
                       <div class="keys-section">
                         <h3>Keys</h3>
                         <div class="keys-list">
-                          <div
-                            v-for="(k, kIndex) in group.key"
-                            :key="kIndex"
-                            class="key-item"
-                          >
-                            <input
-                              class="form-input"
-                              v-model="
-                                currentTag.answerGroups[gIndex].key[kIndex]
-                              "
-                              placeholder="Enter a key"
-                            />
-                            <button
-                              class="delete-item-btn"
-                              @click="removeKey(gIndex, kIndex)"
-                            >
+                          <div v-for="(k, kIndex) in group.key" :key="kIndex" class="key-item">
+                            <input class="form-input" v-model="currentTag.answerGroups[gIndex].key[kIndex]
+                              " placeholder="Enter a key" />
+                            <button class="delete-item-btn" @click="removeKey(gIndex, kIndex)">
                               &times;
                             </button>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          class="add-more-btn"
-                          @click="addKey(gIndex)"
-                        >
+                        <button type="button" class="add-more-btn" @click="addKey(gIndex)">
                           + Add Key
                         </button>
                       </div>
@@ -234,48 +145,25 @@
                       <div class="answers-section">
                         <h3>Answers</h3>
                         <div class="answers-list">
-                          <div
-                            v-for="(ans, aIndex) in group.values"
-                            :key="aIndex"
-                            class="answer-item"
-                          >
+                          <div v-for="(ans, aIndex) in group.values" :key="aIndex" class="answer-item">
                             <div class="textBox">
-                              <QuillEditor
-                                style="border: 0px"
-                                theme="snow"
-                                toolbar=""
-                                v-model:content="
-                                  currentTag.answerGroups[gIndex].values[aIndex]
-                                "
-                                contentType="html"
-                                placeholder="Enter a bot answer"
-                              ></QuillEditor>
+                              <QuillEditor style="border: 0px" theme="snow" toolbar=""
+                                v-model:content="currentTag.answerGroups[gIndex].values[aIndex]" contentType="html"
+                                placeholder="Enter a bot answer"></QuillEditor>
                             </div>
-                            <button
-                              type="button"
-                              class="delete-item-btn"
-                              @click="removeGroupAnswer(gIndex, aIndex)"
-                            >
+                            <button type="button" class="delete-item-btn" @click="removeGroupAnswer(gIndex, aIndex)">
                               &times;
                             </button>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          class="add-more-btn"
-                          @click="addGroupAnswer(gIndex)"
-                        >
+                        <button type="button" class="add-more-btn" @click="addGroupAnswer(gIndex)">
                           + Add Answer
                         </button>
                       </div>
                     </div>
                   </div>
                 </div>
-                <button
-                  class="add-more-btn mt-4"
-                  @click="addGroup"
-                  type="button"
-                >
+                <button class="add-more-btn mt-4" @click="addGroup" type="button">
                   + Add Response Group
                 </button>
               </div>
@@ -285,18 +173,10 @@
 
         <!-- Footer Actions -->
         <div class="page-footer-actions mt-6">
-          <button
-            class="secondary-action-button"
-            @click="cancelEdit"
-            type="button"
-          >
+          <button class="secondary-action-button" @click="cancelEdit" type="button">
             Cancel
           </button>
-          <button
-            type="submit"
-            class="primary-action-button green-700"
-            :disabled="isSaving"
-          >
+          <button type="submit" class="primary-action-button green-700" :disabled="isSaving">
             Save
           </button>
         </div>
@@ -365,10 +245,10 @@ onMounted(async () => {
 });
 // Cancel
 function cancelEdit() {
-  router.push("/data-list/"+dbName);
+  router.push("/data-list/" + dbName);
 
   // if (confirm("Are you sure you want to cancel?")) {
-    
+
   // }
 }
 
@@ -389,8 +269,9 @@ const isDynamic = computed({
   },
 });
 
-// vlidation
+// validation
 const cleanText = (text) => {
+  if (typeof text !== 'string') return "";
   return text
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/g, "")
@@ -398,18 +279,13 @@ const cleanText = (text) => {
 };
 
 function validateTag() {
-  // --- Answers validation ---
-  // if dynamic, each group must have at least one key and one answer
   if (isDynamic.value) {
     for (const group of currentTag.value.answerGroups) {
-      group.key = (group.key || [])
-        .map((k) => k.trim())
-        .filter((k) => k !== "");
-      const hasKey = group.key.length > 0;
-      group.values = (group.values || [])
-        .map((a) => cleanText(a))
-        .filter((a) => a !== "");
-      const hasAnswer = group.values.length > 0;
+      // Check keys: we check the trimmed version, but DON'T save it back to group.key
+      const hasKey = (group.key || []).some(k => k.trim() !== "");
+
+      // Check values: we check the cleaned version, but DON'T save it back to group.values
+      const hasAnswer = (group.values || []).some(a => cleanText(a) !== "");
 
       if (!hasKey || !hasAnswer) {
         alert("Each dynamic group must have at least one key and one answer.");
@@ -417,18 +293,15 @@ function validateTag() {
       }
     }
   } else {
-    // if normal, must have at least one non-empty answer
-    currentTag.value.answers = currentTag.value.answers
-      .map((a) => cleanText(a))
-      .filter((a) => a !== "");
-    const hasStaticAnswer = currentTag.value.answers.length > 0;
+    // Check static answers: again, using .some() to verify existence without mutating
+    const hasStaticAnswer = (currentTag.value.answers || []).some(a => cleanText(a) !== "");
 
     if (!hasStaticAnswer) {
       alert("At least one valid answer is required.");
       return false;
     }
   }
-  // If all validations passed
+
   return true;
 }
 
@@ -437,11 +310,14 @@ async function updateTag() {
   if (isSaving.value) return; // Prevent multiple submissions
   isSaving.value = true;
 
-  console.log("Updating tag:", currentTag.value);
   if (validateTag()) {
     // update tag
     const isChanged =
       JSON.stringify(originalData.value) !== JSON.stringify(currentTag.value);
+    console.log("Is changed:", isChanged);
+    console.log("Original Data:", originalData.value.answerGroups);
+    console.log("Current Tag:", currentTag.value.answerGroups);
+
     if (!isChanged) return alert("No changes detected. Nothing to save.");
     else if (isChanged) {
       // Determine changed fields
@@ -464,13 +340,13 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-             router.push("/data-list/"+dbName);
+            router.push("/data-list/" + dbName);
           })
           .catch((error) => {
             console.log(error);
             alert(
               "An error occurred while updating the tag. Please try again.\n" +
-                error.response.data.detail
+              error.response.data.detail
             );
           });
       }
@@ -494,7 +370,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-             router.push("/data-list/"+dbName);
+            router.push("/data-list/" + dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -525,7 +401,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-             router.push("/data-list/"+dbName);
+            router.push("/data-list/" + dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -556,7 +432,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-             router.push("/data-list/"+dbName);
+            router.push("/data-list/" + dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -591,7 +467,7 @@ async function updateTag() {
           .then((response) => {
             console.log(response);
             alert("Intent update successfully!");
-             router.push("/data-list/"+dbName);
+            router.push("/data-list/" + dbName);
           })
           .catch((error) => {
             console.log(error);
@@ -635,7 +511,7 @@ async function saveTag() {
       .then((response) => {
         console.log(response);
         alert("Intent added!");
-         router.push("/data-list/"+dbName);
+        router.push("/data-list/" + dbName);
       })
       .catch((error) => {
         alert(
@@ -726,9 +602,11 @@ body {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -2px rgba(0, 0, 0, 0.1);
 }
+
 .response-box {
   display: flex;
 }
+
 .page-header {
   margin-bottom: 1.5rem;
   border-bottom: 1px solid #e5e7eb;
@@ -757,11 +635,13 @@ body {
   color: #1f2937;
   font-family: inherit;
 }
+
 .question-item textarea,
 .answer-item textarea {
   resize: vertical;
   min-height: 75px;
 }
+
 .form-input:focus,
 .question-item textarea:focus,
 .key-item input:focus,
@@ -782,6 +662,7 @@ body {
   cursor: pointer;
   transition: all 0.15s ease-in-out;
 }
+
 .secondary-action-button {
   background-color: #ffffff;
   color: #374151;
@@ -803,6 +684,7 @@ body {
   color: #374151;
   font-size: 1.1rem;
 }
+
 .question-item,
 .key-item,
 .answer-item {
@@ -811,14 +693,18 @@ body {
   gap: 0.75rem;
   margin-bottom: 0.75rem;
 }
+
 .question-item textarea,
 .key-item input,
 .answer-item textarea {
   flex-grow: 1;
 }
+
 .key-item {
-  align-items: center; /* Vertically align key input and button */
+  align-items: center;
+  /* Vertically align key input and button */
 }
+
 .delete-item-btn {
   background-color: #fef2f2;
   color: #dc2626;
@@ -833,6 +719,7 @@ body {
   flex-shrink: 0;
   margin-top: 5px;
 }
+
 .add-more-btn {
   background-color: #f3f4f6;
   color: #166534;
@@ -844,6 +731,7 @@ body {
   transition: background-color 0.15s ease;
   margin-top: 0.25rem;
 }
+
 .add-more-btn:hover {
   background-color: #e5e7eb;
 }
@@ -855,22 +743,26 @@ body {
   gap: 0.75rem;
   margin-top: 3px;
 }
+
 .toggle-switch-container span {
   font-weight: 500;
   color: #374151;
   font-size: 17px;
 }
+
 .toggle-switch {
   position: relative;
   display: inline-block;
   width: 36px;
   height: 20px;
 }
+
 .toggle-switch input {
   opacity: 0;
   width: 0;
   height: 0;
 }
+
 .slider {
   position: absolute;
   cursor: pointer;
@@ -882,6 +774,7 @@ body {
   transition: 0.4s;
   border-radius: 20px;
 }
+
 .slider:before {
   position: absolute;
   content: "";
@@ -893,10 +786,12 @@ body {
   transition: 0.4s;
   border-radius: 50%;
 }
-input:checked + .slider {
+
+input:checked+.slider {
   background-color: #166534;
 }
-input:checked + .slider:before {
+
+input:checked+.slider:before {
   transform: translateX(16px);
 }
 
@@ -907,11 +802,13 @@ input:checked + .slider:before {
   gap: 1.5rem;
   margin-top: 1.5rem;
 }
+
 .response-group-card {
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
   background-color: #fff;
 }
+
 .response-group-header {
   display: flex;
   justify-content: space-between;
@@ -921,20 +818,24 @@ input:checked + .slider:before {
   background-color: #f9fafb;
   cursor: pointer;
 }
+
 .response-group-header h3 {
   margin: 0;
   font-size: 1.1rem;
   color: #1f2937;
   font-weight: 600;
 }
+
 .response-group-header .header-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
+
 .response-group-header .delete-group-btn {
   position: static;
 }
+
 .response-group-body {
   padding: 1.5rem;
   display: grid;
@@ -957,22 +858,31 @@ input:checked + .slider:before {
 .response-group-card.collapsed .response-group-body {
   display: none;
 }
+
 .textBox {
   width: 100vw;
 }
+
 .section-toggle-icon {
   transition: transform 0.2s ease-in-out;
   color: #4b5563;
 }
+
 .section-container.collapsed .section-toggle-icon,
 .response-group-card.collapsed .section-toggle-icon {
   transform: rotate(-90deg);
 }
+
 .main-container {
   height: 100%;
 }
 
 .label {
   margin-top: 20px;
+}
+
+.title {
+  width: 100%;
+  text-align: center;
 }
 </style>
