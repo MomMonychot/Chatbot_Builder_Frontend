@@ -53,12 +53,14 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { useNavStore } from '@/stores/navigation'
 
 // --- STATE ---
 const router = useRouter();
 const route = useRoute();
 const emit = defineEmits(['toggled']);
 const isSidebarOpen = ref(true); // Sidebar is open by default
+const navStore = useNavStore();
 // Default to 'data' if no path is set, use window because route may not be ready on initial load
 // window is always up-to-date and synchronous
 const currentSelectedItemId = ref(window.location.pathname.split('/')[1] || 'data');
@@ -85,36 +87,36 @@ const expandIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox=
 // --- METHODS ---
 
 function handleSelectItem(itemId) {
-  if (itemId === currentSelectedItemId.value) {
-    // If the item is already selected, do nothing
-    return;
-  }
+  if (itemId === currentSelectedItemId.value) return;
   currentSelectedItemId.value = itemId;
-  //get previous url
-  const previousUrl = localStorage.getItem('previousUrl');
-  const currentUrl = window.location.pathname;
-  const preHead = previousUrl.split('/')[1];
-  console.log(previousUrl);
-  console.log(currentUrl);
-  if (itemId === 'data') {
-    if (preHead === 'data-form' || preHead === 'data-list') {
-      window.location.href = previousUrl;
-      localStorage.removeItem('previousUrl');
-      return;
-    }
-    router.push('/');
+
+  const savedPath = navStore.savedPaths[itemId];
+
+  // 1. "Reset to default" logic: if clicking the tab you're already on
+  if (route.path === savedPath) {
+    const defaults = { data: '/', training: '/training' };
+    if (defaults[itemId]) navStore.setPath(itemId, defaults[itemId]);
+    router.push(navStore.savedPaths[itemId]);
     return;
   }
-  if (itemId === 'training') {
-    if (preHead === 'model') {
-      window.location.href = previousUrl;
-      localStorage.removeItem('previousUrl');
-      return;
-    }
-    router.push('/training');
-    return;
+
+  // 2. Logic Mapping: Define which "heads" allow for history redirection
+  const redirectConfig = {
+    data: { allowed: ['data-list', 'data-form'], fallback: '/' },
+    training: { allowed: ['model'], fallback: '/training' }
+  };
+
+  const config = redirectConfig[itemId];
+
+  if (config) {
+    const saveHead = savedPath.split('/')[1];
+    // If head is valid, go to saved path, otherwise go to fallback
+    const target = config.allowed.includes(saveHead) ? savedPath : config.fallback;
+    router.push(target);
+  } else {
+    // 3. General navigation (chat, etc.)
+    router.push('/' + itemId);
   }
-  router.push('/' + itemId); // Navigate to the selected item's route
 }
 
 function toggleSidebar() {
