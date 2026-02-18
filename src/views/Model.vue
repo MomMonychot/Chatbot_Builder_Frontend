@@ -1,159 +1,237 @@
 <template>
-  <div class="main-container">
-    <div class="content-wrapper">
-      <div class="model-page">
-        <div v-if="isLoading">
-          <div v-for="n in 1" :key="n" class="skeleton-card">
-            <div class="skeleton-line title"></div>
-            <div class="skeleton-line text"></div>
-            <div class="skeleton-line text short"></div>
-            <div class="skeleton-line text"></div>
-          </div>
-        </div>
-        <div v-else>
-          <div class="model-detail-container" v-if="model">
-            <div class="page-header">
-              <h1>{{ model.name }}</h1>
-              <div class="top-btn-container">
-                <button class="back-btn" @click="goBack">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="#000000"
-                    viewBox="0 0 1024 1024"
-                    stroke-width="1.5"
-                    stroke="currentColor"
-                    class="icon-svg"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
-                    />
-                  </svg>
-                  Back
-                </button>
-
-                <button class="model-action-button delete" @click="deleteModel">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke-width="1.5"
-                    stroke="currentColor"
-                    class="icon-svg"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
-                    />
-                  </svg>
-                  Delete Model
-                </button>
-              </div>
-            </div>
-
-            <div class="detail-card">
-              <h3>Model Details:</h3>
-              <br />
-              <p>
-                <strong>Model Name: </strong>
-                <span v-if="model.display_name">{{ model.display_name }}</span>
-                <span v-else>{{ model.model_type }} {{ model.model_id }}</span>
-                <strong style="margin-left: 2rem">Model Type:</strong>
-                {{ model.model_type }} <br /><br />
-                <strong>Source Dataset:</strong> {{ model.dataset_name }}
-                <strong style="margin-left: 2rem">Oversampler:</strong>
-                {{ model.oversampler }} <br /><br />
-                <strong>Training Date:</strong>
-                {{ Date(model.updated_at).toLocaleString() }}
-              </p>
-            </div>
-            <div class="detail-card" v-if="performance">
-              <div class="table-header">
-                <h3>Performance Metrics:</h3>
-                <p>Overall Accuracy: {{ (accuracy * 100).toFixed(2) }}%</p>
-              </div>
-
-              <div class="table-responsive" style="margin-top: 1rem">
-                <div class="table-header">
-                  <p><strong>Performance Summary:</strong></p>
-                </div>
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Avg</th>
-                      <th>Precision</th>
-                      <th>Recall</th>
-                      <th>F1-Score</th>
-                      <th>Support</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(stats, key) in summary" :key="key">
-                      <td>{{ key }}</td>
-                      <td>{{ format(stats.precision) }}</td>
-                      <td>{{ format(stats.recall) }}</td>
-                      <td>{{ format(stats["f1-score"]) }}</td>
-                      <td>{{ stats.support ?? "N/A" }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div class="table-header">
-                  <p><strong>Performance Details:</strong></p>
-                  <p v-if="model">
-                    Total Number of Intents: {{ model.intent_count }}
-                  </p>
-                </div>
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Class</th>
-                      <th>Precision</th>
-                      <th>Recall</th>
-                      <th>F1-Score</th>
-                      <th>Support</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(stats, key, index) in performance" :key="key">
-                      <td>{{ index + 1 }}</td>
-                      <td>{{ format(stats.precision) }}</td>
-                      <td>{{ format(stats.recall) }}</td>
-                      <td>{{ format(stats["f1-score"]) }}</td>
-                      <td>{{ stats.support ?? "N/A" }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-          <div v-else>
-            <div class="no-model">
-              <button class="back-btn" @click="goBack">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="#000000"
-                  viewBox="0 0 1024 1024"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  class="icon-svg"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
-                  />
-                </svg>
-                Back
-              </button>
-              <h2 class="text-center error-text">Error Occurred! Cannot Load or Find the model. Please go back.</h2>
-            </div>
-          </div>
-        </div>
+  <section class="fsa-shell">
+    <header class="shell-page-header">
+      <div class="header-brand">
+        <img src="/logo.png" alt="FSA logo" class="sidebar-logo" />
       </div>
+
+      <div class="top-controls">
+        <p class="header-title">Fintech Center of the Secretariat General of FSA</p>
+      </div>
+    </header>
+
+    <div class="fsa-layout">
+      <aside class="left-nav" aria-label="Primary Navigation">
+        <div class="sidebar-top">
+          <nav class="nav-list">
+            <button
+              v-for="item in navItems"
+              :key="item.id"
+              type="button"
+              class="nav-item"
+              :class="{ active: activeNavItem === item.id }"
+              @click="goTo(item.id)"
+            >
+              <span class="nav-icon" v-html="item.icon" />
+              <span class="nav-label">{{ item.label }}</span>
+            </button>
+          </nav>
+        </div>
+
+        <button type="button" class="login-btn">Log In</button>
+      </aside>
+
+      <main class="feature-stage">
+        <div class="main-container">
+          <div class="content-wrapper">
+            <div class="model-page">
+              <div v-if="isLoading">
+                <div v-for="n in 1" :key="n" class="skeleton-card">
+                  <div class="skeleton-line title"></div>
+                  <div class="skeleton-line text"></div>
+                  <div class="skeleton-line text short"></div>
+                  <div class="skeleton-line text"></div>
+                </div>
+              </div>
+              <div v-else>
+                <div class="model-detail-container" v-if="model">
+                  <div class="page-header">
+                    <h1>{{ model.name }}</h1>
+                    <div class="top-btn-container">
+                      <button class="back-btn" @click="goBack">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="#000000"
+                          viewBox="0 0 1024 1024"
+                          stroke-width="1.5"
+                          stroke="currentColor"
+                          class="icon-svg"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
+                          />
+                        </svg>
+                        Back
+                      </button>
+
+                      <button
+                        class="model-action-button delete icon-only-button"
+                        aria-label="Delete model"
+                        data-tooltip="Delete Model"
+                        @click="deleteModel"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="1.5"
+                          stroke="currentColor"
+                          class="icon-svg"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="detail-card">
+                    <h3>Model Details:</h3>
+                    <div class="model-detail-grid">
+                      <p class="model-detail-item">
+                        <strong>Model Name:</strong>
+                        <span v-if="model.display_name">{{ model.display_name }}</span>
+                        <span v-else>{{ model.model_type }} {{ model.model_id }}</span>
+                      </p>
+                      <p class="model-detail-item">
+                        <strong>Model Type:</strong>
+                        {{ model.model_type }}
+                      </p>
+                      <p class="model-detail-item">
+                        <strong>Source Dataset:</strong>
+                        {{ model.dataset_name }}
+                      </p>
+                      <p class="model-detail-item">
+                        <strong>Oversampler:</strong>
+                        {{ latestConfiguration?.oversampler || model.oversampler || "N/A" }}
+                      </p>
+                      <p class="model-detail-item">
+                        <strong>Classifier:</strong>
+                        {{ latestConfiguration?.classifier || model.model_type || "N/A" }}
+                      </p>
+                      <p class="model-detail-item">
+                        <strong>Version:</strong>
+                        {{ latestConfiguration?.version || model.version || "N/A" }}
+                      </p>
+                      <p class="model-detail-item model-detail-full">
+                        <strong>Training Date:</strong>
+                        {{ formatDateTime(model.updated_at) }}
+                      </p>
+                    </div>
+                    <div v-if="latestConfiguration?.parameters">
+                      <p class="config-description"><strong>Configuration:</strong></p>
+                      <pre class="config-json">{{ formatJson(latestConfiguration.parameters) }}</pre>
+                    </div>
+                  </div>
+                  <div class="detail-card" v-if="performance">
+                    <div class="table-header">
+                      <h3>Performance Metrics:</h3>
+                      <p>Overall Accuracy: {{ (accuracy * 100).toFixed(2) }}%</p>
+                    </div>
+
+                    <div class="table-responsive" style="margin-top: 1rem">
+                      <div class="table-header">
+                        <p><strong>Performance Summary:</strong></p>
+                      </div>
+                      <table class="data-table metrics-table">
+                        <colgroup>
+                          <col class="metrics-col-label" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th>Avg</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>Support</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="(stats, key) in summary" :key="key">
+                            <td>{{ key }}</td>
+                            <td>{{ format(stats.precision) }}</td>
+                            <td>{{ format(stats.recall) }}</td>
+                            <td>{{ format(stats["f1-score"]) }}</td>
+                            <td>{{ stats.support ?? "N/A" }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div class="table-header">
+                        <p><strong>Performance Details:</strong></p>
+                        <p v-if="model">
+                          Total Number of Intents: {{ model.intent_count }}
+                        </p>
+                      </div>
+                      <table class="data-table metrics-table">
+                        <colgroup>
+                          <col class="metrics-col-label" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th>Class</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>Support</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="(stats, key, index) in performance" :key="key">
+                            <td>{{ index + 1 }}</td>
+                            <td>{{ format(stats.precision) }}</td>
+                            <td>{{ format(stats.recall) }}</td>
+                            <td>{{ format(stats["f1-score"]) }}</td>
+                            <td>{{ stats.support ?? "N/A" }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+                <div v-else>
+                  <div class="no-model">
+                    <button class="back-btn" @click="goBack">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="#000000"
+                        viewBox="0 0 1024 1024"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        class="icon-svg"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
+                        />
+                      </svg>
+                      Back
+                    </button>
+                    <h2 class="text-center error-text">
+                      Error Occurred! Cannot Load or Find the model. Please go back.
+                    </h2>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -166,6 +244,43 @@ const router = useRouter();
 const route = useRoute();
 const modelId = route.params.id;
 
+const navItems = [
+  {
+    id: "chat",
+    label: "Chat",
+    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
+  },
+  {
+    id: "data",
+    label: "Data",
+    icon: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M56 16V48C56 52.42 45.25 56 32 56C18.75 56 8 52.42 8 48V16" stroke="currentColor" stroke-width="3.6"></path><path d="M56 16C56 20.42 45.25 24 32 24C18.75 24 8 20.42 8 16C8 11.58 18.75 8 32 8C45.25 8 56 11.58 56 16Z" stroke="currentColor" stroke-width="3.6"></path><path d="M56 32C56 36.42 45.25 40 32 40C18.75 40 8 36.42 8 32" stroke="currentColor" stroke-width="3.6"></path></svg>`,
+  },
+  {
+    id: "training",
+    label: "Training",
+    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 22V11M19 7V2M12 22V17M12 13V2M5 22V11M5 7V2M3 11H7M17 11H21M10 13H14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
+  },
+];
+
+const activeNavItem = computed(() => {
+  const segment = route.path.split("/")[1];
+  if (segment === "" || segment === "data-list" || segment === "data-form") {
+    return "data";
+  }
+  if (segment === "model") {
+    return "training";
+  }
+  return segment;
+});
+
+const goTo = (itemId) => {
+  if (itemId === "data") {
+    router.push("/");
+    return;
+  }
+  router.push(`/${itemId}`);
+};
+
 // Retrieve stored models from TrainingPage (mock persistence)
 const model = ref();
 
@@ -173,8 +288,110 @@ const performance = ref();
 const accuracy = ref();
 const summary = ref();
 const isLoading = ref(true);
+const localConfigurationHistory = ref([]);
+const TRAINING_CONFIG_HISTORY_KEY = "trainingConfigurationHistory";
+
+const normalizeHistoryEntry = (entry = {}) => ({
+  timestamp: entry.timestamp || entry.updated_at || null,
+  model_family: entry.model_family || entry.model_type || "N/A",
+  classifier: entry.classifier || entry.model_type || "N/A",
+  oversampler: entry.oversampler || "N/A",
+  version: entry.version || "N/A",
+  dataset_name: entry.dataset_name || "N/A",
+  description: entry.description || "",
+  parameters:
+    entry.parameters && typeof entry.parameters === "object"
+      ? entry.parameters
+      : null,
+});
+
+const configurationHistory = computed(() => {
+  if (!model.value) {
+    return [];
+  }
+
+  const modelKeys = [
+    model.value.model_id,
+    model.value.id,
+    model.value.display_name,
+    model.value.name,
+  ]
+    .filter(Boolean)
+    .map((value) => String(value));
+
+  const localMatches = localConfigurationHistory.value
+    .filter((entry) => {
+      const entryKeys = [
+        entry.model_id,
+        entry.model_name,
+        entry.display_name,
+        entry.name,
+      ]
+        .filter(Boolean)
+        .map((value) => String(value));
+
+      return entryKeys.some((key) => modelKeys.includes(key));
+    })
+    .map(normalizeHistoryEntry);
+
+  const currentModelEntry = normalizeHistoryEntry({
+    timestamp: model.value.updated_at,
+    model_family: model.value.model_type,
+    classifier: model.value.classifier || model.value.model_type,
+    oversampler: model.value.oversampler,
+    version: model.value.version,
+    dataset_name: model.value.dataset_name,
+    description: model.value.description,
+    parameters: model.value.parameters,
+  });
+
+  const mergedEntries = [currentModelEntry, ...localMatches];
+  const uniqueEntries = [];
+  const seen = new Set();
+
+  for (const entry of mergedEntries) {
+    const key = [
+      entry.timestamp,
+      entry.classifier,
+      entry.oversampler,
+      entry.version,
+      entry.dataset_name,
+      JSON.stringify(entry.parameters || {}),
+    ].join("|");
+
+    if (seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+    uniqueEntries.push(entry);
+  }
+
+  uniqueEntries.sort((left, right) => {
+    const leftTime = left.timestamp ? new Date(left.timestamp).getTime() : 0;
+    const rightTime = right.timestamp ? new Date(right.timestamp).getTime() : 0;
+    return rightTime - leftTime;
+  });
+
+  return uniqueEntries;
+});
+
+const latestConfiguration = computed(
+  () => configurationHistory.value[0] || null
+);
 
 onMounted(() => {
+  try {
+    const rawHistory = localStorage.getItem(TRAINING_CONFIG_HISTORY_KEY);
+    const parsedHistory = rawHistory ? JSON.parse(rawHistory) : [];
+    localConfigurationHistory.value = Array.isArray(parsedHistory)
+      ? parsedHistory
+      : [];
+  } catch (error) {
+    console.error("Failed to load training configuration history:", error);
+    localConfigurationHistory.value = [];
+  }
+
   //get model data from backend
   axios
     .get(
@@ -238,6 +455,27 @@ function format(val) {
   return val != null ? val.toFixed(3) : "N/A";
 }
 
+function formatJson(value) {
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch (error) {
+    return "Unable to render configuration.";
+  }
+}
+
+function formatDateTime(value) {
+  if (!value) {
+    return "N/A";
+  }
+
+  const asDate = new Date(value);
+  if (Number.isNaN(asDate.getTime())) {
+    return String(value);
+  }
+
+  return asDate.toLocaleString();
+}
+
 function deleteModel() {
   if (confirm(`Are you sure you want to delete "${model.name}"?`)) {
     const updated = models.filter((m) => m.id !== modelId);
@@ -252,6 +490,185 @@ function goBack() {
 </script>
 
 <style scoped>
+.fsa-shell {
+  --bg-green: #5db973;
+  --bg-green-dark: #52b16a;
+  --panel: #ffffff;
+  --white: #f6fff9;
+  height: 100vh;
+  background: linear-gradient(150deg, var(--bg-green), var(--bg-green-dark));
+  box-sizing: border-box;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shell-page-header {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 10px;
+}
+
+.header-brand {
+  display: flex;
+  width: 70px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 10px 0;
+}
+
+.sidebar-logo {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-left: 0;
+  min-width: 0;
+  position: relative;
+  z-index: 20;
+}
+
+.header-title {
+  margin: 0;
+  color: #f1c259;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  font-weight: 700;
+  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.fsa-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 110px 1fr;
+}
+
+.left-nav {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 0 10px 12px;
+}
+
+.sidebar-top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.nav-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 0;
+  padding: 0;
+}
+
+.nav-item {
+  width: 100%;
+  min-height: 72px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 4px;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.nav-item.active {
+  background: #ffffff;
+  color: #d2a64f;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
+}
+
+.nav-icon :deep(svg) {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.nav-label {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.login-btn {
+  width: 100%;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.feature-stage {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.content-wrapper {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.model-page {
+  min-height: 100%;
+}
 
 .detail-card {
   background-color: #f9fafb;
@@ -275,6 +692,47 @@ function goBack() {
   border-radius: 0.25rem;
   font-family: monospace;
   font-size: 0.9rem;
+}
+
+.model-detail-grid {
+  margin-top: 0.9rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 2rem;
+}
+
+.model-detail-item {
+  margin: 0 !important;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  line-height: 1.45;
+}
+
+.model-detail-item strong {
+  min-width: 125px;
+  color: #1f2937;
+}
+
+.model-detail-full {
+  grid-column: 1 / -1;
+}
+
+.config-description {
+  margin: 0.65rem 0 0;
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+
+.config-json {
+  margin: 0.65rem 0 0;
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  background: #f3f4f6;
+  color: #111827;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow: auto;
 }
 
 /* Page Header & General Button Styles */
@@ -331,6 +789,25 @@ function goBack() {
 .data-table tbody tr:hover {
   background-color: #f9fafb; /* Subtle hover effect for rows */
 } /* Pagination Styles */
+
+.metrics-table th:nth-child(n + 2),
+.metrics-table td:nth-child(n + 2) {
+  text-align: center;
+}
+
+.metrics-table {
+  table-layout: fixed;
+}
+
+.metrics-table col.metrics-col-label {
+  width: 170px;
+}
+
+.metrics-table th:first-child,
+.metrics-table td:first-child {
+  text-align: left;
+}
+
 .pagination-controls {
   display: flex;
   justify-content: space-between;
@@ -379,5 +856,93 @@ function goBack() {
   display: flex;
   justify-content: space-between;
   width: 100%;
+}
+
+.icon-only-button {
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  justify-content: center !important;
+  position: relative;
+}
+
+.icon-only-button[data-tooltip]:hover::after,
+.icon-only-button[data-tooltip]:focus-visible::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 8px);
+  background: #111827;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 6px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 80;
+}
+
+@media (max-width: 980px) {
+  .shell-page-header {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .header-brand {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .fsa-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .left-nav {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 8px;
+    gap: 10px;
+  }
+
+  .sidebar-top {
+    width: auto;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .sidebar-logo {
+    width: 68px;
+    height: 68px;
+  }
+
+  .nav-list {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .nav-item {
+    width: 80px;
+    min-height: 58px;
+  }
+
+  .header-title {
+    max-width: 100%;
+  }
+
+  .model-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+
+  .model-detail-item strong {
+    min-width: 118px;
+  }
+
 }
 </style>
