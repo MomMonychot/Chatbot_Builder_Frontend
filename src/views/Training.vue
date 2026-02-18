@@ -138,7 +138,7 @@
                     @keydown.space.prevent="goToModelDetail(model.model_id)"
                   >
                     <h3 v-if="model.display_name">{{ model.display_name }}</h3>
-                    <h3 v-else>{{ model.model_type }} {{ model.model_id }}</h3>
+                    <h3 v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</h3>
                     <p><strong>Dataset:</strong> {{ model.dataset_name }}</p>
                     <p>
                       <strong>Updated:</strong>
@@ -190,7 +190,7 @@
                   </div>
                   <div class="modal-body">
                     <div class="form-group">
-                      <label>Model Name</label>
+                      <label>Model Display Name</label>
                       <input
                         v-model="modelName"
                         class="form-input"
@@ -223,59 +223,85 @@
                         </option>
                       </select>
                     </div>
+                    <div class="form-group">
+                      <label>Description</label>
+                      <input
+                        v-model.trim="trainingConfig.description"
+                        class="form-input"
+                        placeholder="Describe this training setup"
+                      />
+                    </div>
 
                     <section class="hyperparameter-panel" aria-label="Hyperparameter configuration">
-                      <h3 class="hyperparameter-title">Hyperparameter Configuration</h3>
+                      <h3 class="hyperparameter-title">Configuration</h3>
                       <p class="hyperparameter-subtitle">
                         Settings update automatically when you switch model type.
                       </p>
 
                       <div
-                        v-if="selectedTrainingModel === 'sklearn'"
+                        v-if="selectedTrainingModel === 'sgdclassifier'"
                         class="hyperparameter-grid"
                       >
+                        <h4 class="config-section-title">Data Handling</h4>
                         <div class="form-group compact">
-                          <label>Classifier</label>
+                          <label>Oversampler</label>
                           <select
-                            v-model="trainingConfig.classifier"
+                            v-model="trainingConfig.data_config.oversampler"
                             class="form-select"
                           >
-                            <option value="sgdclassifier">SGDClassifier</option>
-                            <option value="logisticregression">Logistic Regression</option>
-                            <option value="linear_svc">Linear SVC</option>
+                            <option value="none">None</option>
+                            <option value="smote">SMOTE</option>
                           </select>
                         </div>
+                        <div
+                          v-if="trainingConfig.data_config.oversampler === 'smote'"
+                          class="form-group compact"
+                        >
+                          <label>k_neighbors</label>
+                          <input
+                            v-model.number="trainingConfig.oversampler_config.k_neighbors"
+                            class="form-input"
+                            type="number"
+                            min="1"
+                          />
+                        </div>
+                        <div
+                          v-if="trainingConfig.data_config.oversampler === 'smote'"
+                          class="form-group compact"
+                        >
+                          <label>sampling_strategy</label>
+                          <input
+                            v-model="trainingConfig.oversampler_config.sampling_strategy"
+                            class="form-input"
+                            type="text"
+                          />
+                        </div>
+
+                        <h4 class="config-section-title">Model Config</h4>
                         <div class="form-group compact">
                           <label>Loss</label>
                           <select
-                            v-model="trainingConfig.parameters.classifier.loss"
+                            v-model="trainingConfig.model_config.loss"
                             class="form-select"
                           >
                             <option value="log_loss">log_loss</option>
                             <option value="hinge">hinge</option>
-                            <option value="modified_huber">modified_huber</option>
                           </select>
-                        </div>
-                        <div class="form-group compact">
-                          <label>n_jobs</label>
-                          <input
-                            v-model.number="trainingConfig.parameters.classifier.n_jobs"
-                            class="form-input"
-                            type="number"
-                          />
                         </div>
                         <div class="form-group compact">
                           <label>Random State</label>
                           <input
-                            v-model.number="trainingConfig.parameters.classifier.random_state"
+                            v-model.number="trainingConfig.model_config.random_state"
                             class="form-input"
                             type="number"
                           />
                         </div>
+
+                        <h4 class="config-section-title">Training Config</h4>
                         <div class="form-group compact">
                           <label>Early Stopping</label>
                           <select
-                            v-model="trainingConfig.parameters.classifier.early_stopping"
+                            v-model="trainingConfig.training_config.early_stopping"
                             class="form-select"
                           >
                             <option :value="true">True</option>
@@ -283,65 +309,84 @@
                           </select>
                         </div>
                         <div class="form-group compact">
-                          <label>Oversampler</label>
-                          <select
-                            v-model="trainingConfig.oversampler"
-                            class="form-select"
-                          >
-                            <option value="smote">SMOTE</option>
-                            <option value="none">None</option>
-                          </select>
-                        </div>
-                        <div
-                          v-if="trainingConfig.oversampler !== 'none'"
-                          class="form-group compact"
-                        >
-                          <label>k_neighbors</label>
+                          <label>n_jobs</label>
                           <input
-                            v-model.number="trainingConfig.parameters.oversampler.k_neighbors"
+                            v-model.number="trainingConfig.training_config.n_jobs"
+                            class="form-input"
+                            type="number"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Max Iter</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.max_iter"
                             class="form-input"
                             type="number"
                             min="1"
                           />
                         </div>
-                        <div
-                          v-if="trainingConfig.oversampler !== 'none'"
-                          class="form-group compact"
-                        >
-                          <label>Sampling Strategy</label>
-                          <input
-                            v-model="trainingConfig.parameters.oversampler.sampling_strategy"
-                            class="form-input"
-                            type="text"
-                          />
-                        </div>
                       </div>
 
                       <div v-else class="hyperparameter-grid">
+                        <h4 class="config-section-title">Data Config</h4>
                         <div class="form-group compact">
-                          <label>Architecture</label>
+                          <label>Max Sequence Length</label>
+                          <input
+                            v-model.number="trainingConfig.data_config.max_length"
+                            class="form-input"
+                            type="number"
+                            min="8"
+                            step="1"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Class Weight</label>
                           <select
-                            v-model="trainingConfig.parameters.classifier.architecture"
+                            v-model="trainingConfig.data_config.class_weight"
                             class="form-select"
                           >
-                            <option value="lstm">LSTM</option>
-                            <option value="transformer">Transformer</option>
+                            <option value="none">None</option>
+                            <option value="balanced">Balanced</option>
+                          </select>
+                        </div>
+
+                        <h4 class="config-section-title">Model Config</h4>
+                        <div class="form-group compact">
+                          <label>Pretrained Model Name</label>
+                          <select
+                            v-model="trainingConfig.model_config.pretrained_model_name"
+                            class="form-select"
+                          >
+                            <option value="xlm-roberta-base">xlm-roberta-base</option>
+                            <option value="xlm-roberta-large">xlm-roberta-large</option>
                           </select>
                         </div>
                         <div class="form-group compact">
+                          <label>Freeze Encoder</label>
+                          <select
+                            v-model="trainingConfig.model_config.freeze_encoder"
+                            class="form-select"
+                          >
+                            <option :value="false">False</option>
+                            <option :value="true">True</option>
+                          </select>
+                        </div>
+
+                        <h4 class="config-section-title">Training Config</h4>
+                        <div class="form-group compact">
                           <label>Learning Rate</label>
                           <input
-                            v-model.number="trainingConfig.parameters.classifier.learning_rate"
+                            v-model.number="trainingConfig.training_config.learning_rate"
                             class="form-input"
                             type="number"
                             min="0"
-                            step="0.0001"
+                            step="0.000001"
                           />
                         </div>
                         <div class="form-group compact">
                           <label>Batch Size</label>
                           <input
-                            v-model.number="trainingConfig.parameters.classifier.batch_size"
+                            v-model.number="trainingConfig.training_config.batch_size"
                             class="form-input"
                             type="number"
                             min="1"
@@ -351,7 +396,7 @@
                         <div class="form-group compact">
                           <label>Epochs</label>
                           <input
-                            v-model.number="trainingConfig.parameters.classifier.epochs"
+                            v-model.number="trainingConfig.training_config.epochs"
                             class="form-input"
                             type="number"
                             min="1"
@@ -359,9 +404,19 @@
                           />
                         </div>
                         <div class="form-group compact">
-                          <label>Dropout</label>
+                          <label>Weight Decay</label>
                           <input
-                            v-model.number="trainingConfig.parameters.classifier.dropout"
+                            v-model.number="trainingConfig.training_config.weight_decay"
+                            class="form-input"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Warmup Ratio</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.warmup_ratio"
                             class="form-input"
                             type="number"
                             min="0"
@@ -370,13 +425,43 @@
                           />
                         </div>
                         <div class="form-group compact">
-                          <label>Hidden Units</label>
+                          <label>Optimizer</label>
+                          <select
+                            v-model="trainingConfig.training_config.optimizer"
+                            class="form-select"
+                          >
+                            <option value="adamw">adamw</option>
+                            <option value="adam">adam</option>
+                          </select>
+                        </div>
+                        <div class="form-group compact">
+                          <label>Scheduler</label>
+                          <select
+                            v-model="trainingConfig.training_config.scheduler"
+                            class="form-select"
+                          >
+                            <option value="linear">linear</option>
+                            <option value="cosine">cosine</option>
+                          </select>
+                        </div>
+                        <div class="form-group compact">
+                          <label>Early Stopping Patience</label>
                           <input
-                            v-model.number="trainingConfig.parameters.classifier.hidden_units"
+                            v-model.number="trainingConfig.training_config.early_stopping_patience"
                             class="form-input"
                             type="number"
                             min="1"
                             step="1"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Gradient Clipping</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.gradient_clipping"
+                            class="form-input"
+                            type="number"
+                            min="0"
+                            step="0.1"
                           />
                         </div>
                       </div>
@@ -461,7 +546,10 @@ const selectedDataset = ref("");
 const isLoadingModels = ref(true);
 const trainedModelSearchQuery = ref("");
 const deletingModelId = ref(null);
-const selectedTrainingModel = ref("sklearn");
+const MODEL_TYPE_SGD = "sgdclassifier";
+const MODEL_TYPE_XLMR = "xlmr";
+
+const selectedTrainingModel = ref(MODEL_TYPE_SGD);
 const isModelNameDirty = ref(false);
 const autoGeneratedModelName = ref("");
 const trainedModelTypeFilter = ref("all");
@@ -469,14 +557,14 @@ const isTrainedModelFilterMenuOpen = ref(false);
 const trainedModelFilterDropdownRef = ref(null);
 
 const trainingModelOptions = [
-  { value: "sklearn", label: "Scikit-learn" },
-  { value: "deep_learning", label: "Deep Learning" },
+  { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
+  { value: MODEL_TYPE_XLMR, label: "XLM-R" },
 ];
 
 const trainedModelFilterOptions = [
   { value: "all", label: "All Models" },
-  { value: "sklearn", label: "Scikit-learn" },
-  { value: "deep_learning", label: "Deep Learning" },
+  { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
+  { value: MODEL_TYPE_XLMR, label: "XLM-R" },
 ];
 
 const selectedTrainedModelFilterLabel = computed(() => {
@@ -486,47 +574,99 @@ const selectedTrainedModelFilterLabel = computed(() => {
   return active ? active.label : "All Models";
 });
 
+const normalizeModelType = (rawType) => {
+  const normalized = String(rawType ?? "").toLowerCase().trim();
+  if (!normalized) {
+    return MODEL_TYPE_SGD;
+  }
+
+  if (
+    normalized === MODEL_TYPE_XLMR ||
+    normalized.includes("xlm") ||
+    normalized.includes("roberta") ||
+    normalized.includes("deep") ||
+    normalized.includes("transformer") ||
+    normalized.includes("bert") ||
+    normalized.includes("neural") ||
+    normalized.includes("lstm")
+  ) {
+    return MODEL_TYPE_XLMR;
+  }
+
+  if (
+    normalized === MODEL_TYPE_SGD ||
+    normalized.includes("sgd") ||
+    normalized.includes("sklearn")
+  ) {
+    return MODEL_TYPE_SGD;
+  }
+
+  return MODEL_TYPE_SGD;
+};
+
+const getModelTypeLabel = (rawType) => {
+  const normalized = normalizeModelType(rawType);
+  return normalized === MODEL_TYPE_XLMR ? "XLM-R" : "SGDClassifier";
+};
+
 const trainingConfigPresets = {
-  sklearn: {
-    classifier: "sgdclassifier",
-    oversampler: "smote",
-    parameters: {
-      classifier: {
-        loss: "log_loss",
-        n_jobs: -1,
-        random_state: 42,
-        early_stopping: true,
-      },
-      oversampler: {
-        k_neighbors: 1,
-        random_state: 42,
-        sampling_strategy: "auto",
-      },
+  [MODEL_TYPE_SGD]: {
+    model_type: MODEL_TYPE_SGD,
+    framework: "sklearn",
+    data_config: {
+      oversampler: "smote",
+    },
+    model_config: {
+      loss: "log_loss",
+      random_state: 42,
+    },
+    training_config: {
+      early_stopping: true,
+      n_jobs: -1,
+      max_iter: 1000,
+    },
+    oversampler_config: {
+      k_neighbors: 1,
+      sampling_strategy: "auto",
+      random_state: 42,
     },
     version: "1.0.0",
+    description: "SGD baseline with SMOTE",
   },
-  deep_learning: {
-    classifier: "deep_learning",
-    oversampler: "none",
-    parameters: {
-      classifier: {
-        architecture: "lstm",
-        learning_rate: 0.001,
-        batch_size: 32,
-        epochs: 10,
-        dropout: 0.2,
-        hidden_units: 256,
-      },
-      oversampler: {},
+  [MODEL_TYPE_XLMR]: {
+    model_type: MODEL_TYPE_XLMR,
+    framework: "pytorch",
+    data_config: {
+      max_length: 64,
+      class_weight: "balanced",
     },
+    model_config: {
+      pretrained_model_name: "xlm-roberta-base",
+      freeze_encoder: false,
+    },
+    training_config: {
+      learning_rate: 0.00002,
+      batch_size: 16,
+      epochs: 8,
+      weight_decay: 0.01,
+      warmup_ratio: 0.1,
+      optimizer: "adamw",
+      scheduler: "linear",
+      early_stopping_patience: 3,
+      gradient_clipping: 1,
+    },
+    oversampler_config: {},
     version: "1.0.0",
+    description: "Fine-tuning XLM-R for Khmer FAQ",
   },
 };
 
 const cloneTrainingPreset = (modelKey) =>
-  JSON.parse(JSON.stringify(trainingConfigPresets[modelKey]));
+  JSON.parse(
+    JSON.stringify(trainingConfigPresets[modelKey] || trainingConfigPresets[MODEL_TYPE_SGD])
+  );
 
-const trainingConfig = ref(cloneTrainingPreset("sklearn"));
+const trainingConfig = ref(cloneTrainingPreset(MODEL_TYPE_SGD));
 const TRAINING_CONFIG_HISTORY_KEY = "trainingConfigurationHistory";
 
 const classifyTrainedModelFamily = (model) => {
@@ -534,14 +674,7 @@ const classifyTrainedModelFamily = (model) => {
     .toLowerCase()
     .trim();
 
-  const looksDeep =
-    haystack.includes("deep") ||
-    haystack.includes("neural") ||
-    haystack.includes("lstm") ||
-    haystack.includes("bert") ||
-    haystack.includes("transformer");
-
-  return looksDeep ? "deep_learning" : "sklearn";
+  return normalizeModelType(haystack);
 };
 
 const filteredTrainedModels = computed(() => {
@@ -653,7 +786,7 @@ function createDefaultModelName(modelFamily = selectedTrainingModel.value) {
     now.getMinutes()
   ).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
 
-  const prefix = modelFamily === "deep_learning" ? "dl-model" : "sk-model";
+  const prefix = normalizeModelType(modelFamily) === MODEL_TYPE_XLMR ? "xlmr-model" : "sgd-model";
   return `${prefix}-${stamp}`;
 }
 
@@ -696,8 +829,8 @@ function applyTrainingModelPreset(modelFamily, shouldAutoName = true) {
 function openTrainingModal() {
   showModal.value = true;
   selectedDataset.value = "";
-  selectedTrainingModel.value = "sklearn";
-  applyTrainingModelPreset("sklearn", true);
+  selectedTrainingModel.value = MODEL_TYPE_SGD;
+  applyTrainingModelPreset(MODEL_TYPE_SGD, true);
 }
 
 function handleModelNameInput() {
@@ -717,14 +850,14 @@ function closeModal() {
   showModal.value = false;
   modelName.value = "";
   selectedDataset.value = "";
-  selectedTrainingModel.value = "sklearn";
-  trainingConfig.value = cloneTrainingPreset("sklearn");
+  selectedTrainingModel.value = MODEL_TYPE_SGD;
+  trainingConfig.value = cloneTrainingPreset(MODEL_TYPE_SGD);
   isModelNameDirty.value = false;
   autoGeneratedModelName.value = "";
 }
 
 
-function startTraining() {
+async function startTraining() {
   if (!selectedTrainingModel.value || !selectedDataset.value) {
     alert("Please select a model type and dataset.");
     return;
@@ -744,22 +877,83 @@ function startTraining() {
   modelName.value = safeModelName;
 
   const requestConfig = JSON.parse(JSON.stringify(trainingConfig.value));
-  if (requestConfig.oversampler === "none") {
-    requestConfig.parameters.oversampler = {};
+  if (
+    selectedTrainingModel.value !== MODEL_TYPE_SGD ||
+    requestConfig?.data_config?.oversampler === "none"
+  ) {
+    requestConfig.oversampler_config = {};
   }
 
-  const trainingDescription = `${selectedTrainingModel.value} model trained with ${dataset.name}`;
+  const trainingDescription =
+    String(requestConfig.description || "").trim() ||
+    `${getModelTypeLabel(selectedTrainingModel.value)} model trained with ${dataset.name}`;
+
+  const requestPayload = {
+    dataset_name: dataset.name,
+    display_name: safeModelName,
+    model_type: normalizeModelType(selectedTrainingModel.value),
+    framework: requestConfig.framework,
+    data_config: requestConfig.data_config || {},
+    model_config: requestConfig.model_config || {},
+    training_config: requestConfig.training_config || {},
+    oversampler_config: requestConfig.oversampler_config || {},
+    version: requestConfig.version || "1.0.0",
+    description: trainingDescription,
+  };
+
+  const legacyOversampler =
+    requestPayload.model_type === MODEL_TYPE_SGD
+      ? requestPayload.data_config?.oversampler || "none"
+      : "none";
+
+  const legacyPayload = {
+    dataset_name: requestPayload.dataset_name,
+    display_name: requestPayload.display_name,
+    classifier: requestPayload.model_type,
+    oversampler: legacyOversampler,
+    parameters: {
+      classifier: {
+        ...requestPayload.model_config,
+        ...requestPayload.training_config,
+      },
+      oversampler: requestPayload.oversampler_config,
+    },
+    version: requestPayload.version,
+    description: requestPayload.description,
+  };
+
+  const historyParameters = {
+    data_config: requestPayload.data_config,
+    model_config: requestPayload.model_config,
+    training_config: requestPayload.training_config,
+    oversampler_config: requestPayload.oversampler_config,
+    framework: requestPayload.framework,
+  };
+
+  historyParameters.legacy = {
+    classifier: {
+      ...requestPayload.model_config,
+      ...requestPayload.training_config,
+    },
+    oversampler: requestPayload.oversampler_config,
+  };
 
   saveTrainingConfigurationHistory({
     timestamp: new Date().toISOString(),
     model_name: safeModelName,
     display_name: safeModelName,
-    model_family: selectedTrainingModel.value,
-    classifier: requestConfig.classifier,
-    oversampler: requestConfig.oversampler,
-    version: requestConfig.version || "1.0.0",
+    model_family: requestPayload.model_type,
+    model_type: requestPayload.model_type,
+    framework: requestPayload.framework,
+    classifier: requestPayload.model_type,
+    oversampler: legacyOversampler,
+    version: requestPayload.version,
     dataset_name: dataset.name,
-    parameters: requestConfig.parameters,
+    data_config: requestPayload.data_config,
+    model_config: requestPayload.model_config,
+    training_config: requestPayload.training_config,
+    oversampler_config: requestPayload.oversampler_config,
+    parameters: historyParameters,
     description: trainingDescription,
   });
 
@@ -770,43 +964,50 @@ function startTraining() {
   };
   closeModal();  
   
-  axios
-    .post(
-      "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
-      {
-        dataset_name: dataset.name,
-        display_name: currentSession.value.modelName,
-
-        classifier: requestConfig.classifier,
-        oversampler: requestConfig.oversampler,
-        parameters: requestConfig.parameters,
-        version: requestConfig.version || "1.0.0",
-        description: trainingDescription,
-      },
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-          withCredentials: true,
-        },
-      }
-    )
-    .then((response) => {
-      updateStatus(
-        `Successfully started training model: "${currentSession.value.modelName}"
-        <br>Task ID: ${response.data.task_id}
-        `,
-        "success"
+  try {
+    let response;
+    try {
+      response = await axios.post(
+        "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
+        requestPayload,
+        {
+          headers: {
+            "ngrok-skip-browser-warning": true,
+            withCredentials: true,
+          },
+        }
       );
-      // Start polling every 30 seconds
-      checkTrainingStatus(response.data.task_id);
+    } catch (structuredError) {
+      const status = Number(structuredError?.response?.status ?? 0);
+      if (status !== 400 && status !== 422) {
+        throw structuredError;
+      }
 
-    })
-    .catch((error) => {
-      console.error("Error starting training:", error);
-      updateStatus(`Failed to start training for "${currentSession.value.modelName}".
-      `, "error");
-      currentSession.value = null;
-    });
+      response = await axios.post(
+        "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
+        legacyPayload,
+        {
+          headers: {
+            "ngrok-skip-browser-warning": true,
+            withCredentials: true,
+          },
+        }
+      );
+    }
+
+    updateStatus(
+      `Successfully started training model: "${currentSession.value.modelName}"
+      <br>Task ID: ${response.data.task_id}
+      `,
+      "success"
+    );
+    checkTrainingStatus(response.data.task_id);
+  } catch (error) {
+    console.error("Error starting training:", error);
+    updateStatus(`Failed to start training for "${currentSession.value.modelName}".
+    `, "error");
+    currentSession.value = null;
+  }
   
 }
 
@@ -872,7 +1073,7 @@ function updateStatus(msg, type = "info") {
 async function deleteModel(model) {
   const modelName = model.display_name
     ? model.display_name
-    : `${model.model_type || "Model"} ${model.model_id}`;
+    : `${getModelTypeLabel(model.model_type)} ${model.model_id}`;
 
   if (!confirm(`Are you sure you want to delete "${modelName}"?`)) {
     return;
@@ -1368,6 +1569,23 @@ function goToModelDetail(modelId) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.8rem 1rem;
+}
+
+.config-section-title {
+  grid-column: 1 / -1;
+  margin: 0.15rem 0 0.1rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed #d1d5db;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #166534;
+}
+
+.config-section-title:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 
 .form-group.compact {

@@ -96,11 +96,11 @@
                       <p class="model-detail-item">
                         <strong>Model Name:</strong>
                         <span v-if="model.display_name">{{ model.display_name }}</span>
-                        <span v-else>{{ model.model_type }} {{ model.model_id }}</span>
+                        <span v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</span>
                       </p>
                       <p class="model-detail-item">
                         <strong>Model Type:</strong>
-                        {{ model.model_type }}
+                        {{ getModelTypeLabel(model.model_type) }}
                       </p>
                       <p class="model-detail-item">
                         <strong>Source Dataset:</strong>
@@ -108,24 +108,45 @@
                       </p>
                       <p class="model-detail-item">
                         <strong>Oversampler:</strong>
-                        {{ latestConfiguration?.oversampler || model.oversampler || "N/A" }}
+                        {{ resolvedOversamplerLabel }}
                       </p>
                       <p class="model-detail-item">
                         <strong>Classifier:</strong>
-                        {{ latestConfiguration?.classifier || model.model_type || "N/A" }}
+                        {{
+                          getModelTypeLabel(
+                            fullTrainingConfiguration.model_type || model.model_type || "N/A"
+                          )
+                        }}
                       </p>
                       <p class="model-detail-item">
                         <strong>Version:</strong>
-                        {{ latestConfiguration?.version || model.version || "N/A" }}
+                        {{ fullTrainingConfiguration.version || model.version || "N/A" }}
                       </p>
                       <p class="model-detail-item model-detail-full">
                         <strong>Training Date:</strong>
                         {{ formatDateTime(model.updated_at) }}
                       </p>
                     </div>
-                    <div v-if="latestConfiguration?.parameters">
-                      <p class="config-description"><strong>Configuration:</strong></p>
-                      <pre class="config-json">{{ formatJson(latestConfiguration.parameters) }}</pre>
+                    <div v-if="hasTrainingConfiguration">
+                      <p class="config-description"><strong>Training Configuration:</strong></p>
+                      <div class="config-grid">
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.data_config)" class="config-card">
+                          <p class="config-card-title">data_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.data_config) }}</pre>
+                        </div>
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.model_config)" class="config-card">
+                          <p class="config-card-title">model_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.model_config) }}</pre>
+                        </div>
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.training_config)" class="config-card">
+                          <p class="config-card-title">training_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.training_config) }}</pre>
+                        </div>
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.oversampler_config)" class="config-card">
+                          <p class="config-card-title">oversampler_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.oversampler_config) }}</pre>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   <div class="detail-card" v-if="performance">
@@ -290,6 +311,46 @@ const summary = ref();
 const isLoading = ref(true);
 const localConfigurationHistory = ref([]);
 const TRAINING_CONFIG_HISTORY_KEY = "trainingConfigurationHistory";
+const MODEL_TYPE_SGD = "sgdclassifier";
+const MODEL_TYPE_XLMR = "xlmr";
+
+const normalizeModelType = (rawType) => {
+  const normalized = String(rawType ?? "").toLowerCase().trim();
+  if (!normalized) {
+    return "";
+  }
+  if (
+    normalized === MODEL_TYPE_XLMR ||
+    normalized.includes("xlm") ||
+    normalized.includes("roberta") ||
+    normalized.includes("deep") ||
+    normalized.includes("transformer") ||
+    normalized.includes("bert") ||
+    normalized.includes("neural") ||
+    normalized.includes("lstm")
+  ) {
+    return MODEL_TYPE_XLMR;
+  }
+  if (
+    normalized === MODEL_TYPE_SGD ||
+    normalized.includes("sgd") ||
+    normalized.includes("sklearn")
+  ) {
+    return MODEL_TYPE_SGD;
+  }
+  return "";
+};
+
+const getModelTypeLabel = (rawType) => {
+  const normalized = normalizeModelType(rawType);
+  if (normalized === MODEL_TYPE_XLMR) {
+    return "XLM-R";
+  }
+  if (normalized === MODEL_TYPE_SGD) {
+    return "SGDClassifier";
+  }
+  return String(rawType || "N/A");
+};
 
 const normalizeHistoryEntry = (entry = {}) => ({
   timestamp: entry.timestamp || entry.updated_at || null,
@@ -379,6 +440,126 @@ const configurationHistory = computed(() => {
 const latestConfiguration = computed(
   () => configurationHistory.value[0] || null
 );
+
+const isObjectWithKeys = (value) =>
+  !!value &&
+  typeof value === "object" &&
+  !Array.isArray(value) &&
+  Object.keys(value).length > 0;
+
+const toObject = (value) =>
+  value && typeof value === "object" && !Array.isArray(value) ? value : {};
+
+const pickFirstObject = (...candidates) => {
+  for (const candidate of candidates) {
+    if (isObjectWithKeys(candidate)) {
+      return { ...candidate };
+    }
+  }
+  return {};
+};
+
+const fullTrainingConfiguration = computed(() => {
+  const latest = latestConfiguration.value || {};
+  const modelValue = model.value || {};
+  const latestParameters = toObject(latest.parameters);
+  const modelParameters = toObject(modelValue.parameters);
+
+  const normalizedModelType = normalizeModelType(
+    latest.model_type ??
+      latest.model_family ??
+      latest.classifier ??
+      modelValue.model_type
+  );
+
+  const dataConfig = pickFirstObject(
+    latest.data_config,
+    latestParameters.data_config,
+    modelValue.data_config,
+    modelParameters.data_config
+  );
+
+  const modelConfig = pickFirstObject(
+    latest.model_config,
+    latestParameters.model_config,
+    modelValue.model_config,
+    modelParameters.model_config,
+    latestParameters.classifier,
+    modelParameters.classifier
+  );
+
+  const trainingConfig = pickFirstObject(
+    latest.training_config,
+    latestParameters.training_config,
+    modelValue.training_config,
+    modelParameters.training_config
+  );
+
+  const oversamplerConfig = pickFirstObject(
+    latest.oversampler_config,
+    latestParameters.oversampler_config,
+    modelValue.oversampler_config,
+    modelParameters.oversampler
+  );
+
+  const payload = {};
+
+  if (latest.dataset_name || modelValue.dataset_name) {
+    payload.dataset_name = latest.dataset_name || modelValue.dataset_name;
+  }
+  if (modelValue.display_name || modelValue.name) {
+    payload.display_name = modelValue.display_name || modelValue.name;
+  }
+  if (normalizedModelType) {
+    payload.model_type = normalizedModelType;
+  }
+
+  const framework = String(latest.framework || modelValue.framework || "").trim();
+  if (framework) {
+    payload.framework = framework;
+  }
+
+  if (isObjectWithKeys(dataConfig)) {
+    payload.data_config = dataConfig;
+  }
+  if (isObjectWithKeys(modelConfig)) {
+    payload.model_config = modelConfig;
+  }
+  if (isObjectWithKeys(trainingConfig)) {
+    payload.training_config = trainingConfig;
+  }
+  if (isObjectWithKeys(oversamplerConfig)) {
+    payload.oversampler_config = oversamplerConfig;
+  }
+  if (latest.version || modelValue.version) {
+    payload.version = latest.version || modelValue.version;
+  }
+  if (latest.description || modelValue.description) {
+    payload.description = latest.description || modelValue.description;
+  }
+
+  return payload;
+});
+
+const hasTrainingConfiguration = computed(() => {
+  const config = fullTrainingConfiguration.value;
+  return (
+    isObjectWithKeys(config.data_config) ||
+    isObjectWithKeys(config.model_config) ||
+    isObjectWithKeys(config.training_config) ||
+    isObjectWithKeys(config.oversampler_config)
+  );
+});
+
+const resolvedOversamplerLabel = computed(() => {
+  const oversampler = String(
+    fullTrainingConfiguration.value?.data_config?.oversampler ??
+      latestConfiguration.value?.oversampler ??
+      model.value?.oversampler ??
+      ""
+  ).trim();
+  return oversampler || "N/A";
+});
 
 onMounted(() => {
   try {
@@ -724,6 +905,31 @@ function goBack() {
   color: #4b5563;
 }
 
+.config-grid {
+  margin-top: 0.65rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.config-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.config-card-title {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #1f2937;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
 .config-json {
   margin: 0.65rem 0 0;
   padding: 0.75rem;
@@ -733,6 +939,12 @@ function goBack() {
   font-size: 0.78rem;
   line-height: 1.45;
   overflow: auto;
+}
+
+.config-card .config-json {
+  margin: 0;
+  border-radius: 0;
+  background: #ffffff;
 }
 
 /* Page Header & General Button Styles */
@@ -942,6 +1154,10 @@ function goBack() {
 
   .model-detail-item strong {
     min-width: 118px;
+  }
+
+  .config-grid {
+    grid-template-columns: 1fr;
   }
 
 }

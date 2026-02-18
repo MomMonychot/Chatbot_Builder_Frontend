@@ -327,24 +327,40 @@ const availableChatModels = ref([]);
 const selectedModelFamily = ref("");
 const selectedChatModelId = ref("");
 const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
+const MODEL_TYPE_SGD = "sgdclassifier";
+const MODEL_TYPE_XLMR = "xlmr";
 
 const normalizeModelFamilyValue = (rawValue) => {
-  const normalized = String(rawValue ?? "").trim();
-  return normalized === "sklearn" || normalized === "deep_learning"
-    ? normalized
-    : "";
+  const normalized = String(rawValue ?? "").trim().toLowerCase();
+  if (
+    normalized === MODEL_TYPE_SGD ||
+    normalized === "sklearn" ||
+    normalized.includes("sgd")
+  ) {
+    return MODEL_TYPE_SGD;
+  }
+  if (
+    normalized === MODEL_TYPE_XLMR ||
+    normalized === "deep_learning" ||
+    normalized.includes("xlm") ||
+    normalized.includes("roberta") ||
+    normalized.includes("deep")
+  ) {
+    return MODEL_TYPE_XLMR;
+  }
+  return "";
 };
 
 const modelFamilyOptions = [
   {
-    value: "sklearn",
-    label: "Scikit-learn",
-    subtitle: "Great for lightweight and classic ML tasks",
+    value: MODEL_TYPE_SGD,
+    label: "SGDClassifier",
+    subtitle: "Fast baseline for classic intent classification",
   },
   {
-    value: "deep_learning",
-    label: "Deep Learning",
-    subtitle: "Best for complex language understanding",
+    value: MODEL_TYPE_XLMR,
+    label: "XLM-R",
+    subtitle: "Transformer model for multilingual language understanding",
   },
 ];
 
@@ -357,7 +373,7 @@ const selectedModelFamilyLabel = computed(() => {
   if (!selectedModelFamily.value) {
     return "Select model";
   }
-  return selectedModelFamily.value === "deep_learning" ? "Deep Learning" : "Scikit-learn";
+  return selectedModelFamily.value === MODEL_TYPE_XLMR ? "XLM-R" : "SGDClassifier";
 });
 
 const selectedVersionLabel = computed(() => {
@@ -381,14 +397,7 @@ const classifyModelFamily = (model) => {
     .toLowerCase()
     .trim();
 
-  const looksDeep =
-    haystack.includes("deep") ||
-    haystack.includes("neural") ||
-    haystack.includes("lstm") ||
-    haystack.includes("bert") ||
-    haystack.includes("transformer");
-
-  return looksDeep ? "deep_learning" : "sklearn";
+  return normalizeModelFamilyValue(haystack) || MODEL_TYPE_SGD;
 };
 
 const modelVersions = computed(() =>
