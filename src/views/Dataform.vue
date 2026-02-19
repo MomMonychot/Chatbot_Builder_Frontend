@@ -382,9 +382,14 @@ import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import { QuillEditor } from "@vueup/vue-quill";
 import "@vueup/vue-quill/dist/vue-quill.snow.css";
+import { useAppDialog } from "../composables/useAppDialog";
 
 const router = useRouter(); // for go to other page
 const route = useRoute(); // for accessing route parameters
+const { alertDialog } = useAppDialog();
+
+const showIntentNotice = (message, variant = "info") =>
+  alertDialog(message, { title: "Intent", variant });
 
 const navItems = [
   {
@@ -754,7 +759,10 @@ function validateTag() {
       const hasAnswer = group.values.length > 0;
 
       if (!hasKey || !hasAnswer) {
-        alert("Each dynamic group must have at least one key and one answer.");
+        void showIntentNotice(
+          "Each dynamic group must have at least one key and one answer.",
+          "warning"
+        );
         return false;
       }
     }
@@ -766,7 +774,7 @@ function validateTag() {
     const hasStaticAnswer = currentTag.value.answers.length > 0;
 
     if (!hasStaticAnswer) {
-      alert("At least one valid answer is required.");
+      void showIntentNotice("At least one valid answer is required.", "warning");
       return false;
     }
   }
@@ -784,7 +792,11 @@ async function updateTag() {
     // update tag
     const isChanged =
       JSON.stringify(originalData.value) !== JSON.stringify(currentTag.value);
-    if (!isChanged) return alert("No changes detected. Nothing to save.");
+    if (!isChanged) {
+      await showIntentNotice("No changes detected. Nothing to save.", "info");
+      isSaving.value = false;
+      return;
+    }
     else if (isChanged) {
       // Determine changed fields
       const changedKeys = Object.keys(originalData.value).filter(
@@ -803,16 +815,18 @@ async function updateTag() {
               new_tag: currentTag.value.name,
             }
           )
-          .then((response) => {
+          .then(async (response) => {
             console.log(response);
-            alert("Intent update successfully!");
-             navigateBackToDataList();
+            await showIntentNotice("Intent updated successfully.", "success");
+            navigateBackToDataList();
           })
-          .catch((error) => {
+          .catch(async (error) => {
             console.log(error);
-            alert(
+            await showIntentNotice(
               "An error occurred while updating the tag. Please try again.\n" +
                 error.response.data.detail
+              ,
+              "error"
             );
           });
       }
@@ -833,15 +847,16 @@ async function updateTag() {
               },
             }
           )
-          .then((response) => {
+          .then(async (response) => {
             console.log(response);
-            alert("Intent update successfully!");
-             navigateBackToDataList();
+            await showIntentNotice("Intent updated successfully.", "success");
+            navigateBackToDataList();
           })
-          .catch((error) => {
+          .catch(async (error) => {
             console.log(error);
-            alert(
-              "An error occurred while updating the tag. Please try again."
+            await showIntentNotice(
+              "An error occurred while updating the tag. Please try again.",
+              "error"
             );
           });
       }
@@ -864,15 +879,16 @@ async function updateTag() {
               },
             }
           )
-          .then((response) => {
+          .then(async (response) => {
             console.log(response);
-            alert("Intent update successfully!");
-             navigateBackToDataList();
+            await showIntentNotice("Intent updated successfully.", "success");
+            navigateBackToDataList();
           })
-          .catch((error) => {
+          .catch(async (error) => {
             console.log(error);
-            alert(
-              "An error occurred while updating the tag. Please try again."
+            await showIntentNotice(
+              "An error occurred while updating the tag. Please try again.",
+              "error"
             );
           });
       }
@@ -895,15 +911,16 @@ async function updateTag() {
               },
             }
           )
-          .then((response) => {
+          .then(async (response) => {
             console.log(response);
-            alert("Intent update successfully!");
-             navigateBackToDataList();
+            await showIntentNotice("Intent updated successfully.", "success");
+            navigateBackToDataList();
           })
-          .catch((error) => {
+          .catch(async (error) => {
             console.log(error);
-            alert(
-              "An error occurred while updating the tag. Please try again."
+            await showIntentNotice(
+              "An error occurred while updating the tag. Please try again.",
+              "error"
             );
           });
       }
@@ -930,15 +947,16 @@ async function updateTag() {
               },
             }
           )
-          .then((response) => {
+          .then(async (response) => {
             console.log(response);
-            alert("Intent update successfully!");
-             navigateBackToDataList();
+            await showIntentNotice("Intent updated successfully.", "success");
+            navigateBackToDataList();
           })
-          .catch((error) => {
+          .catch(async (error) => {
             console.log(error);
-            alert(
-              "An error occurred while updating the tag. Please try again."
+            await showIntentNotice(
+              "An error occurred while updating the tag. Please try again.",
+              "error"
             );
           });
       }
@@ -974,14 +992,16 @@ async function saveTag() {
           },
         }
       )
-      .then((response) => {
+      .then(async (response) => {
         console.log(response);
-        alert("Intent added!");
-         navigateBackToDataList();
+        await showIntentNotice("Intent added successfully.", "success");
+        navigateBackToDataList();
       })
-      .catch((error) => {
-        alert(
+      .catch(async (error) => {
+        await showIntentNotice(
           `An error occurred while updating the tag. Please try again. error: ${error.response.data.detail}`
+          ,
+          "error"
         );
       });
   }

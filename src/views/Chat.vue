@@ -199,7 +199,10 @@
               </div>
 
               <div v-else class="row assistant">
-                <div class="assistant-inline">
+                <div
+                  class="assistant-inline"
+                  :class="{ 'single-line': isSingleLineAssistantMessage(message) }"
+                >
                   <span class="assistant-avatar">
                     <i class="mdi mdi-robot-outline" aria-hidden="true" />
                   </span>
@@ -552,6 +555,66 @@ const toSafeHttpUrl = (rawUrl) => {
     return parsed.toString();
   } catch {
     return "";
+  }
+};
+
+const normalizeAssistantMessageText = (rawText) => {
+  const source = String(rawText ?? "").trim();
+  if (!source) {
+    return "";
+  }
+
+  const RAW_HTML_TAG_REGEX = /<\s*\/?\s*[a-z][^>]*>/i;
+  const ENCODED_HTML_TAG_REGEX = /&lt;\s*\/?\s*[a-z][\s\S]*?&gt;/i;
+
+  const hasRawHtml = RAW_HTML_TAG_REGEX.test(source);
+  const hasEncodedHtml = ENCODED_HTML_TAG_REGEX.test(source);
+
+  // Fast path for plain text responses.
+  if (!hasRawHtml && !hasEncodedHtml && !/&(?:[a-zA-Z]+|#\d+);/.test(source)) {
+    return source.replace(/\r\n/g, "\n");
+  }
+
+  try {
+    const decodeDoc = new DOMParser().parseFromString(source, "text/html");
+    const decodedText = String(decodeDoc.documentElement.textContent || "").trim();
+    const htmlSource =
+      !hasRawHtml && hasEncodedHtml && RAW_HTML_TAG_REGEX.test(decodedText)
+        ? decodedText
+        : source;
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlSource, "text/html");
+
+    const anchors = Array.from(doc.querySelectorAll("a[href]"));
+    anchors.forEach((anchor) => {
+      const href = toSafeHttpUrl(anchor.getAttribute("href") || "");
+      const label = String(anchor.textContent || "").trim();
+      const replacement = href
+        ? label && label !== href
+          ? `${label} ${href}`
+          : href
+        : label;
+      anchor.replaceWith(doc.createTextNode(replacement));
+    });
+
+    doc.querySelectorAll("br").forEach((lineBreak) => {
+      lineBreak.replaceWith(doc.createTextNode(" "));
+    });
+
+    return String(doc.body.textContent || "")
+      .replace(/\u00a0/g, " ")
+      .replace(/\r\n/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  } catch {
+    return source
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&amp;/gi, "&")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 };
 
@@ -1103,16 +1166,21 @@ const normalizeHistoryMessages = (rawMessages) => {
 
   return rawMessages
     .map((message, index) => {
-      const text = String(
+      const rawText = String(
         message?.text ?? message?.content ?? message?.message ?? ""
       ).trim();
+      const sender = normalizeSender(message?.sender ?? message?.role);
+      const text =
+        sender === "assistant"
+          ? normalizeAssistantMessageText(rawText)
+          : rawText;
       if (!text) {
         return null;
       }
 
       return {
         id: String(message?.id ?? `${Date.now()}-hmsg-${index}`),
-        sender: normalizeSender(message?.sender ?? message?.role),
+        sender,
         text,
         map: extractMapDataFromPayload(message, text),
       };
@@ -1401,18 +1469,36 @@ const scrollToBottom = async () => {
 };
 
 const addMessage = (sender, text, options = {}) => {
+  const normalizedText =
+    sender === "assistant"
+      ? normalizeAssistantMessageText(text)
+      : String(text ?? "");
+
   const mapData =
     sender === "assistant"
-      ? options.map ?? extractMapDataFromText(text)
+      ? options.map ?? extractMapDataFromText(normalizedText)
       : null;
 
   messages.value.push({
     id: `${Date.now()}-${Math.random()}`,
     sender,
-    text,
+    text: normalizedText,
     map: mapData,
   });
   scrollToBottom();
+};
+
+const isSingleLineAssistantMessage = (message) => {
+  if (!message || message.sender !== "assistant" || message.map) {
+    return false;
+  }
+
+  const text = String(message.text ?? "").trim();
+  if (!text || text.includes("\n")) {
+    return false;
+  }
+
+  return text.length <= 90;
 };
 
 const goTo = (itemId) => {
@@ -2141,6 +2227,10 @@ onUnmounted(() => {
   align-items: flex-start;
   justify-content: flex-start;
   gap: 12px;
+}
+
+.assistant-inline.single-line {
+  align-items: center;
 }
 
 .assistant-content {

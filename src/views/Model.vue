@@ -259,10 +259,12 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
+import { useAppDialog } from "../composables/useAppDialog";
 
 // Use localStorage as mock data persistence
 const router = useRouter();
 const route = useRoute();
+const { alertDialog, confirmDialog } = useAppDialog();
 const modelId = route.params.id;
 
 const navItems = [
@@ -657,11 +659,56 @@ function formatDateTime(value) {
   return asDate.toLocaleString();
 }
 
-function deleteModel() {
-  if (confirm(`Are you sure you want to delete "${model.name}"?`)) {
-    const updated = models.filter((m) => m.id !== modelId);
-    localStorage.setItem("trainedModels", JSON.stringify(updated));
+async function deleteModel() {
+  const modelLabel =
+    model.value?.display_name ||
+    model.value?.name ||
+    `${getModelTypeLabel(model.value?.model_type)} ${model.value?.model_id || ""}`.trim() ||
+    "this model";
+  const modelIdentifier = model.value?.model_id || modelId;
+
+  if (!modelIdentifier) {
+    await alertDialog("Model identifier is missing.", {
+      title: "Delete Model",
+      variant: "error",
+    });
+    return;
+  }
+
+  const confirmed = await confirmDialog(
+    `Are you sure you want to delete "${modelLabel}"?`,
+    {
+      title: "Delete Model",
+      variant: "warning",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    await axios.delete(
+      `https://welcome-bass-thankful.ngrok-free.app/models/${modelIdentifier}/`,
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
+    );
+    await alertDialog("Model deleted successfully.", {
+      title: "Delete Model",
+      variant: "success",
+    });
     router.push("/training");
+  } catch (error) {
+    console.error("Failed to delete model:", error);
+    await alertDialog("Failed to delete model. Please try again.", {
+      title: "Delete Model",
+      variant: "error",
+    });
   }
 }
 

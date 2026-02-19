@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { RouterView, useRoute } from "vue-router";
 import Sidebar from "./components/sidebar.vue";
+import AppDialogHost from "./components/AppDialogHost.vue";
 
 // This state variable now lives in the parent, where it belongs.
 // It controls the layout of the parent's children.
@@ -38,4 +39,5 @@ function handleSidebarToggle(isSidebarNowOpen) {
       <RouterView />
     </div>
   </div>
+  <AppDialogHost />
 </template>

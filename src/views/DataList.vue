@@ -156,8 +156,10 @@
 import { ref, computed, onMounted, watch } from "vue";
 import axios from "axios";
 import { useRouter, useRoute } from "vue-router";
+import { useAppDialog } from "../composables/useAppDialog";
 const router = useRouter();
 const route = useRoute();
+const { alertDialog, confirmDialog } = useAppDialog();
 
 const navItems = [
   {
@@ -419,8 +421,20 @@ function openTagModal(dbName, tagName = null) {
   });
 }
 async function handleDeleteTag(tagName) {
-  if (window.confirm(`Are you sure you want to delete the tag "${tagName}"?`)) {
-    // Call backend API to delete tag
+  const confirmed = await confirmDialog(
+    `Are you sure you want to delete the tag "${tagName}"?`,
+    {
+      title: "Delete Intent",
+      variant: "warning",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmed) {
+    return;
+  }
+
+  try {
     const response = await axios.delete(
       "https://welcome-bass-thankful.ngrok-free.app/datasets/" +
         dbName +
@@ -433,14 +447,29 @@ async function handleDeleteTag(tagName) {
         },
       }
     );
-    if (response.status === 404) alert("Tag not found or already deleted.");
-    else if (response.status === 200) {
-      alert(response.data.message);
-      // Optionally, refresh the page or update the list
-      // window.location.reload();
+    if (response.status === 404) {
+      await alertDialog("Tag not found or already deleted.", {
+        title: "Delete Intent",
+        variant: "warning",
+      });
+    } else if (response.status === 200) {
+      await alertDialog(response.data.message || "Intent deleted successfully.", {
+        title: "Delete Intent",
+        variant: "success",
+      });
       rawData.value = rawData.value.filter((d) => d !== tagName);
-      console.log(rawData.value);
-    } else alert("Failed to delete tag. Please try again.");
+    } else {
+      await alertDialog("Failed to delete tag. Please try again.", {
+        title: "Delete Intent",
+        variant: "error",
+      });
+    }
+  } catch (error) {
+    console.error("Failed to delete tag:", error);
+    await alertDialog("Failed to delete tag. Please try again.", {
+      title: "Delete Intent",
+      variant: "error",
+    });
   }
 }
 const goBack = () => {

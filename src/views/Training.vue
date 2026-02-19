@@ -98,7 +98,14 @@
                     </div>
                   </div>
                   <button
-                    v-if="!currentSession"
+                    v-if="currentSession"
+                    class="secondary-action-button"
+                    @click="showTrainingProgressPopup"
+                  >
+                    View Progress
+                  </button>
+                  <button
+                    v-else
                     class="primary-action-button"
                     @click="openTrainingModal"
                   >
@@ -162,24 +169,83 @@
                 </div>
               </section>
 
-              <!-- Status Message -->
               <div
-                v-if="statusMessage"
-                :class="['training-status-message', statusType]"
-                v-html="statusMessage"
+                v-if="trainingProgressPopup.visible"
+                class="training-progress-overlay"
+                @click.self="handleTrainingProgressOverlayClick"
               >
-              </div>
+                <section class="training-progress-popup" role="status" aria-live="polite">
+                  <header class="training-progress-popup-head">
+                    <h2>{{ trainingProgressTitle }}</h2>
+                  </header>
 
-              <!-- If training in progress -->
-              <div v-if="currentSession">
-                <div class="training-in-progress-card">
-                  <h2>Training in Progress <span class="spinner"></span></h2>
-                  <div class="training-progress-info">
-                    <p><strong>Model:</strong> {{ currentSession.modelName }}</p>
-                    <p><strong>Dataset:</strong> {{ currentSession.datasetName }}</p>
-                    <!-- <p><strong>Time Elapsed:</strong> {{ elapsedTime }}s</p> -->
+                  <p
+                    class="training-progress-popup-stage"
+                    :class="trainingProgressToneClass"
+                  >
+                    {{ trainingProgressPopup.stage }}
+                  </p>
+
+                  <div
+                    class="training-progress-stepper"
+                    :class="{ error: trainingProgressHasError }"
+                  >
+                    <span class="training-progress-stepper-line" />
+                    <span
+                      class="training-progress-stepper-line-active"
+                      :style="{ width: `${trainingProgressStepLineWidth}%` }"
+                    />
+
+                    <div
+                      v-for="(step, stepIndex) in trainingProgressStepItems"
+                      :key="`training-step-${stepIndex}`"
+                      class="training-progress-stepper-item"
+                      :class="`is-${step.status}`"
+                    >
+                      <span class="training-progress-stepper-dot">
+                        <i
+                          v-if="step.status === 'complete'"
+                          class="mdi mdi-check"
+                          aria-hidden="true"
+                        />
+                        <i
+                          v-else-if="step.status === 'error'"
+                          class="mdi mdi-close"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span class="training-progress-stepper-label">{{ step.label }}</span>
+                    </div>
                   </div>
-                </div>
+
+                  <div class="training-progress-meta">
+                    <p class="training-progress-meta-line">
+                      Task ID: {{ trainingProgressPopup.taskId || "-" }}
+                    </p>
+                    <p class="training-progress-meta-line">
+                      Elapsed: {{ trainingElapsedLabel }}
+                    </p>
+                  </div>
+
+                  <div class="training-progress-actions">
+                    <button
+                      v-if="trainingProgressIsActive"
+                      type="button"
+                      class="secondary-action-button"
+                      @click="hideTrainingProgressPopup"
+                    >
+                      Run in background
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      class="primary-action-button"
+                      @click="closeTrainingProgressPopup"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </section>
               </div>
 
               <!-- Modal -->
@@ -498,10 +564,12 @@
 import axios from "axios";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useAppDialog } from "../composables/useAppDialog";
 const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
 
 const router = useRouter();
 const route = useRoute();
+const { alertDialog, confirmDialog } = useAppDialog();
 
 const navItems = [
   {
@@ -538,9 +606,19 @@ const goTo = (itemId) => {
 const datasets = ref([]);
 const trainedModels = ref([]);
 const currentSession = ref(null);
-const statusMessage = ref("");
-const statusType = ref("");
 const showModal = ref(false);
+const trainingStatusPollerId = ref(null);
+const trainingElapsedTimerId = ref(null);
+const trainingProgressPopup = ref({
+  visible: false,
+  state: "idle",
+  stage: "",
+  modelName: "",
+  datasetName: "",
+  taskId: "",
+  startedAt: 0,
+  elapsedSeconds: 0,
+});
 const modelName = ref("");
 const selectedDataset = ref("");
 const isLoadingModels = ref(true);
@@ -572,6 +650,113 @@ const selectedTrainedModelFilterLabel = computed(() => {
     (option) => option.value === trainedModelTypeFilter.value
   );
   return active ? active.label : "All Models";
+});
+
+const trainingProgressIsActive = computed(() =>
+  ["starting", "pending", "running"].includes(trainingProgressPopup.value.state)
+);
+
+const trainingProgressTitle = computed(() => {
+  const state = trainingProgressPopup.value.state;
+  if (state === "success") {
+    return "Training Completed";
+  }
+  if (state === "failure" || state === "error") {
+    return "Training Failed";
+  }
+  return "Training In Progress";
+});
+
+const trainingProgressToneClass = computed(() => {
+  const state = trainingProgressPopup.value.state;
+  if (state === "success") {
+    return "success";
+  }
+  if (state === "failure" || state === "error") {
+    return "error";
+  }
+  return "info";
+});
+
+const trainingProgressHasError = computed(() =>
+  ["failure", "error"].includes(trainingProgressPopup.value.state)
+);
+
+const trainingProgressActiveStepIndex = computed(() => {
+  const state = trainingProgressPopup.value.state;
+  if (state === "success" || state === "failure" || state === "error") {
+    return 3;
+  }
+  if (state === "running") {
+    return 2;
+  }
+  if (state === "pending") {
+    return 1;
+  }
+  return 0;
+});
+
+const trainingProgressStepItems = computed(() => {
+  const labels = [
+    "Request",
+    "Queue",
+    "Train",
+    trainingProgressHasError.value ? "Failed" : "Done",
+  ];
+
+  const activeIndex = trainingProgressActiveStepIndex.value;
+  const isSuccess = trainingProgressPopup.value.state === "success";
+
+  return labels.map((label, index) => {
+    let status = "pending";
+    if (isSuccess) {
+      status = "complete";
+    } else if (trainingProgressHasError.value) {
+      if (index < activeIndex) {
+        status = "complete";
+      } else if (index === activeIndex) {
+        status = "error";
+      }
+    } else {
+      if (index < activeIndex) {
+        status = "complete";
+      } else if (index === activeIndex) {
+        status = "active";
+      }
+    }
+
+    return {
+      label,
+      status,
+    };
+  });
+});
+
+const trainingProgressStepLineWidth = computed(() => {
+  const totalSteps = trainingProgressStepItems.value.length;
+  if (totalSteps <= 1) {
+    return 0;
+  }
+
+  if (trainingProgressPopup.value.state === "success" || trainingProgressHasError.value) {
+    return 100;
+  }
+
+  const ratio = trainingProgressActiveStepIndex.value / (totalSteps - 1);
+  return Math.max(0, Math.min(100, Math.round(ratio * 100)));
+});
+
+const trainingElapsedLabel = computed(() => {
+  const totalSeconds = Number(trainingProgressPopup.value.elapsedSeconds ?? 0);
+  const safeSeconds = Number.isFinite(totalSeconds) && totalSeconds >= 0 ? totalSeconds : 0;
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 });
 
 const normalizeModelType = (rawType) => {
@@ -719,7 +904,6 @@ const fetchTrainedModels = async () => {
     trainedModels.value = response.data || [];
   } catch (error) {
     console.error("Error fetching trained models:", error);
-    updateStatus("Failed to load trained models.", "info");
   } finally {
     isLoadingModels.value = false;
   }
@@ -739,7 +923,6 @@ const fetchDatasets = async () => {
     datasets.value = response.data.data;
   } catch (error) {
     console.error("Error fetching datasets:", error);
-    updateStatus("Failed to load datasets.", "info");
   }
 };
 
@@ -774,9 +957,111 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener("click", handleDocumentClick);
+  if (trainingStatusPollerId.value) {
+    clearInterval(trainingStatusPollerId.value);
+    trainingStatusPollerId.value = null;
+  }
+  if (trainingElapsedTimerId.value) {
+    clearInterval(trainingElapsedTimerId.value);
+    trainingElapsedTimerId.value = null;
+  }
 });
 
 // --- Timer ---
+
+function resetTrainingProgressPopup() {
+  trainingProgressPopup.value = {
+    visible: false,
+    state: "idle",
+    stage: "",
+    modelName: "",
+    datasetName: "",
+    taskId: "",
+    startedAt: 0,
+    elapsedSeconds: 0,
+  };
+}
+
+function stopTrainingStatusPolling() {
+  if (trainingStatusPollerId.value) {
+    clearInterval(trainingStatusPollerId.value);
+    trainingStatusPollerId.value = null;
+  }
+}
+
+function startTrainingElapsedTimer() {
+  if (trainingElapsedTimerId.value) {
+    clearInterval(trainingElapsedTimerId.value);
+  }
+  trainingElapsedTimerId.value = setInterval(() => {
+    if (!trainingProgressPopup.value.startedAt) {
+      trainingProgressPopup.value.elapsedSeconds = 0;
+      return;
+    }
+    trainingProgressPopup.value.elapsedSeconds = Math.max(
+      0,
+      Math.floor((Date.now() - trainingProgressPopup.value.startedAt) / 1000)
+    );
+  }, 1000);
+}
+
+function stopTrainingElapsedTimer() {
+  if (trainingElapsedTimerId.value) {
+    clearInterval(trainingElapsedTimerId.value);
+    trainingElapsedTimerId.value = null;
+  }
+}
+
+function startTrainingProgressPopup(session) {
+  trainingProgressPopup.value.visible = true;
+  trainingProgressPopup.value.state = "starting";
+  trainingProgressPopup.value.stage = "Submitting training request...";
+  trainingProgressPopup.value.modelName = String(session?.modelName ?? "");
+  trainingProgressPopup.value.datasetName = String(session?.datasetName ?? "");
+  trainingProgressPopup.value.taskId = "";
+  trainingProgressPopup.value.startedAt = Date.now();
+  trainingProgressPopup.value.elapsedSeconds = 0;
+  startTrainingElapsedTimer();
+}
+
+function updateTrainingProgress(stage, state = trainingProgressPopup.value.state) {
+  trainingProgressPopup.value.stage = stage;
+  trainingProgressPopup.value.state = state;
+}
+
+function finalizeTrainingProgress(stage, state) {
+  trainingProgressPopup.value.stage = stage;
+  trainingProgressPopup.value.state = state;
+  trainingProgressPopup.value.visible = true;
+  stopTrainingElapsedTimer();
+}
+
+function hideTrainingProgressPopup() {
+  trainingProgressPopup.value.visible = false;
+}
+
+function showTrainingProgressPopup() {
+  if (!trainingProgressPopup.value.stage) {
+    return;
+  }
+  trainingProgressPopup.value.visible = true;
+}
+
+function closeTrainingProgressPopup() {
+  if (trainingProgressIsActive.value) {
+    hideTrainingProgressPopup();
+    return;
+  }
+  resetTrainingProgressPopup();
+}
+
+function handleTrainingProgressOverlayClick() {
+  if (trainingProgressIsActive.value) {
+    hideTrainingProgressPopup();
+    return;
+  }
+  closeTrainingProgressPopup();
+}
 
 function createDefaultModelName(modelFamily = selectedTrainingModel.value) {
   const now = new Date();
@@ -859,7 +1144,10 @@ function closeModal() {
 
 async function startTraining() {
   if (!selectedTrainingModel.value || !selectedDataset.value) {
-    alert("Please select a model type and dataset.");
+    await alertDialog("Please select a model type and dataset.", {
+      title: "Start Training",
+      variant: "warning",
+    });
     return;
   }
 
@@ -868,7 +1156,10 @@ async function startTraining() {
   );
 
   if (!dataset) {
-    alert("Selected dataset was not found.");
+    await alertDialog("Selected dataset was not found.", {
+      title: "Start Training",
+      variant: "error",
+    });
     return;
   }
 
@@ -960,10 +1251,11 @@ async function startTraining() {
   currentSession.value = {
     modelName: safeModelName,
     datasetName: dataset.name,
-    // startTime: Date.now(),
+    taskId: "",
   };
-  closeModal();  
-  
+  startTrainingProgressPopup(currentSession.value);
+  closeModal();
+
   try {
     let response;
     try {
@@ -995,32 +1287,38 @@ async function startTraining() {
       );
     }
 
-    updateStatus(
-      `Successfully started training model: "${currentSession.value.modelName}"
-      <br>Task ID: ${response.data.task_id}
-      `,
-      "success"
-    );
-    checkTrainingStatus(response.data.task_id);
+    const taskId = String(response?.data?.task_id ?? "").trim();
+    if (!taskId) {
+      throw new Error("Training task ID was not returned by backend.");
+    }
+
+    currentSession.value = {
+      ...currentSession.value,
+      taskId,
+    };
+    trainingProgressPopup.value.taskId = taskId;
+    updateTrainingProgress("Training request accepted. Waiting for backend worker...", "pending");
+    checkTrainingStatus(taskId);
   } catch (error) {
     console.error("Error starting training:", error);
-    updateStatus(`Failed to start training for "${currentSession.value.modelName}".
-    `, "error");
+    finalizeTrainingProgress(
+      `Failed to start training for "${currentSession.value.modelName}". Please check configuration and try again.`,
+      "error"
+    );
+    stopTrainingStatusPolling();
     currentSession.value = null;
   }
-  
+
 }
 
 function checkTrainingStatus(taskId) {
-  
-  const pollingInterval = 5000; // 30 seconds
+  stopTrainingStatusPolling();
 
-  const intervalId = setInterval(() => {
-    console.log("Starting to poll training status for task ID:", taskId);
+  const pollingInterval = 5000;
 
-    updateStatus(`Training status check`, "infor");
-    axios
-      .get(
+  const pollStatus = async () => {
+    try {
+      const response = await axios.get(
         `https://welcome-bass-thankful.ngrok-free.app/train-intent/status/${taskId}`,
         {
           headers: {
@@ -1028,46 +1326,54 @@ function checkTrainingStatus(taskId) {
             withCredentials: true,
           },
         }
-      )
-      .then((response) => {
-        const status = response.data.status;
-        if (status === "SUCCESS") {
-          updateStatus(`Training completed for task ID: ${taskId}`, "success");
-          clearInterval(intervalId);
-          // Refresh the trained models list
-          currentSession.value = null;
-          fetchTrainedModels();
-          
-        }
-        else if (status === "PENDING") {
-          updateStatus(`Training status for task ID ${taskId}: ${status}`);
-        }
-        else if (status === "FAILURE") {
-          updateStatus(`Training failed for task ID: ${taskId}
-          <br>Error Details: ${response.data.error}
-          `, "error");
-          clearInterval(intervalId);
-          currentSession.value = null;
-        } else {
-          updateStatus(`Training status for task ID ${taskId}: ${status}`);
-          clearInterval(intervalId);
-          currentSession.value = null;
-        } 
-        
-      })
-      .catch((error) => {
-        console.error("Error fetching training status:", error);
-        updateStatus(`Error fetching training status for task ID: ${taskId}`, "error");
-        clearInterval(intervalId);
-        currentSession.value = null;
-      });
-  }, pollingInterval);
-}
+      );
 
-function updateStatus(msg, type = "info") {
-  statusMessage.value = msg;
-  statusType.value = type;
-  setTimeout(() => (statusMessage.value = ""), 10000);
+      const status = String(response?.data?.status ?? "").toUpperCase();
+      if (status === "SUCCESS") {
+        finalizeTrainingProgress("Training completed successfully.", "success");
+        stopTrainingStatusPolling();
+        currentSession.value = null;
+        fetchTrainedModels();
+        return;
+      }
+
+      if (status === "PENDING" || status === "RECEIVED") {
+        updateTrainingProgress("Training job is queued. Waiting for worker...", "pending");
+        return;
+      }
+
+      if (status === "STARTED" || status === "RUNNING" || status === "PROGRESS") {
+        updateTrainingProgress("Training is running. Please wait...", "running");
+        return;
+      }
+
+      if (status === "FAILURE" || status === "REVOKED") {
+        const errorDetails = String(response?.data?.error ?? "").trim();
+        finalizeTrainingProgress(
+          errorDetails
+            ? `Training failed: ${errorDetails}`
+            : "Training failed. Please check backend logs.",
+          "failure"
+        );
+        stopTrainingStatusPolling();
+        currentSession.value = null;
+        return;
+      }
+
+      updateTrainingProgress(`Current status: ${status || "UNKNOWN"}`, "running");
+    } catch (error) {
+      console.error("Error fetching training status:", error);
+      finalizeTrainingProgress(
+        "Unable to fetch training progress from backend. Please try again later.",
+        "error"
+      );
+      stopTrainingStatusPolling();
+      currentSession.value = null;
+    }
+  };
+
+  pollStatus();
+  trainingStatusPollerId.value = setInterval(pollStatus, pollingInterval);
 }
 
 async function deleteModel(model) {
@@ -1075,7 +1381,16 @@ async function deleteModel(model) {
     ? model.display_name
     : `${getModelTypeLabel(model.model_type)} ${model.model_id}`;
 
-  if (!confirm(`Are you sure you want to delete "${modelName}"?`)) {
+  const confirmed = await confirmDialog(
+    `Are you sure you want to delete "${modelName}"?`,
+    {
+      title: "Delete Model",
+      variant: "warning",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmed) {
     return;
   }
 
@@ -1099,10 +1414,16 @@ async function deleteModel(model) {
     trainedModels.value = trainedModels.value.filter(
       (trainedModel) => trainedModel.model_id !== model.model_id
     );
-    updateStatus(`Model "${modelName}" deleted successfully.`, "success");
+    await alertDialog(`Model "${modelName}" deleted successfully.`, {
+      title: "Delete Model",
+      variant: "success",
+    });
   } catch (error) {
     console.error("Error deleting model:", error);
-    updateStatus(`Failed to delete model "${modelName}".`, "error");
+    await alertDialog(`Failed to delete model "${modelName}".`, {
+      title: "Delete Model",
+      variant: "error",
+    });
   } finally {
     deletingModelId.value = null;
   }
@@ -1312,55 +1633,165 @@ function goToModelDetail(modelId) {
   vertical-align: middle;
   margin-left: 0.75rem;
 }
-/* Training Page Specific Styles */
-.training-status-message {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.375rem;
-  font-size: 0.9rem;
-  border: 1px solid transparent;
-  margin-bottom: 10px;
+.training-progress-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.44);
+  display: grid;
+  place-items: center;
+  z-index: 2100;
+  padding: 14px;
 }
-.training-status-message.success {
-  background-color: #f0fdf4;
-  color: #14532d;
-  border-color: #bbf7d0;
+
+.training-progress-popup {
+  width: min(560px, 100%);
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 14px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+  padding: 1rem 1rem 0.95rem;
+  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-.training-status-message.info {
-  background-color: #eff6ff;
-  color: #1e40af;
-  border-color: #bfdbfe;
-}
-.training-status-message.error {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border-color: #fecaca;
-}
-.training-in-progress-card {
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-}
-.training-in-progress-card h2 {
-  margin-top: 0;
-  margin-bottom: 1rem;
-}
-.training-progress-info {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: center;
-  margin-bottom: 1.25rem;
-  font-size: 0.95rem;
-}
-.training-progress-info p {
+
+.training-progress-popup-head h2 {
   margin: 0;
+  color: #111827;
+  font-size: clamp(1.08rem, 0.35vw + 0.98rem, 1.24rem);
+  font-weight: 700;
+  line-height: 1.3;
 }
-.training-progress-info strong {
-  color: #1f2937;
+
+.training-progress-popup-stage {
+  margin: 0.48rem 0 0.82rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.training-progress-popup-stage.info {
+  color: #1e40af;
+}
+
+.training-progress-popup-stage.success {
+  color: #14532d;
+}
+
+.training-progress-popup-stage.error {
+  color: #991b1b;
+}
+
+.training-progress-stepper {
+  position: relative;
+  margin-top: 2px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 0;
+}
+
+.training-progress-stepper-line,
+.training-progress-stepper-line-active {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+}
+
+.training-progress-stepper-line {
+  width: 100%;
+  background: #d1d5db;
+}
+
+.training-progress-stepper-line-active {
+  width: 0;
+  background: linear-gradient(90deg, #15803d, #22c55e);
+  transition: width 0.28s ease;
+}
+
+.training-progress-stepper.error .training-progress-stepper-line-active {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+
+.training-progress-stepper-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.training-progress-stepper-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  transition: all 0.2s ease;
+}
+
+.training-progress-stepper-item.is-active .training-progress-stepper-dot {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.16);
+}
+
+.training-progress-stepper-item.is-complete .training-progress-stepper-dot {
+  border-color: #16a34a;
+  background: #16a34a;
+}
+
+.training-progress-stepper-item.is-error .training-progress-stepper-dot {
+  border-color: #ef4444;
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.16);
+}
+
+.training-progress-stepper-label {
+  font-size: 0.76rem;
+  line-height: 1.2;
+  text-align: center;
+  color: #94a3b8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.training-progress-stepper-item.is-active .training-progress-stepper-label,
+.training-progress-stepper-item.is-complete .training-progress-stepper-label {
+  color: #166534;
+}
+
+.training-progress-stepper-item.is-error .training-progress-stepper-label {
+  color: #b91c1c;
+}
+
+.training-progress-meta {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.training-progress-meta-line {
+  margin: 0;
+  color: #374151;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  word-break: break-word;
+  font-weight: 400;
+}
+
+.training-progress-actions {
+  margin-top: 0.95rem;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .trained-models-inline-section {
@@ -1982,6 +2413,10 @@ function goToModelDetail(modelId) {
 
   .filter-menu {
     max-width: 100%;
+  }
+
+  .training-progress-stepper-label {
+    font-size: 0.7rem;
   }
 }
 </style>

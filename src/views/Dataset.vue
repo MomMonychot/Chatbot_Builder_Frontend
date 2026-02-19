@@ -60,14 +60,15 @@
                 <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
                   <button
                     class="model-action-button action menu-toggle"
+                    :disabled="isImporting || isExporting"
                     @click.stop="toggleTemplateMenu"
                   >
                     Template <span class="icon-svg" v-html="exportSVG"></span>
                   </button>
                   <div v-if="isTemplateMenuOpen" class="file-menu">
-                    <button class="file-menu-item" @click.stop="downloadTemplateFile('json')">JSON</button>
-                    <button class="file-menu-item" @click.stop="downloadTemplateFile('xlsx')">XLSX</button>
-                    <button class="file-menu-item" @click.stop="downloadTemplateFile('csv')">CSV</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('json')">JSON</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('xlsx')">XLSX</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('csv')">CSV</button>
                   </div>
                 </div>
                 <div
@@ -77,14 +78,15 @@
                 >
                   <button
                     class="model-action-button action menu-toggle"
+                    :disabled="isImporting || isExporting"
                     @click.stop="toggleImportMenu"
                   >
-                    Import <span class="icon-svg" v-html="importSVG"></span>
+                    {{ isImporting ? "Importing..." : "Import" }} <span class="icon-svg" v-html="importSVG"></span>
                   </button>
                   <div v-if="isImportMenuOpen" class="file-menu">
-                    <button class="file-menu-item" @click.stop="triggerImportDataset('json')">JSON</button>
-                    <button class="file-menu-item" @click.stop="triggerImportDataset('xlsx')">XLSX</button>
-                    <button class="file-menu-item" @click.stop="triggerImportDataset('csv')">CSV</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('json')">JSON</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('xlsx')">XLSX</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('csv')">CSV</button>
                   </div>
                 </div>
                 <input
@@ -99,6 +101,93 @@
                   Add New Dataset
                 </button>
               </div>
+            </div>
+            <div
+              v-if="operationStatus.visible"
+              class="transfer-progress-overlay"
+              @click.self="handleOperationStatusOverlayClick"
+            >
+              <section
+                class="transfer-progress"
+                :class="`tone-${operationStatusTone}`"
+                role="status"
+                aria-live="polite"
+              >
+                <header class="transfer-progress-top">
+                  <div class="transfer-progress-icon" :class="`tone-${operationStatusTone}`">
+                    <i
+                      v-if="operationStatusTone === 'success'"
+                      class="mdi mdi-check"
+                      aria-hidden="true"
+                    />
+                    <i
+                      v-else-if="operationStatusTone === 'error'"
+                      class="mdi mdi-alert-circle-outline"
+                      aria-hidden="true"
+                    />
+                    <i
+                      v-else-if="operationStatusTone === 'warning'"
+                      class="mdi mdi-close-circle-outline"
+                      aria-hidden="true"
+                    />
+                    <i v-else class="mdi mdi-progress-clock" aria-hidden="true" />
+                  </div>
+
+                  <div class="transfer-progress-copy">
+                    <p class="transfer-progress-title">{{ operationDisplayTitle }}</p>
+                  </div>
+
+                  <button
+                    v-if="!isOperationCancelable"
+                    type="button"
+                    class="transfer-close-btn"
+                    aria-label="Close transfer progress"
+                    @click="dismissOperationStatus"
+                  >
+                    <i class="mdi mdi-close" aria-hidden="true" />
+                  </button>
+                </header>
+
+                <div class="transfer-progress-head">
+                  <p class="transfer-progress-stage">{{ operationDisplayStage }}</p>
+                  <span class="transfer-progress-value">
+                    {{ operationProgressLabel }}
+                  </span>
+                </div>
+
+                <div class="transfer-progress-track">
+                  <span
+                    class="transfer-progress-fill"
+                    :class="{ indeterminate: operationStatus.indeterminate }"
+                    :style="
+                      operationStatus.indeterminate
+                        ? undefined
+                        : { width: `${operationStatus.percent ?? 0}%` }
+                    "
+                  />
+                </div>
+
+                <footer class="transfer-progress-foot">
+                  <div class="transfer-progress-actions">
+                    <button
+                      v-if="isOperationCancelable"
+                      type="button"
+                      class="transfer-cancel-btn"
+                      @click="cancelCurrentOperation"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      class="transfer-close-action-btn"
+                      @click="dismissOperationStatus"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </footer>
+              </section>
             </div>
             <div>
               <div v-if="isLoading" class="dataset-grid-container">
@@ -171,14 +260,15 @@
                           ]"
                           aria-label="Export dataset"
                           data-tooltip="Export"
+                          :disabled="isImporting || isExporting"
                           @click.stop="toggleExportMenu(getDatasetFormatKey(data))"
                         >
                           <span class="icon-svg" v-html="exportSVG"></span>
                         </button>
                         <div v-if="activeExportMenuKey === getDatasetFormatKey(data)" class="file-menu">
-                          <button class="file-menu-item" @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
-                          <button class="file-menu-item" @click.stop="chooseExportFormat(data.name, 'xlsx')">XLSX</button>
-                          <button class="file-menu-item" @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
+                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
+                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'xlsx')">XLSX</button>
+                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
                         </div>
                       </div>
                     </div>
@@ -224,6 +314,7 @@
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useAppDialog } from "../composables/useAppDialog";
 const pencilIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" /></svg>`;
 const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
 const duplicatSVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_iconCarrier"> <path d="M6 11C6 8.17157 6 6.75736 6.87868 5.87868C7.75736 5 9.17157 5 12 5H15C17.8284 5 19.2426 5 20.1213 5.87868C21 6.75736 21 8.17157 21 11V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H12C9.17157 22 7.75736 22 6.87868 21.1213C6 20.2426 6 18.8284 6 16V11Z" stroke="#1C274C" stroke-width="1.5"></path> <path d="M6 19C4.34315 19 3 17.6569 3 16V10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H15C16.6569 2 18 3.34315 18 5" stroke="#1C274C" stroke-width="1.5"></path> </g></svg>`
@@ -232,6 +323,7 @@ const importSVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org
 
 const router = useRouter();
 const route = useRoute();
+const { alertDialog, confirmDialog } = useAppDialog();
 
 const navItems = [
   {
@@ -280,6 +372,215 @@ const importMenuRef = ref(null);
 const isTemplateMenuOpen = ref(false);
 const isImportMenuOpen = ref(false);
 const activeExportMenuKey = ref("");
+const isImporting = ref(false);
+const isExporting = ref(false);
+const operationStatus = ref({
+  visible: false,
+  title: "",
+  stage: "",
+  percent: 0,
+  indeterminate: true,
+  tone: "info",
+});
+let operationStatusHideTimer = null;
+const currentOperationAbortController = ref(null);
+const operationCanceledByUser = ref(false);
+const OPERATION_CANCELED_CODE = "OPERATION_CANCELED_BY_USER";
+
+const clearOperationStatusHideTimer = () => {
+  if (!operationStatusHideTimer) {
+    return;
+  }
+  clearTimeout(operationStatusHideTimer);
+  operationStatusHideTimer = null;
+};
+
+const toProgressPercent = (rawValue) => {
+  const asNumber = Number(rawValue);
+  if (!Number.isFinite(asNumber)) {
+    return null;
+  }
+  return Math.min(100, Math.max(0, Math.round(asNumber)));
+};
+
+const isRequestCanceledError = (error) => {
+  const code = String(error?.code ?? "").trim();
+  if (code === "ERR_CANCELED" || code === OPERATION_CANCELED_CODE) {
+    return true;
+  }
+  if (typeof axios.isCancel === "function" && axios.isCancel(error)) {
+    return true;
+  }
+  const message = String(error?.message ?? "").toLowerCase();
+  return message.includes("canceled") || message.includes("cancelled");
+};
+
+const showOperationStatus = ({
+  title = "",
+  stage = "",
+  percent = null,
+  indeterminate = true,
+  tone = "",
+}) => {
+  clearOperationStatusHideTimer();
+  const normalizedPercent = toProgressPercent(percent);
+  operationStatus.value = {
+    visible: true,
+    title: String(title || "").trim(),
+    stage: String(stage || "").trim(),
+    percent: normalizedPercent,
+    indeterminate: Boolean(indeterminate),
+    tone: String(tone || "").trim().toLowerCase(),
+  };
+};
+
+const dismissOperationStatus = () => {
+  clearOperationStatusHideTimer();
+  operationStatus.value.visible = false;
+};
+
+const hideOperationStatusSoon = (delayMs = 900) => {
+  clearOperationStatusHideTimer();
+  operationStatusHideTimer = setTimeout(() => {
+    operationStatus.value.visible = false;
+    operationStatusHideTimer = null;
+  }, delayMs);
+};
+
+const isOperationCancelable = computed(
+  () =>
+    (isImporting.value || isExporting.value) &&
+    !operationCanceledByUser.value &&
+    !!currentOperationAbortController.value
+);
+
+const operationStatusTone = computed(() => {
+  const explicitTone = String(operationStatus.value?.tone || "").toLowerCase().trim();
+  if (explicitTone === "success" || explicitTone === "error" || explicitTone === "warning") {
+    return explicitTone;
+  }
+
+  const stage = String(operationStatus.value?.stage || "").toLowerCase();
+  if (stage.includes("fail") || stage.includes("error") || stage.includes("unsupported")) {
+    return "error";
+  }
+  if (stage.includes("completed") || stage.includes("success")) {
+    return "success";
+  }
+  if (stage.includes("cancel")) {
+    return "warning";
+  }
+  return "info";
+});
+
+const resolveOperationKind = () => {
+  const haystack = `${operationStatus.value.title || ""} ${operationStatus.value.stage || ""}`
+    .toLowerCase()
+    .trim();
+  if (!haystack) {
+    return "transfer";
+  }
+  if (haystack.includes("import") || haystack.includes("upload")) {
+    return "import";
+  }
+  if (haystack.includes("export") || haystack.includes("download")) {
+    return "export";
+  }
+  return "transfer";
+};
+
+const operationDisplayTitle = computed(() => {
+  const kind = resolveOperationKind();
+  if (kind === "import") {
+    return "Import Dataset";
+  }
+  if (kind === "export") {
+    return "Export Dataset";
+  }
+  return "Data Transfer";
+});
+
+const operationDisplayStage = computed(() => {
+  const stageValue = String(operationStatus.value.stage || "").trim();
+  const stage = stageValue.toLowerCase();
+
+  if (!stage) {
+    return operationStatusTone.value === "success"
+      ? "Completed"
+      : operationStatusTone.value === "error"
+        ? "Failed"
+        : operationStatusTone.value === "warning"
+          ? "Canceled"
+          : "Processing...";
+  }
+
+  if (stage.includes("upload")) return "Uploading file...";
+  if (stage.includes("reading")) return "Reading file...";
+  if (stage.includes("parsing")) return "Parsing data...";
+  if (stage.includes("validating")) return "Validating data...";
+  if (stage.includes("converting")) return "Converting data...";
+  if (stage.includes("requesting export")) return "Requesting export...";
+  if (stage.includes("downloading")) return "Downloading file...";
+  if (stage.includes("preparing file download")) return "Preparing download...";
+  if (stage.includes("preparing file")) return "Preparing file...";
+  if (stage.includes("completed")) return "Completed";
+  if (stage.includes("cancel")) return "Canceled";
+  if (stage.includes("failed")) return "Failed";
+  if (stage.includes("unsupported")) return "Unsupported file type";
+
+  if (stageValue.length <= 52) {
+    return stageValue;
+  }
+  return `${stageValue.slice(0, 49)}...`;
+});
+
+const operationProgressLabel = computed(() => {
+  if (operationStatus.value.indeterminate) {
+    return "Processing";
+  }
+  return `${operationStatus.value.percent ?? 0}%`;
+});
+
+const handleOperationStatusOverlayClick = () => {
+  if (isOperationCancelable.value) {
+    return;
+  }
+  dismissOperationStatus();
+};
+
+const beginCancelableOperation = () => {
+  clearOperationStatusHideTimer();
+  operationCanceledByUser.value = false;
+  currentOperationAbortController.value = new AbortController();
+  return currentOperationAbortController.value;
+};
+
+const endCancelableOperation = () => {
+  currentOperationAbortController.value = null;
+  operationCanceledByUser.value = false;
+};
+
+const throwIfOperationCanceled = (signal) => {
+  if (operationCanceledByUser.value || signal?.aborted) {
+    const canceledError = new Error("Operation canceled by user.");
+    canceledError.code = OPERATION_CANCELED_CODE;
+    throw canceledError;
+  }
+};
+
+const cancelCurrentOperation = () => {
+  if (!isOperationCancelable.value) {
+    return;
+  }
+  operationCanceledByUser.value = true;
+  showOperationStatus({
+    title: operationStatus.value.title || "Processing",
+    stage: "Cancelling...",
+    indeterminate: true,
+    tone: "warning",
+  });
+  currentOperationAbortController.value?.abort();
+};
 
 const filteredDatasets = computed(() => {
   const query = datasetSearchQuery.value.trim().toLowerCase();
@@ -1048,7 +1349,11 @@ const buildBackendImportPayload = (normalizedDatasetPayload, contextFieldStyle =
   };
 };
 
-const uploadDatasetJsonPayload = async (datasetPayload, datasetName) => {
+const uploadDatasetJsonPayload = async (
+  datasetPayload,
+  datasetName,
+  options = {}
+) => {
   const payloadString = JSON.stringify(datasetPayload, null, 2);
   const jsonFile = new File(
     [payloadString],
@@ -1056,7 +1361,7 @@ const uploadDatasetJsonPayload = async (datasetPayload, datasetName) => {
     { type: "application/json" }
   );
 
-  return uploadDatasetFile(jsonFile, datasetName);
+  return uploadDatasetFile(jsonFile, datasetName, options);
 };
 
 const buildImportPayloadVariants = (basePayload) => {
@@ -1083,12 +1388,16 @@ const buildImportPayloadVariants = (basePayload) => {
   ];
 };
 
-const tryUploadPayloadVariants = async (variants, datasetName) => {
+const tryUploadPayloadVariants = async (
+  variants,
+  datasetName,
+  options = {}
+) => {
   let lastError = null;
 
   for (const variant of variants) {
     try {
-      return await uploadDatasetJsonPayload(variant, datasetName);
+      return await uploadDatasetJsonPayload(variant, datasetName, options);
     } catch (error) {
       const status = Number(error?.response?.status ?? 0);
       if (status !== 400 && status !== 422) {
@@ -1128,8 +1437,13 @@ const downloadDatasetByFormat = (datasetPayload, format, fileNameBase) => {
   );
 };
 
-const uploadDatasetFile = async (file, datasetName) => {
+const uploadDatasetFile = async (file, datasetName, options = {}) => {
   const safeDatasetName = sanitizeDatasetName(datasetName);
+  const onUploadProgress =
+    typeof options.onUploadProgress === "function"
+      ? options.onUploadProgress
+      : null;
+  const signal = options.signal;
   const formData = new FormData();
   formData.append("file", file);
   // Send multiple aliases so backend parsers with different field names still receive the dataset name.
@@ -1151,21 +1465,37 @@ const uploadDatasetFile = async (file, datasetName) => {
         "x-dataset-name": safeDatasetName,
       },
       withCredentials: true,
+      onUploadProgress: (progressEvent) => {
+        if (onUploadProgress) {
+          onUploadProgress(progressEvent);
+        }
+      },
+      signal,
     }
   );
 };
 
-const uploadDatasetPayload = async (datasetPayload, datasetName) => {
+const uploadDatasetPayload = async (
+  datasetPayload,
+  datasetName,
+  options = {}
+) => {
   const normalized = normalizeDatasetPayload(datasetPayload, datasetName);
-  const forcedDatasetName = sanitizeDatasetName(
-    ensureUniqueDatasetName(datasetName || normalized.name)
-  );
-  normalized.name = forcedDatasetName;
+  const shouldAutoRename = options.allowAutoRename !== false;
+  const requestedDatasetName = sanitizeDatasetName(datasetName || normalized.name);
+  const targetDatasetName = shouldAutoRename
+    ? sanitizeDatasetName(ensureUniqueDatasetName(requestedDatasetName))
+    : requestedDatasetName;
+  normalized.name = targetDatasetName;
   const contentFieldPayload = buildBackendImportPayload(normalized, "content");
   const contentVariants = buildImportPayloadVariants(contentFieldPayload);
 
   try {
-    return await tryUploadPayloadVariants(contentVariants, forcedDatasetName);
+    return await tryUploadPayloadVariants(
+      contentVariants,
+      targetDatasetName,
+      options
+    );
   } catch (contentError) {
     const status = Number(contentError?.response?.status ?? 0);
     if (status !== 400 && status !== 422) {
@@ -1174,7 +1504,11 @@ const uploadDatasetPayload = async (datasetPayload, datasetName) => {
 
     const contextFieldPayload = buildBackendImportPayload(normalized, "context");
     const contextVariants = buildImportPayloadVariants(contextFieldPayload);
-    return tryUploadPayloadVariants(contextVariants, forcedDatasetName);
+    return tryUploadPayloadVariants(
+      contextVariants,
+      targetDatasetName,
+      options
+    );
   }
 };
 
@@ -1222,9 +1556,15 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener("click", handleDocumentClick);
+  currentOperationAbortController.value?.abort();
+  endCancelableOperation();
+  clearOperationStatusHideTimer();
 });
 
 const toggleTemplateMenu = () => {
+  if (isImporting.value || isExporting.value) {
+    return;
+  }
   isTemplateMenuOpen.value = !isTemplateMenuOpen.value;
   if (isTemplateMenuOpen.value) {
     isImportMenuOpen.value = false;
@@ -1233,6 +1573,9 @@ const toggleTemplateMenu = () => {
 };
 
 const toggleImportMenu = () => {
+  if (isImporting.value || isExporting.value) {
+    return;
+  }
   isImportMenuOpen.value = !isImportMenuOpen.value;
   if (isImportMenuOpen.value) {
     isTemplateMenuOpen.value = false;
@@ -1241,6 +1584,9 @@ const toggleImportMenu = () => {
 };
 
 const toggleExportMenu = (menuKey) => {
+  if (isImporting.value || isExporting.value) {
+    return;
+  }
   activeExportMenuKey.value =
     activeExportMenuKey.value === menuKey ? "" : menuKey;
   if (activeExportMenuKey.value) {
@@ -1263,26 +1609,123 @@ function closeModal() {
   newDatasetDescription.value = "";
 }
 
+const DATASET_API_BASE = "https://welcome-bass-thankful.ngrok-free.app/datasets";
+
+const datasetEndpoint = (datasetName, suffix = "") =>
+  `${DATASET_API_BASE}/${encodeURIComponent(String(datasetName || "").trim())}${suffix}`;
+
+const datasetRequestConfig = (extraConfig = {}) => {
+  const { headers: extraHeaders = {}, ...rest } = extraConfig;
+  return {
+    headers: {
+      "ngrok-skip-browser-warning": true,
+      ...extraHeaders,
+    },
+    withCredentials: true,
+    ...rest,
+  };
+};
+
+const extractDatasetErrorMessage = (error) => {
+  const detail = error?.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) {
+    return detail.trim();
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const flattened = detail
+      .map((item) => {
+        if (typeof item === "string") {
+          return item;
+        }
+        if (item && typeof item === "object") {
+          return item.msg || item.message || JSON.stringify(item);
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("; ")
+      .trim();
+    if (flattened) {
+      return flattened;
+    }
+  }
+  const message = String(
+    error?.response?.data?.message ??
+      error?.response?.data?.error ??
+      error?.message ??
+      ""
+  ).trim();
+  return message;
+};
+
+async function updateDatasetMetadataByName(datasetName, payload) {
+  const endpoint = datasetEndpoint(datasetName);
+  const requestBody = {
+    name: payload.name,
+    dataset_name: payload.name,
+    datasetName: payload.name,
+    description: payload.description,
+  };
+
+  try {
+    await axios.put(endpoint, requestBody, datasetRequestConfig());
+    return;
+  } catch (error) {
+    const status = Number(error?.response?.status ?? 0);
+    if (![400, 404, 405, 422].includes(status)) {
+      throw error;
+    }
+  }
+
+  await axios.patch(endpoint, requestBody, datasetRequestConfig());
+}
+
+async function renameDatasetByClone(sourceName, targetName, description) {
+  const exportResponse = await axios.get(
+    datasetEndpoint(sourceName, "/export"),
+    datasetRequestConfig()
+  );
+
+  const normalizedPayload = normalizeDatasetPayload(exportResponse.data, targetName);
+  normalizedPayload.name = targetName;
+  normalizedPayload.description = String(
+    description || normalizedPayload.description || ""
+  ).trim();
+
+  await uploadDatasetPayload(normalizedPayload, targetName, {
+    allowAutoRename: false,
+  });
+
+  await axios.delete(datasetEndpoint(sourceName), datasetRequestConfig());
+}
+
 async function handleDeleteDataset(dbName) {
-  if (!confirm("Are you sure you want to delete this dataset?")) {
+  const confirmed = await confirmDialog(
+    "Are you sure you want to delete this dataset?",
+    {
+      title: "Delete Dataset",
+      variant: "warning",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmed) {
     return;
   }
 
   try {
-    await axios.delete(
-      `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}`,
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-        },
-        withCredentials: true,
-      }
-    );
-    alert("Dataset deleted successfully!");
+    await axios.delete(datasetEndpoint(dbName), datasetRequestConfig());
+    await alertDialog("Dataset deleted successfully!", {
+      title: "Delete Dataset",
+      variant: "success",
+    });
     await fetchDatasets();
   } catch (error) {
     console.error("Dataset deletion failed:", error);
-    alert("Dataset deletion failed. Please try again.");
+    await alertDialog("Dataset deletion failed. Please try again.", {
+      title: "Delete Dataset",
+      variant: "error",
+    });
   }
 }
 
@@ -1302,50 +1745,104 @@ function openEditModal(dataset) {
 async function handleSubmit() {
   if (isSubmitting.value) return;
   if (!newDatasetName.value) {
-    alert("Dataset name is required.");
+    await alertDialog("Dataset name is required.", {
+      title: "Dataset",
+      variant: "warning",
+    });
     return;
   }
 
   isSubmitting.value = true;
 
   try {
+    const safeDatasetName = sanitizeDatasetName(newDatasetName.value);
+    const normalizedDescription = String(newDatasetDescription.value || "").trim();
+
+    if (!safeDatasetName) {
+      await alertDialog("Dataset name is invalid.", {
+        title: "Dataset",
+        variant: "warning",
+      });
+      return;
+    }
+
+    newDatasetName.value = safeDatasetName;
+    newDatasetDescription.value = normalizedDescription;
+
     if (editingDataset.value) {
-      await axios.put(
-        `https://welcome-bass-thankful.ngrok-free.app/datasets/${editingDataset.value.name}`,
-        {
-          name: newDatasetName.value,
-          description: newDatasetDescription.value,
-        },
-        {
-          headers: {
-            "ngrok-skip-browser-warning": true,
-          },
-          withCredentials: true,
+      const sourceName = String(editingDataset.value.name || "").trim();
+      const sourceNameKey = sanitizeDatasetName(sourceName);
+      const isRename = sourceName !== safeDatasetName;
+      const hasNameConflict = datasets.value.some((dataset) => {
+        const existingName = sanitizeDatasetName(dataset?.name);
+        return existingName === safeDatasetName && existingName !== sourceNameKey;
+      });
+
+      if (hasNameConflict) {
+        await alertDialog(`Dataset name "${safeDatasetName}" already exists.`, {
+          title: "Dataset",
+          variant: "warning",
+        });
+        return;
+      }
+
+      if (isRename) {
+        try {
+          await updateDatasetMetadataByName(sourceName, {
+            name: safeDatasetName,
+            description: normalizedDescription,
+          });
+        } catch (renameError) {
+          const status = Number(renameError?.response?.status ?? 0);
+          if (![400, 404, 405, 409, 422].includes(status)) {
+            throw renameError;
+          }
+          await renameDatasetByClone(
+            sourceName,
+            safeDatasetName,
+            normalizedDescription
+          );
         }
-      );
-      alert("Dataset updated successfully!");
+      } else {
+        await updateDatasetMetadataByName(sourceName, {
+          name: safeDatasetName,
+          description: normalizedDescription,
+        });
+      }
+
+      await alertDialog("Dataset updated successfully!", {
+        title: "Dataset",
+        variant: "success",
+      });
     } else {
       await axios.post(
         "https://welcome-bass-thankful.ngrok-free.app/datasets",
         {
-          name: newDatasetName.value,
-          description: newDatasetDescription.value,
+          name: safeDatasetName,
+          description: normalizedDescription,
         },
-        {
-          headers: {
-            "ngrok-skip-browser-warning": true,
-          },
-          withCredentials: true,
-        }
+        datasetRequestConfig()
       );
-      alert("Dataset created successfully!");
+      await alertDialog("Dataset created successfully!", {
+        title: "Dataset",
+        variant: "success",
+      });
     }
 
     closeModal();
     await fetchDatasets();
   } catch (error) {
     console.error("Failed to save dataset:", error);
-    alert("Failed to save dataset. Please try again.");
+    const detailMessage = extractDatasetErrorMessage(error);
+    await alertDialog(
+      detailMessage
+        ? `Failed to save dataset: ${detailMessage}`
+        : "Failed to save dataset. Please try again.",
+      {
+      title: "Dataset",
+      variant: "error",
+      }
+    );
   } finally {
     isSubmitting.value = false;
   }
@@ -1354,64 +1851,162 @@ function goPageDetail(name) {
   router.push("/data-list/" + name);
 }
 async function handleDuplicateDataset(dbName) {
-  if (!confirm("Are you sure you want to duplicate this dataset?")) {
+  const confirmed = await confirmDialog(
+    "Are you sure you want to duplicate this dataset?",
+    {
+      title: "Duplicate Dataset",
+      variant: "warning",
+      confirmText: "Duplicate",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmed) {
     return;
   }
 
   try {
     const res = await axios.post(
-      `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/duplicate`,
+      datasetEndpoint(dbName, "/duplicate"),
       {},
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-        },
-        withCredentials: true,
-      }
+      datasetRequestConfig()
     );
 
     if (res.status >= 200 && res.status < 300) {
-      alert("Dataset duplicated successfully!");
+      await alertDialog("Dataset duplicated successfully!", {
+        title: "Duplicate Dataset",
+        variant: "success",
+      });
       await fetchDatasets();
     } else {
-      alert("Dataset duplication failed.");
+      await alertDialog("Dataset duplication failed.", {
+        title: "Duplicate Dataset",
+        variant: "error",
+      });
     }
   } catch (error) {
     console.error("Dataset duplication failed:", error);
-    alert("Dataset duplication failed.");
+    await alertDialog("Dataset duplication failed.", {
+      title: "Duplicate Dataset",
+      variant: "error",
+    });
   }
 }
 
 async function handleExportDataset(dbName, exportFormat = "json") {
+  if (isImporting.value) {
+    await alertDialog("Please wait for the current import to finish.", {
+      title: "Export Dataset",
+      variant: "warning",
+    });
+    return;
+  }
+  if (isExporting.value) {
+    return;
+  }
+
   const normalizedFormat = supportedFileFormats.includes(exportFormat)
     ? exportFormat
     : "json";
 
-  if (!confirm(`Export "${dbName}" as ${normalizedFormat.toUpperCase()}?`)) {
+  const confirmed = await confirmDialog(
+    `Export "${dbName}" as ${normalizedFormat.toUpperCase()}?`,
+    {
+      title: "Export Dataset",
+      variant: "warning",
+      confirmText: "Export",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmed) {
     return;
   }
 
-  try {
-    const res = await axios.get(
-      `https://welcome-bass-thankful.ngrok-free.app/datasets/` + dbName + `/export`,
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
+  isExporting.value = true;
+  const operationController = beginCancelableOperation();
+  const exportTitle = `Exporting ${sanitizeDatasetName(dbName)}.${normalizedFormat}`;
+  showOperationStatus({
+    title: exportTitle,
+    stage: "Requesting export from server...",
+    indeterminate: true,
+  });
+
+    try {
+      const res = await axios.get(
+      datasetEndpoint(dbName, "/export"),
+      datasetRequestConfig({
+        signal: operationController.signal,
+        onDownloadProgress: (progressEvent) => {
+          const total = Number(progressEvent?.total ?? 0);
+          const loaded = Number(progressEvent?.loaded ?? 0);
+          if (total > 0) {
+            const percent = Math.min(90, Math.max(8, (loaded / total) * 90));
+            showOperationStatus({
+              title: exportTitle,
+              stage: "Downloading export data...",
+              percent,
+              indeterminate: false,
+            });
+            return;
+          }
+
+          showOperationStatus({
+            title: exportTitle,
+            stage: "Downloading export data...",
+            indeterminate: true,
+          });
         },
-        withCredentials: true,
-      }
+      })
     );
 
+    showOperationStatus({
+      title: exportTitle,
+      stage: "Preparing file download...",
+      percent: 95,
+      indeterminate: false,
+    });
     downloadDatasetByFormat(res.data, normalizedFormat, sanitizeDatasetName(dbName));
+    throwIfOperationCanceled(operationController.signal);
+    showOperationStatus({
+      title: exportTitle,
+      stage: "Export completed.",
+      percent: 100,
+      indeterminate: false,
+      tone: "success",
+    });
+    hideOperationStatusSoon();
   } catch (error) {
+    if (isRequestCanceledError(error)) {
+      showOperationStatus({
+        title: exportTitle,
+        stage: "Export canceled.",
+        indeterminate: true,
+        tone: "warning",
+      });
+      hideOperationStatusSoon(700);
+      return;
+    }
+
     console.error("Dataset export failed:", error);
-    alert("Dataset export failed. Please try again.");
+    showOperationStatus({
+      title: exportTitle,
+      stage: "Export failed.",
+      indeterminate: true,
+      tone: "error",
+    });
+    hideOperationStatusSoon(1400);
+    await alertDialog("Dataset export failed. Please try again.", {
+      title: "Export Dataset",
+      variant: "error",
+    });
+  } finally {
+    isExporting.value = false;
+    endCancelableOperation();
   }
 }
 
-function chooseExportFormat(dbName, format) {
+async function chooseExportFormat(dbName, format) {
   activeExportMenuKey.value = "";
-  handleExportDataset(dbName, format);
+  await handleExportDataset(dbName, format);
 }
 
 function downloadTemplateFile(format = "json") {
@@ -1432,6 +2027,9 @@ const getImportAcceptByFormat = (format) => {
 };
 
 function triggerImportDataset(format = "json") {
+  if (isImporting.value || isExporting.value) {
+    return;
+  }
   const selectedFormat = supportedFileFormats.includes(format) ? format : "json";
   selectedImportFormat.value = selectedFormat;
   isImportMenuOpen.value = false;
@@ -1450,16 +2048,65 @@ async function handleImportDataset(event) {
   if (!file) {
     return;
   }
+  if (isImporting.value || isExporting.value) {
+    if (input) {
+      input.value = "";
+    }
+    return;
+  }
 
   const fileNameWithoutExt = sanitizeDatasetName(
     getFileNameWithoutExtension(file.name) || "imported_dataset"
   );
   const extension = getFileExtension(file.name);
   const defaultImportName = ensureUniqueDatasetName(fileNameWithoutExt);
+  const importTitle = `Importing ${file.name || "dataset file"}`;
+  const updateUploadProgress = (progressEvent) => {
+    const total = Number(progressEvent?.total ?? 0);
+    const loaded = Number(progressEvent?.loaded ?? 0);
+    if (total > 0) {
+      const percent = Math.min(96, Math.max(10, 10 + (loaded / total) * 86));
+      showOperationStatus({
+        title: importTitle,
+        stage: "Uploading file to server...",
+        percent,
+        indeterminate: false,
+      });
+      return;
+    }
+
+    showOperationStatus({
+      title: importTitle,
+      stage: "Uploading file to server...",
+      indeterminate: true,
+    });
+  };
+
+  isImporting.value = true;
+  const operationController = beginCancelableOperation();
+  showOperationStatus({
+    title: importTitle,
+    stage: "Preparing file...",
+    percent: 4,
+    indeterminate: false,
+  });
 
   try {
     if (extension === "json") {
+      showOperationStatus({
+        title: importTitle,
+        stage: "Reading JSON file...",
+        percent: 12,
+        indeterminate: false,
+      });
       const text = await file.text();
+      throwIfOperationCanceled(operationController.signal);
+      showOperationStatus({
+        title: importTitle,
+        stage: "Parsing JSON structure...",
+        percent: 22,
+        indeterminate: false,
+      });
       const rawPayload = JSON.parse(text);
       const payloadName = readDatasetNameFromPayload(rawPayload);
       const preferredName = payloadName
@@ -1468,38 +2115,124 @@ async function handleImportDataset(event) {
       const targetImportName = ensureUniqueDatasetName(preferredName);
       const normalized = normalizeDatasetPayload(rawPayload, targetImportName);
       normalized.name = targetImportName;
-      await uploadDatasetPayload(normalized, targetImportName);
+      showOperationStatus({
+        title: importTitle,
+        stage: "Validating dataset rows...",
+        percent: 32,
+        indeterminate: false,
+      });
+      throwIfOperationCanceled(operationController.signal);
+      await uploadDatasetPayload(normalized, targetImportName, {
+        onUploadProgress: updateUploadProgress,
+        signal: operationController.signal,
+      });
     } else if (extension === "csv") {
+      showOperationStatus({
+        title: importTitle,
+        stage: "Reading CSV file...",
+        percent: 12,
+        indeterminate: false,
+      });
       const text = await file.text();
+      throwIfOperationCanceled(operationController.signal);
       const rows = parseCsvRows(text);
+      showOperationStatus({
+        title: importTitle,
+        stage: "Converting CSV rows...",
+        percent: 30,
+        indeterminate: false,
+      });
       const normalized = rowsToDatasetPayload(
         rows,
         defaultImportName,
         "Imported from CSV file"
       );
-      await uploadDatasetPayload(normalized, defaultImportName);
+      throwIfOperationCanceled(operationController.signal);
+      await uploadDatasetPayload(normalized, defaultImportName, {
+        onUploadProgress: updateUploadProgress,
+        signal: operationController.signal,
+      });
     } else if (extension === "xls" || extension === "xlsx") {
+      showOperationStatus({
+        title: importTitle,
+        stage: "Reading Excel file...",
+        percent: 12,
+        indeterminate: false,
+      });
       const text = await file.text();
+      throwIfOperationCanceled(operationController.signal);
       const rows = parseHtmlTableRows(text);
       if (rows.length > 0) {
+        showOperationStatus({
+          title: importTitle,
+          stage: "Converting spreadsheet rows...",
+          percent: 30,
+          indeterminate: false,
+        });
         const normalized = rowsToDatasetPayload(
           rows,
           defaultImportName,
           "Imported from Excel file"
         );
-        await uploadDatasetPayload(normalized, defaultImportName);
+        throwIfOperationCanceled(operationController.signal);
+        await uploadDatasetPayload(normalized, defaultImportName, {
+          onUploadProgress: updateUploadProgress,
+          signal: operationController.signal,
+        });
       } else {
-        await uploadDatasetFile(file, defaultImportName);
+        await uploadDatasetFile(file, defaultImportName, {
+          onUploadProgress: updateUploadProgress,
+          signal: operationController.signal,
+        });
       }
     } else {
-      alert("Unsupported file type. Please use JSON, XLSX, or CSV.");
+      showOperationStatus({
+        title: importTitle,
+        stage: "Unsupported file type.",
+        indeterminate: true,
+        tone: "error",
+      });
+      hideOperationStatusSoon(1200);
+      await alertDialog("Unsupported file type. Please use JSON, XLSX, or CSV.", {
+        title: "Import Dataset",
+        variant: "error",
+      });
       return;
     }
 
-    alert("Dataset imported successfully!");
+    showOperationStatus({
+      title: importTitle,
+      stage: "Import completed.",
+      percent: 100,
+      indeterminate: false,
+      tone: "success",
+    });
+    await alertDialog("Dataset imported successfully!", {
+      title: "Import Dataset",
+      variant: "success",
+    });
     await fetchDatasets();
+    hideOperationStatusSoon();
   } catch (error) {
+    if (isRequestCanceledError(error)) {
+      showOperationStatus({
+        title: importTitle,
+        stage: "Import canceled.",
+        indeterminate: true,
+        tone: "warning",
+      });
+      hideOperationStatusSoon(700);
+      return;
+    }
+
     console.error("Dataset import failed:", error);
+    showOperationStatus({
+      title: importTitle,
+      stage: "Import failed.",
+      indeterminate: true,
+      tone: "error",
+    });
+    hideOperationStatusSoon(1400);
     const detail =
       error?.response?.data?.detail ??
       error?.response?.data?.message ??
@@ -1511,12 +2244,18 @@ async function handleImportDataset(event) {
         : detail
           ? JSON.stringify(detail)
           : "";
-    alert(
+    await alertDialog(
       detailText
         ? `Dataset import failed: ${detailText}`
-        : "Dataset import failed. Please check the file structure and try again."
+        : "Dataset import failed. Please check the file structure and try again.",
+      {
+        title: "Import Dataset",
+        variant: "error",
+      }
     );
   } finally {
+    isImporting.value = false;
+    endCancelableOperation();
     if (input) {
       input.value = "";
     }
@@ -1722,6 +2461,265 @@ async function handleImportDataset(event) {
   flex-shrink: 0;
 }
 
+.transfer-progress-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  padding: 18px;
+  background: rgba(15, 23, 42, 0.36);
+  display: grid;
+  place-items: center;
+  animation: transfer-overlay-in 0.16s ease-out;
+}
+
+.transfer-progress {
+  width: min(560px, calc(100vw - 36px));
+  z-index: 1300;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 16px 18px 14px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+  animation: transfer-popup-in 0.22s ease-out forwards;
+  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.transfer-progress-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.transfer-progress-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.transfer-progress-icon i {
+  font-size: 1.2rem;
+}
+
+.transfer-progress-copy {
+  min-width: 0;
+  flex: 1;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.transfer-progress-title {
+  margin: 0;
+  color: #111827;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.transfer-close-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.transfer-close-btn:hover,
+.transfer-close-btn:focus-visible {
+  border-color: #9ca3af;
+  background: #f9fafb;
+  color: #111827;
+  outline: none;
+}
+
+.transfer-close-btn i {
+  font-size: 1rem;
+}
+
+.transfer-progress-head {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.transfer-progress-value {
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  white-space: nowrap;
+}
+
+.transfer-progress-stage {
+  margin: 0;
+  color: #475569;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.transfer-progress-track {
+  position: relative;
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.transfer-progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+  transition: width 0.22s ease;
+}
+
+.transfer-progress-fill.indeterminate {
+  width: 36%;
+  animation: transfer-indeterminate 1.15s ease-in-out infinite;
+}
+
+.transfer-progress-foot {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.transfer-progress-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.transfer-cancel-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #b91c1c;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.transfer-cancel-btn:hover,
+.transfer-cancel-btn:focus-visible {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #9f1239;
+  outline: none;
+}
+
+.transfer-close-action-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.transfer-close-action-btn:hover,
+.transfer-close-action-btn:focus-visible {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+  outline: none;
+}
+
+.transfer-progress.tone-info .transfer-progress-icon {
+  background: #ecfeff;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+.transfer-progress.tone-success .transfer-progress-icon {
+  background: #ecfdf3;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.transfer-progress.tone-warning .transfer-progress-icon {
+  background: #fff7ed;
+  color: #b45309;
+  border-color: #fed7aa;
+}
+
+.transfer-progress.tone-warning .transfer-progress-fill {
+  background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+}
+
+.transfer-progress.tone-error .transfer-progress-icon {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.transfer-progress.tone-error .transfer-progress-fill {
+  background: linear-gradient(90deg, #f87171 0%, #ef4444 100%);
+}
+
+@keyframes transfer-indeterminate {
+  0% {
+    left: -36%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes transfer-overlay-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes transfer-popup-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .header-search {
   width: 100%;
 }
@@ -1858,6 +2856,14 @@ async function handleImportDataset(event) {
 .file-menu-item:focus-visible {
   background: #f3f4f6;
   outline: none;
+}
+
+.file-menu-item:disabled,
+.dataset-page-header .model-action-button.action:disabled,
+.export-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .export-menu .file-menu {
@@ -2055,8 +3061,17 @@ async function handleImportDataset(event) {
 }
 
 .model-action-button {
-  display: flex !important;
-  justify-content: space-between;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.model-action-button .icon-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
 }
 
 .dataset-page-header .model-action-button.action {
@@ -2143,6 +3158,22 @@ async function handleImportDataset(event) {
 
   .file-menu {
     max-width: min(240px, calc(100vw - 44px));
+  }
+
+  .transfer-progress {
+    width: min(520px, calc(100vw - 28px));
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .transfer-progress-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .transfer-progress-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>
