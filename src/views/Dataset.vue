@@ -138,7 +138,7 @@
                   </div>
 
                   <button
-                    v-if="!isOperationCancelable"
+                    v-if="!isOperationInFlight"
                     type="button"
                     class="transfer-close-btn"
                     aria-label="Close transfer progress"
@@ -176,6 +176,14 @@
                       @click="cancelCurrentOperation"
                     >
                       Cancel
+                    </button>
+                    <button
+                      v-if="isOperationInFlight"
+                      type="button"
+                      class="transfer-close-action-btn"
+                      @click="dismissOperationStatus"
+                    >
+                      Run in background
                     </button>
                     <button
                       v-else
@@ -454,6 +462,10 @@ const isOperationCancelable = computed(
     !!currentOperationAbortController.value
 );
 
+const isOperationInFlight = computed(
+  () => isImporting.value || isExporting.value || isSubmitting.value
+);
+
 const operationStatusTone = computed(() => {
   const explicitTone = String(operationStatus.value?.tone || "").toLowerCase().trim();
   if (explicitTone === "success" || explicitTone === "error" || explicitTone === "warning") {
@@ -473,32 +485,7 @@ const operationStatusTone = computed(() => {
   return "info";
 });
 
-const resolveOperationKind = () => {
-  const haystack = `${operationStatus.value.title || ""} ${operationStatus.value.stage || ""}`
-    .toLowerCase()
-    .trim();
-  if (!haystack) {
-    return "transfer";
-  }
-  if (haystack.includes("import") || haystack.includes("upload")) {
-    return "import";
-  }
-  if (haystack.includes("export") || haystack.includes("download")) {
-    return "export";
-  }
-  return "transfer";
-};
-
-const operationDisplayTitle = computed(() => {
-  const kind = resolveOperationKind();
-  if (kind === "import") {
-    return "Import Dataset";
-  }
-  if (kind === "export") {
-    return "Export Dataset";
-  }
-  return "Data Transfer";
-});
+const operationDisplayTitle = computed(() => "Update Dataset");
 
 const operationDisplayStage = computed(() => {
   const stageValue = String(operationStatus.value.stage || "").trim();
@@ -519,6 +506,11 @@ const operationDisplayStage = computed(() => {
   if (stage.includes("parsing")) return "Parsing data...";
   if (stage.includes("validating")) return "Validating data...";
   if (stage.includes("converting")) return "Converting data...";
+  if (stage.includes("saving")) return "Saving dataset...";
+  if (stage.includes("updating")) return "Updating dataset...";
+  if (stage.includes("renaming")) return "Renaming dataset...";
+  if (stage.includes("refreshing")) return "Refreshing dataset list...";
+  if (stage.includes("removing old dataset")) return "Finalizing rename...";
   if (stage.includes("requesting export")) return "Requesting export...";
   if (stage.includes("downloading")) return "Downloading file...";
   if (stage.includes("preparing file download")) return "Preparing download...";
@@ -542,7 +534,7 @@ const operationProgressLabel = computed(() => {
 });
 
 const handleOperationStatusOverlayClick = () => {
-  if (isOperationCancelable.value) {
+  if (isOperationCancelable.value || isOperationInFlight.value) {
     return;
   }
   dismissOperationStatus();
@@ -1680,7 +1672,20 @@ async function updateDatasetMetadataByName(datasetName, payload) {
   await axios.patch(endpoint, requestBody, datasetRequestConfig());
 }
 
-async function renameDatasetByClone(sourceName, targetName, description) {
+async function renameDatasetByClone(
+  sourceName,
+  targetName,
+  description,
+  options = {}
+) {
+  const onStage =
+    typeof options.onStage === "function" ? options.onStage : null;
+  const onUploadProgress =
+    typeof options.onUploadProgress === "function"
+      ? options.onUploadProgress
+      : undefined;
+
+  onStage?.("Exporting current dataset...", 56);
   const exportResponse = await axios.get(
     datasetEndpoint(sourceName, "/export"),
     datasetRequestConfig()
@@ -1692,10 +1697,13 @@ async function renameDatasetByClone(sourceName, targetName, description) {
     description || normalizedPayload.description || ""
   ).trim();
 
+  onStage?.("Uploading renamed dataset...", 64);
   await uploadDatasetPayload(normalizedPayload, targetName, {
     allowAutoRename: false,
+    onUploadProgress,
   });
 
+  onStage?.("Removing old dataset...", 94);
   await axios.delete(datasetEndpoint(sourceName), datasetRequestConfig());
 }
 
@@ -1753,12 +1761,26 @@ async function handleSubmit() {
   }
 
   isSubmitting.value = true;
+  const isEditMode = Boolean(editingDataset.value);
+  const saveOperationTitle = isEditMode
+    ? "Saving dataset update"
+    : "Saving new dataset";
+  const pushSaveProgress = (stage, percent = null, tone = "") => {
+    showOperationStatus({
+      title: saveOperationTitle,
+      stage,
+      percent,
+      indeterminate: percent === null,
+      tone,
+    });
+  };
 
   try {
     const safeDatasetName = sanitizeDatasetName(newDatasetName.value);
     const normalizedDescription = String(newDatasetDescription.value || "").trim();
 
     if (!safeDatasetName) {
+      dismissOperationStatus();
       await alertDialog("Dataset name is invalid.", {
         title: "Dataset",
         variant: "warning",
@@ -1768,8 +1790,12 @@ async function handleSubmit() {
 
     newDatasetName.value = safeDatasetName;
     newDatasetDescription.value = normalizedDescription;
+    pushSaveProgress("Validating dataset data...", 12);
 
-    if (editingDataset.value) {
+    let successMessage = "Dataset created successfully!";
+
+    if (isEditMode) {
+      successMessage = "Dataset updated successfully!";
       const sourceName = String(editingDataset.value.name || "").trim();
       const sourceNameKey = sanitizeDatasetName(sourceName);
       const isRename = sourceName !== safeDatasetName;
@@ -1779,6 +1805,7 @@ async function handleSubmit() {
       });
 
       if (hasNameConflict) {
+        dismissOperationStatus();
         await alertDialog(`Dataset name "${safeDatasetName}" already exists.`, {
           title: "Dataset",
           variant: "warning",
@@ -1788,6 +1815,7 @@ async function handleSubmit() {
 
       if (isRename) {
         try {
+          pushSaveProgress("Updating dataset metadata...", 34);
           await updateDatasetMetadataByName(sourceName, {
             name: safeDatasetName,
             description: normalizedDescription,
@@ -1797,24 +1825,39 @@ async function handleSubmit() {
           if (![400, 404, 405, 409, 422].includes(status)) {
             throw renameError;
           }
+          pushSaveProgress("Renaming dataset and syncing data...", 48);
           await renameDatasetByClone(
             sourceName,
             safeDatasetName,
-            normalizedDescription
+            normalizedDescription,
+            {
+              onStage: (stage, percent) => {
+                pushSaveProgress(stage, percent);
+              },
+              onUploadProgress: (progressEvent) => {
+                const total = Number(progressEvent?.total ?? 0);
+                const loaded = Number(progressEvent?.loaded ?? 0);
+
+                if (total > 0) {
+                  const percent = Math.min(92, Math.max(66, 66 + (loaded / total) * 24));
+                  pushSaveProgress("Uploading renamed dataset...", percent);
+                  return;
+                }
+
+                pushSaveProgress("Uploading renamed dataset...", null);
+              },
+            }
           );
         }
       } else {
+        pushSaveProgress("Updating dataset metadata...", 48);
         await updateDatasetMetadataByName(sourceName, {
           name: safeDatasetName,
           description: normalizedDescription,
         });
       }
-
-      await alertDialog("Dataset updated successfully!", {
-        title: "Dataset",
-        variant: "success",
-      });
     } else {
+      pushSaveProgress("Creating dataset...", 48);
       await axios.post(
         "https://welcome-bass-thankful.ngrok-free.app/datasets",
         {
@@ -1823,24 +1866,28 @@ async function handleSubmit() {
         },
         datasetRequestConfig()
       );
-      await alertDialog("Dataset created successfully!", {
-        title: "Dataset",
-        variant: "success",
-      });
     }
 
-    closeModal();
+    pushSaveProgress("Refreshing dataset list...", 96);
     await fetchDatasets();
+    pushSaveProgress("Save completed.", 100, "success");
+    closeModal();
+    dismissOperationStatus();
+    await alertDialog(successMessage, {
+      title: "Dataset",
+      variant: "success",
+    });
   } catch (error) {
     console.error("Failed to save dataset:", error);
     const detailMessage = extractDatasetErrorMessage(error);
+    dismissOperationStatus();
     await alertDialog(
       detailMessage
         ? `Failed to save dataset: ${detailMessage}`
         : "Failed to save dataset. Please try again.",
       {
-      title: "Dataset",
-      variant: "error",
+        title: "Dataset",
+        variant: "error",
       }
     );
   } finally {
@@ -2192,7 +2239,7 @@ async function handleImportDataset(event) {
         indeterminate: true,
         tone: "error",
       });
-      hideOperationStatusSoon(1200);
+      dismissOperationStatus();
       await alertDialog("Unsupported file type. Please use JSON, XLSX, or CSV.", {
         title: "Import Dataset",
         variant: "error",
@@ -2207,12 +2254,12 @@ async function handleImportDataset(event) {
       indeterminate: false,
       tone: "success",
     });
+    await fetchDatasets();
+    dismissOperationStatus();
     await alertDialog("Dataset imported successfully!", {
       title: "Import Dataset",
       variant: "success",
     });
-    await fetchDatasets();
-    hideOperationStatusSoon();
   } catch (error) {
     if (isRequestCanceledError(error)) {
       showOperationStatus({
@@ -2232,7 +2279,7 @@ async function handleImportDataset(event) {
       indeterminate: true,
       tone: "error",
     });
-    hideOperationStatusSoon(1400);
+    dismissOperationStatus();
     const detail =
       error?.response?.data?.detail ??
       error?.response?.data?.message ??
