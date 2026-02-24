@@ -360,6 +360,6 @@ function toggleSidebar() {
   margin: -15px 10px 15px;
   color: #c3973f;
   /* Gold color */
-  font-family: Times New Roman, TimesNewRomanPSMT, Times New Roman Bold, TimesNewRomanPS-BoldMT, Times New Roman Italic;
+  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif, Times New Roman, TimesNewRomanPSMT, Times New Roman Bold, TimesNewRomanPS-BoldMT, Times New Roman Italic;
 }
 </style>

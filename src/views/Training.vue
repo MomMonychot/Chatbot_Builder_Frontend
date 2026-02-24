@@ -1,155 +1,898 @@
 <template>
-  <div class="main-container">
-    <div class="content-wrapper">
-      <div class="training-page">
-        <div class="page-header">
-          <h1>Training</h1>
-        </div>
-
-        <!-- Status Message -->
-        <div
-          v-if="statusMessage"
-          :class="['training-status-message', statusType]"
-          v-html="statusMessage"
-        >
-        </div>
-
-        <!-- If training in progress -->
-        <div v-if="currentSession">
-          <div class="training-in-progress-card">
-            <h2>Training in Progress <span class="spinner"></span></h2>
-            <div class="training-progress-info">
-              <p><strong>Model:</strong> {{ currentSession.modelName }}</p>
-              <p><strong>Dataset:</strong> {{ currentSession.datasetName }}</p>
-              <!-- <p><strong>Time Elapsed:</strong> {{ elapsedTime }}s</p> -->
-            </div>
-          </div>
-        </div>
-
-        <!-- If not training -->
-        <div v-else>
-          <button class="primary-action-button" @click="showModal = true">
-            Start New Training
-          </button>
-        </div>
-
-        <!-- Trained Models -->
-        <div class="trained-models-header">
-          <h2>Trained Models</h2>
-        </div>
-        <div v-if="isLoading" class="skeleton-container">
-          <div v-for="n in 3" :key="n" class="skeleton-card">
-            <div class="skeleton-line title"></div>
-            <div class="skeleton-line text"></div>
-            <div class="skeleton-line text short"></div>
-            <div class="skeleton-line text"></div>
-          </div>
-        </div>
-        <div v-else>
-          <div
-            v-if="trainedModels.length === 0"
-            class="empty-trained-models-message"
-          >
-            No models trained yet. Start a new training session to begin.
-          </div>
-          <div class="trained-models-grid">
-            <div
-              v-for="model in trainedModels"
-              :key="model.model_id"
-              class="trained-model-card"
-              tabindex="0"
-              @click="goToModelDetail(model.model_id)"
-              @keydown.enter="goToModelDetail(model.model_id)"
-              @keydown.space.prevent="goToModelDetail(model.model_id)"
-            >
-              <h3 v-if="model.display_name">{{ model.display_name }}</h3>
-              <h3 v-else>{{ model.model_type }} {{ model.model_id }}</h3>
-              <p>
-                <strong>Trained at:</strong>
-                {{ new Date(model.updated_at).toLocaleString() }}<br />
-                <strong>Dataset:</strong> {{ model.dataset_name }}<br />
-                <strong>Number of Intents:</strong> {{ model.intent_count }}
-              </p>
-              <div class="trained-model-actions">
-                <button
-                  class="model-action-button delete"
-                  @click.stop="deleteModel(model)"
-                >
-                  <span v-html="trashIconSVG"></span>
-                  Delete
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Modal -->
-        <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h2>Start New Training</h2>
-            </div>
-            <div class="modal-body">
-              <div class="form-group">
-                <label>Model Name</label>
-                <input
-                  v-model="modelName"
-                  class="form-input"
-                  placeholder="Set a name for your model"
-                />
-              </div>
-              <div class="form-group">
-                <label>Select Dataset</label>
-                <select v-model="selectedDataset" class="form-select">
-                  <option value="">-- Please select a dataset --</option>
-                  <option v-for="d in datasets" :key="d.id" :value="d.id">
-                    {{ d.name }}
-                  </option>
-                </select>
-              </div>
-            </div>
-            <div class="modal-footer">
-              <button class="secondary-action-button" @click="closeModal">
-                Cancel
-              </button>
-              <button class="primary-action-button" @click="startTraining">
-                Start Training
-              </button>
-            </div>
-          </div>
-        </div>
+  <section class="fsa-shell">
+    <header class="shell-page-header">
+      <div class="header-brand">
+        <img src="/logo.png" alt="FSA logo" class="sidebar-logo" />
       </div>
+
+      <div class="top-controls">
+        <p class="header-title">Fintech Center of the Secretariat General of FSA</p>
+      </div>
+    </header>
+
+    <div class="fsa-layout">
+      <aside class="left-nav" aria-label="Primary Navigation">
+        <div class="sidebar-top">
+          <nav class="nav-list">
+            <button
+              v-for="item in navItems"
+              :key="item.id"
+              type="button"
+              class="nav-item"
+              :class="{ active: activeNavItem === item.id }"
+              @click="goTo(item.id)"
+            >
+              <span class="nav-icon" v-html="item.icon" />
+              <span class="nav-label">{{ item.label }}</span>
+            </button>
+          </nav>
+        </div>
+
+        <button type="button" class="login-btn">Log In</button>
+      </aside>
+
+      <main class="feature-stage">
+        <div class="main-container">
+          <div class="content-wrapper">
+            <div class="training-page">
+              <div class="page-header training-header">
+                <h1>Training Models</h1>
+                <div class="header-search">
+                  <label class="header-search-field" aria-label="Search training models">
+                    <span class="header-search-icon" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
+                        <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                      </svg>
+                    </span>
+                    <input
+                      v-model.trim="trainedModelSearchQuery"
+                      type="search"
+                      class="header-search-input"
+                      placeholder="Search trained models"
+                    />
+                  </label>
+                </div>
+                <div class="header-action-slot">
+                  <div
+                    ref="trainedModelFilterDropdownRef"
+                    class="model-type-filter"
+                  >
+                    <button
+                      type="button"
+                      class="filter-trigger"
+                      :class="{ open: isTrainedModelFilterMenuOpen }"
+                      aria-haspopup="listbox"
+                      :aria-expanded="isTrainedModelFilterMenuOpen"
+                      @click="toggleTrainedModelFilterMenu"
+                    >
+                      <span class="filter-trigger-text">
+                        {{ selectedTrainedModelFilterLabel }}
+                      </span>
+                      <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                    </button>
+
+                    <div
+                      v-if="isTrainedModelFilterMenuOpen"
+                      class="filter-menu"
+                      role="listbox"
+                    >
+                      <button
+                        v-for="option in trainedModelFilterOptions"
+                        :key="option.value"
+                        type="button"
+                        class="filter-option"
+                        @click.stop="selectTrainedModelFilter(option.value)"
+                      >
+                        <span class="filter-option-label">{{ option.label }}</span>
+                        <i
+                          class="mdi mdi-check filter-option-check"
+                          :class="{ visible: option.value === trainedModelTypeFilter }"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    v-if="currentSession"
+                    class="secondary-action-button"
+                    @click="showTrainingProgressPopup"
+                  >
+                    View Progress
+                  </button>
+                  <button
+                    v-else
+                    class="primary-action-button"
+                    @click="openTrainingModal"
+                  >
+                    Start New Training
+                  </button>
+                </div>
+              </div>
+
+              <section class="trained-models-inline-section" aria-label="Trained models">
+                <div v-if="isLoadingModels" class="skeleton-container">
+                  <div v-for="n in 3" :key="n" class="skeleton-card">
+                    <div class="skeleton-line title"></div>
+                    <div class="skeleton-line text"></div>
+                    <div class="skeleton-line text short"></div>
+                  </div>
+                </div>
+                <div
+                  v-else-if="trainedModels.length === 0"
+                  class="empty-trained-models-message"
+                >
+                  No models trained yet. Start a new training session to begin.
+                </div>
+                <div
+                  v-else-if="filteredTrainedModels.length === 0"
+                  class="empty-trained-models-message"
+                >
+                  No training models match your search.
+                </div>
+                <div v-else class="trained-models-grid">
+                  <article
+                    v-for="model in filteredTrainedModels"
+                    :key="model.model_id"
+                    class="trained-model-card"
+                    tabindex="0"
+                    @click="goToModelDetail(model.model_id)"
+                    @keydown.enter="goToModelDetail(model.model_id)"
+                    @keydown.space.prevent="goToModelDetail(model.model_id)"
+                  >
+                    <h3 v-if="model.display_name">{{ model.display_name }}</h3>
+                    <h3 v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</h3>
+                    <p><strong>Dataset:</strong> {{ model.dataset_name }}</p>
+                    <p>
+                      <strong>Updated:</strong>
+                      {{ new Date(model.updated_at).toLocaleString() }}
+                    </p>
+                    <div class="trained-model-actions">
+                      <button
+                        type="button"
+                        class="model-action-button delete icon-only-button"
+                        :disabled="deletingModelId === model.model_id"
+                        @click.stop="deleteModel(model)"
+                        @keydown.enter.stop
+                        @keydown.space.stop
+                        aria-label="Delete model"
+                        data-tooltip="Delete"
+                      >
+                        <span class="icon-svg" v-html="trashIconSVG"></span>
+                      </button>
+                    </div>
+                  </article>
+                </div>
+              </section>
+
+              <div
+                v-if="trainingProgressPopup.visible"
+                class="training-progress-overlay"
+                @click.self="handleTrainingProgressOverlayClick"
+              >
+                <section class="training-progress-popup" role="status" aria-live="polite">
+                  <header class="training-progress-popup-head">
+                    <h2>{{ trainingProgressTitle }}</h2>
+                  </header>
+
+                  <p
+                    class="training-progress-popup-stage"
+                    :class="trainingProgressToneClass"
+                  >
+                    {{ trainingProgressPopup.stage }}
+                  </p>
+
+                  <div
+                    class="training-progress-stepper"
+                    :class="{ error: trainingProgressHasError }"
+                  >
+                    <span class="training-progress-stepper-line" />
+                    <span
+                      class="training-progress-stepper-line-active"
+                      :style="{ width: `${trainingProgressStepLineWidth}%` }"
+                    />
+
+                    <div
+                      v-for="(step, stepIndex) in trainingProgressStepItems"
+                      :key="`training-step-${stepIndex}`"
+                      class="training-progress-stepper-item"
+                      :class="`is-${step.status}`"
+                    >
+                      <span class="training-progress-stepper-dot">
+                        <i
+                          v-if="step.status === 'complete'"
+                          class="mdi mdi-check"
+                          aria-hidden="true"
+                        />
+                        <i
+                          v-else-if="step.status === 'error'"
+                          class="mdi mdi-close"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span class="training-progress-stepper-label">{{ step.label }}</span>
+                    </div>
+                  </div>
+
+                  <div class="training-progress-meta">
+                    <p class="training-progress-meta-line">
+                      Task ID: {{ trainingProgressPopup.taskId || "-" }}
+                    </p>
+                    <p class="training-progress-meta-line">
+                      Elapsed: {{ trainingElapsedLabel }}
+                    </p>
+                  </div>
+
+                  <div class="training-progress-actions">
+                    <button
+                      v-if="trainingProgressIsActive"
+                      type="button"
+                      class="secondary-action-button"
+                      @click="hideTrainingProgressPopup"
+                    >
+                      Run in background
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      class="primary-action-button"
+                      @click="closeTrainingProgressPopup"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </section>
+              </div>
+
+              <!-- Modal -->
+              <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h2>Start New Training</h2>
+                  </div>
+                  <div class="modal-body">
+                    <div class="form-group">
+                      <label>Model Display Name</label>
+                      <input
+                        v-model="modelName"
+                        class="form-input"
+                        placeholder="Set a name for your model"
+                        @input="handleModelNameInput"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label>Select Model</label>
+                      <select
+                        v-model="selectedTrainingModel"
+                        class="form-select"
+                        @change="handleTrainingModelChange"
+                      >
+                        <option
+                          v-for="option in trainingModelOptions"
+                          :key="option.value"
+                          :value="option.value"
+                        >
+                          {{ option.label }}
+                        </option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Select Dataset</label>
+                      <select v-model="selectedDataset" class="form-select">
+                        <option value="">-- Please select a dataset --</option>
+                        <option v-for="d in datasets" :key="d.id" :value="d.id">
+                          {{ d.name }}
+                        </option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Description</label>
+                      <input
+                        v-model.trim="trainingConfig.description"
+                        class="form-input"
+                        placeholder="Describe this training setup"
+                      />
+                    </div>
+
+                    <section class="hyperparameter-panel" aria-label="Hyperparameter configuration">
+                      <h3 class="hyperparameter-title">Configuration</h3>
+                      <p class="hyperparameter-subtitle">
+                        Settings update automatically when you switch model type.
+                      </p>
+
+                      <div
+                        v-if="selectedTrainingModel === 'sgdclassifier'"
+                        class="hyperparameter-grid"
+                      >
+                        <h4 class="config-section-title">Data Handling</h4>
+                        <div class="form-group compact">
+                          <label>Oversampler</label>
+                          <select
+                            v-model="trainingConfig.data_config.oversampler"
+                            class="form-select"
+                          >
+                            <option value="none">None</option>
+                            <option value="smote">SMOTE</option>
+                          </select>
+                        </div>
+                        <div
+                          v-if="trainingConfig.data_config.oversampler === 'smote'"
+                          class="form-group compact"
+                        >
+                          <label>k_neighbors</label>
+                          <input
+                            v-model.number="trainingConfig.oversampler_config.k_neighbors"
+                            class="form-input"
+                            type="number"
+                            min="1"
+                          />
+                        </div>
+                        <div
+                          v-if="trainingConfig.data_config.oversampler === 'smote'"
+                          class="form-group compact"
+                        >
+                          <label>sampling_strategy</label>
+                          <input
+                            v-model="trainingConfig.oversampler_config.sampling_strategy"
+                            class="form-input"
+                            type="text"
+                          />
+                        </div>
+
+                        <h4 class="config-section-title">Model Config</h4>
+                        <div class="form-group compact">
+                          <label>Loss</label>
+                          <select
+                            v-model="trainingConfig.model_config.loss"
+                            class="form-select"
+                          >
+                            <option value="log_loss">log_loss</option>
+                            <option value="hinge">hinge</option>
+                          </select>
+                        </div>
+                        <div class="form-group compact">
+                          <label>Random State</label>
+                          <input
+                            v-model.number="trainingConfig.model_config.random_state"
+                            class="form-input"
+                            type="number"
+                          />
+                        </div>
+
+                        <h4 class="config-section-title">Training Config</h4>
+                        <div class="form-group compact">
+                          <label>Early Stopping</label>
+                          <select
+                            v-model="trainingConfig.training_config.early_stopping"
+                            class="form-select"
+                          >
+                            <option :value="true">True</option>
+                            <option :value="false">False</option>
+                          </select>
+                        </div>
+                        <div class="form-group compact">
+                          <label>n_jobs</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.n_jobs"
+                            class="form-input"
+                            type="number"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Max Iter</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.max_iter"
+                            class="form-input"
+                            type="number"
+                            min="1"
+                          />
+                        </div>
+                      </div>
+
+                      <div v-else class="hyperparameter-grid">
+                        <h4 class="config-section-title">Data Config</h4>
+                        <div class="form-group compact">
+                          <label>Max Sequence Length</label>
+                          <input
+                            v-model.number="trainingConfig.data_config.max_length"
+                            class="form-input"
+                            type="number"
+                            min="8"
+                            step="1"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Class Weight</label>
+                          <select
+                            v-model="trainingConfig.data_config.class_weight"
+                            class="form-select"
+                          >
+                            <option value="none">None</option>
+                            <option value="balanced">Balanced</option>
+                          </select>
+                        </div>
+
+                        <h4 class="config-section-title">Model Config</h4>
+                        <div class="form-group compact">
+                          <label>Pretrained Model Name</label>
+                          <select
+                            v-model="trainingConfig.model_config.pretrained_model_name"
+                            class="form-select"
+                          >
+                            <option value="xlm-roberta-base">xlm-roberta-base</option>
+                            <option value="xlm-roberta-large">xlm-roberta-large</option>
+                          </select>
+                        </div>
+                        <div class="form-group compact">
+                          <label>Freeze Encoder</label>
+                          <select
+                            v-model="trainingConfig.model_config.freeze_encoder"
+                            class="form-select"
+                          >
+                            <option :value="false">False</option>
+                            <option :value="true">True</option>
+                          </select>
+                        </div>
+
+                        <h4 class="config-section-title">Training Config</h4>
+                        <div class="form-group compact">
+                          <label>Learning Rate</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.learning_rate"
+                            class="form-input"
+                            type="number"
+                            min="0"
+                            step="0.000001"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Batch Size</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.batch_size"
+                            class="form-input"
+                            type="number"
+                            min="1"
+                            step="1"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Epochs</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.epochs"
+                            class="form-input"
+                            type="number"
+                            min="1"
+                            step="1"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Weight Decay</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.weight_decay"
+                            class="form-input"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Warmup Ratio</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.warmup_ratio"
+                            class="form-input"
+                            type="number"
+                            min="0"
+                            max="1"
+                            step="0.01"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Optimizer</label>
+                          <select
+                            v-model="trainingConfig.training_config.optimizer"
+                            class="form-select"
+                          >
+                            <option value="adamw">adamw</option>
+                            <option value="adam">adam</option>
+                          </select>
+                        </div>
+                        <div class="form-group compact">
+                          <label>Scheduler</label>
+                          <select
+                            v-model="trainingConfig.training_config.scheduler"
+                            class="form-select"
+                          >
+                            <option value="linear">linear</option>
+                            <option value="cosine">cosine</option>
+                          </select>
+                        </div>
+                        <div class="form-group compact">
+                          <label>Early Stopping Patience</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.early_stopping_patience"
+                            class="form-input"
+                            type="number"
+                            min="1"
+                            step="1"
+                          />
+                        </div>
+                        <div class="form-group compact">
+                          <label>Gradient Clipping</label>
+                          <input
+                            v-model.number="trainingConfig.training_config.gradient_clipping"
+                            class="form-input"
+                            type="number"
+                            min="0"
+                            step="0.1"
+                          />
+                        </div>
+                      </div>
+                    </section>
+
+                    <div class="form-group compact">
+                      <label>Version</label>
+                      <input
+                        v-model.trim="trainingConfig.version"
+                        class="form-input"
+                        type="text"
+                      />
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button class="secondary-action-button" @click="closeModal">
+                      Cancel
+                    </button>
+                    <button class="primary-action-button" @click="startTraining">
+                      Start Training
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
 import axios from "axios";
-import { ref, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useAppDialog } from "../composables/useAppDialog";
+const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
 
 const router = useRouter();
+const route = useRoute();
+const { alertDialog, confirmDialog } = useAppDialog();
+
+const navItems = [
+  {
+    id: "chat",
+    label: "Chat",
+    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
+  },
+  {
+    id: "data",
+    label: "Data",
+    icon: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M56 16V48C56 52.42 45.25 56 32 56C18.75 56 8 52.42 8 48V16" stroke="currentColor" stroke-width="3.6"></path><path d="M56 16C56 20.42 45.25 24 32 24C18.75 24 8 20.42 8 16C8 11.58 18.75 8 32 8C45.25 8 56 11.58 56 16Z" stroke="currentColor" stroke-width="3.6"></path><path d="M56 32C56 36.42 45.25 40 32 40C18.75 40 8 36.42 8 32" stroke="currentColor" stroke-width="3.6"></path></svg>`,
+  },
+  {
+    id: "training",
+    label: "Training",
+    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 22V11M19 7V2M12 22V17M12 13V2M5 22V11M5 7V2M3 11H7M17 11H21M10 13H14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
+  },
+];
+
+const activeNavItem = computed(() => {
+  const segment = route.path.split("/")[1];
+  return segment === "" ? "data" : segment;
+});
+
+const goTo = (itemId) => {
+  if (itemId === "data") {
+    router.push("/");
+    return;
+  }
+  router.push(`/${itemId}`);
+};
 
 // --- MOCK DATA ---
 const datasets = ref([]);
 const trainedModels = ref([]);
 const currentSession = ref(null);
-const statusMessage = ref("");
-const statusType = ref("");
 const showModal = ref(false);
+const trainingStatusPollerId = ref(null);
+const trainingElapsedTimerId = ref(null);
+const trainingProgressPopup = ref({
+  visible: false,
+  state: "idle",
+  stage: "",
+  modelName: "",
+  datasetName: "",
+  taskId: "",
+  startedAt: 0,
+  elapsedSeconds: 0,
+});
 const modelName = ref("");
 const selectedDataset = ref("");
-const isLoading = ref(true);
+const isLoadingModels = ref(true);
+const trainedModelSearchQuery = ref("");
+const deletingModelId = ref(null);
+const MODEL_TYPE_SGD = "sgdclassifier";
+const MODEL_TYPE_XLMR = "xlmr";
+
+const selectedTrainingModel = ref(MODEL_TYPE_SGD);
+const isModelNameDirty = ref(false);
+const autoGeneratedModelName = ref("");
+const trainedModelTypeFilter = ref("all");
+const isTrainedModelFilterMenuOpen = ref(false);
+const trainedModelFilterDropdownRef = ref(null);
+
+const trainingModelOptions = [
+  { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
+  { value: MODEL_TYPE_XLMR, label: "XLM-R" },
+];
+
+const trainedModelFilterOptions = [
+  { value: "all", label: "All Models" },
+  { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
+  { value: MODEL_TYPE_XLMR, label: "XLM-R" },
+];
+
+const selectedTrainedModelFilterLabel = computed(() => {
+  const active = trainedModelFilterOptions.find(
+    (option) => option.value === trainedModelTypeFilter.value
+  );
+  return active ? active.label : "All Models";
+});
+
+const trainingProgressIsActive = computed(() =>
+  ["starting", "pending", "running"].includes(trainingProgressPopup.value.state)
+);
+
+const trainingProgressTitle = computed(() => {
+  const state = trainingProgressPopup.value.state;
+  if (state === "success") {
+    return "Training Completed";
+  }
+  if (state === "failure" || state === "error") {
+    return "Training Failed";
+  }
+  return "Training In Progress";
+});
+
+const trainingProgressToneClass = computed(() => {
+  const state = trainingProgressPopup.value.state;
+  if (state === "success") {
+    return "success";
+  }
+  if (state === "failure" || state === "error") {
+    return "error";
+  }
+  return "info";
+});
+
+const trainingProgressHasError = computed(() =>
+  ["failure", "error"].includes(trainingProgressPopup.value.state)
+);
+
+const trainingProgressActiveStepIndex = computed(() => {
+  const state = trainingProgressPopup.value.state;
+  if (state === "success" || state === "failure" || state === "error") {
+    return 3;
+  }
+  if (state === "running") {
+    return 2;
+  }
+  if (state === "pending") {
+    return 1;
+  }
+  return 0;
+});
+
+const trainingProgressStepItems = computed(() => {
+  const labels = [
+    "Request",
+    "Queue",
+    "Train",
+    trainingProgressHasError.value ? "Failed" : "Done",
+  ];
+
+  const activeIndex = trainingProgressActiveStepIndex.value;
+  const isSuccess = trainingProgressPopup.value.state === "success";
+
+  return labels.map((label, index) => {
+    let status = "pending";
+    if (isSuccess) {
+      status = "complete";
+    } else if (trainingProgressHasError.value) {
+      if (index < activeIndex) {
+        status = "complete";
+      } else if (index === activeIndex) {
+        status = "error";
+      }
+    } else {
+      if (index < activeIndex) {
+        status = "complete";
+      } else if (index === activeIndex) {
+        status = "active";
+      }
+    }
+
+    return {
+      label,
+      status,
+    };
+  });
+});
+
+const trainingProgressStepLineWidth = computed(() => {
+  const totalSteps = trainingProgressStepItems.value.length;
+  if (totalSteps <= 1) {
+    return 0;
+  }
+
+  if (trainingProgressPopup.value.state === "success" || trainingProgressHasError.value) {
+    return 100;
+  }
+
+  const ratio = trainingProgressActiveStepIndex.value / (totalSteps - 1);
+  return Math.max(0, Math.min(100, Math.round(ratio * 100)));
+});
+
+const trainingElapsedLabel = computed(() => {
+  const totalSeconds = Number(trainingProgressPopup.value.elapsedSeconds ?? 0);
+  const safeSeconds = Number.isFinite(totalSeconds) && totalSeconds >= 0 ? totalSeconds : 0;
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+});
+
+const normalizeModelType = (rawType) => {
+  const normalized = String(rawType ?? "").toLowerCase().trim();
+  if (!normalized) {
+    return MODEL_TYPE_SGD;
+  }
+
+  if (
+    normalized === MODEL_TYPE_XLMR ||
+    normalized.includes("xlm") ||
+    normalized.includes("roberta") ||
+    normalized.includes("deep") ||
+    normalized.includes("transformer") ||
+    normalized.includes("bert") ||
+    normalized.includes("neural") ||
+    normalized.includes("lstm")
+  ) {
+    return MODEL_TYPE_XLMR;
+  }
+
+  if (
+    normalized === MODEL_TYPE_SGD ||
+    normalized.includes("sgd") ||
+    normalized.includes("sklearn")
+  ) {
+    return MODEL_TYPE_SGD;
+  }
+
+  return MODEL_TYPE_SGD;
+};
+
+const getModelTypeLabel = (rawType) => {
+  const normalized = normalizeModelType(rawType);
+  return normalized === MODEL_TYPE_XLMR ? "XLM-R" : "SGDClassifier";
+};
+
+const trainingConfigPresets = {
+  [MODEL_TYPE_SGD]: {
+    model_type: MODEL_TYPE_SGD,
+    framework: "sklearn",
+    data_config: {
+      oversampler: "smote",
+    },
+    model_config: {
+      loss: "log_loss",
+      random_state: 42,
+    },
+    training_config: {
+      early_stopping: true,
+      n_jobs: -1,
+      max_iter: 1000,
+    },
+    oversampler_config: {
+      k_neighbors: 1,
+      sampling_strategy: "auto",
+      random_state: 42,
+    },
+    version: "1.0.0",
+    description: "SGD baseline with SMOTE",
+  },
+  [MODEL_TYPE_XLMR]: {
+    model_type: MODEL_TYPE_XLMR,
+    framework: "pytorch",
+    data_config: {
+      max_length: 64,
+      class_weight: "balanced",
+    },
+    model_config: {
+      pretrained_model_name: "xlm-roberta-base",
+      freeze_encoder: false,
+    },
+    training_config: {
+      learning_rate: 0.00002,
+      batch_size: 16,
+      epochs: 8,
+      weight_decay: 0.01,
+      warmup_ratio: 0.1,
+      optimizer: "adamw",
+      scheduler: "linear",
+      early_stopping_patience: 3,
+      gradient_clipping: 1,
+    },
+    oversampler_config: {},
+    version: "1.0.0",
+    description: "Fine-tuning XLM-R for Khmer FAQ",
+  },
+};
+
+const cloneTrainingPreset = (modelKey) =>
+  JSON.parse(
+    JSON.stringify(trainingConfigPresets[modelKey] || trainingConfigPresets[MODEL_TYPE_SGD])
+  );
+
+const trainingConfig = ref(cloneTrainingPreset(MODEL_TYPE_SGD));
+const TRAINING_CONFIG_HISTORY_KEY = "trainingConfigurationHistory";
+
+const classifyTrainedModelFamily = (model) => {
+  const haystack = `${model?.model_type || ""} ${model?.display_name || ""} ${model?.model_id || ""}`
+    .toLowerCase()
+    .trim();
+
+  return normalizeModelType(haystack);
+};
+
+const filteredTrainedModels = computed(() => {
+  const query = trainedModelSearchQuery.value.trim().toLowerCase();
+  return trainedModels.value.filter((model) => {
+    const family = classifyTrainedModelFamily(model);
+    const matchesType =
+      trainedModelTypeFilter.value === "all" ||
+      family === trainedModelTypeFilter.value;
+
+    const searchableValues = [
+      model.display_name,
+      model.model_type,
+      model.dataset_name,
+      String(model.model_id ?? ""),
+    ];
+
+    const matchesSearch =
+      !query ||
+      searchableValues.some((value) =>
+        String(value ?? "").toLowerCase().includes(query)
+      );
+
+    return matchesType && matchesSearch;
+  });
+});
 
 // const intervalId = ref(null);
-const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
 
-//get model from server
-
-onMounted(() => {
-  // fetching trained models from an API
-  axios
-    .get(
+const fetchTrainedModels = async () => {
+  isLoadingModels.value = true;
+  try {
+    const response = await axios.get(
       "https://welcome-bass-thankful.ngrok-free.app/models/?fetch_full=false",
       {
         headers: {
@@ -157,119 +900,425 @@ onMounted(() => {
           withCredentials: true,
         },
       }
-    )
-    .then((response) => {
-      trainedModels.value = response.data;
-      isLoading.value = false;
-    })
-    .catch((error) => {
-      console.error("Error fetching trained models:", error);
-      updateStatus("Failed to load trained models.", "info");
-    });
-
-  //fetching datasets from an API
-  axios
-    .get("https://welcome-bass-thankful.ngrok-free.app/datasets/", {
-      headers: {
-        "ngrok-skip-browser-warning": true,
-        withCredentials: true,
-      },
-    })
-    .then((response) => {
-      datasets.value = response.data.data;
-    })
-    .catch((error) => {
-      console.error("Error fetching datasets:", error);
-      updateStatus("Failed to load datasets.", "info");
-    });
-});
-
-// --- Timer ---
-
-function closeModal() {
-  showModal.value = false;
-  modelName.value = "";
-  selectedDataset.value = "";
-}
-
-
-function startTraining() {
-  if (!modelName.value || !selectedDataset.value) {
-    alert("Please provide a model name and select a dataset.");
-    return;
+    );
+    trainedModels.value = response.data || [];
+  } catch (error) {
+    console.error("Error fetching trained models:", error);
+  } finally {
+    isLoadingModels.value = false;
   }
+};
 
-  const dataset = datasets.value.find((d) => d.id === selectedDataset.value);
-
-  currentSession.value = {
-    modelName: modelName.value,
-    datasetName: dataset.name,
-    // startTime: Date.now(),
-  };
-  closeModal();  
-  
-  axios
-    .post(
-      "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
-      {
-        dataset_name: currentSession.value.datasetName,
-        display_name: currentSession.value.modelName,
-
-        classifier: "sgdclassifier",
-        oversampler: "smote",
-        parameters: {
-          "classifier": {
-            "loss": "log_loss",
-            "n_jobs": -1,
-            "random_state": 42,
-            "early_stopping": true
-          },
-          "oversampler": {
-            "k_neighbors": 1,
-            "random_state": 42,
-            "sampling_strategy": "auto"
-          }
-        },
-        version: "1.0.0",
-        description: "model trained with " + dataset.name,
-      },
+const fetchDatasets = async () => {
+  try {
+    const response = await axios.get(
+      "https://welcome-bass-thankful.ngrok-free.app/datasets/",
       {
         headers: {
           "ngrok-skip-browser-warning": true,
           withCredentials: true,
         },
       }
-    )
-    .then((response) => {
-      updateStatus(
-        `Successfully started training model: "${currentSession.value.datasetName}"
-        <br>Task ID: ${response.data.task_id}
-        `,
-        "success"
-      );
-      // Start polling every 30 seconds
-      checkTrainingStatus(response.data.task_id);
+    );
+    datasets.value = response.data.data;
+  } catch (error) {
+    console.error("Error fetching datasets:", error);
+  }
+};
 
-    })
-    .catch((error) => {
-      console.error("Error starting training:", error);
-      updateStatus(`Failed to start training for "${currentSession.value.datasetName}".
-      `, "error");
-      currentSession.value = null;
+const toggleTrainedModelFilterMenu = () => {
+  isTrainedModelFilterMenuOpen.value = !isTrainedModelFilterMenuOpen.value;
+};
+
+const selectTrainedModelFilter = (value) => {
+  trainedModelTypeFilter.value = value;
+  isTrainedModelFilterMenuOpen.value = false;
+};
+
+const handleDocumentClick = (event) => {
+  const target = event.target;
+  if (!(target instanceof Node)) {
+    return;
+  }
+
+  if (
+    trainedModelFilterDropdownRef.value &&
+    !trainedModelFilterDropdownRef.value.contains(target)
+  ) {
+    isTrainedModelFilterMenuOpen.value = false;
+  }
+};
+
+onMounted(() => {
+  document.addEventListener("click", handleDocumentClick);
+  fetchTrainedModels();
+  fetchDatasets();
+});
+
+onUnmounted(() => {
+  document.removeEventListener("click", handleDocumentClick);
+  if (trainingStatusPollerId.value) {
+    clearInterval(trainingStatusPollerId.value);
+    trainingStatusPollerId.value = null;
+  }
+  if (trainingElapsedTimerId.value) {
+    clearInterval(trainingElapsedTimerId.value);
+    trainingElapsedTimerId.value = null;
+  }
+});
+
+// --- Timer ---
+
+function resetTrainingProgressPopup() {
+  trainingProgressPopup.value = {
+    visible: false,
+    state: "idle",
+    stage: "",
+    modelName: "",
+    datasetName: "",
+    taskId: "",
+    startedAt: 0,
+    elapsedSeconds: 0,
+  };
+}
+
+function stopTrainingStatusPolling() {
+  if (trainingStatusPollerId.value) {
+    clearInterval(trainingStatusPollerId.value);
+    trainingStatusPollerId.value = null;
+  }
+}
+
+function startTrainingElapsedTimer() {
+  if (trainingElapsedTimerId.value) {
+    clearInterval(trainingElapsedTimerId.value);
+  }
+  trainingElapsedTimerId.value = setInterval(() => {
+    if (!trainingProgressPopup.value.startedAt) {
+      trainingProgressPopup.value.elapsedSeconds = 0;
+      return;
+    }
+    trainingProgressPopup.value.elapsedSeconds = Math.max(
+      0,
+      Math.floor((Date.now() - trainingProgressPopup.value.startedAt) / 1000)
+    );
+  }, 1000);
+}
+
+function stopTrainingElapsedTimer() {
+  if (trainingElapsedTimerId.value) {
+    clearInterval(trainingElapsedTimerId.value);
+    trainingElapsedTimerId.value = null;
+  }
+}
+
+function startTrainingProgressPopup(session) {
+  trainingProgressPopup.value.visible = true;
+  trainingProgressPopup.value.state = "starting";
+  trainingProgressPopup.value.stage = "Submitting training request...";
+  trainingProgressPopup.value.modelName = String(session?.modelName ?? "");
+  trainingProgressPopup.value.datasetName = String(session?.datasetName ?? "");
+  trainingProgressPopup.value.taskId = "";
+  trainingProgressPopup.value.startedAt = Date.now();
+  trainingProgressPopup.value.elapsedSeconds = 0;
+  startTrainingElapsedTimer();
+}
+
+function updateTrainingProgress(stage, state = trainingProgressPopup.value.state) {
+  trainingProgressPopup.value.stage = stage;
+  trainingProgressPopup.value.state = state;
+}
+
+function finalizeTrainingProgress(stage, state) {
+  trainingProgressPopup.value.stage = stage;
+  trainingProgressPopup.value.state = state;
+  trainingProgressPopup.value.visible = true;
+  stopTrainingElapsedTimer();
+}
+
+function hideTrainingProgressPopup() {
+  trainingProgressPopup.value.visible = false;
+}
+
+function showTrainingProgressPopup() {
+  if (!trainingProgressPopup.value.stage) {
+    return;
+  }
+  trainingProgressPopup.value.visible = true;
+}
+
+function closeTrainingProgressPopup() {
+  if (trainingProgressIsActive.value) {
+    hideTrainingProgressPopup();
+    return;
+  }
+  resetTrainingProgressPopup();
+}
+
+function handleTrainingProgressOverlayClick() {
+  if (trainingProgressIsActive.value) {
+    hideTrainingProgressPopup();
+    return;
+  }
+  closeTrainingProgressPopup();
+}
+
+function createDefaultModelName(modelFamily = selectedTrainingModel.value) {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(
+    now.getDate()
+  ).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(
+    now.getMinutes()
+  ).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+
+  const prefix = normalizeModelType(modelFamily) === MODEL_TYPE_XLMR ? "xlmr-model" : "sgd-model";
+  return `${prefix}-${stamp}`;
+}
+
+function sanitizeModelName(rawName) {
+  const normalized = `${rawName || ""}`
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+  return normalized.slice(0, 64);
+}
+
+function saveTrainingConfigurationHistory(entry) {
+  try {
+    const rawHistory = localStorage.getItem(TRAINING_CONFIG_HISTORY_KEY);
+    const parsedHistory = rawHistory ? JSON.parse(rawHistory) : [];
+    const historyArray = Array.isArray(parsedHistory) ? parsedHistory : [];
+    const updatedHistory = [entry, ...historyArray].slice(0, 200);
+    localStorage.setItem(
+      TRAINING_CONFIG_HISTORY_KEY,
+      JSON.stringify(updatedHistory)
+    );
+  } catch (error) {
+    console.error("Failed to save training configuration history:", error);
+  }
+}
+
+function applyTrainingModelPreset(modelFamily, shouldAutoName = true) {
+  trainingConfig.value = cloneTrainingPreset(modelFamily);
+
+  if (shouldAutoName) {
+    const generatedName = createDefaultModelName(modelFamily);
+    modelName.value = generatedName;
+    autoGeneratedModelName.value = generatedName;
+    isModelNameDirty.value = false;
+  }
+}
+
+function openTrainingModal() {
+  showModal.value = true;
+  selectedDataset.value = "";
+  selectedTrainingModel.value = MODEL_TYPE_SGD;
+  applyTrainingModelPreset(MODEL_TYPE_SGD, true);
+}
+
+function handleModelNameInput() {
+  isModelNameDirty.value = true;
+}
+
+function handleTrainingModelChange() {
+  const shouldAutoName =
+    !isModelNameDirty.value ||
+    !modelName.value.trim() ||
+    modelName.value === autoGeneratedModelName.value;
+
+  applyTrainingModelPreset(selectedTrainingModel.value, shouldAutoName);
+}
+
+function closeModal() {
+  showModal.value = false;
+  modelName.value = "";
+  selectedDataset.value = "";
+  selectedTrainingModel.value = MODEL_TYPE_SGD;
+  trainingConfig.value = cloneTrainingPreset(MODEL_TYPE_SGD);
+  isModelNameDirty.value = false;
+  autoGeneratedModelName.value = "";
+}
+
+
+async function startTraining() {
+  if (!selectedTrainingModel.value || !selectedDataset.value) {
+    await alertDialog("Please select a model type and dataset.", {
+      title: "Start Training",
+      variant: "warning",
     });
-  
+    return;
+  }
+
+  const dataset = datasets.value.find(
+    (d) => String(d.id) === String(selectedDataset.value)
+  );
+
+  if (!dataset) {
+    await alertDialog("Selected dataset was not found.", {
+      title: "Start Training",
+      variant: "error",
+    });
+    return;
+  }
+
+  const safeModelName =
+    sanitizeModelName(modelName.value) || createDefaultModelName(selectedTrainingModel.value);
+  modelName.value = safeModelName;
+
+  const requestConfig = JSON.parse(JSON.stringify(trainingConfig.value));
+  if (
+    selectedTrainingModel.value !== MODEL_TYPE_SGD ||
+    requestConfig?.data_config?.oversampler === "none"
+  ) {
+    requestConfig.oversampler_config = {};
+  }
+
+  const trainingDescription =
+    String(requestConfig.description || "").trim() ||
+    `${getModelTypeLabel(selectedTrainingModel.value)} model trained with ${dataset.name}`;
+
+  const requestPayload = {
+    dataset_name: dataset.name,
+    display_name: safeModelName,
+    model_type: normalizeModelType(selectedTrainingModel.value),
+    framework: requestConfig.framework,
+    data_config: requestConfig.data_config || {},
+    model_config: requestConfig.model_config || {},
+    training_config: requestConfig.training_config || {},
+    oversampler_config: requestConfig.oversampler_config || {},
+    version: requestConfig.version || "1.0.0",
+    description: trainingDescription,
+  };
+
+  const legacyOversampler =
+    requestPayload.model_type === MODEL_TYPE_SGD
+      ? requestPayload.data_config?.oversampler || "none"
+      : "none";
+
+  const legacyPayload = {
+    dataset_name: requestPayload.dataset_name,
+    display_name: requestPayload.display_name,
+    classifier: requestPayload.model_type,
+    oversampler: legacyOversampler,
+    parameters: {
+      classifier: {
+        ...requestPayload.model_config,
+        ...requestPayload.training_config,
+      },
+      oversampler: requestPayload.oversampler_config,
+    },
+    version: requestPayload.version,
+    description: requestPayload.description,
+  };
+
+  const historyParameters = {
+    data_config: requestPayload.data_config,
+    model_config: requestPayload.model_config,
+    training_config: requestPayload.training_config,
+    oversampler_config: requestPayload.oversampler_config,
+    framework: requestPayload.framework,
+  };
+
+  historyParameters.legacy = {
+    classifier: {
+      ...requestPayload.model_config,
+      ...requestPayload.training_config,
+    },
+    oversampler: requestPayload.oversampler_config,
+  };
+
+  saveTrainingConfigurationHistory({
+    timestamp: new Date().toISOString(),
+    model_name: safeModelName,
+    display_name: safeModelName,
+    model_family: requestPayload.model_type,
+    model_type: requestPayload.model_type,
+    framework: requestPayload.framework,
+    classifier: requestPayload.model_type,
+    oversampler: legacyOversampler,
+    version: requestPayload.version,
+    dataset_name: dataset.name,
+    data_config: requestPayload.data_config,
+    model_config: requestPayload.model_config,
+    training_config: requestPayload.training_config,
+    oversampler_config: requestPayload.oversampler_config,
+    parameters: historyParameters,
+    description: trainingDescription,
+  });
+
+  currentSession.value = {
+    modelName: safeModelName,
+    datasetName: dataset.name,
+    taskId: "",
+  };
+  startTrainingProgressPopup(currentSession.value);
+  closeModal();
+
+  try {
+    let response;
+    try {
+      response = await axios.post(
+        "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
+        requestPayload,
+        {
+          headers: {
+            "ngrok-skip-browser-warning": true,
+            withCredentials: true,
+          },
+        }
+      );
+    } catch (structuredError) {
+      const status = Number(structuredError?.response?.status ?? 0);
+      if (status !== 400 && status !== 422) {
+        throw structuredError;
+      }
+
+      response = await axios.post(
+        "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
+        legacyPayload,
+        {
+          headers: {
+            "ngrok-skip-browser-warning": true,
+            withCredentials: true,
+          },
+        }
+      );
+    }
+
+    const taskId = String(response?.data?.task_id ?? "").trim();
+    if (!taskId) {
+      throw new Error("Training task ID was not returned by backend.");
+    }
+
+    currentSession.value = {
+      ...currentSession.value,
+      taskId,
+    };
+    trainingProgressPopup.value.taskId = taskId;
+    updateTrainingProgress("Training request accepted. Waiting for backend worker...", "pending");
+    checkTrainingStatus(taskId);
+  } catch (error) {
+    console.error("Error starting training:", error);
+    finalizeTrainingProgress(
+      `Failed to start training for "${currentSession.value.modelName}". Please check configuration and try again.`,
+      "error"
+    );
+    stopTrainingStatusPolling();
+    currentSession.value = null;
+  }
+
 }
 
 function checkTrainingStatus(taskId) {
-  
-  const pollingInterval = 5000; // 30 seconds
+  stopTrainingStatusPolling();
 
-  const intervalId = setInterval(() => {
-    console.log("Starting to poll training status for task ID:", taskId);
+  const pollingInterval = 5000;
 
-    updateStatus(`Training status check`, "infor");
-    axios
-      .get(
+  const pollStatus = async () => {
+    try {
+      const response = await axios.get(
         `https://welcome-bass-thankful.ngrok-free.app/train-intent/status/${taskId}`,
         {
           headers: {
@@ -277,75 +1326,107 @@ function checkTrainingStatus(taskId) {
             withCredentials: true,
           },
         }
-      )
-      .then((response) => {
-        const status = response.data.status;
-        if (status === "SUCCESS") {
-          updateStatus(`Training completed for task ID: ${taskId}`, "success");
-          clearInterval(intervalId);
-          // Refresh the trained models list
-          currentSession.value = null;
-          setTimeout(() => (window.location.reload()), 5000);
-          
-        }
-        else if (status === "PENDING") {
-          updateStatus(`Training status for task ID ${taskId}: ${status}`);
-        }
-        else if (status === "FAILURE") {
-          updateStatus(`Training failed for task ID: ${taskId}
-          <br>Error Details: ${response.data.error}
-          `, "error");
-          clearInterval(intervalId);
-          currentSession.value = null;
-        } else {
-          updateStatus(`Training status for task ID ${taskId}: ${status}`);
-          clearInterval(intervalId);
-          currentSession.value = null;
-        } 
-        
-      })
-      .catch((error) => {
-        console.error("Error fetching training status:", error);
-        updateStatus(`Error fetching training status for task ID: ${taskId}`, "error");
-        clearInterval(intervalId);
+      );
+
+      const status = String(response?.data?.status ?? "").toUpperCase();
+      if (status === "SUCCESS") {
+        finalizeTrainingProgress("Training completed successfully.", "success");
+        stopTrainingStatusPolling();
         currentSession.value = null;
-      });
-  }, pollingInterval);
+        fetchTrainedModels();
+        return;
+      }
+
+      if (status === "PENDING" || status === "RECEIVED") {
+        updateTrainingProgress("Training job is queued. Waiting for worker...", "pending");
+        return;
+      }
+
+      if (status === "STARTED" || status === "RUNNING" || status === "PROGRESS") {
+        updateTrainingProgress("Training is running. Please wait...", "running");
+        return;
+      }
+
+      if (status === "FAILURE" || status === "REVOKED") {
+        const errorDetails = String(response?.data?.error ?? "").trim();
+        finalizeTrainingProgress(
+          errorDetails
+            ? `Training failed: ${errorDetails}`
+            : "Training failed. Please check backend logs.",
+          "failure"
+        );
+        stopTrainingStatusPolling();
+        currentSession.value = null;
+        return;
+      }
+
+      updateTrainingProgress(`Current status: ${status || "UNKNOWN"}`, "running");
+    } catch (error) {
+      console.error("Error fetching training status:", error);
+      finalizeTrainingProgress(
+        "Unable to fetch training progress from backend. Please try again later.",
+        "error"
+      );
+      stopTrainingStatusPolling();
+      currentSession.value = null;
+    }
+  };
+
+  pollStatus();
+  trainingStatusPollerId.value = setInterval(pollStatus, pollingInterval);
 }
 
-function deleteModel(model) {
+async function deleteModel(model) {
   const modelName = model.display_name
     ? model.display_name
-    : `${model.model_type} ${model.model_id}`;
+    : `${getModelTypeLabel(model.model_type)} ${model.model_id}`;
 
-  if (confirm(`Are you sure you want to delete "${modelName}"?`)) {
-    axios
-      .delete(
-        `https://welcome-bass-thankful.ngrok-free.app/models/${model.model_id}/`,
-        {
-          headers: {
-            "ngrok-skip-browser-warning": true,
-            withCredentials: true,
-          },
-        }
-      )
-      .then(() => {
-        trainedModels.value = trainedModels.value.filter(
-          (m) => m.model_id !== model.model_id
-        );
-        updateStatus(`Model "${modelName}" deleted.`, "info");
-      })
-      .catch((error) => {
-        console.error("Error deleting model:", error);
-        updateStatus(`Failed to delete model "${modelName}".`, "error");
-      });
+  const confirmed = await confirmDialog(
+    `Are you sure you want to delete "${modelName}"?`,
+    {
+      title: "Delete Model",
+      variant: "warning",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmed) {
+    return;
   }
-}
 
-function updateStatus(msg, type = "info") {
-  statusMessage.value = msg;
-  statusType.value = type;
-  setTimeout(() => (statusMessage.value = ""), 10000);
+  if (deletingModelId.value === model.model_id) {
+    return;
+  }
+
+  deletingModelId.value = model.model_id;
+
+  try {
+    await axios.delete(
+      `https://welcome-bass-thankful.ngrok-free.app/models/${model.model_id}/`,
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+          withCredentials: true,
+        },
+      }
+    );
+
+    trainedModels.value = trainedModels.value.filter(
+      (trainedModel) => trainedModel.model_id !== model.model_id
+    );
+    await alertDialog(`Model "${modelName}" deleted successfully.`, {
+      title: "Delete Model",
+      variant: "success",
+    });
+  } catch (error) {
+    console.error("Error deleting model:", error);
+    await alertDialog(`Failed to delete model "${modelName}".`, {
+      title: "Delete Model",
+      variant: "error",
+    });
+  } finally {
+    deletingModelId.value = null;
+  }
 }
 
 function goToModelDetail(modelId) {
@@ -355,6 +1436,186 @@ function goToModelDetail(modelId) {
 // onUnmounted(() => clearInterval(intervalId.value));
 </script>
 <style scoped>
+.fsa-shell {
+  --bg-green: #5db973;
+  --bg-green-dark: #52b16a;
+  --panel: #ffffff;
+  --white: #f6fff9;
+  height: 100vh;
+  background: linear-gradient(150deg, var(--bg-green), var(--bg-green-dark));
+  box-sizing: border-box;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shell-page-header {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 10px;
+}
+
+.header-brand {
+  display: flex;
+  width: 70px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 10px 0;
+}
+
+.sidebar-logo {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-left: 0;
+  min-width: 0;
+  position: relative;
+  z-index: 20;
+}
+
+.header-title {
+  margin: 0;
+  color: #f1c259;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  font-weight: 700;
+  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.fsa-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 110px 1fr;
+}
+
+.left-nav {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 0 10px 12px;
+}
+
+.sidebar-top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.nav-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 0;
+  padding: 0;
+}
+
+.nav-item {
+  width: 100%;
+  min-height: 72px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 4px;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.nav-item.active {
+  background: #ffffff;
+  color: #d2a64f;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
+}
+
+.nav-icon :deep(svg) {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.nav-label {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.login-btn {
+  width: 100%;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.feature-stage {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.content-wrapper {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.training-page {
+  min-height: 100%;
+}
+
 /* Spinner Animation */
 @keyframes spin {
   to {
@@ -372,131 +1633,313 @@ function goToModelDetail(modelId) {
   vertical-align: middle;
   margin-left: 0.75rem;
 }
-/* Training Page Specific Styles */
-.training-status-message {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.375rem;
-  font-size: 0.9rem;
-  border: 1px solid transparent;
-  margin-bottom: 10px;
-}
-.training-status-message.success {
-  background-color: #f0fdf4;
-  color: #14532d;
-  border-color: #bbf7d0;
-}
-.training-status-message.info {
-  background-color: #eff6ff;
-  color: #1e40af;
-  border-color: #bfdbfe;
-}
-.training-status-message.error {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border-color: #fecaca;
-}
-.training-in-progress-card {
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-}
-.training-in-progress-card h2 {
-  margin-top: 0;
-  margin-bottom: 1rem;
-}
-.training-progress-info {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: center;
-  margin-bottom: 1.25rem;
-  font-size: 0.95rem;
-}
-.training-progress-info p {
-  margin: 0;
-}
-.training-progress-info strong {
-  color: #1f2937;
+.training-progress-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.44);
+  display: grid;
+  place-items: center;
+  z-index: 2100;
+  padding: 14px;
 }
 
-.trained-models-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 2.5rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid #d1d5db;
+.training-progress-popup {
+  width: min(560px, 100%);
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 14px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+  padding: 1rem 1rem 0.95rem;
+  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-.trained-models-header h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #166534;
+
+.training-progress-popup-head h2 {
   margin: 0;
+  color: #111827;
+  font-size: clamp(1.08rem, 0.35vw + 0.98rem, 1.24rem);
+  font-weight: 700;
+  line-height: 1.3;
 }
+
+.training-progress-popup-stage {
+  margin: 0.48rem 0 0.82rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.training-progress-popup-stage.info {
+  color: #1e40af;
+}
+
+.training-progress-popup-stage.success {
+  color: #14532d;
+}
+
+.training-progress-popup-stage.error {
+  color: #991b1b;
+}
+
+.training-progress-stepper {
+  position: relative;
+  margin-top: 2px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 0;
+}
+
+.training-progress-stepper-line,
+.training-progress-stepper-line-active {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+}
+
+.training-progress-stepper-line {
+  width: 100%;
+  background: #d1d5db;
+}
+
+.training-progress-stepper-line-active {
+  width: 0;
+  background: linear-gradient(90deg, #15803d, #22c55e);
+  transition: width 0.28s ease;
+}
+
+.training-progress-stepper.error .training-progress-stepper-line-active {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+
+.training-progress-stepper-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.training-progress-stepper-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  transition: all 0.2s ease;
+}
+
+.training-progress-stepper-item.is-active .training-progress-stepper-dot {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.16);
+}
+
+.training-progress-stepper-item.is-complete .training-progress-stepper-dot {
+  border-color: #16a34a;
+  background: #16a34a;
+}
+
+.training-progress-stepper-item.is-error .training-progress-stepper-dot {
+  border-color: #ef4444;
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.16);
+}
+
+.training-progress-stepper-label {
+  font-size: 0.76rem;
+  line-height: 1.2;
+  text-align: center;
+  color: #94a3b8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.training-progress-stepper-item.is-active .training-progress-stepper-label,
+.training-progress-stepper-item.is-complete .training-progress-stepper-label {
+  color: #166534;
+}
+
+.training-progress-stepper-item.is-error .training-progress-stepper-label {
+  color: #b91c1c;
+}
+
+.training-progress-meta {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.training-progress-meta-line {
+  margin: 0;
+  color: #374151;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  word-break: break-word;
+  font-weight: 400;
+}
+
+.training-progress-actions {
+  margin-top: 0.95rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.trained-models-inline-section {
+  margin: 0 0 2rem;
+}
+
 .trained-models-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1.5rem;
-  margin-top: 1rem;
+  margin-top: 0.75rem;
 }
+
 .trained-model-card {
   background-color: #f9fafb;
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
-  padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  transition: box-shadow 0.2s ease-in-out;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease,
-    border-color 0.15s ease;
 }
-.trained-model-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-  border-color: #a7f3d0;
+
+.trained-model-card:hover,
+.trained-model-card:focus-visible {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07),
+    0 4px 6px -2px rgba(0, 0, 0, 0.04);
+  outline: none;
 }
+
 .trained-model-card h3 {
-  font-size: 1.05rem;
-  font-weight: 600;
+  margin-top: 0;
+  margin-bottom: 0.5rem;
   color: #166534;
-  margin: 0 0 0.25rem 0;
-  word-break: break-all;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-word;
 }
+
 .trained-model-card p {
-  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: #4b5563;
-  margin: 0.1rem 0;
-  line-height: 1.3;
-  flex-grow: 1;
 }
+
 .trained-model-card p strong {
   color: #374151;
 }
+
 .trained-model-actions {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
+  margin-top: auto;
+  padding-top: 1rem;
   display: flex;
-  gap: 0.5rem;
   justify-content: flex-end;
-  border-top: 1px solid #e5e7eb;
+  gap: 0.5rem;
 }
+
+.icon-only-button {
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  justify-content: center !important;
+  position: relative;
+}
+
+.icon-only-button[data-tooltip]:hover::after,
+.icon-only-button[data-tooltip]:focus-visible::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 8px);
+  background: #111827;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 6px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 80;
+}
+
+.trained-model-actions .model-action-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .empty-trained-models-message {
-  font-style: italic;
-  color: #6b7280;
-  text-align: center;
   padding: 2rem;
-  background-color: #f9fafb;
-  border: 1px dashed #e5e7eb;
+  border: 1px dashed #d1d5db;
   border-radius: 0.5rem;
-  grid-column: 1 / -1; /* Make it span all columns if grid is empty */
-} /* Training Modal Styles */
+  background-color: #f9fafb;
+  color: #6b7280;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.skeleton-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.skeleton-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  background-color: #f9fafb;
+}
+
+.skeleton-line {
+  height: 0.68rem;
+  border-radius: 0.35rem;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(90deg, #eceff3 25%, #f4f6f8 37%, #eceff3 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.2s ease infinite;
+}
+
+.skeleton-line.title {
+  height: 0.92rem;
+  width: 70%;
+}
+
+.skeleton-line.text.short {
+  width: 58%;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
+/* Training Modal Styles */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -514,7 +1957,9 @@ function goToModelDetail(modelId) {
   border-radius: 0.5rem;
   padding: 1.5rem 2rem;
   width: 100%;
-  max-width: 500px;
+  max-width: 700px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
     0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
@@ -530,6 +1975,59 @@ function goToModelDetail(modelId) {
   flex-direction: column;
   gap: 1.25rem;
 }
+
+.hyperparameter-panel {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background: #f9fafb;
+  padding: 1rem;
+}
+
+.hyperparameter-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.hyperparameter-subtitle {
+  margin: 0.35rem 0 0.8rem;
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.hyperparameter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1rem;
+}
+
+.config-section-title {
+  grid-column: 1 / -1;
+  margin: 0.15rem 0 0.1rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed #d1d5db;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #166534;
+}
+
+.config-section-title:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.form-group.compact {
+  margin-bottom: 0;
+}
+
+.form-group.compact label {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+}
+
 .modal-footer {
   margin-top: 1.5rem;
   display: flex;
@@ -538,13 +2036,195 @@ function goToModelDetail(modelId) {
 }
 
 /* Page Header & General Button Styles */
-.page-header {
-  display: flex;
-  justify-content: space-between;
+.training-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px) minmax(0, 1fr);
   align-items: center;
-  margin-bottom: 1.5rem;
+  gap: 16px;
+  margin-bottom: 16px;
   border-bottom: 1px solid #e5e7eb; /* A light grey underline */
-  padding-bottom: 1rem;
+  padding-bottom: 14px;
+}
+
+.training-header h1 {
+  margin: 0;
+  color: #166534;
+  font-size: clamp(1.45rem, 0.65vw + 1.2rem, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  flex-shrink: 0;
+}
+
+.header-search {
+  width: 100%;
+}
+
+.header-search-field {
+  width: 100%;
+  height: 42px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.header-search-icon {
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  padding-left: 12px;
+  color: #9ca3af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-search-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-search-input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  padding: 0 14px 0 12px;
+  font-size: 0.95rem;
+  color: #111827;
+  background: transparent;
+}
+
+.header-search-input::placeholder {
+  color: #9ca3af;
+}
+
+.header-search-field:focus-within {
+  border-color: #166534;
+  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.15);
+}
+
+.header-search-input:focus {
+  outline: none;
+}
+
+.header-action-slot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 220px;
+  flex-shrink: 0;
+}
+
+.model-type-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.filter-trigger {
+  min-height: 42px;
+  padding: 0 0.9rem;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 48px));
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.filter-trigger-text {
+  display: block;
+  white-space: nowrap;
+}
+
+.filter-trigger i {
+  color: #6b7280;
+  font-size: 1.05rem;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.filter-trigger.open i {
+  transform: rotate(180deg);
+}
+
+.filter-trigger:hover {
+  background: #ecfdf3;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.filter-trigger:hover i {
+  color: #15803d;
+}
+
+.filter-trigger:focus-visible {
+  outline: none;
+  border-color: #166534;
+  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.15);
+}
+
+.filter-menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 45;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(420px, calc(100vw - 48px));
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+}
+
+.filter-option {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1f2937;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-option-label {
+  white-space: nowrap;
+}
+
+.filter-option-check {
+  font-size: 1rem;
+  color: #166534;
+  opacity: 0;
+}
+
+.filter-option-check.visible {
+  opacity: 1;
+}
+
+.filter-option:hover,
+.filter-option:focus-visible {
+  background: #e5e7eb;
+  outline: none;
 }
 
 /* Button styles used within the header and elsewhere */
@@ -553,12 +2233,17 @@ function goToModelDetail(modelId) {
 .danger-action-button {
   background-color: #166534; /* Default to primary green */
   color: white;
-  padding: 0.625rem 1.25rem;
+  min-height: 42px;
+  padding: 0 1.25rem;
   border-radius: 0.375rem;
   border: 1px solid transparent;
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.15s ease-in-out;
 }
 
@@ -643,10 +2328,95 @@ function goToModelDetail(modelId) {
   color: white;
   font-weight: 600;
 }
-.skeleton-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.5rem;
-  margin-top: 1rem;
+@media (max-width: 980px) {
+  .shell-page-header {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .header-brand {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .fsa-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .left-nav {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 8px;
+    gap: 10px;
+  }
+
+  .sidebar-top {
+    width: auto;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .sidebar-logo {
+    width: 68px;
+    height: 68px;
+  }
+
+  .nav-list {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .nav-item {
+    width: 80px;
+    min-height: 58px;
+  }
+
+  .header-title {
+    max-width: 100%;
+  }
+
+  .hyperparameter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .training-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .header-search {
+    order: 2;
+    width: 100%;
+  }
+
+  .header-action-slot {
+    order: 3;
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .model-type-filter {
+    width: auto;
+  }
+
+  .filter-trigger {
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .filter-menu {
+    max-width: 100%;
+  }
+
+  .training-progress-stepper-label {
+    font-size: 0.7rem;
+  }
 }
 </style>
