@@ -383,6 +383,7 @@ import { useRoute, useRouter } from "vue-router";
 import { QuillEditor } from "@vueup/vue-quill";
 import "@vueup/vue-quill/dist/vue-quill.snow.css";
 import { useAppDialog } from "../composables/useAppDialog";
+import { API_BASE_URL } from "../config/api";
 
 const router = useRouter(); // for go to other page
 const route = useRoute(); // for accessing route parameters
@@ -390,6 +391,17 @@ const { alertDialog } = useAppDialog();
 
 const showIntentNotice = (message, variant = "info") =>
   alertDialog(message, { title: "Intent", variant });
+
+const shouldUseNgrokBypassHeader = /ngrok/i.test(API_BASE_URL);
+const apiRequestHeaders = shouldUseNgrokBypassHeader
+  ? { "ngrok-skip-browser-warning": "true" }
+  : {};
+const apiRequestConfig = {
+  ...(Object.keys(apiRequestHeaders).length > 0
+    ? { headers: apiRequestHeaders }
+    : {}),
+  withCredentials: true,
+};
 
 const navItems = [
   {
@@ -443,10 +455,59 @@ const currentTag = ref({
   questions: [""], //patterns
   answers: [""], //responses
   answerGroups: [], //for dynamic responses
+  context_set: "",
+  context_filter: "",
 });
 const dbName = String(
   route.params.dbName ?? window.location.pathname.split("/")[2] ?? ""
 );
+
+const encodePathSegment = (value) =>
+  encodeURIComponent(String(value ?? "").trim());
+
+const buildIntentEndpoint = (intentTag, suffix = "") =>
+  `${API_BASE_URL}/datasets/${encodePathSegment(dbName)}/intents/${encodePathSegment(intentTag)}${suffix}`;
+
+const buildIntentsBaseEndpoint = () =>
+  `${API_BASE_URL}/datasets/${encodePathSegment(dbName)}/intents/`;
+
+const extractIntentErrorMessage = (
+  error,
+  fallback = "An error occurred while updating the tag. Please try again."
+) => {
+  const detail = error?.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) {
+    return detail.trim();
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const flattened = detail
+      .map((item) => {
+        if (typeof item === "string") {
+          return item;
+        }
+        if (item && typeof item === "object") {
+          return item.msg || item.message || "";
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("; ")
+      .trim();
+    if (flattened) {
+      return flattened;
+    }
+  }
+  const message = String(
+    error?.response?.data?.message ??
+      error?.response?.data?.error ??
+      error?.message ??
+      ""
+  ).trim();
+  if (!error?.response && (error?.code === "ERR_NETWORK" || /network error/i.test(message))) {
+    return `Cannot connect to backend (${API_BASE_URL}). Please check backend server and CORS configuration.`;
+  }
+  return message || fallback;
+};
 
 const parsePositiveInt = (rawValue) => {
   const parsed = Number.parseInt(String(rawValue ?? "").trim(), 10);
@@ -681,32 +742,52 @@ function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
 onMounted(async () => {
   //read data when in edit mode
   if (isEditMode) {
-    const tag = await axios.get(
-      `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}`,
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-          withCredentials: true,
-        },
-      }
-    );
-    const isObject = typeof tag.data.responses[0] === "object";
+    const tag = await axios.get(buildIntentEndpoint(tagName), apiRequestConfig);
+    const rawResponses = tag.data?.responses;
+    const directResponses = Array.isArray(rawResponses) ? rawResponses : [];
+    const dynamicResponses = Array.isArray(rawResponses?.dynamic)
+      ? rawResponses.dynamic
+      : [];
+    const staticResponses = Array.isArray(rawResponses?.static)
+      ? rawResponses.static
+      : [];
+
+    const responseList =
+      dynamicResponses.length > 0
+        ? dynamicResponses
+        : staticResponses.length > 0
+          ? staticResponses
+          : directResponses;
+    const isObject =
+      dynamicResponses.length > 0 ||
+      (responseList.length > 0 && typeof responseList[0] === "object");
+    const contextSet = String(
+      tag.data?.context_set ?? tag.data?.content_set ?? ""
+    ).trim();
+    const contextFilter = String(
+      tag.data?.context_filter ?? tag.data?.content_filter ?? ""
+    ).trim();
+
     originalData.value = JSON.parse(
       JSON.stringify({
         name: tag.data.tag,
-        questions: tag.data.patterns,
+        questions: Array.isArray(tag.data?.patterns) ? tag.data.patterns : [],
         responseType: isObject ? "dynamic" : "normal",
-        answerGroups: isObject ? tag.data.responses : [],
-        answers: isObject ? [""] : tag.data.responses,
+        answerGroups: isObject ? responseList : [],
+        answers: isObject ? [""] : responseList,
+        context_set: contextSet,
+        context_filter: contextFilter,
       })
     );
 
     currentTag.value = {
       name: tag.data.tag,
-      questions: tag.data.patterns,
+      questions: Array.isArray(tag.data?.patterns) ? tag.data.patterns : [],
       responseType: isObject ? "dynamic" : "normal",
-      answerGroups: isObject ? tag.data.responses : [],
-      answers: isObject ? [""] : tag.data.responses,
+      answerGroups: isObject ? responseList : [],
+      answers: isObject ? [""] : responseList,
+      context_set: contextSet,
+      context_filter: contextFilter,
     };
   }
 });
@@ -748,6 +829,11 @@ function validateTag() {
   // --- Answers validation ---
   // if dynamic, each group must have at least one key and one answer
   if (isDynamic.value) {
+    if (!Array.isArray(currentTag.value.answerGroups) || currentTag.value.answerGroups.length === 0) {
+      void showIntentNotice("At least one dynamic group is required.", "warning");
+      return false;
+    }
+
     for (const group of currentTag.value.answerGroups) {
       group.key = (group.key || [])
         .map((k) => k.trim())
@@ -808,12 +894,21 @@ async function updateTag() {
 
       //change only name
       if (changedKeys.length === 1 && changedKeys[0] === "name") {
+        const previousTag = String(tagName ?? "").trim();
+        const nextTag = String(currentTag.value.name ?? "").trim();
+        if (!nextTag || nextTag === previousTag) {
+          await showIntentNotice("No changes detected. Nothing to save.", "info");
+          isSaving.value = false;
+          return;
+        }
+
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/tag`,
+            buildIntentEndpoint(tagName, "/tag"),
             {
-              new_tag: currentTag.value.name,
-            }
+              new_tag: nextTag,
+            },
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -823,9 +918,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.\n" +
-                error.response.data.detail
-              ,
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -836,16 +929,11 @@ async function updateTag() {
         console.log("Current Questions:", currentTag.value.questions);
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/patterns`,
+            buildIntentEndpoint(tagName, "/patterns"),
             {
               new_patterns: currentTag.value.questions,
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -855,7 +943,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -868,16 +956,11 @@ async function updateTag() {
       ) {
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/responses/static`,
+            buildIntentEndpoint(tagName, "/responses/static"),
             {
               new_responses: currentTag.value.answers,
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -887,7 +970,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -900,16 +983,11 @@ async function updateTag() {
       ) {
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/responses/dynamic`,
+            buildIntentEndpoint(tagName, "/responses/dynamic"),
             {
               new_response_dicts: currentTag.value.answerGroups,
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -919,19 +997,19 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
       }
-      //change multiple fields
-      else if (changedKeys.length > 1) {
+      //change other fields or multiple fields
+      else {
         console.log("Multiple fields changed, updating all.");
         console.log("Current Tag Data to be sent:", currentTag.value);
 
         await axios
           .put(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}`,
+            buildIntentEndpoint(tagName),
             {
               tag: currentTag.value.name,
               patterns: currentTag.value.questions,
@@ -939,13 +1017,10 @@ async function updateTag() {
               responses: isDynamic.value
                 ? currentTag.value.answerGroups
                 : currentTag.value.answers,
+              context_set: currentTag.value.context_set || "",
+              context_filter: currentTag.value.context_filter || "",
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -955,7 +1030,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -972,7 +1047,7 @@ async function saveTag() {
   if (validateTag()) {
     await axios
       .post(
-        `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/`,
+        buildIntentsBaseEndpoint(),
         [
           {
             tag: currentTag.value.name,
@@ -985,12 +1060,7 @@ async function saveTag() {
             content_filter: currentTag.value.context_filter || "",
           },
         ],
-        {
-          headers: {
-            "ngrok-skip-browser-warning": true,
-            withCredentials: true,
-          },
-        }
+        apiRequestConfig
       )
       .then(async (response) => {
         console.log(response);
@@ -999,8 +1069,10 @@ async function saveTag() {
       })
       .catch(async (error) => {
         await showIntentNotice(
-          `An error occurred while updating the tag. Please try again. error: ${error.response.data.detail}`
-          ,
+          extractIntentErrorMessage(
+            error,
+            "An error occurred while creating the intent. Please try again."
+          ),
           "error"
         );
       });

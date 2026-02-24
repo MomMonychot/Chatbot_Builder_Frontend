@@ -188,8 +188,8 @@
                       </table>
                       <div class="table-header">
                         <p><strong>Performance Details:</strong></p>
-                        <p v-if="model">
-                          Total Number of Intents: {{ model.intent_count }}
+                        <p v-if="totalIntentCount !== null" class="metrics-total-text">
+                          Total Intents: {{ totalIntentCount }}
                         </p>
                       </div>
                       <table class="data-table metrics-table">
@@ -260,6 +260,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import { useAppDialog } from "../composables/useAppDialog";
+import { API_BASE_URL } from "../config/api";
 
 // Use localStorage as mock data persistence
 const router = useRouter();
@@ -563,6 +564,19 @@ const resolvedOversamplerLabel = computed(() => {
   return oversampler || "N/A";
 });
 
+const totalIntentCount = computed(() => {
+  const fromModel = Number(model.value?.intent_count);
+  if (Number.isFinite(fromModel) && fromModel >= 0) {
+    return fromModel;
+  }
+
+  if (performance.value && typeof performance.value === "object") {
+    return Object.keys(performance.value).length;
+  }
+
+  return null;
+});
+
 onMounted(() => {
   try {
     const rawHistory = localStorage.getItem(TRAINING_CONFIG_HISTORY_KEY);
@@ -578,9 +592,7 @@ onMounted(() => {
   //get model data from backend
   axios
     .get(
-      "https://welcome-bass-thankful.ngrok-free.app/models/" +
-        modelId +
-        "/?fetch_full=false",
+      `${API_BASE_URL}/models/${modelId}/?fetch_full=false`,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
@@ -604,9 +616,7 @@ onMounted(() => {
   //get model metrics from backend
   axios
     .get(
-      "https://welcome-bass-thankful.ngrok-free.app/models/" +
-        modelId +
-        "/metrics",
+      `${API_BASE_URL}/models/${modelId}/metrics`,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
@@ -690,7 +700,7 @@ async function deleteModel() {
 
   try {
     await axios.delete(
-      `https://welcome-bass-thankful.ngrok-free.app/models/${modelIdentifier}/`,
+      `${API_BASE_URL}/models/${modelIdentifier}/`,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
@@ -1107,6 +1117,13 @@ function goBack() {
   padding-bottom: 0.75rem;
   margin-bottom: 1rem;
 }
+
+.metrics-total-text {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+
 .model-info {
   display: flex;
   justify-content: space-between;

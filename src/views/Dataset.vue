@@ -67,7 +67,7 @@
                   </button>
                   <div v-if="isTemplateMenuOpen" class="file-menu">
                     <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('json')">JSON</button>
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('xlsx')">XLSX</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('xlsx')">Excel</button>
                     <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('csv')">CSV</button>
                   </div>
                 </div>
@@ -85,14 +85,14 @@
                   </button>
                   <div v-if="isImportMenuOpen" class="file-menu">
                     <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('json')">JSON</button>
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('xlsx')">XLSX</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('xlsx')">Excel</button>
                     <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('csv')">CSV</button>
                   </div>
                 </div>
                 <input
                   ref="datasetFileInputRef"
                   type="file"
-                  accept=".json,.csv,.xlsx,.xls"
+                  accept=".json,.csv,.xlsx,.xls,.xml"
                   style="display: none"
                   @change="handleImportDataset"
                 />
@@ -275,7 +275,7 @@
                         </button>
                         <div v-if="activeExportMenuKey === getDatasetFormatKey(data)" class="file-menu">
                           <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
-                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'xlsx')">XLSX</button>
+                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'xlsx')">Excel</button>
                           <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
                         </div>
                       </div>
@@ -323,6 +323,7 @@ import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useAppDialog } from "../composables/useAppDialog";
+import { API_BASE_URL } from "../config/api";
 const pencilIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" /></svg>`;
 const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
 const duplicatSVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_iconCarrier"> <path d="M6 11C6 8.17157 6 6.75736 6.87868 5.87868C7.75736 5 9.17157 5 12 5H15C17.8284 5 19.2426 5 20.1213 5.87868C21 6.75736 21 8.17157 21 11V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H12C9.17157 22 7.75736 22 6.87868 21.1213C6 20.2426 6 18.8284 6 16V11Z" stroke="#1C274C" stroke-width="1.5"></path> <path d="M6 19C4.34315 19 3 17.6569 3 16V10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H15C16.6569 2 18 3.34315 18 5" stroke="#1C274C" stroke-width="1.5"></path> </g></svg>`
@@ -332,6 +333,10 @@ const importSVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org
 const router = useRouter();
 const route = useRoute();
 const { alertDialog, confirmDialog } = useAppDialog();
+const shouldUseNgrokBypassHeader = /ngrok/i.test(API_BASE_URL);
+const ngrokBypassHeaders = shouldUseNgrokBypassHeader
+  ? { "ngrok-skip-browser-warning": "true" }
+  : {};
 
 const navItems = [
   {
@@ -861,6 +866,295 @@ const parseHtmlTableRows = (htmlText) => {
   return rows;
 };
 
+const parseExcelXmlRows = (xmlText) => {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(String(xmlText || ""), "application/xml");
+  if (doc.querySelector("parsererror")) {
+    return [];
+  }
+
+  const rowNodes = Array.from(doc.getElementsByTagNameNS("*", "Row"));
+  if (rowNodes.length === 0) {
+    return [];
+  }
+
+  const readCells = (rowNode) =>
+    Array.from(rowNode.children)
+      .filter((node) => node.localName === "Cell")
+      .map((cellNode) => {
+        const dataNode = cellNode.getElementsByTagNameNS("*", "Data")[0];
+        return String(dataNode?.textContent || "").trim();
+      });
+
+  const headers = readCells(rowNodes[0]).map((header) => normalizeHeaderKey(header));
+  if (headers.length === 0) {
+    return [];
+  }
+
+  const rows = [];
+  for (const rowNode of rowNodes.slice(1)) {
+    const cells = readCells(rowNode);
+    if (cells.length === 0) {
+      continue;
+    }
+
+    const row = {};
+    headers.forEach((header, index) => {
+      row[header] = String(cells[index] ?? "").trim();
+    });
+
+    if (Object.values(row).some((value) => String(value || "").trim() !== "")) {
+      rows.push(row);
+    }
+  }
+
+  return rows;
+};
+
+const readUint16LE = (source, offset) =>
+  source[offset] | (source[offset + 1] << 8);
+
+const readUint32LE = (source, offset) =>
+  (source[offset] |
+    (source[offset + 1] << 8) |
+    (source[offset + 2] << 16) |
+    (source[offset + 3] << 24)) >>>
+  0;
+
+const decodeUtf8Bytes = (bytes) => new TextDecoder("utf-8").decode(bytes);
+
+const inflateRawBytes = async (compressedBytes) => {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("Browser does not support compressed XLSX import.");
+  }
+
+  const stream = new Blob([compressedBytes]).stream().pipeThrough(
+    new DecompressionStream("deflate-raw")
+  );
+  const buffer = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buffer);
+};
+
+const readZipEntries = async (arrayBuffer) => {
+  const bytes = new Uint8Array(arrayBuffer);
+  const entries = new Map();
+  let offset = 0;
+
+  while (offset + 30 <= bytes.length) {
+    const signature = readUint32LE(bytes, offset);
+    if (signature === 0x02014b50 || signature === 0x06054b50) {
+      break;
+    }
+    if (signature !== 0x04034b50) {
+      break;
+    }
+
+    const flags = readUint16LE(bytes, offset + 6);
+    const compressionMethod = readUint16LE(bytes, offset + 8);
+    const compressedSize = readUint32LE(bytes, offset + 18);
+    const uncompressedSize = readUint32LE(bytes, offset + 22);
+    const fileNameLength = readUint16LE(bytes, offset + 26);
+    const extraFieldLength = readUint16LE(bytes, offset + 28);
+    const headerSize = 30 + fileNameLength + extraFieldLength;
+    const fileNameStart = offset + 30;
+    const fileNameEnd = fileNameStart + fileNameLength;
+    const fileDataStart = offset + headerSize;
+    const fileDataEnd = fileDataStart + compressedSize;
+
+    if (flags & 0x0008) {
+      throw new Error("Unsupported XLSX ZIP structure.");
+    }
+    if (fileDataEnd > bytes.length) {
+      break;
+    }
+
+    const fileName = decodeUtf8Bytes(bytes.slice(fileNameStart, fileNameEnd));
+    const compressedData = bytes.slice(fileDataStart, fileDataEnd);
+
+    let fileBytes;
+    if (compressionMethod === 0) {
+      fileBytes = compressedData;
+    } else if (compressionMethod === 8) {
+      fileBytes = await inflateRawBytes(compressedData);
+    } else {
+      throw new Error(`Unsupported ZIP compression method: ${compressionMethod}`);
+    }
+
+    if (
+      Number.isFinite(uncompressedSize) &&
+      uncompressedSize >= 0 &&
+      fileBytes.length !== uncompressedSize
+    ) {
+      // Some ZIP producers can omit/zero sizes in edge cases; keep parsed bytes.
+    }
+
+    entries.set(fileName.replace(/^\/+/, ""), fileBytes);
+    offset = fileDataEnd;
+  }
+
+  return entries;
+};
+
+const parseXmlFromZipEntry = (entries, entryPath) => {
+  const raw = entries.get(String(entryPath || "").replace(/^\/+/, ""));
+  if (!raw) {
+    return null;
+  }
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(decodeUtf8Bytes(raw), "application/xml");
+  if (doc.querySelector("parsererror")) {
+    return null;
+  }
+  return doc;
+};
+
+const getWorksheetPathFromWorkbook = (entries) => {
+  const workbookDoc = parseXmlFromZipEntry(entries, "xl/workbook.xml");
+  if (!workbookDoc) {
+    return "xl/worksheets/sheet1.xml";
+  }
+
+  const firstSheet = workbookDoc.getElementsByTagNameNS("*", "sheet")[0];
+  const relationId =
+    firstSheet?.getAttribute("r:id") || firstSheet?.getAttribute("id") || "";
+  if (!relationId) {
+    return "xl/worksheets/sheet1.xml";
+  }
+
+  const relsDoc = parseXmlFromZipEntry(entries, "xl/_rels/workbook.xml.rels");
+  if (!relsDoc) {
+    return "xl/worksheets/sheet1.xml";
+  }
+
+  const relations = Array.from(relsDoc.getElementsByTagNameNS("*", "Relationship"));
+  const relationNode = relations.find((node) => node.getAttribute("Id") === relationId);
+  const target = relationNode?.getAttribute("Target") || "";
+  if (!target) {
+    return "xl/worksheets/sheet1.xml";
+  }
+
+  if (target.startsWith("/")) {
+    return target.replace(/^\/+/, "");
+  }
+  if (target.startsWith("xl/")) {
+    return target;
+  }
+  return `xl/${target.replace(/^\/+/, "")}`;
+};
+
+const excelColumnRefToIndex = (cellRef) => {
+  const letters = String(cellRef || "").match(/[A-Za-z]+/)?.[0] || "";
+  if (!letters) {
+    return -1;
+  }
+
+  let index = 0;
+  for (let i = 0; i < letters.length; i += 1) {
+    index = index * 26 + (letters.toUpperCase().charCodeAt(i) - 64);
+  }
+  return index - 1;
+};
+
+const readCellText = (cellNode, sharedStrings) => {
+  const type = String(cellNode?.getAttribute("t") || "").toLowerCase();
+  if (type === "inlinestr") {
+    const inlineTextNodes = Array.from(cellNode.getElementsByTagNameNS("*", "t"));
+    return inlineTextNodes.map((node) => node.textContent || "").join("");
+  }
+
+  const valueNode = cellNode?.getElementsByTagNameNS("*", "v")?.[0];
+  const rawValue = String(valueNode?.textContent || "");
+  if (type === "s") {
+    const index = Number(rawValue);
+    if (Number.isFinite(index) && index >= 0 && index < sharedStrings.length) {
+      return String(sharedStrings[index] || "");
+    }
+    return "";
+  }
+  if (type === "b") {
+    return rawValue === "1" ? "true" : "false";
+  }
+  return rawValue;
+};
+
+const parseXlsxRows = async (file) => {
+  const buffer = await file.arrayBuffer();
+  const entries = await readZipEntries(buffer);
+  if (entries.size === 0) {
+    return [];
+  }
+
+  const sharedStringsDoc = parseXmlFromZipEntry(entries, "xl/sharedStrings.xml");
+  const sharedStrings = sharedStringsDoc
+    ? Array.from(sharedStringsDoc.getElementsByTagNameNS("*", "si")).map((siNode) => {
+        const textNodes = Array.from(siNode.getElementsByTagNameNS("*", "t"));
+        return textNodes.map((node) => node.textContent || "").join("");
+      })
+    : [];
+
+  const worksheetPath = getWorksheetPathFromWorkbook(entries);
+  let worksheetDoc = parseXmlFromZipEntry(entries, worksheetPath);
+  if (!worksheetDoc && worksheetPath !== "xl/worksheets/sheet1.xml") {
+    worksheetDoc = parseXmlFromZipEntry(entries, "xl/worksheets/sheet1.xml");
+  }
+  if (!worksheetDoc) {
+    const fallbackPath = Array.from(entries.keys()).find((entryPath) =>
+      /^xl\/worksheets\/.+\.xml$/i.test(entryPath)
+    );
+    worksheetDoc = fallbackPath ? parseXmlFromZipEntry(entries, fallbackPath) : null;
+  }
+  if (!worksheetDoc) {
+    return [];
+  }
+
+  const rowNodes = Array.from(worksheetDoc.getElementsByTagNameNS("*", "row"));
+  if (rowNodes.length === 0) {
+    return [];
+  }
+
+  const gridRows = rowNodes.map((rowNode) => {
+    const rowValues = [];
+    const cellNodes = Array.from(rowNode.getElementsByTagNameNS("*", "c"));
+
+    cellNodes.forEach((cellNode) => {
+      const cellRef = cellNode.getAttribute("r") || "";
+      const indexFromRef = excelColumnRefToIndex(cellRef);
+      const columnIndex = indexFromRef >= 0 ? indexFromRef : rowValues.length;
+      const cellText = readCellText(cellNode, sharedStrings);
+
+      while (rowValues.length < columnIndex) {
+        rowValues.push("");
+      }
+      rowValues[columnIndex] = cellText;
+    });
+
+    return rowValues;
+  });
+
+  const headerRow = gridRows[0] || [];
+  const headers = headerRow.map((headerCell) => normalizeHeaderKey(headerCell));
+  if (headers.length === 0 || headers.every((header) => !header)) {
+    return [];
+  }
+
+  return gridRows
+    .slice(1)
+    .map((rowCells) => {
+      const row = {};
+      headers.forEach((header, index) => {
+        if (!header) {
+          return;
+        }
+        row[header] = String(rowCells[index] ?? "").trim();
+      });
+      return row;
+    })
+    .filter((row) =>
+      Object.values(row).some((value) => String(value || "").trim() !== "")
+    );
+};
+
 const normalizeFlatRow = (row) => ({
   tag: String(
     row.tag ?? row.intent ?? row.name ?? row.label ?? ""
@@ -1215,35 +1509,248 @@ const rowsToCsv = (rows) => {
   return `${lines.join("\r\n")}\r\n`;
 };
 
-const rowsToExcelHtml = (rows) => {
-  const escapeHtmlCell = (value) =>
-    String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+const utf8Encoder = new TextEncoder();
 
-  const headerHtml = DATASET_EXPORT_HEADERS.map((header) => `<th>${escapeHtmlCell(header)}</th>`).join("");
-  const bodyHtml = rows
-    .map((row) => {
-      const cellHtml = DATASET_EXPORT_HEADERS.map((header) => `<td>${escapeHtmlCell(row[header] || "")}</td>`).join("");
-      return `<tr>${cellHtml}</tr>`;
+const encodeUtf8 = (value) => utf8Encoder.encode(String(value ?? ""));
+
+const writeUint16LE = (target, offset, value) => {
+  target[offset] = value & 0xff;
+  target[offset + 1] = (value >>> 8) & 0xff;
+};
+
+const writeUint32LE = (target, offset, value) => {
+  target[offset] = value & 0xff;
+  target[offset + 1] = (value >>> 8) & 0xff;
+  target[offset + 2] = (value >>> 16) & 0xff;
+  target[offset + 3] = (value >>> 24) & 0xff;
+};
+
+const concatUint8Arrays = (chunks) => {
+  const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const output = new Uint8Array(totalLength);
+  let offset = 0;
+  chunks.forEach((chunk) => {
+    output.set(chunk, offset);
+    offset += chunk.length;
+  });
+  return output;
+};
+
+const crc32Table = (() => {
+  const table = new Uint32Array(256);
+  for (let index = 0; index < 256; index += 1) {
+    let value = index;
+    for (let bit = 0; bit < 8; bit += 1) {
+      if ((value & 1) !== 0) {
+        value = 0xedb88320 ^ (value >>> 1);
+      } else {
+        value >>>= 1;
+      }
+    }
+    table[index] = value >>> 0;
+  }
+  return table;
+})();
+
+const computeCrc32 = (bytes) => {
+  let crc = 0xffffffff;
+  for (let index = 0; index < bytes.length; index += 1) {
+    crc = crc32Table[(crc ^ bytes[index]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+};
+
+const createStoredZipArchive = (entries) => {
+  const localEntries = [];
+  const centralEntries = [];
+  let localOffset = 0;
+
+  entries.forEach((entry) => {
+    const fileNameBytes = encodeUtf8(entry.name);
+    const fileBytes =
+      entry.data instanceof Uint8Array ? entry.data : encodeUtf8(entry.data);
+    const fileCrc = computeCrc32(fileBytes);
+    const fileSize = fileBytes.length;
+    const offsetOfLocalHeader = localOffset;
+
+    const localHeader = new Uint8Array(30);
+    writeUint32LE(localHeader, 0, 0x04034b50);
+    writeUint16LE(localHeader, 4, 20);
+    writeUint16LE(localHeader, 6, 0);
+    writeUint16LE(localHeader, 8, 0);
+    writeUint16LE(localHeader, 10, 0);
+    writeUint16LE(localHeader, 12, 0x0021);
+    writeUint32LE(localHeader, 14, fileCrc);
+    writeUint32LE(localHeader, 18, fileSize);
+    writeUint32LE(localHeader, 22, fileSize);
+    writeUint16LE(localHeader, 26, fileNameBytes.length);
+    writeUint16LE(localHeader, 28, 0);
+
+    localEntries.push(localHeader, fileNameBytes, fileBytes);
+    localOffset += localHeader.length + fileNameBytes.length + fileBytes.length;
+
+    const centralHeader = new Uint8Array(46);
+    writeUint32LE(centralHeader, 0, 0x02014b50);
+    writeUint16LE(centralHeader, 4, 20);
+    writeUint16LE(centralHeader, 6, 20);
+    writeUint16LE(centralHeader, 8, 0);
+    writeUint16LE(centralHeader, 10, 0);
+    writeUint16LE(centralHeader, 12, 0);
+    writeUint16LE(centralHeader, 14, 0x0021);
+    writeUint32LE(centralHeader, 16, fileCrc);
+    writeUint32LE(centralHeader, 20, fileSize);
+    writeUint32LE(centralHeader, 24, fileSize);
+    writeUint16LE(centralHeader, 28, fileNameBytes.length);
+    writeUint16LE(centralHeader, 30, 0);
+    writeUint16LE(centralHeader, 32, 0);
+    writeUint16LE(centralHeader, 34, 0);
+    writeUint16LE(centralHeader, 36, 0);
+    writeUint32LE(centralHeader, 38, 0);
+    writeUint32LE(centralHeader, 42, offsetOfLocalHeader);
+
+    centralEntries.push(centralHeader, fileNameBytes);
+  });
+
+  const localBytes = concatUint8Arrays(localEntries);
+  const centralBytes = concatUint8Arrays(centralEntries);
+  const endOfCentralDirectory = new Uint8Array(22);
+  writeUint32LE(endOfCentralDirectory, 0, 0x06054b50);
+  writeUint16LE(endOfCentralDirectory, 4, 0);
+  writeUint16LE(endOfCentralDirectory, 6, 0);
+  writeUint16LE(endOfCentralDirectory, 8, entries.length);
+  writeUint16LE(endOfCentralDirectory, 10, entries.length);
+  writeUint32LE(endOfCentralDirectory, 12, centralBytes.length);
+  writeUint32LE(endOfCentralDirectory, 16, localBytes.length);
+  writeUint16LE(endOfCentralDirectory, 20, 0);
+
+  return concatUint8Arrays([localBytes, centralBytes, endOfCentralDirectory]);
+};
+
+const toExcelColumnName = (columnIndex) => {
+  let value = columnIndex + 1;
+  let columnName = "";
+
+  while (value > 0) {
+    const remainder = (value - 1) % 26;
+    columnName = String.fromCharCode(65 + remainder) + columnName;
+    value = Math.floor((value - 1) / 26);
+  }
+
+  return columnName;
+};
+
+const escapeWorksheetText = (value) =>
+  String(value ?? "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+const rowsToXlsxBytes = (rows) => {
+  const matrixRows = [
+    DATASET_EXPORT_HEADERS,
+    ...rows.map((row) =>
+      DATASET_EXPORT_HEADERS.map((header) => String(row?.[header] ?? ""))
+    ),
+  ];
+
+  const worksheetRowsXml = matrixRows
+    .map((cells, rowIndex) => {
+      const rowNumber = rowIndex + 1;
+      const cellsXml = cells
+        .map((cellValue, columnIndex) => {
+          const cellRef = `${toExcelColumnName(columnIndex)}${rowNumber}`;
+          return `<c r="${cellRef}" t="inlineStr"><is><t xml:space="preserve">${escapeWorksheetText(
+            cellValue
+          )}</t></is></c>`;
+        })
+        .join("");
+      return `<row r="${rowNumber}">${cellsXml}</row>`;
     })
     .join("");
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8" />
-</head>
-<body>
-  <table>
-    <thead><tr>${headerHtml}</tr></thead>
-    <tbody>${bodyHtml}</tbody>
-  </table>
-</body>
-</html>`;
+  const lastColumn = toExcelColumnName(DATASET_EXPORT_HEADERS.length - 1);
+  const worksheetDimension = `A1:${lastColumn}${matrixRows.length}`;
+  const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <dimension ref="${worksheetDimension}"/>
+  <sheetData>${worksheetRowsXml}</sheetData>
+</worksheet>`;
+
+  const files = [
+    {
+      name: "[Content_Types].xml",
+      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`,
+    },
+    {
+      name: "_rels/.rels",
+      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`,
+    },
+    {
+      name: "xl/workbook.xml",
+      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Dataset" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`,
+    },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`,
+    },
+    {
+      name: "xl/styles.xml",
+      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="1">
+    <font>
+      <sz val="11"/>
+      <name val="Calibri"/>
+      <family val="2"/>
+    </font>
+  </fonts>
+  <fills count="2">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+  </fills>
+  <borders count="1">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+  </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
+</styleSheet>`,
+    },
+    {
+      name: "xl/worksheets/sheet1.xml",
+      data: worksheetXml,
+    },
+  ];
+
+  return createStoredZipArchive(files);
 };
 
 const triggerBrowserDownload = (fileName, payload, mimeType) => {
@@ -1424,7 +1931,7 @@ const downloadDatasetByFormat = (datasetPayload, format, fileNameBase) => {
 
   triggerBrowserDownload(
     `${fileNameBase}.xlsx`,
-    rowsToExcelHtml(rows),
+    rowsToXlsxBytes(rows),
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   );
 };
@@ -1444,7 +1951,7 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
   formData.append("name", safeDatasetName);
 
   return axios.post(
-    "https://welcome-bass-thankful.ngrok-free.app/datasets/import",
+    `${API_BASE_URL}/datasets/import`,
     formData,
     {
       params: {
@@ -1453,8 +1960,7 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
         name: safeDatasetName,
       },
       headers: {
-        "ngrok-skip-browser-warning": true,
-        "x-dataset-name": safeDatasetName,
+        ...ngrokBypassHeaders,
       },
       withCredentials: true,
       onUploadProgress: (progressEvent) => {
@@ -1507,9 +2013,9 @@ const uploadDatasetPayload = async (
 const fetchDatasets = async () => {
   isLoading.value = true;
   try {
-    const response = await axios.get("https://welcome-bass-thankful.ngrok-free.app/datasets", {
+    const response = await axios.get(`${API_BASE_URL}/datasets`, {
       headers: {
-        "ngrok-skip-browser-warning": true,
+        ...ngrokBypassHeaders,
       },
       withCredentials: true,
     });
@@ -1601,7 +2107,7 @@ function closeModal() {
   newDatasetDescription.value = "";
 }
 
-const DATASET_API_BASE = "https://welcome-bass-thankful.ngrok-free.app/datasets";
+const DATASET_API_BASE = `${API_BASE_URL}/datasets`;
 
 const datasetEndpoint = (datasetName, suffix = "") =>
   `${DATASET_API_BASE}/${encodeURIComponent(String(datasetName || "").trim())}${suffix}`;
@@ -1610,7 +2116,7 @@ const datasetRequestConfig = (extraConfig = {}) => {
   const { headers: extraHeaders = {}, ...rest } = extraConfig;
   return {
     headers: {
-      "ngrok-skip-browser-warning": true,
+      ...ngrokBypassHeaders,
       ...extraHeaders,
     },
     withCredentials: true,
@@ -1859,7 +2365,7 @@ async function handleSubmit() {
     } else {
       pushSaveProgress("Creating dataset...", 48);
       await axios.post(
-        "https://welcome-bass-thankful.ngrok-free.app/datasets",
+        `${API_BASE_URL}/datasets`,
         {
           name: safeDatasetName,
           description: normalizedDescription,
@@ -1954,9 +2460,10 @@ async function handleExportDataset(dbName, exportFormat = "json") {
   const normalizedFormat = supportedFileFormats.includes(exportFormat)
     ? exportFormat
     : "json";
+  const exportFormatLabel = normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
 
   const confirmed = await confirmDialog(
-    `Export "${dbName}" as ${normalizedFormat.toUpperCase()}?`,
+    `Export "${dbName}" as ${exportFormatLabel}?`,
     {
       title: "Export Dataset",
       variant: "warning",
@@ -1970,7 +2477,8 @@ async function handleExportDataset(dbName, exportFormat = "json") {
 
   isExporting.value = true;
   const operationController = beginCancelableOperation();
-  const exportTitle = `Exporting ${sanitizeDatasetName(dbName)}.${normalizedFormat}`;
+  const exportExtension = normalizedFormat;
+  const exportTitle = `Exporting ${sanitizeDatasetName(dbName)}.${exportExtension}`;
   showOperationStatus({
     title: exportTitle,
     stage: "Requesting export from server...",
@@ -2070,7 +2578,7 @@ const getImportAcceptByFormat = (format) => {
   if (format === "csv") {
     return ".csv,text/csv";
   }
-  return ".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel";
+  return ".xlsx,.xls,.xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/xml,text/xml";
 };
 
 function triggerImportDataset(format = "json") {
@@ -2199,7 +2707,71 @@ async function handleImportDataset(event) {
         onUploadProgress: updateUploadProgress,
         signal: operationController.signal,
       });
-    } else if (extension === "xls" || extension === "xlsx") {
+    } else if (extension === "xml") {
+      showOperationStatus({
+        title: importTitle,
+        stage: "Reading Excel XML file...",
+        percent: 12,
+        indeterminate: false,
+      });
+      const text = await file.text();
+      throwIfOperationCanceled(operationController.signal);
+      const rows = parseExcelXmlRows(text);
+      showOperationStatus({
+        title: importTitle,
+        stage: "Converting spreadsheet rows...",
+        percent: 30,
+        indeterminate: false,
+      });
+      const normalized = rowsToDatasetPayload(
+        rows,
+        defaultImportName,
+        "Imported from Excel XML file"
+      );
+      throwIfOperationCanceled(operationController.signal);
+      await uploadDatasetPayload(normalized, defaultImportName, {
+        onUploadProgress: updateUploadProgress,
+        signal: operationController.signal,
+      });
+    } else if (extension === "xlsx") {
+      showOperationStatus({
+        title: importTitle,
+        stage: "Reading Excel file...",
+        percent: 12,
+        indeterminate: false,
+      });
+      let rows = [];
+      try {
+        rows = await parseXlsxRows(file);
+      } catch (xlsxParseError) {
+        console.warn("Falling back to raw XLSX upload:", xlsxParseError);
+        rows = [];
+      }
+      throwIfOperationCanceled(operationController.signal);
+      if (rows.length > 0) {
+        showOperationStatus({
+          title: importTitle,
+          stage: "Converting spreadsheet rows...",
+          percent: 30,
+          indeterminate: false,
+        });
+        const normalized = rowsToDatasetPayload(
+          rows,
+          defaultImportName,
+          "Imported from Excel file"
+        );
+        throwIfOperationCanceled(operationController.signal);
+        await uploadDatasetPayload(normalized, defaultImportName, {
+          onUploadProgress: updateUploadProgress,
+          signal: operationController.signal,
+        });
+      } else {
+        await uploadDatasetFile(file, defaultImportName, {
+          onUploadProgress: updateUploadProgress,
+          signal: operationController.signal,
+        });
+      }
+    } else if (extension === "xls") {
       showOperationStatus({
         title: importTitle,
         stage: "Reading Excel file...",
@@ -2240,7 +2812,7 @@ async function handleImportDataset(event) {
         tone: "error",
       });
       dismissOperationStatus();
-      await alertDialog("Unsupported file type. Please use JSON, XLSX, or CSV.", {
+      await alertDialog("Unsupported file type. Please use JSON, Excel, or CSV.", {
         title: "Import Dataset",
         variant: "error",
       });
@@ -2285,12 +2857,16 @@ async function handleImportDataset(event) {
       error?.response?.data?.message ??
       error?.message ??
       "";
-    const detailText =
+    const detailTextRaw =
       typeof detail === "string"
         ? detail
         : detail
           ? JSON.stringify(detail)
           : "";
+    const detailText =
+      !error?.response && String(detailTextRaw || "").toLowerCase().includes("network error")
+        ? `Cannot connect to backend (${API_BASE_URL}). Please check backend server and CORS configuration.`
+        : detailTextRaw;
     await alertDialog(
       detailText
         ? `Dataset import failed: ${detailText}`

@@ -565,6 +565,7 @@ import axios from "axios";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAppDialog } from "../composables/useAppDialog";
+import { API_BASE_URL } from "../config/api";
 const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
 
 const router = useRouter();
@@ -800,6 +801,7 @@ const trainingConfigPresets = {
     framework: "sklearn",
     data_config: {
       oversampler: "smote",
+      include_context_filtered: true,
     },
     model_config: {
       loss: "log_loss",
@@ -824,6 +826,7 @@ const trainingConfigPresets = {
     data_config: {
       max_length: 64,
       class_weight: "balanced",
+      include_context_filtered: true,
     },
     model_config: {
       pretrained_model_name: "xlm-roberta-base",
@@ -893,7 +896,7 @@ const fetchTrainedModels = async () => {
   isLoadingModels.value = true;
   try {
     const response = await axios.get(
-      "https://welcome-bass-thankful.ngrok-free.app/models/?fetch_full=false",
+      `${API_BASE_URL}/models/?fetch_full=false`,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
@@ -912,7 +915,7 @@ const fetchTrainedModels = async () => {
 const fetchDatasets = async () => {
   try {
     const response = await axios.get(
-      "https://welcome-bass-thankful.ngrok-free.app/datasets/",
+      `${API_BASE_URL}/datasets/`,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
@@ -1175,6 +1178,17 @@ async function startTraining() {
     requestConfig.oversampler_config = {};
   }
 
+  const requestDataConfig = {
+    ...(requestConfig.data_config || {}),
+  };
+  if (
+    requestDataConfig.include_context_filtered === undefined &&
+    requestDataConfig.include_contextual_intents === undefined &&
+    requestDataConfig.only_contextless === undefined
+  ) {
+    requestDataConfig.include_context_filtered = true;
+  }
+
   const trainingDescription =
     String(requestConfig.description || "").trim() ||
     `${getModelTypeLabel(selectedTrainingModel.value)} model trained with ${dataset.name}`;
@@ -1184,7 +1198,7 @@ async function startTraining() {
     display_name: safeModelName,
     model_type: normalizeModelType(selectedTrainingModel.value),
     framework: requestConfig.framework,
-    data_config: requestConfig.data_config || {},
+    data_config: requestDataConfig,
     model_config: requestConfig.model_config || {},
     training_config: requestConfig.training_config || {},
     oversampler_config: requestConfig.oversampler_config || {},
@@ -1260,7 +1274,7 @@ async function startTraining() {
     let response;
     try {
       response = await axios.post(
-        "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
+        `${API_BASE_URL}/train-intent/`,
         requestPayload,
         {
           headers: {
@@ -1276,7 +1290,7 @@ async function startTraining() {
       }
 
       response = await axios.post(
-        "https://welcome-bass-thankful.ngrok-free.app/train-intent/",
+        `${API_BASE_URL}/train-intent/`,
         legacyPayload,
         {
           headers: {
@@ -1319,7 +1333,7 @@ function checkTrainingStatus(taskId) {
   const pollStatus = async () => {
     try {
       const response = await axios.get(
-        `https://welcome-bass-thankful.ngrok-free.app/train-intent/status/${taskId}`,
+        `${API_BASE_URL}/train-intent/status/${taskId}`,
         {
           headers: {
             "ngrok-skip-browser-warning": true,
@@ -1402,7 +1416,7 @@ async function deleteModel(model) {
 
   try {
     await axios.delete(
-      `https://welcome-bass-thankful.ngrok-free.app/models/${model.model_id}/`,
+      `${API_BASE_URL}/models/${model.model_id}/`,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
