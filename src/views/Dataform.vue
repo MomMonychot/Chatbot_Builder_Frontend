@@ -541,125 +541,88 @@ const navigateBackToDataList = () => {
 };
 const allowMultiPresetAdd = ref(false);
 const groupPresetSelections = ref({});
-const keyPresets = [
-  {
-    id: "fsa",
-    label: "FSA",
-    values: [
-      "អ.ស.ហ.",
-      "អាជ្ញាធរសេវាហិរញ្ញវត្ថុមិនមែនធនាគារ",
-      "Financial Services Authority",
-      "FSA",
-      "Non-bank FSA",
-      "Non-bank Financial Services Authority",
-    ],
-  },
-  {
-    id: "gs-fsa",
-    label: "GS-FSA",
-    values: [
-      "អគ្គលេខាធិការដ្ឋានអាជ្ញាធរសេវាហិរញ្ញវត្ថុមិនមែនធនាគារ",
-      "អគ្គលេខាធិការដ្ឋាន អ.ស.ហ.",
-      "General Secretariat of NBFSA",
-      "General Secretariat of FSA",
-      "GS-FSA",
-      "General Secretariat of Non-Bank Financial Services Authority",
-      "General Secretariat of Financial Services Authority",
-    ],
-  },
-  {
-    id: "ftc",
-    label: "FTC",
-    values: [
-      "មជ្ឈមណ្ឌលបច្ចេកវិទ្យាហិរញ្ញវត្ថុ",
-      "FTC",
-      "Fintech Center",
-      "FSA Fintech Center",
-      "Fintech Center of FSA",
-      "Fintech Center of the Secretariat General of FSA",
-    ],
-  },
-  {
-    id: "irc",
-    label: "IRC",
-    values: [
-      "និយ័តករធានារ៉ាប់រងកម្ពុជា",
-      "និយ័តករធានារ៉ាប់រង",
-      "ន.ធ.ក.",
-      "IRC",
-      "Insurance Regulator of Cambodia",
-      "Insurance Regulator",
-      "Insurance Regulator of FSA",
-    ],
-  },
-  {
-    id: "rpr",
-    label: "RPR",
-    values: [
-      "RPR",
-      "និយ័តករអាជីវកម្មអចលនវត្ថុ និងបញ្ចាំ",
-      "និយ័តករអាជីវកម្មអចលនវត្ថុនិងបញ្ចាំ",
-      "Real Estate Business and Pawnshop Regulator",
-      "Real Estate and Pawnshop Regulator",
-    ],
-  },
-  {
-    id: "serc",
-    label: "SERC",
-    values: [
-      "SERC",
-      "និយ័តករមូលបត្រកម្ពុជា",
-      "ន.ម.ក.",
-      "Securities and Exchange Regulator of Cambodia",
-    ],
-  },
-  {
-    id: "acar",
-    label: "ACAR",
-    values: [
-      "ACAR",
-      "និយ័តករគណនេយ្យនិងសវនកម្ម",
-      "Accounting and Auditing Regulator",
-    ],
-  },
-  {
-    id: "tr",
-    label: "TR",
-    values: [
-      "TR",
-      "និយ័តករបរធនបាលកិច្ច",
-      "ន.ប.ធ.",
-      "Trust Regulator",
-      "Trust Regulator of Cambodia",
-    ],
-  },
-  {
-    id: "ssr",
-    label: "SSR",
-    values: [
-      "SSR",
-      "និយ័តករសន្តិសុខសង្គម",
-      "Social Security Regulator",
-      "Social Security Regulator of Cambodia",
-    ],
-  },
-  {
-    id: "iau",
-    label: "IAU",
-    values: [
-      "IAU",
-      "អង្គភាពសវនកម្មផ្ទៃក្នុង",
-      "Internal Audit Unit",
-      "Internal Audit Unit of FSA",
-    ],
-  },
-];
+const defaultKeyPresets = [];
+const keyPresets = ref(defaultKeyPresets);
 
 const normalizePresetValue = (value) =>
   String(value ?? "")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ");
+
+const normalizePresetId = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const normalizePresetListFromPayload = (payload) => {
+  const rawSource = payload?.data ?? payload;
+  const rawItems = Array.isArray(rawSource)
+    ? rawSource
+    : rawSource && typeof rawSource === "object"
+      ? Object.entries(rawSource).map(([id, config]) => ({
+          id,
+          label: config?.shortcut ?? config?.label ?? id,
+          values: config?.values,
+        }))
+      : [];
+
+  const normalized = [];
+  const idSet = new Set();
+
+  for (const rawItem of rawItems) {
+    if (!rawItem || typeof rawItem !== "object") continue;
+
+    const label = String(rawItem.label ?? rawItem.shortcut ?? rawItem.id ?? "").trim();
+    const idCandidate = normalizePresetId(rawItem.id ?? label);
+    if (!label || !idCandidate || idSet.has(idCandidate)) continue;
+
+    const valuesRaw = Array.isArray(rawItem.values) ? rawItem.values : [];
+    const values = [];
+    const seenValues = new Set();
+
+    for (const value of valuesRaw) {
+      const text = String(value ?? "").trim();
+      const normalizedValue = normalizePresetValue(text);
+      if (!text || seenValues.has(normalizedValue)) continue;
+      seenValues.add(normalizedValue);
+      values.push(text);
+    }
+
+    if (values.length === 0) continue;
+
+    normalized.push({
+      id: idCandidate,
+      label,
+      values,
+    });
+    idSet.add(idCandidate);
+  }
+
+  return normalized;
+};
+
+const fetchKeyPresets = async () => {
+  try {
+    const response = await axios.get(
+      `${API_BASE_URL}/datasets/quick-presets/keys`,
+      apiRequestConfig
+    );
+
+    const presetList = normalizePresetListFromPayload(response?.data);
+    if (presetList.length > 0) {
+      keyPresets.value = presetList;
+      return;
+    }
+  } catch (error) {
+    console.warn("Failed to fetch quick presets from backend.", error);
+  }
+
+  keyPresets.value = defaultKeyPresets;
+};
 
 function getSelectedPresetIds(groupIndex) {
   return groupPresetSelections.value[groupIndex] || [];
@@ -691,7 +654,7 @@ function syncGroupKeysFromPresets(groupIndex) {
   const mergedKeys = [];
   const seen = new Set();
   for (const presetId of selectedPresetIds) {
-    const preset = keyPresets.find((item) => item.id === presetId);
+    const preset = keyPresets.value.find((item) => item.id === presetId);
     if (!preset) continue;
 
     for (const rawValue of preset.values) {
@@ -740,6 +703,8 @@ function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
 }
 
 onMounted(async () => {
+  fetchKeyPresets();
+
   //read data when in edit mode
   if (isEditMode) {
     const tag = await axios.get(buildIntentEndpoint(tagName), apiRequestConfig);

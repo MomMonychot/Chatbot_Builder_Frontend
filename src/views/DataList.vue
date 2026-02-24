@@ -244,8 +244,8 @@ onMounted(async () => {
     {
       headers: {
         "ngrok-skip-browser-warning": true,
-        withCredentials: true,
       },
+      withCredentials: true,
     }
   );
   rawData.value = await response.data.data;
@@ -255,8 +255,8 @@ onMounted(async () => {
     {
       headers: {
         "ngrok-skip-browser-warning": true,
-        withCredentials: true,
       },
+      withCredentials: true,
     }
   );
   dbDetail.value = await rawDB.data;
@@ -439,8 +439,8 @@ async function handleDeleteTag(tagName) {
       {
         headers: {
           "ngrok-skip-browser-warning": true,
-          withCredentials: true,
         },
+        withCredentials: true,
       }
     );
     if (response.status === 404) {

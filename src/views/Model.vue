@@ -262,7 +262,6 @@ import axios from "axios";
 import { useAppDialog } from "../composables/useAppDialog";
 import { API_BASE_URL } from "../config/api";
 
-// Use localStorage as mock data persistence
 const router = useRouter();
 const route = useRoute();
 const { alertDialog, confirmDialog } = useAppDialog();
@@ -312,8 +311,6 @@ const performance = ref();
 const accuracy = ref();
 const summary = ref();
 const isLoading = ref(true);
-const localConfigurationHistory = ref([]);
-const TRAINING_CONFIG_HISTORY_KEY = "trainingConfigurationHistory";
 const MODEL_TYPE_SGD = "sgdclassifier";
 const MODEL_TYPE_XLMR = "xlmr";
 
@@ -357,6 +354,7 @@ const getModelTypeLabel = (rawType) => {
 
 const normalizeHistoryEntry = (entry = {}) => ({
   timestamp: entry.timestamp || entry.updated_at || null,
+  model_type: entry.model_type || entry.model_family || entry.classifier || "N/A",
   model_family: entry.model_family || entry.model_type || "N/A",
   classifier: entry.classifier || entry.model_type || "N/A",
   oversampler: entry.oversampler || "N/A",
@@ -369,37 +367,14 @@ const normalizeHistoryEntry = (entry = {}) => ({
       : null,
 });
 
-const configurationHistory = computed(() => {
+const latestConfiguration = computed(() => {
   if (!model.value) {
-    return [];
+    return null;
   }
 
-  const modelKeys = [
-    model.value.model_id,
-    model.value.id,
-    model.value.display_name,
-    model.value.name,
-  ]
-    .filter(Boolean)
-    .map((value) => String(value));
-
-  const localMatches = localConfigurationHistory.value
-    .filter((entry) => {
-      const entryKeys = [
-        entry.model_id,
-        entry.model_name,
-        entry.display_name,
-        entry.name,
-      ]
-        .filter(Boolean)
-        .map((value) => String(value));
-
-      return entryKeys.some((key) => modelKeys.includes(key));
-    })
-    .map(normalizeHistoryEntry);
-
-  const currentModelEntry = normalizeHistoryEntry({
+  return normalizeHistoryEntry({
     timestamp: model.value.updated_at,
+    model_type: model.value.model_type,
     model_family: model.value.model_type,
     classifier: model.value.classifier || model.value.model_type,
     oversampler: model.value.oversampler,
@@ -408,41 +383,7 @@ const configurationHistory = computed(() => {
     description: model.value.description,
     parameters: model.value.parameters,
   });
-
-  const mergedEntries = [currentModelEntry, ...localMatches];
-  const uniqueEntries = [];
-  const seen = new Set();
-
-  for (const entry of mergedEntries) {
-    const key = [
-      entry.timestamp,
-      entry.classifier,
-      entry.oversampler,
-      entry.version,
-      entry.dataset_name,
-      JSON.stringify(entry.parameters || {}),
-    ].join("|");
-
-    if (seen.has(key)) {
-      continue;
-    }
-
-    seen.add(key);
-    uniqueEntries.push(entry);
-  }
-
-  uniqueEntries.sort((left, right) => {
-    const leftTime = left.timestamp ? new Date(left.timestamp).getTime() : 0;
-    const rightTime = right.timestamp ? new Date(right.timestamp).getTime() : 0;
-    return rightTime - leftTime;
-  });
-
-  return uniqueEntries;
 });
-
-const latestConfiguration = computed(
-  () => configurationHistory.value[0] || null
-);
 
 const isObjectWithKeys = (value) =>
   !!value &&
@@ -578,17 +519,6 @@ const totalIntentCount = computed(() => {
 });
 
 onMounted(() => {
-  try {
-    const rawHistory = localStorage.getItem(TRAINING_CONFIG_HISTORY_KEY);
-    const parsedHistory = rawHistory ? JSON.parse(rawHistory) : [];
-    localConfigurationHistory.value = Array.isArray(parsedHistory)
-      ? parsedHistory
-      : [];
-  } catch (error) {
-    console.error("Failed to load training configuration history:", error);
-    localConfigurationHistory.value = [];
-  }
-
   //get model data from backend
   axios
     .get(
@@ -596,8 +526,8 @@ onMounted(() => {
       {
         headers: {
           "ngrok-skip-browser-warning": true,
-          withCredentials: true,
         },
+        withCredentials: true,
       }
     )
     .then((response) => {
@@ -620,8 +550,8 @@ onMounted(() => {
       {
         headers: {
           "ngrok-skip-browser-warning": true,
-          withCredentials: true,
         },
+        withCredentials: true,
       }
     )
     .then((response) => {
@@ -704,8 +634,8 @@ async function deleteModel() {
       {
         headers: {
           "ngrok-skip-browser-warning": true,
-          withCredentials: true,
         },
+        withCredentials: true,
       }
     );
     await alertDialog("Model deleted successfully.", {

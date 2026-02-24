@@ -418,148 +418,10 @@ const availableChatModels = ref([]);
 const selectedModelFamily = ref("");
 const selectedChatModelId = ref("");
 const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
-const CHAT_HISTORY_MODEL_META_STORAGE_KEY = "fsa:chat:history:model-meta";
-const CHAT_HISTORY_CUSTOM_TITLE_STORAGE_KEY = "fsa:chat:history:custom-titles";
 const MODEL_TYPE_SGD = "sgdclassifier";
 const MODEL_TYPE_XLMR = "xlmr";
 
 const toModelIdString = (rawValue) => String(rawValue ?? "").trim();
-
-const readStoredConversationModelMeta = () => {
-  try {
-    const raw = localStorage.getItem(CHAT_HISTORY_MODEL_META_STORAGE_KEY);
-    if (!raw) {
-      return {};
-    }
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed;
-  } catch {
-    return {};
-  }
-};
-
-const conversationModelMetaById = ref(readStoredConversationModelMeta());
-
-const readStoredHistoryCustomTitles = () => {
-  try {
-    const raw = localStorage.getItem(CHAT_HISTORY_CUSTOM_TITLE_STORAGE_KEY);
-    if (!raw) {
-      return {};
-    }
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed;
-  } catch {
-    return {};
-  }
-};
-
-const historyCustomTitleById = ref(readStoredHistoryCustomTitles());
-
-const persistHistoryCustomTitles = () => {
-  try {
-    localStorage.setItem(
-      CHAT_HISTORY_CUSTOM_TITLE_STORAGE_KEY,
-      JSON.stringify(historyCustomTitleById.value)
-    );
-  } catch {
-    // Ignore localStorage failures to keep chat usable.
-  }
-};
-
-const setHistoryCustomTitle = (historyId, title) => {
-  const normalizedId = String(historyId ?? "").trim();
-  const normalizedTitle = String(title ?? "").trim();
-  if (!normalizedId || !normalizedTitle) {
-    return;
-  }
-  historyCustomTitleById.value = {
-    ...historyCustomTitleById.value,
-    [normalizedId]: normalizedTitle,
-  };
-  persistHistoryCustomTitles();
-};
-
-const removeHistoryCustomTitle = (historyId) => {
-  const normalizedId = String(historyId ?? "").trim();
-  if (!normalizedId || !(normalizedId in historyCustomTitleById.value)) {
-    return;
-  }
-  const next = { ...historyCustomTitleById.value };
-  delete next[normalizedId];
-  historyCustomTitleById.value = next;
-  persistHistoryCustomTitles();
-};
-
-const clearHistoryCustomTitles = () => {
-  historyCustomTitleById.value = {};
-  persistHistoryCustomTitles();
-};
-
-const persistConversationModelMeta = () => {
-  try {
-    localStorage.setItem(
-      CHAT_HISTORY_MODEL_META_STORAGE_KEY,
-      JSON.stringify(conversationModelMetaById.value)
-    );
-  } catch {
-    // Ignore localStorage failures to keep chat usable.
-  }
-};
-
-const setConversationModelMeta = (conversationId, meta) => {
-  const normalizedId = String(conversationId ?? "").trim();
-  if (!normalizedId) {
-    return;
-  }
-  conversationModelMetaById.value = {
-    ...conversationModelMetaById.value,
-    [normalizedId]: {
-      conversation_id: normalizedId,
-      model_id: toModelIdString(meta?.model_id),
-      model_family: normalizeModelFamilyValue(meta?.model_family),
-      model_label: String(meta?.model_label ?? "").trim(),
-      updated_at: new Date().toISOString(),
-    },
-  };
-  persistConversationModelMeta();
-  if (Array.isArray(chatHistoryItems.value) && chatHistoryItems.value.length > 0) {
-    chatHistoryItems.value = chatHistoryItems.value.map((item) =>
-      attachHistoryModelMeta(item)
-    );
-  }
-};
-
-const removeConversationModelMeta = (conversationId) => {
-  const normalizedId = String(conversationId ?? "").trim();
-  if (!normalizedId || !(normalizedId in conversationModelMetaById.value)) {
-    return;
-  }
-  const next = { ...conversationModelMetaById.value };
-  delete next[normalizedId];
-  conversationModelMetaById.value = next;
-  persistConversationModelMeta();
-  if (Array.isArray(chatHistoryItems.value) && chatHistoryItems.value.length > 0) {
-    chatHistoryItems.value = chatHistoryItems.value.map((item) =>
-      attachHistoryModelMeta(item)
-    );
-  }
-};
-
-const clearConversationModelMeta = () => {
-  conversationModelMetaById.value = {};
-  persistConversationModelMeta();
-  if (Array.isArray(chatHistoryItems.value) && chatHistoryItems.value.length > 0) {
-    chatHistoryItems.value = chatHistoryItems.value.map((item) =>
-      attachHistoryModelMeta(item)
-    );
-  }
-};
 
 const normalizeModelFamilyValue = (rawValue) => {
   const normalized = String(rawValue ?? "").trim().toLowerCase();
@@ -689,7 +551,7 @@ const restoreChatModelSelection = () => {
     return;
   }
 
-    const matchedModel = availableChatModels.value.find(
+  const matchedModel = availableChatModels.value.find(
     (model) => toModelIdString(model.model_id) === storedSelection.modelId
   );
   if (!matchedModel) {
@@ -704,8 +566,8 @@ const restoreChatModelSelection = () => {
     return;
   }
 
-const versionExists = modelVersions.value.some(
-      (version) => version.value === storedSelection.modelId
+  const versionExists = modelVersions.value.some(
+    (version) => version.value === storedSelection.modelId
   );
   if (versionExists) {
     selectedChatModelId.value = storedSelection.modelId;
@@ -1545,20 +1407,20 @@ const resolveModelLabelById = (modelId) => {
 };
 
 const attachHistoryModelMeta = (entry) => {
-  const conversationId = String(entry?.id ?? "").trim();
-  const localMeta = conversationModelMetaById.value[conversationId] || {};
+  const backendMeta = entry?.model && typeof entry.model === "object" ? entry.model : {};
   const modelId = toModelIdString(
     entry?.modelIdRaw ??
       entry?.model_id ??
       entry?.modelId ??
-      localMeta.model_id
+      backendMeta.model_id
   );
   const modelFamily = normalizeModelFamilyValue(
     entry?.modelFamilyRaw ??
       entry?.model_family ??
       entry?.model_type ??
       entry?.classifier ??
-      localMeta.model_family
+      backendMeta.model_type ??
+      backendMeta.model_family
   );
 
   const modelLabelRaw = String(
@@ -1566,7 +1428,8 @@ const attachHistoryModelMeta = (entry) => {
       entry?.model_label ??
       entry?.model_name ??
       entry?.display_name ??
-      localMeta.model_label ??
+      backendMeta.model_display_name ??
+      backendMeta.model_label ??
       ""
   ).trim();
   const modelLabel = modelLabelRaw || resolveModelLabelById(modelId);
@@ -1616,7 +1479,6 @@ const normalizeHistoryItems = (payload) => {
       ?? entry?.createdAt
       ?? "";
 
-    const customTitle = String(historyCustomTitleById.value[historyId] ?? "").trim();
     const incomingTitle = String(
       entry?.title
       ?? entry?.name
@@ -1624,7 +1486,7 @@ const normalizeHistoryItems = (payload) => {
       ?? ""
     ).trim();
     const normalizedTitle =
-      sanitizeHistoryTitle(customTitle || incomingTitle, historyId) ||
+      sanitizeHistoryTitle(incomingTitle, historyId) ||
       String(preview ?? "").trim() ||
       `Conversation ${index + 1}`;
 
@@ -1635,12 +1497,22 @@ const normalizeHistoryItems = (payload) => {
       updatedAtRaw: timestamp,
       updatedAtLabel: formatHistoryTimestamp(timestamp),
       messages,
-      modelIdRaw: toModelIdString(entry?.model_id ?? entry?.modelId),
+      model: entry?.model,
+      modelIdRaw: toModelIdString(
+        entry?.model_id ?? entry?.modelId ?? entry?.model?.model_id
+      ),
       modelFamilyRaw: normalizeModelFamilyValue(
-        entry?.model_family ?? entry?.model_type ?? entry?.classifier
+        entry?.model_family ??
+          entry?.model_type ??
+          entry?.classifier ??
+          entry?.model?.model_type
       ),
       modelLabelRaw: String(
-        entry?.model_label ?? entry?.model_name ?? entry?.display_name ?? ""
+        entry?.model_label ??
+          entry?.model_name ??
+          entry?.display_name ??
+          entry?.model?.model_display_name ??
+          ""
       ).trim(),
     });
   });
@@ -1959,8 +1831,11 @@ const saveHistoryRename = async (entry) => {
   historyLoadError.value = "";
   try {
     const nowIso = new Date().toISOString();
-    await renameHistoryByIdRemote(historyId, nextTitle);
-    setHistoryCustomTitle(historyId, nextTitle);
+    const renamed = await renameHistoryByIdRemote(historyId, nextTitle);
+    if (!renamed) {
+      historyLoadError.value = "Could not rename the selected history.";
+      return;
+    }
     chatHistoryItems.value = sortHistoryItems(
       chatHistoryItems.value.map((item) =>
         item.id === historyId
@@ -2013,8 +1888,6 @@ const deleteHistoryEntry = async (entry) => {
     chatHistoryItems.value = chatHistoryItems.value.filter(
       (item) => item.id !== entry.id
     );
-    removeConversationModelMeta(entry.id);
-    removeHistoryCustomTitle(entry.id);
     if (currentConversationId.value === entry.id) {
       currentConversationId.value = "";
     }
@@ -2055,8 +1928,6 @@ const clearAllHistory = async () => {
     chatHistoryItems.value = [];
     messages.value = [];
     currentConversationId.value = "";
-    clearConversationModelMeta();
-    clearHistoryCustomTitles();
     await alertDialog("All chat history has been cleared.", {
       title: "Chat History",
       variant: "success",
@@ -2300,17 +2171,7 @@ const sendMessage = async () => {
     const assistantText = response.data?.response || "No response returned.";
     const conversationId = String(response?.data?.conversation_id ?? "").trim();
     if (conversationId) {
-      const selectedLabel = String(selectedVersionLabel.value ?? "").trim();
-      const modelLabel =
-        selectedLabel && selectedLabel !== "Select version"
-          ? selectedLabel
-          : resolveModelLabelById(selectedChatModelId.value);
       currentConversationId.value = conversationId;
-      setConversationModelMeta(conversationId, {
-        model_id: selectedChatModelId.value,
-        model_family: selectedModelFamily.value,
-        model_label: modelLabel,
-      });
     }
     addMessage("assistant", assistantText, {
       map: extractMapDataFromPayload(response.data, assistantText),
@@ -3074,7 +2935,6 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
 }
-
 .option-title {
   font-size: 1rem;
   font-weight: 600;

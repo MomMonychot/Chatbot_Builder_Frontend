@@ -600,46 +600,6 @@ const filteredDatasets = computed(() => {
   });
 });
 
-const TEMPLATE_FILE_NAME = "dataset_template";
-const DATASET_EXPORT_HEADERS = [
-  "tag",
-  "pattern",
-  "static_response",
-  "dynamic_response",
-  "context_set",
-  "context_filter",
-];
-
-const createDatasetTemplate = (datasetName = "sample_dataset") => ({
-  name: datasetName,
-  description: "Sample dataset template",
-  intents: [
-    {
-      tag: "greeting_static",
-      patterns: ["hello", "hi"],
-      responses: ["Hello! How can I help you?", "Hi there!"],
-      context_set: "",
-      context_filter: "",
-    },
-    {
-      tag: "organization_dynamic",
-      patterns: ["tell me about your organization", "what is fsa"],
-      responses: [
-        {
-          key: ["FSA", "Financial Services Authority"],
-          values: ["Welcome to FSA. How can I help you today?"],
-        },
-        {
-          key: ["GS-FSA", "General Secretariat of FSA"],
-          values: ["Welcome to the General Secretariat of FSA."],
-        },
-      ],
-      context_set: "",
-      context_filter: "",
-    },
-  ],
-});
-
 const getDatasetFormatKey = (dataset) => String(dataset?.id ?? dataset?.name ?? "");
 
 const getFileExtension = (fileName) =>
@@ -663,74 +623,6 @@ const sanitizeDatasetName = (name) => {
   return normalized || "imported_dataset";
 };
 
-const resolveDatasetPayloadSource = (rawPayload) => {
-  if (Array.isArray(rawPayload)) {
-    return {
-      intents: rawPayload,
-    };
-  }
-
-  if (!rawPayload || typeof rawPayload !== "object") {
-    return {};
-  }
-
-  const sourceCandidates = [
-    rawPayload,
-    rawPayload.data,
-    rawPayload.dataset,
-    rawPayload.payload,
-    rawPayload.result,
-  ];
-
-  for (const source of sourceCandidates) {
-    if (source && typeof source === "object" && Array.isArray(source.intents)) {
-      return source;
-    }
-  }
-
-  if (Array.isArray(rawPayload.data)) {
-    return {
-      ...rawPayload,
-      intents: rawPayload.data,
-    };
-  }
-
-  return rawPayload;
-};
-
-const getDatasetNameCandidate = (source) =>
-  String(
-    source?.name ?? source?.dataset_name ?? source?.datasetName ?? ""
-  ).trim();
-
-const readDatasetNameFromPayload = (rawPayload) => {
-  const sourceCandidates = [
-    rawPayload,
-    rawPayload?.data,
-    rawPayload?.dataset,
-    rawPayload?.payload,
-    rawPayload?.result,
-    rawPayload?.meta,
-    rawPayload?.metadata,
-  ];
-
-  for (const source of sourceCandidates) {
-    const candidate = getDatasetNameCandidate(source);
-    if (candidate) {
-      return candidate;
-    }
-  }
-
-  return getDatasetNameCandidate(resolveDatasetPayloadSource(rawPayload));
-};
-
-const normalizeHeaderKey = (value) =>
-  String(value || "")
-    .replace(/^\uFEFF/, "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
-
 const ensureUniqueDatasetName = (preferredName) => {
   const baseName = sanitizeDatasetName(preferredName || "imported_dataset");
   const existingNames = new Set(
@@ -752,1007 +644,6 @@ const ensureUniqueDatasetName = (preferredName) => {
   return candidate;
 };
 
-const escapeCsvValue = (value) => {
-  const raw = String(value ?? "");
-  if (raw.includes('"')) {
-    return `"${raw.replace(/"/g, '""')}"`;
-  }
-  if (raw.includes(",") || raw.includes("\n") || raw.includes("\r")) {
-    return `"${raw}"`;
-  }
-  return raw;
-};
-
-const parseCsvRecords = (csvText, delimiter = ",") => {
-  const rows = [];
-  let currentCell = "";
-  let currentRow = [];
-  let inQuotes = false;
-
-  for (let i = 0; i < csvText.length; i += 1) {
-    const char = csvText[i];
-    const nextChar = csvText[i + 1];
-
-    if (char === '"') {
-      if (inQuotes && nextChar === '"') {
-        currentCell += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-      continue;
-    }
-
-    if (!inQuotes && char === delimiter) {
-      currentRow.push(currentCell);
-      currentCell = "";
-      continue;
-    }
-
-    if (!inQuotes && (char === "\n" || char === "\r")) {
-      if (char === "\r" && nextChar === "\n") {
-        i += 1;
-      }
-      currentRow.push(currentCell);
-      rows.push(currentRow);
-      currentRow = [];
-      currentCell = "";
-      continue;
-    }
-
-    currentCell += char;
-  }
-
-  if (currentCell.length > 0 || currentRow.length > 0) {
-    currentRow.push(currentCell);
-    rows.push(currentRow);
-  }
-
-  return rows;
-};
-
-const parseCsvRows = (csvText) => {
-  const firstLine = String(csvText || "").split(/\r?\n/, 1)[0] || "";
-  const commaCount = (firstLine.match(/,/g) || []).length;
-  const semicolonCount = (firstLine.match(/;/g) || []).length;
-  const delimiter = semicolonCount > commaCount ? ";" : ",";
-
-  const records = parseCsvRecords(String(csvText || ""), delimiter).filter(
-    (record) => record.some((cell) => String(cell || "").trim() !== "")
-  );
-  if (records.length === 0) {
-    return [];
-  }
-
-  const headers = records[0].map((header) => normalizeHeaderKey(header));
-
-  return records.slice(1).map((cells) => {
-    const row = {};
-    headers.forEach((header, index) => {
-      row[header] = String(cells[index] ?? "").trim();
-    });
-    return row;
-  });
-};
-
-const parseHtmlTableRows = (htmlText) => {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(String(htmlText || ""), "text/html");
-  const tableRows = Array.from(doc.querySelectorAll("table tr"));
-  if (tableRows.length === 0) {
-    return [];
-  }
-
-  const headerCells = Array.from(
-    tableRows[0].querySelectorAll("th, td")
-  ).map((cell) => normalizeHeaderKey(cell.textContent || ""));
-
-  if (headerCells.length === 0) {
-    return [];
-  }
-
-  const rows = [];
-  for (const tableRow of tableRows.slice(1)) {
-    const cells = Array.from(tableRow.querySelectorAll("td"));
-    if (cells.length === 0) {
-      continue;
-    }
-    const row = {};
-    headerCells.forEach((header, index) => {
-      row[header] = String(cells[index]?.textContent || "").trim();
-    });
-    rows.push(row);
-  }
-  return rows;
-};
-
-const parseExcelXmlRows = (xmlText) => {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(String(xmlText || ""), "application/xml");
-  if (doc.querySelector("parsererror")) {
-    return [];
-  }
-
-  const rowNodes = Array.from(doc.getElementsByTagNameNS("*", "Row"));
-  if (rowNodes.length === 0) {
-    return [];
-  }
-
-  const readCells = (rowNode) =>
-    Array.from(rowNode.children)
-      .filter((node) => node.localName === "Cell")
-      .map((cellNode) => {
-        const dataNode = cellNode.getElementsByTagNameNS("*", "Data")[0];
-        return String(dataNode?.textContent || "").trim();
-      });
-
-  const headers = readCells(rowNodes[0]).map((header) => normalizeHeaderKey(header));
-  if (headers.length === 0) {
-    return [];
-  }
-
-  const rows = [];
-  for (const rowNode of rowNodes.slice(1)) {
-    const cells = readCells(rowNode);
-    if (cells.length === 0) {
-      continue;
-    }
-
-    const row = {};
-    headers.forEach((header, index) => {
-      row[header] = String(cells[index] ?? "").trim();
-    });
-
-    if (Object.values(row).some((value) => String(value || "").trim() !== "")) {
-      rows.push(row);
-    }
-  }
-
-  return rows;
-};
-
-const readUint16LE = (source, offset) =>
-  source[offset] | (source[offset + 1] << 8);
-
-const readUint32LE = (source, offset) =>
-  (source[offset] |
-    (source[offset + 1] << 8) |
-    (source[offset + 2] << 16) |
-    (source[offset + 3] << 24)) >>>
-  0;
-
-const decodeUtf8Bytes = (bytes) => new TextDecoder("utf-8").decode(bytes);
-
-const inflateRawBytes = async (compressedBytes) => {
-  if (typeof DecompressionStream === "undefined") {
-    throw new Error("Browser does not support compressed XLSX import.");
-  }
-
-  const stream = new Blob([compressedBytes]).stream().pipeThrough(
-    new DecompressionStream("deflate-raw")
-  );
-  const buffer = await new Response(stream).arrayBuffer();
-  return new Uint8Array(buffer);
-};
-
-const readZipEntries = async (arrayBuffer) => {
-  const bytes = new Uint8Array(arrayBuffer);
-  const entries = new Map();
-  let offset = 0;
-
-  while (offset + 30 <= bytes.length) {
-    const signature = readUint32LE(bytes, offset);
-    if (signature === 0x02014b50 || signature === 0x06054b50) {
-      break;
-    }
-    if (signature !== 0x04034b50) {
-      break;
-    }
-
-    const flags = readUint16LE(bytes, offset + 6);
-    const compressionMethod = readUint16LE(bytes, offset + 8);
-    const compressedSize = readUint32LE(bytes, offset + 18);
-    const uncompressedSize = readUint32LE(bytes, offset + 22);
-    const fileNameLength = readUint16LE(bytes, offset + 26);
-    const extraFieldLength = readUint16LE(bytes, offset + 28);
-    const headerSize = 30 + fileNameLength + extraFieldLength;
-    const fileNameStart = offset + 30;
-    const fileNameEnd = fileNameStart + fileNameLength;
-    const fileDataStart = offset + headerSize;
-    const fileDataEnd = fileDataStart + compressedSize;
-
-    if (flags & 0x0008) {
-      throw new Error("Unsupported XLSX ZIP structure.");
-    }
-    if (fileDataEnd > bytes.length) {
-      break;
-    }
-
-    const fileName = decodeUtf8Bytes(bytes.slice(fileNameStart, fileNameEnd));
-    const compressedData = bytes.slice(fileDataStart, fileDataEnd);
-
-    let fileBytes;
-    if (compressionMethod === 0) {
-      fileBytes = compressedData;
-    } else if (compressionMethod === 8) {
-      fileBytes = await inflateRawBytes(compressedData);
-    } else {
-      throw new Error(`Unsupported ZIP compression method: ${compressionMethod}`);
-    }
-
-    if (
-      Number.isFinite(uncompressedSize) &&
-      uncompressedSize >= 0 &&
-      fileBytes.length !== uncompressedSize
-    ) {
-      // Some ZIP producers can omit/zero sizes in edge cases; keep parsed bytes.
-    }
-
-    entries.set(fileName.replace(/^\/+/, ""), fileBytes);
-    offset = fileDataEnd;
-  }
-
-  return entries;
-};
-
-const parseXmlFromZipEntry = (entries, entryPath) => {
-  const raw = entries.get(String(entryPath || "").replace(/^\/+/, ""));
-  if (!raw) {
-    return null;
-  }
-
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(decodeUtf8Bytes(raw), "application/xml");
-  if (doc.querySelector("parsererror")) {
-    return null;
-  }
-  return doc;
-};
-
-const getWorksheetPathFromWorkbook = (entries) => {
-  const workbookDoc = parseXmlFromZipEntry(entries, "xl/workbook.xml");
-  if (!workbookDoc) {
-    return "xl/worksheets/sheet1.xml";
-  }
-
-  const firstSheet = workbookDoc.getElementsByTagNameNS("*", "sheet")[0];
-  const relationId =
-    firstSheet?.getAttribute("r:id") || firstSheet?.getAttribute("id") || "";
-  if (!relationId) {
-    return "xl/worksheets/sheet1.xml";
-  }
-
-  const relsDoc = parseXmlFromZipEntry(entries, "xl/_rels/workbook.xml.rels");
-  if (!relsDoc) {
-    return "xl/worksheets/sheet1.xml";
-  }
-
-  const relations = Array.from(relsDoc.getElementsByTagNameNS("*", "Relationship"));
-  const relationNode = relations.find((node) => node.getAttribute("Id") === relationId);
-  const target = relationNode?.getAttribute("Target") || "";
-  if (!target) {
-    return "xl/worksheets/sheet1.xml";
-  }
-
-  if (target.startsWith("/")) {
-    return target.replace(/^\/+/, "");
-  }
-  if (target.startsWith("xl/")) {
-    return target;
-  }
-  return `xl/${target.replace(/^\/+/, "")}`;
-};
-
-const excelColumnRefToIndex = (cellRef) => {
-  const letters = String(cellRef || "").match(/[A-Za-z]+/)?.[0] || "";
-  if (!letters) {
-    return -1;
-  }
-
-  let index = 0;
-  for (let i = 0; i < letters.length; i += 1) {
-    index = index * 26 + (letters.toUpperCase().charCodeAt(i) - 64);
-  }
-  return index - 1;
-};
-
-const readCellText = (cellNode, sharedStrings) => {
-  const type = String(cellNode?.getAttribute("t") || "").toLowerCase();
-  if (type === "inlinestr") {
-    const inlineTextNodes = Array.from(cellNode.getElementsByTagNameNS("*", "t"));
-    return inlineTextNodes.map((node) => node.textContent || "").join("");
-  }
-
-  const valueNode = cellNode?.getElementsByTagNameNS("*", "v")?.[0];
-  const rawValue = String(valueNode?.textContent || "");
-  if (type === "s") {
-    const index = Number(rawValue);
-    if (Number.isFinite(index) && index >= 0 && index < sharedStrings.length) {
-      return String(sharedStrings[index] || "");
-    }
-    return "";
-  }
-  if (type === "b") {
-    return rawValue === "1" ? "true" : "false";
-  }
-  return rawValue;
-};
-
-const parseXlsxRows = async (file) => {
-  const buffer = await file.arrayBuffer();
-  const entries = await readZipEntries(buffer);
-  if (entries.size === 0) {
-    return [];
-  }
-
-  const sharedStringsDoc = parseXmlFromZipEntry(entries, "xl/sharedStrings.xml");
-  const sharedStrings = sharedStringsDoc
-    ? Array.from(sharedStringsDoc.getElementsByTagNameNS("*", "si")).map((siNode) => {
-        const textNodes = Array.from(siNode.getElementsByTagNameNS("*", "t"));
-        return textNodes.map((node) => node.textContent || "").join("");
-      })
-    : [];
-
-  const worksheetPath = getWorksheetPathFromWorkbook(entries);
-  let worksheetDoc = parseXmlFromZipEntry(entries, worksheetPath);
-  if (!worksheetDoc && worksheetPath !== "xl/worksheets/sheet1.xml") {
-    worksheetDoc = parseXmlFromZipEntry(entries, "xl/worksheets/sheet1.xml");
-  }
-  if (!worksheetDoc) {
-    const fallbackPath = Array.from(entries.keys()).find((entryPath) =>
-      /^xl\/worksheets\/.+\.xml$/i.test(entryPath)
-    );
-    worksheetDoc = fallbackPath ? parseXmlFromZipEntry(entries, fallbackPath) : null;
-  }
-  if (!worksheetDoc) {
-    return [];
-  }
-
-  const rowNodes = Array.from(worksheetDoc.getElementsByTagNameNS("*", "row"));
-  if (rowNodes.length === 0) {
-    return [];
-  }
-
-  const gridRows = rowNodes.map((rowNode) => {
-    const rowValues = [];
-    const cellNodes = Array.from(rowNode.getElementsByTagNameNS("*", "c"));
-
-    cellNodes.forEach((cellNode) => {
-      const cellRef = cellNode.getAttribute("r") || "";
-      const indexFromRef = excelColumnRefToIndex(cellRef);
-      const columnIndex = indexFromRef >= 0 ? indexFromRef : rowValues.length;
-      const cellText = readCellText(cellNode, sharedStrings);
-
-      while (rowValues.length < columnIndex) {
-        rowValues.push("");
-      }
-      rowValues[columnIndex] = cellText;
-    });
-
-    return rowValues;
-  });
-
-  const headerRow = gridRows[0] || [];
-  const headers = headerRow.map((headerCell) => normalizeHeaderKey(headerCell));
-  if (headers.length === 0 || headers.every((header) => !header)) {
-    return [];
-  }
-
-  return gridRows
-    .slice(1)
-    .map((rowCells) => {
-      const row = {};
-      headers.forEach((header, index) => {
-        if (!header) {
-          return;
-        }
-        row[header] = String(rowCells[index] ?? "").trim();
-      });
-      return row;
-    })
-    .filter((row) =>
-      Object.values(row).some((value) => String(value || "").trim() !== "")
-    );
-};
-
-const normalizeFlatRow = (row) => ({
-  tag: String(
-    row.tag ?? row.intent ?? row.name ?? row.label ?? ""
-  ).trim(),
-  pattern: String(row.pattern ?? row.patterns ?? row.example ?? "").trim(),
-  context_set: String(
-    row.context_set ?? row.content_set ?? row.contextset ?? row.context ?? ""
-  ).trim(),
-  context_filter: String(
-    row.context_filter ??
-      row.content_filter ??
-      row.contextfilter ??
-      row.filter ??
-      ""
-  ).trim(),
-  static_response: String(
-    row.static_response ?? row.response ?? row.responses ?? ""
-  ).trim(),
-  dynamic_response: String(
-    row.dynamic_response ?? row.dynamic ?? ""
-  ).trim(),
-});
-
-const toCleanString = (value) => String(value ?? "").trim();
-
-const toCleanStringArray = (value) => {
-  if (Array.isArray(value)) {
-    return value.map((item) => toCleanString(item)).filter(Boolean);
-  }
-
-  const single = toCleanString(value);
-  return single ? [single] : [];
-};
-
-const normalizeDynamicResponseItem = (rawItem) => {
-  if (rawItem == null) {
-    return null;
-  }
-
-  if (Array.isArray(rawItem)) {
-    return rawItem
-      .map((item) => normalizeDynamicResponseItem(item))
-      .filter((item) => item != null);
-  }
-
-  if (typeof rawItem === "string") {
-    const trimmed = rawItem.trim();
-    if (!trimmed) {
-      return null;
-    }
-
-    if (
-      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
-      (trimmed.startsWith("[") && trimmed.endsWith("]"))
-    ) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        return normalizeDynamicResponseItem(parsed);
-      } catch {
-        // Keep original string when JSON parsing fails.
-      }
-    }
-
-    return trimmed;
-  }
-
-  if (typeof rawItem !== "object") {
-    const single = toCleanString(rawItem);
-    return single || null;
-  }
-
-  const key = toCleanStringArray(
-    rawItem.key ?? rawItem.keys ?? rawItem.entity ?? rawItem.entities
-  );
-  const values = toCleanStringArray(
-    rawItem.values ?? rawItem.responses ?? rawItem.answer ?? rawItem.answers
-  );
-
-  const normalized = {
-    ...rawItem,
-    key,
-    values,
-  };
-
-  return normalized;
-};
-
-const hasDynamicResponseContent = (item) => {
-  if (typeof item === "string") {
-    return item.trim().length > 0;
-  }
-
-  if (item && typeof item === "object") {
-    const keyCount = Array.isArray(item.key) ? item.key.length : 0;
-    const valueCount = Array.isArray(item.values) ? item.values.length : 0;
-    if (keyCount > 0 || valueCount > 0) {
-      return true;
-    }
-
-    return Object.entries(item).some(([field, value]) => {
-      if (field === "key" || field === "values") {
-        return false;
-      }
-      if (value == null) {
-        return false;
-      }
-      if (Array.isArray(value)) {
-        return value.length > 0;
-      }
-      return String(value).trim() !== "";
-    });
-  }
-
-  return false;
-};
-
-const dynamicResponseToSignature = (item) => {
-  if (typeof item === "string") {
-    return `str:${item}`;
-  }
-  try {
-    return `obj:${JSON.stringify(item)}`;
-  } catch {
-    return `fallback:${String(item)}`;
-  }
-};
-
-const parseDynamicResponseCell = (rawCellValue) => {
-  const text = toCleanString(rawCellValue);
-  if (!text) {
-    return [];
-  }
-
-  const normalized = normalizeDynamicResponseItem(text);
-  if (Array.isArray(normalized)) {
-    return normalized
-      .map((item) => normalizeDynamicResponseItem(item))
-      .filter((item) => hasDynamicResponseContent(item));
-  }
-
-  if (!hasDynamicResponseContent(normalized)) {
-    return [];
-  }
-
-  return [normalized];
-};
-
-const dynamicResponseToFlatCell = (value) => {
-  if (value == null) {
-    return "";
-  }
-  if (typeof value === "string") {
-    return value;
-  }
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
-  }
-};
-
-const rowsToDatasetPayload = (rows, datasetName, description = "") => {
-  const groupedByTag = new Map();
-  let activeTag = "";
-
-  rows.forEach((rawRow) => {
-    const row = normalizeFlatRow(rawRow);
-    const resolvedTag = row.tag || activeTag;
-    if (!resolvedTag) {
-      return;
-    }
-
-    activeTag = resolvedTag;
-
-    if (!groupedByTag.has(resolvedTag)) {
-      groupedByTag.set(resolvedTag, {
-        tag: resolvedTag,
-        patterns: [],
-        responses: {
-          static: [],
-          dynamic: [],
-        },
-        context_set: "",
-        context_filter: "",
-      });
-    }
-
-    const intent = groupedByTag.get(resolvedTag);
-    if (row.context_set) {
-      intent.context_set = row.context_set;
-    }
-    if (row.context_filter) {
-      intent.context_filter = row.context_filter;
-    }
-    if (row.pattern && !intent.patterns.includes(row.pattern)) {
-      intent.patterns.push(row.pattern);
-    }
-    if (row.static_response && !intent.responses.static.includes(row.static_response)) {
-      intent.responses.static.push(row.static_response);
-    }
-    if (row.dynamic_response) {
-      const parsedDynamicItems = parseDynamicResponseCell(row.dynamic_response);
-      parsedDynamicItems.forEach((parsedDynamic) => {
-        const signature = dynamicResponseToSignature(parsedDynamic);
-        const exists = intent.responses.dynamic.some(
-          (existing) => dynamicResponseToSignature(existing) === signature
-        );
-        if (!exists) {
-          intent.responses.dynamic.push(parsedDynamic);
-        }
-      });
-    }
-  });
-
-  return {
-    name: sanitizeDatasetName(datasetName),
-    description: description || "Imported dataset",
-    intents: Array.from(groupedByTag.values()),
-  };
-};
-
-const normalizeDatasetPayload = (rawPayload, fallbackName = "dataset") => {
-  const payload = resolveDatasetPayloadSource(rawPayload);
-  const intentsRaw = Array.isArray(payload?.intents) ? payload.intents : [];
-
-  const intents = intentsRaw.map((intent, index) => {
-    const tag = String(
-      intent?.tag ?? intent?.intent ?? intent?.name ?? `intent_${index + 1}`
-    ).trim();
-
-    const patterns = Array.isArray(intent?.patterns)
-      ? intent.patterns.map((item) => String(item || "").trim()).filter(Boolean)
-      : [];
-
-    const rawResponses = intent?.responses;
-    const responseArray = Array.isArray(rawResponses) ? rawResponses : [];
-
-    const staticFromObject = Array.isArray(rawResponses?.static)
-      ? rawResponses.static
-      : [];
-    const dynamicFromObject = Array.isArray(rawResponses?.dynamic)
-      ? rawResponses.dynamic
-      : [];
-
-    const staticFromArray = responseArray.filter(
-      (item) => !(item && typeof item === "object")
-    );
-    const dynamicFromArray = responseArray.filter(
-      (item) => item && typeof item === "object"
-    );
-
-    const staticResponses = [
-      ...staticFromObject,
-      ...staticFromArray,
-      ...(typeof rawResponses === "string" ? [rawResponses] : []),
-    ]
-      .map((item) => toCleanString(item))
-      .filter(Boolean);
-
-    const dynamicCandidates = [
-      ...dynamicFromObject,
-      ...dynamicFromArray,
-      ...(Array.isArray(intent?.dynamic_responses) ? intent.dynamic_responses : []),
-      ...(Array.isArray(intent?.response_dicts) ? intent.response_dicts : []),
-    ];
-
-    const dynamicResponses = dynamicCandidates
-      .map((item) => normalizeDynamicResponseItem(item))
-      .filter((item) => hasDynamicResponseContent(item));
-
-    const contextSet = String(
-      intent?.context_set ?? intent?.content_set ?? intent?.contextSet ?? ""
-    ).trim();
-    const contextFilter = String(
-      intent?.context_filter ??
-        intent?.content_filter ??
-        intent?.contextFilter ??
-        ""
-    ).trim();
-
-    return {
-      tag,
-      patterns,
-      responses: {
-        static: staticResponses,
-        dynamic: dynamicResponses,
-      },
-      context_set: contextSet,
-      context_filter: contextFilter,
-    };
-  });
-
-  return {
-    name: sanitizeDatasetName(readDatasetNameFromPayload(rawPayload) || fallbackName),
-    description: String(payload?.description || ""),
-    intents,
-  };
-};
-
-const datasetToFlatRows = (datasetPayload) => {
-  const payload = normalizeDatasetPayload(datasetPayload, datasetPayload?.name || "dataset");
-  const rows = [];
-
-  payload.intents.forEach((intent) => {
-    const patterns = intent.patterns.length > 0 ? intent.patterns : [""];
-    const staticResponses =
-      intent.responses.static.length > 0 ? intent.responses.static : [""];
-    const dynamicResponses =
-      intent.responses.dynamic.length > 0 ? intent.responses.dynamic : [""];
-    const maxRows = Math.max(
-      patterns.length,
-      staticResponses.length,
-      dynamicResponses.length,
-      1
-    );
-
-    for (let index = 0; index < maxRows; index += 1) {
-      rows.push({
-        tag: index === 0 ? intent.tag : "",
-        pattern: patterns[index] || "",
-        static_response: staticResponses[index] || "",
-        dynamic_response: dynamicResponseToFlatCell(dynamicResponses[index] || ""),
-        context_set: index === 0 ? intent.context_set || "" : "",
-        context_filter: index === 0 ? intent.context_filter || "" : "",
-      });
-    }
-  });
-
-  if (rows.length === 0) {
-    rows.push({
-      tag: "",
-      pattern: "",
-      static_response: "",
-      dynamic_response: "",
-      context_set: "",
-      context_filter: "",
-    });
-  }
-
-  return rows;
-};
-
-const rowsToCsv = (rows) => {
-  const lines = [
-    DATASET_EXPORT_HEADERS.join(","),
-    ...rows.map((row) =>
-      DATASET_EXPORT_HEADERS.map((header) =>
-        escapeCsvValue(row[header] || "")
-      ).join(",")
-    ),
-  ];
-  return `${lines.join("\r\n")}\r\n`;
-};
-
-const utf8Encoder = new TextEncoder();
-
-const encodeUtf8 = (value) => utf8Encoder.encode(String(value ?? ""));
-
-const writeUint16LE = (target, offset, value) => {
-  target[offset] = value & 0xff;
-  target[offset + 1] = (value >>> 8) & 0xff;
-};
-
-const writeUint32LE = (target, offset, value) => {
-  target[offset] = value & 0xff;
-  target[offset + 1] = (value >>> 8) & 0xff;
-  target[offset + 2] = (value >>> 16) & 0xff;
-  target[offset + 3] = (value >>> 24) & 0xff;
-};
-
-const concatUint8Arrays = (chunks) => {
-  const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const output = new Uint8Array(totalLength);
-  let offset = 0;
-  chunks.forEach((chunk) => {
-    output.set(chunk, offset);
-    offset += chunk.length;
-  });
-  return output;
-};
-
-const crc32Table = (() => {
-  const table = new Uint32Array(256);
-  for (let index = 0; index < 256; index += 1) {
-    let value = index;
-    for (let bit = 0; bit < 8; bit += 1) {
-      if ((value & 1) !== 0) {
-        value = 0xedb88320 ^ (value >>> 1);
-      } else {
-        value >>>= 1;
-      }
-    }
-    table[index] = value >>> 0;
-  }
-  return table;
-})();
-
-const computeCrc32 = (bytes) => {
-  let crc = 0xffffffff;
-  for (let index = 0; index < bytes.length; index += 1) {
-    crc = crc32Table[(crc ^ bytes[index]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-};
-
-const createStoredZipArchive = (entries) => {
-  const localEntries = [];
-  const centralEntries = [];
-  let localOffset = 0;
-
-  entries.forEach((entry) => {
-    const fileNameBytes = encodeUtf8(entry.name);
-    const fileBytes =
-      entry.data instanceof Uint8Array ? entry.data : encodeUtf8(entry.data);
-    const fileCrc = computeCrc32(fileBytes);
-    const fileSize = fileBytes.length;
-    const offsetOfLocalHeader = localOffset;
-
-    const localHeader = new Uint8Array(30);
-    writeUint32LE(localHeader, 0, 0x04034b50);
-    writeUint16LE(localHeader, 4, 20);
-    writeUint16LE(localHeader, 6, 0);
-    writeUint16LE(localHeader, 8, 0);
-    writeUint16LE(localHeader, 10, 0);
-    writeUint16LE(localHeader, 12, 0x0021);
-    writeUint32LE(localHeader, 14, fileCrc);
-    writeUint32LE(localHeader, 18, fileSize);
-    writeUint32LE(localHeader, 22, fileSize);
-    writeUint16LE(localHeader, 26, fileNameBytes.length);
-    writeUint16LE(localHeader, 28, 0);
-
-    localEntries.push(localHeader, fileNameBytes, fileBytes);
-    localOffset += localHeader.length + fileNameBytes.length + fileBytes.length;
-
-    const centralHeader = new Uint8Array(46);
-    writeUint32LE(centralHeader, 0, 0x02014b50);
-    writeUint16LE(centralHeader, 4, 20);
-    writeUint16LE(centralHeader, 6, 20);
-    writeUint16LE(centralHeader, 8, 0);
-    writeUint16LE(centralHeader, 10, 0);
-    writeUint16LE(centralHeader, 12, 0);
-    writeUint16LE(centralHeader, 14, 0x0021);
-    writeUint32LE(centralHeader, 16, fileCrc);
-    writeUint32LE(centralHeader, 20, fileSize);
-    writeUint32LE(centralHeader, 24, fileSize);
-    writeUint16LE(centralHeader, 28, fileNameBytes.length);
-    writeUint16LE(centralHeader, 30, 0);
-    writeUint16LE(centralHeader, 32, 0);
-    writeUint16LE(centralHeader, 34, 0);
-    writeUint16LE(centralHeader, 36, 0);
-    writeUint32LE(centralHeader, 38, 0);
-    writeUint32LE(centralHeader, 42, offsetOfLocalHeader);
-
-    centralEntries.push(centralHeader, fileNameBytes);
-  });
-
-  const localBytes = concatUint8Arrays(localEntries);
-  const centralBytes = concatUint8Arrays(centralEntries);
-  const endOfCentralDirectory = new Uint8Array(22);
-  writeUint32LE(endOfCentralDirectory, 0, 0x06054b50);
-  writeUint16LE(endOfCentralDirectory, 4, 0);
-  writeUint16LE(endOfCentralDirectory, 6, 0);
-  writeUint16LE(endOfCentralDirectory, 8, entries.length);
-  writeUint16LE(endOfCentralDirectory, 10, entries.length);
-  writeUint32LE(endOfCentralDirectory, 12, centralBytes.length);
-  writeUint32LE(endOfCentralDirectory, 16, localBytes.length);
-  writeUint16LE(endOfCentralDirectory, 20, 0);
-
-  return concatUint8Arrays([localBytes, centralBytes, endOfCentralDirectory]);
-};
-
-const toExcelColumnName = (columnIndex) => {
-  let value = columnIndex + 1;
-  let columnName = "";
-
-  while (value > 0) {
-    const remainder = (value - 1) % 26;
-    columnName = String.fromCharCode(65 + remainder) + columnName;
-    value = Math.floor((value - 1) / 26);
-  }
-
-  return columnName;
-};
-
-const escapeWorksheetText = (value) =>
-  String(value ?? "")
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-
-const rowsToXlsxBytes = (rows) => {
-  const matrixRows = [
-    DATASET_EXPORT_HEADERS,
-    ...rows.map((row) =>
-      DATASET_EXPORT_HEADERS.map((header) => String(row?.[header] ?? ""))
-    ),
-  ];
-
-  const worksheetRowsXml = matrixRows
-    .map((cells, rowIndex) => {
-      const rowNumber = rowIndex + 1;
-      const cellsXml = cells
-        .map((cellValue, columnIndex) => {
-          const cellRef = `${toExcelColumnName(columnIndex)}${rowNumber}`;
-          return `<c r="${cellRef}" t="inlineStr"><is><t xml:space="preserve">${escapeWorksheetText(
-            cellValue
-          )}</t></is></c>`;
-        })
-        .join("");
-      return `<row r="${rowNumber}">${cellsXml}</row>`;
-    })
-    .join("");
-
-  const lastColumn = toExcelColumnName(DATASET_EXPORT_HEADERS.length - 1);
-  const worksheetDimension = `A1:${lastColumn}${matrixRows.length}`;
-  const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <dimension ref="${worksheetDimension}"/>
-  <sheetData>${worksheetRowsXml}</sheetData>
-</worksheet>`;
-
-  const files = [
-    {
-      name: "[Content_Types].xml",
-      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-</Types>`,
-    },
-    {
-      name: "_rels/.rels",
-      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>`,
-    },
-    {
-      name: "xl/workbook.xml",
-      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-  <sheets>
-    <sheet name="Dataset" sheetId="1" r:id="rId1"/>
-  </sheets>
-</workbook>`,
-    },
-    {
-      name: "xl/_rels/workbook.xml.rels",
-      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>`,
-    },
-    {
-      name: "xl/styles.xml",
-      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="1">
-    <font>
-      <sz val="11"/>
-      <name val="Calibri"/>
-      <family val="2"/>
-    </font>
-  </fonts>
-  <fills count="2">
-    <fill><patternFill patternType="none"/></fill>
-    <fill><patternFill patternType="gray125"/></fill>
-  </fills>
-  <borders count="1">
-    <border><left/><right/><top/><bottom/><diagonal/></border>
-  </borders>
-  <cellStyleXfs count="1">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
-  </cellStyleXfs>
-  <cellXfs count="1">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-  </cellXfs>
-  <cellStyles count="1">
-    <cellStyle name="Normal" xfId="0" builtinId="0"/>
-  </cellStyles>
-</styleSheet>`,
-    },
-    {
-      name: "xl/worksheets/sheet1.xml",
-      data: worksheetXml,
-    },
-  ];
-
-  return createStoredZipArchive(files);
-};
-
 const triggerBrowserDownload = (fileName, payload, mimeType) => {
   const blob = new Blob([payload], { type: mimeType });
   const url = window.URL.createObjectURL(blob);
@@ -1765,175 +656,27 @@ const triggerBrowserDownload = (fileName, payload, mimeType) => {
   window.URL.revokeObjectURL(url);
 };
 
-const normalizeDynamicGroupForBackend = (rawItem) => {
-  const normalized = normalizeDynamicResponseItem(rawItem);
-  if (!normalized) {
-    return null;
+const extractFileNameFromContentDisposition = (headerValue) => {
+  const rawHeader = String(headerValue || "").trim();
+  if (!rawHeader) {
+    return "";
   }
 
-  if (typeof normalized === "string") {
-    return {
-      key: [],
-      values: [normalized],
-    };
-  }
-
-  const key = toCleanStringArray(normalized.key ?? normalized.keys);
-  const values = toCleanStringArray(
-    normalized.values ??
-      normalized.responses ??
-      normalized.answer ??
-      normalized.answers
-  );
-
-  if (key.length === 0 && values.length === 0) {
-    return null;
-  }
-
-  return {
-    key,
-    values,
-  };
-};
-
-const buildBackendResponses = (intent) => {
-  const staticResponses = toCleanStringArray(intent?.responses?.static);
-  const dynamicResponses = Array.isArray(intent?.responses?.dynamic)
-    ? intent.responses.dynamic
-        .map((item) => normalizeDynamicGroupForBackend(item))
-        .filter(Boolean)
-    : [];
-
-  if (dynamicResponses.length > 0) {
-    return dynamicResponses;
-  }
-
-  return staticResponses;
-};
-
-const buildBackendImportPayload = (normalizedDatasetPayload, contextFieldStyle = "content") => {
-  const normalized = normalizeDatasetPayload(
-    normalizedDatasetPayload,
-    normalizedDatasetPayload?.name || "dataset"
-  );
-
-  const useContextKeys = contextFieldStyle === "context";
-  const safeDatasetName = sanitizeDatasetName(normalized.name);
-
-  return {
-    name: safeDatasetName,
-    dataset_name: safeDatasetName,
-    datasetName: safeDatasetName,
-    description: normalized.description,
-    intents: normalized.intents.map((intent) => {
-      const payloadIntent = {
-        tag: intent.tag,
-        patterns: Array.isArray(intent.patterns) ? intent.patterns : [],
-        responses: buildBackendResponses(intent),
-      };
-
-      const contextSet = String(intent.context_set ?? "").trim();
-      const contextFilter = String(intent.context_filter ?? "").trim();
-
-      if (useContextKeys) {
-        payloadIntent.context_set = contextSet;
-        payloadIntent.context_filter = contextFilter;
-      } else {
-        payloadIntent.content_set = contextSet;
-        payloadIntent.content_filter = contextFilter;
-      }
-
-      return payloadIntent;
-    }),
-  };
-};
-
-const uploadDatasetJsonPayload = async (
-  datasetPayload,
-  datasetName,
-  options = {}
-) => {
-  const payloadString = JSON.stringify(datasetPayload, null, 2);
-  const jsonFile = new File(
-    [payloadString],
-    `${sanitizeDatasetName(datasetName)}.json`,
-    { type: "application/json" }
-  );
-
-  return uploadDatasetFile(jsonFile, datasetName, options);
-};
-
-const buildImportPayloadVariants = (basePayload) => {
-  const safeName = sanitizeDatasetName(
-    basePayload?.dataset_name ?? basePayload?.name ?? "imported_dataset"
-  );
-
-  return [
-    basePayload,
-    {
-      ...basePayload,
-      data: basePayload,
-      dataset_name: safeName,
-      datasetName: safeName,
-      name: safeName,
-    },
-    {
-      ...basePayload,
-      dataset: basePayload,
-      dataset_name: safeName,
-      datasetName: safeName,
-      name: safeName,
-    },
-  ];
-};
-
-const tryUploadPayloadVariants = async (
-  variants,
-  datasetName,
-  options = {}
-) => {
-  let lastError = null;
-
-  for (const variant of variants) {
+  const utf8Match = rawHeader.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) {
     try {
-      return await uploadDatasetJsonPayload(variant, datasetName, options);
-    } catch (error) {
-      const status = Number(error?.response?.status ?? 0);
-      if (status !== 400 && status !== 422) {
-        throw error;
-      }
-      lastError = error;
+      return decodeURIComponent(utf8Match[1]).replace(/^\"|\"$/g, "");
+    } catch {
+      return utf8Match[1].replace(/^\"|\"$/g, "");
     }
   }
 
-  if (lastError) {
-    throw lastError;
-  }
-};
-
-const downloadDatasetByFormat = (datasetPayload, format, fileNameBase) => {
-  const normalizedPayload = normalizeDatasetPayload(datasetPayload, fileNameBase);
-  if (format === "json") {
-    const jsonPayload = buildBackendImportPayload(normalizedPayload, "context");
-    triggerBrowserDownload(
-      `${fileNameBase}.json`,
-      JSON.stringify(jsonPayload, null, 2),
-      "application/json"
-    );
-    return;
+  const basicMatch = rawHeader.match(/filename=([^;]+)/i);
+  if (basicMatch?.[1]) {
+    return basicMatch[1].trim().replace(/^\"|\"$/g, "");
   }
 
-  const rows = datasetToFlatRows(normalizedPayload);
-  if (format === "csv") {
-    triggerBrowserDownload(`${fileNameBase}.csv`, rowsToCsv(rows), "text/csv;charset=utf-8");
-    return;
-  }
-
-  triggerBrowserDownload(
-    `${fileNameBase}.xlsx`,
-    rowsToXlsxBytes(rows),
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-  );
+  return "";
 };
 
 const uploadDatasetFile = async (file, datasetName, options = {}) => {
@@ -1943,6 +686,12 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
       ? options.onUploadProgress
       : null;
   const signal = options.signal;
+  const requestedFormat = String(options.format || "")
+    .trim()
+    .toLowerCase();
+  const normalizedFormat = supportedFileFormats.includes(requestedFormat)
+    ? requestedFormat
+    : "";
   const formData = new FormData();
   formData.append("file", file);
   // Send multiple aliases so backend parsers with different field names still receive the dataset name.
@@ -1950,15 +699,20 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
   formData.append("datasetName", safeDatasetName);
   formData.append("name", safeDatasetName);
 
+  const params = {
+    dataset_name: safeDatasetName,
+    datasetName: safeDatasetName,
+    name: safeDatasetName,
+  };
+  if (normalizedFormat) {
+    params.format = normalizedFormat;
+  }
+
   return axios.post(
     `${API_BASE_URL}/datasets/import`,
     formData,
     {
-      params: {
-        dataset_name: safeDatasetName,
-        datasetName: safeDatasetName,
-        name: safeDatasetName,
-      },
+      params,
       headers: {
         ...ngrokBypassHeaders,
       },
@@ -1971,43 +725,6 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
       signal,
     }
   );
-};
-
-const uploadDatasetPayload = async (
-  datasetPayload,
-  datasetName,
-  options = {}
-) => {
-  const normalized = normalizeDatasetPayload(datasetPayload, datasetName);
-  const shouldAutoRename = options.allowAutoRename !== false;
-  const requestedDatasetName = sanitizeDatasetName(datasetName || normalized.name);
-  const targetDatasetName = shouldAutoRename
-    ? sanitizeDatasetName(ensureUniqueDatasetName(requestedDatasetName))
-    : requestedDatasetName;
-  normalized.name = targetDatasetName;
-  const contentFieldPayload = buildBackendImportPayload(normalized, "content");
-  const contentVariants = buildImportPayloadVariants(contentFieldPayload);
-
-  try {
-    return await tryUploadPayloadVariants(
-      contentVariants,
-      targetDatasetName,
-      options
-    );
-  } catch (contentError) {
-    const status = Number(contentError?.response?.status ?? 0);
-    if (status !== 400 && status !== 422) {
-      throw contentError;
-    }
-
-    const contextFieldPayload = buildBackendImportPayload(normalized, "context");
-    const contextVariants = buildImportPayloadVariants(contextFieldPayload);
-    return tryUploadPayloadVariants(
-      contextVariants,
-      targetDatasetName,
-      options
-    );
-  }
 };
 
 const fetchDatasets = async () => {
@@ -2170,47 +887,12 @@ async function updateDatasetMetadataByName(datasetName, payload) {
     return;
   } catch (error) {
     const status = Number(error?.response?.status ?? 0);
-    if (![400, 404, 405, 422].includes(status)) {
+    if (status !== 405) {
       throw error;
     }
   }
 
   await axios.patch(endpoint, requestBody, datasetRequestConfig());
-}
-
-async function renameDatasetByClone(
-  sourceName,
-  targetName,
-  description,
-  options = {}
-) {
-  const onStage =
-    typeof options.onStage === "function" ? options.onStage : null;
-  const onUploadProgress =
-    typeof options.onUploadProgress === "function"
-      ? options.onUploadProgress
-      : undefined;
-
-  onStage?.("Exporting current dataset...", 56);
-  const exportResponse = await axios.get(
-    datasetEndpoint(sourceName, "/export"),
-    datasetRequestConfig()
-  );
-
-  const normalizedPayload = normalizeDatasetPayload(exportResponse.data, targetName);
-  normalizedPayload.name = targetName;
-  normalizedPayload.description = String(
-    description || normalizedPayload.description || ""
-  ).trim();
-
-  onStage?.("Uploading renamed dataset...", 64);
-  await uploadDatasetPayload(normalizedPayload, targetName, {
-    allowAutoRename: false,
-    onUploadProgress,
-  });
-
-  onStage?.("Removing old dataset...", 94);
-  await axios.delete(datasetEndpoint(sourceName), datasetRequestConfig());
 }
 
 async function handleDeleteDataset(dbName) {
@@ -2319,49 +1001,11 @@ async function handleSubmit() {
         return;
       }
 
-      if (isRename) {
-        try {
-          pushSaveProgress("Updating dataset metadata...", 34);
-          await updateDatasetMetadataByName(sourceName, {
-            name: safeDatasetName,
-            description: normalizedDescription,
-          });
-        } catch (renameError) {
-          const status = Number(renameError?.response?.status ?? 0);
-          if (![400, 404, 405, 409, 422].includes(status)) {
-            throw renameError;
-          }
-          pushSaveProgress("Renaming dataset and syncing data...", 48);
-          await renameDatasetByClone(
-            sourceName,
-            safeDatasetName,
-            normalizedDescription,
-            {
-              onStage: (stage, percent) => {
-                pushSaveProgress(stage, percent);
-              },
-              onUploadProgress: (progressEvent) => {
-                const total = Number(progressEvent?.total ?? 0);
-                const loaded = Number(progressEvent?.loaded ?? 0);
-
-                if (total > 0) {
-                  const percent = Math.min(92, Math.max(66, 66 + (loaded / total) * 24));
-                  pushSaveProgress("Uploading renamed dataset...", percent);
-                  return;
-                }
-
-                pushSaveProgress("Uploading renamed dataset...", null);
-              },
-            }
-          );
-        }
-      } else {
-        pushSaveProgress("Updating dataset metadata...", 48);
-        await updateDatasetMetadataByName(sourceName, {
-          name: safeDatasetName,
-          description: normalizedDescription,
-        });
-      }
+      pushSaveProgress("Updating dataset metadata...", isRename ? 34 : 48);
+      await updateDatasetMetadataByName(sourceName, {
+        name: safeDatasetName,
+        description: normalizedDescription,
+      });
     } else {
       pushSaveProgress("Creating dataset...", 48);
       await axios.post(
@@ -2479,16 +1123,21 @@ async function handleExportDataset(dbName, exportFormat = "json") {
   const operationController = beginCancelableOperation();
   const exportExtension = normalizedFormat;
   const exportTitle = `Exporting ${sanitizeDatasetName(dbName)}.${exportExtension}`;
+  const fallbackFileName = `${sanitizeDatasetName(dbName)}.${exportExtension}`;
   showOperationStatus({
     title: exportTitle,
     stage: "Requesting export from server...",
     indeterminate: true,
   });
 
-    try {
-      const res = await axios.get(
+  try {
+    const res = await axios.get(
       datasetEndpoint(dbName, "/export"),
       datasetRequestConfig({
+        params: {
+          format: normalizedFormat,
+        },
+        responseType: "blob",
         signal: operationController.signal,
         onDownloadProgress: (progressEvent) => {
           const total = Number(progressEvent?.total ?? 0);
@@ -2513,14 +1162,24 @@ async function handleExportDataset(dbName, exportFormat = "json") {
       })
     );
 
+    throwIfOperationCanceled(operationController.signal);
     showOperationStatus({
       title: exportTitle,
       stage: "Preparing file download...",
       percent: 95,
       indeterminate: false,
     });
-    downloadDatasetByFormat(res.data, normalizedFormat, sanitizeDatasetName(dbName));
-    throwIfOperationCanceled(operationController.signal);
+    const fileName =
+      extractFileNameFromContentDisposition(res?.headers?.["content-disposition"]) ||
+      fallbackFileName;
+    const mimeType = String(res?.headers?.["content-type"] || "").trim() || (
+      normalizedFormat === "xlsx"
+        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        : normalizedFormat === "csv"
+          ? "text/csv;charset=utf-8"
+          : "application/json"
+    );
+    triggerBrowserDownload(fileName, res.data, mimeType);
     showOperationStatus({
       title: exportTitle,
       stage: "Export completed.",
@@ -2564,11 +1223,44 @@ async function chooseExportFormat(dbName, format) {
   await handleExportDataset(dbName, format);
 }
 
-function downloadTemplateFile(format = "json") {
+async function downloadTemplateFile(format = "json") {
+  if (isImporting.value || isExporting.value) {
+    return;
+  }
   const selectedFormat = supportedFileFormats.includes(format) ? format : "json";
-  const templatePayload = createDatasetTemplate();
   isTemplateMenuOpen.value = false;
-  downloadDatasetByFormat(templatePayload, selectedFormat, TEMPLATE_FILE_NAME);
+
+  const fallbackFileName = `dataset_template.${selectedFormat}`;
+
+  try {
+    const response = await axios.get(
+      `${API_BASE_URL}/datasets/template`,
+      datasetRequestConfig({
+        params: { format: selectedFormat },
+        responseType: "blob",
+      })
+    );
+
+    const fileName =
+      extractFileNameFromContentDisposition(response?.headers?.["content-disposition"]) ||
+      fallbackFileName;
+
+    const mimeType = String(response?.headers?.["content-type"] || "").trim() || (
+      selectedFormat === "xlsx"
+        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        : selectedFormat === "csv"
+          ? "text/csv;charset=utf-8"
+          : "application/json"
+    );
+
+    triggerBrowserDownload(fileName, response.data, mimeType);
+  } catch (error) {
+    console.error("Template download failed:", error);
+    await alertDialog("Template download failed. Please try again.", {
+      title: "Download Template",
+      variant: "error",
+    });
+  }
 }
 
 const getImportAcceptByFormat = (format) => {
@@ -2578,7 +1270,7 @@ const getImportAcceptByFormat = (format) => {
   if (format === "csv") {
     return ".csv,text/csv";
   }
-  return ".xlsx,.xls,.xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/xml,text/xml";
+  return ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 };
 
 function triggerImportDataset(format = "json") {
@@ -2614,6 +1306,23 @@ async function handleImportDataset(event) {
     getFileNameWithoutExtension(file.name) || "imported_dataset"
   );
   const extension = getFileExtension(file.name);
+  const fallbackFormat = supportedFileFormats.includes(selectedImportFormat.value)
+    ? selectedImportFormat.value
+    : "";
+  const normalizedFormat = supportedFileFormats.includes(extension)
+    ? extension
+    : fallbackFormat;
+  if (!normalizedFormat) {
+    if (input) {
+      input.value = "";
+    }
+    await alertDialog("Unsupported file type. Please use JSON, CSV, or XLSX.", {
+      title: "Import Dataset",
+      variant: "error",
+    });
+    return;
+  }
+
   const defaultImportName = ensureUniqueDatasetName(fileNameWithoutExt);
   const importTitle = `Importing ${file.name || "dataset file"}`;
   const updateUploadProgress = (progressEvent) => {
@@ -2641,183 +1350,17 @@ async function handleImportDataset(event) {
   const operationController = beginCancelableOperation();
   showOperationStatus({
     title: importTitle,
-    stage: "Preparing file...",
-    percent: 4,
-    indeterminate: false,
+    stage: "Uploading file to server...",
+    percent: 8,
+    indeterminate: true,
   });
 
   try {
-    if (extension === "json") {
-      showOperationStatus({
-        title: importTitle,
-        stage: "Reading JSON file...",
-        percent: 12,
-        indeterminate: false,
-      });
-      const text = await file.text();
-      throwIfOperationCanceled(operationController.signal);
-      showOperationStatus({
-        title: importTitle,
-        stage: "Parsing JSON structure...",
-        percent: 22,
-        indeterminate: false,
-      });
-      const rawPayload = JSON.parse(text);
-      const payloadName = readDatasetNameFromPayload(rawPayload);
-      const preferredName = payloadName
-        ? sanitizeDatasetName(payloadName)
-        : defaultImportName;
-      const targetImportName = ensureUniqueDatasetName(preferredName);
-      const normalized = normalizeDatasetPayload(rawPayload, targetImportName);
-      normalized.name = targetImportName;
-      showOperationStatus({
-        title: importTitle,
-        stage: "Validating dataset rows...",
-        percent: 32,
-        indeterminate: false,
-      });
-      throwIfOperationCanceled(operationController.signal);
-      await uploadDatasetPayload(normalized, targetImportName, {
-        onUploadProgress: updateUploadProgress,
-        signal: operationController.signal,
-      });
-    } else if (extension === "csv") {
-      showOperationStatus({
-        title: importTitle,
-        stage: "Reading CSV file...",
-        percent: 12,
-        indeterminate: false,
-      });
-      const text = await file.text();
-      throwIfOperationCanceled(operationController.signal);
-      const rows = parseCsvRows(text);
-      showOperationStatus({
-        title: importTitle,
-        stage: "Converting CSV rows...",
-        percent: 30,
-        indeterminate: false,
-      });
-      const normalized = rowsToDatasetPayload(
-        rows,
-        defaultImportName,
-        "Imported from CSV file"
-      );
-      throwIfOperationCanceled(operationController.signal);
-      await uploadDatasetPayload(normalized, defaultImportName, {
-        onUploadProgress: updateUploadProgress,
-        signal: operationController.signal,
-      });
-    } else if (extension === "xml") {
-      showOperationStatus({
-        title: importTitle,
-        stage: "Reading Excel XML file...",
-        percent: 12,
-        indeterminate: false,
-      });
-      const text = await file.text();
-      throwIfOperationCanceled(operationController.signal);
-      const rows = parseExcelXmlRows(text);
-      showOperationStatus({
-        title: importTitle,
-        stage: "Converting spreadsheet rows...",
-        percent: 30,
-        indeterminate: false,
-      });
-      const normalized = rowsToDatasetPayload(
-        rows,
-        defaultImportName,
-        "Imported from Excel XML file"
-      );
-      throwIfOperationCanceled(operationController.signal);
-      await uploadDatasetPayload(normalized, defaultImportName, {
-        onUploadProgress: updateUploadProgress,
-        signal: operationController.signal,
-      });
-    } else if (extension === "xlsx") {
-      showOperationStatus({
-        title: importTitle,
-        stage: "Reading Excel file...",
-        percent: 12,
-        indeterminate: false,
-      });
-      let rows = [];
-      try {
-        rows = await parseXlsxRows(file);
-      } catch (xlsxParseError) {
-        console.warn("Falling back to raw XLSX upload:", xlsxParseError);
-        rows = [];
-      }
-      throwIfOperationCanceled(operationController.signal);
-      if (rows.length > 0) {
-        showOperationStatus({
-          title: importTitle,
-          stage: "Converting spreadsheet rows...",
-          percent: 30,
-          indeterminate: false,
-        });
-        const normalized = rowsToDatasetPayload(
-          rows,
-          defaultImportName,
-          "Imported from Excel file"
-        );
-        throwIfOperationCanceled(operationController.signal);
-        await uploadDatasetPayload(normalized, defaultImportName, {
-          onUploadProgress: updateUploadProgress,
-          signal: operationController.signal,
-        });
-      } else {
-        await uploadDatasetFile(file, defaultImportName, {
-          onUploadProgress: updateUploadProgress,
-          signal: operationController.signal,
-        });
-      }
-    } else if (extension === "xls") {
-      showOperationStatus({
-        title: importTitle,
-        stage: "Reading Excel file...",
-        percent: 12,
-        indeterminate: false,
-      });
-      const text = await file.text();
-      throwIfOperationCanceled(operationController.signal);
-      const rows = parseHtmlTableRows(text);
-      if (rows.length > 0) {
-        showOperationStatus({
-          title: importTitle,
-          stage: "Converting spreadsheet rows...",
-          percent: 30,
-          indeterminate: false,
-        });
-        const normalized = rowsToDatasetPayload(
-          rows,
-          defaultImportName,
-          "Imported from Excel file"
-        );
-        throwIfOperationCanceled(operationController.signal);
-        await uploadDatasetPayload(normalized, defaultImportName, {
-          onUploadProgress: updateUploadProgress,
-          signal: operationController.signal,
-        });
-      } else {
-        await uploadDatasetFile(file, defaultImportName, {
-          onUploadProgress: updateUploadProgress,
-          signal: operationController.signal,
-        });
-      }
-    } else {
-      showOperationStatus({
-        title: importTitle,
-        stage: "Unsupported file type.",
-        indeterminate: true,
-        tone: "error",
-      });
-      dismissOperationStatus();
-      await alertDialog("Unsupported file type. Please use JSON, Excel, or CSV.", {
-        title: "Import Dataset",
-        variant: "error",
-      });
-      return;
-    }
+    await uploadDatasetFile(file, defaultImportName, {
+      format: normalizedFormat,
+      onUploadProgress: updateUploadProgress,
+      signal: operationController.signal,
+    });
 
     showOperationStatus({
       title: importTitle,
