@@ -124,6 +124,7 @@ import { ref, computed, onMounted, watch } from "vue";
 import axios from "axios";
 import { useRouter, useRoute } from "vue-router";
 import { useAppDialog } from "../composables/useAppDialog";
+import { API_BASE_URL } from "../config/api";
 const router = useRouter();
 const route = useRoute();
 const { alertDialog, confirmDialog } = useAppDialog();
@@ -206,25 +207,23 @@ const routeSearchQuery =
 // Fetch tags from the backend
 onMounted(async () => {
   const response = await axios.get(
-    "https://welcome-bass-thankful.ngrok-free.app/datasets/" +
-    dbName +
-    "/intents/tags",
+    `${API_BASE_URL}/datasets/${dbName}/intents/tags`,
     {
       headers: {
         "ngrok-skip-browser-warning": true,
-        withCredentials: true,
       },
+      withCredentials: true,
     }
   );
   rawData.value = await response.data.data;
 
   const rawDB = await axios.get(
-    "https://welcome-bass-thankful.ngrok-free.app/datasets/" + dbName,
+    `${API_BASE_URL}/datasets/${dbName}`,
     {
       headers: {
         "ngrok-skip-browser-warning": true,
-        withCredentials: true,
       },
+      withCredentials: true,
     }
   );
   dbDetail.value = await rawDB.data;
@@ -403,15 +402,12 @@ async function handleDeleteTag(tagName) {
 
   try {
     const response = await axios.delete(
-      "https://welcome-bass-thankful.ngrok-free.app/datasets/" +
-      dbName +
-      "/intents/" +
-      tagName,
+      `${API_BASE_URL}/datasets/${dbName}/intents/${tagName}`,
       {
         headers: {
           "ngrok-skip-browser-warning": true,
-          withCredentials: true,
         },
+        withCredentials: true,
       }
     );
     if (response.status === 404) {

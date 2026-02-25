@@ -93,17 +93,27 @@
             >
               <header class="history-panel-header">
                 <h2>Chat History</h2>
-                <button
-                  type="button"
-                  class="history-close-btn"
-                  aria-label="Close chat history"
-                  @click="isHistoryPanelOpen = false"
-                >
-                  <i class="mdi mdi-close" aria-hidden="true" />
-                </button>
+                <div class="history-header-actions">
+                  <button
+                    type="button"
+                    class="history-clear-btn"
+                    :disabled="isHistoryLoading || isHistoryActionInProgress || chatHistoryItems.length === 0"
+                    @click="clearAllHistory"
+                  >
+                    Clear all
+                  </button>
+                  <button
+                    type="button"
+                    class="history-close-btn"
+                    aria-label="Close chat history"
+                    @click="isHistoryPanelOpen = false"
+                  >
+                    <i class="mdi mdi-close" aria-hidden="true" />
+                  </button>
+                </div>
               </header>
 
-              <div class="history-panel-body">
+              <div class="history-panel-body" @scroll.passive="handleHistoryPanelScroll">
                 <p v-if="isHistoryLoading" class="history-state-text">
                   Loading history...
                 </p>
@@ -115,17 +125,79 @@
                 </p>
 
                 <template v-else>
-                  <button
+                  <article
                     v-for="entry in chatHistoryItems"
                     :key="entry.id"
-                    type="button"
-                    class="history-item"
-                    @click="applyHistoryConversation(entry)"
+                    class="history-item-card"
                   >
-                    <span class="history-item-title">{{ entry.title }}</span>
-                    <span v-if="entry.preview" class="history-item-preview">{{ entry.preview }}</span>
-                    <span class="history-item-time">{{ entry.updatedAtLabel }}</span>
-                  </button>
+                    <div class="history-item-row">
+                      <button
+                        v-if="editingHistoryId !== String(entry.id)"
+                        type="button"
+                        class="history-item"
+                        :disabled="isHistoryActionInProgress"
+                        @click="applyHistoryConversation(entry)"
+                      >
+                        <span class="history-item-title">{{ entry.title }}</span>
+                        <span class="history-item-time">{{ entry.updatedAtLabel }}</span>
+                      </button>
+
+                      <div v-else class="history-item history-item-editing">
+                        <div class="history-rename-row">
+                          <input
+                            v-model="historyRenameDraft"
+                            type="text"
+                            class="history-rename-input"
+                            maxlength="120"
+                            aria-label="Rename conversation"
+                            @keydown.enter.prevent="saveHistoryRename(entry)"
+                            @keydown.esc.prevent="cancelHistoryRename"
+                            @blur="cancelHistoryRename"
+                          />
+                        </div>
+                        <span class="history-item-time">{{ entry.updatedAtLabel }}</span>
+                      </div>
+                      <div class="history-item-actions">
+                        <button
+                          type="button"
+                          class="history-item-more"
+                          :disabled="isHistoryActionInProgress || editingHistoryId === String(entry.id)"
+                          aria-label="History item actions"
+                          @click.stop="toggleHistoryItemMenu(String(entry.id), $event)"
+                        >
+                          <i class="mdi mdi-dots-horizontal" aria-hidden="true" />
+                        </button>
+
+                        <div
+                          v-if="openHistoryActionMenuId === String(entry.id)"
+                          class="history-item-menu"
+                          :style="historyActionMenuStyle"
+                          role="menu"
+                        >
+                          <button
+                            type="button"
+                            class="history-item-menu-btn"
+                            :disabled="isHistoryActionInProgress"
+                            role="menuitem"
+                            @click.stop="renameHistoryEntry(entry)"
+                          >
+                            <i class="mdi mdi-pencil-outline" aria-hidden="true" />
+                            Rename
+                          </button>
+                          <button
+                            type="button"
+                            class="history-item-menu-btn danger"
+                            :disabled="isHistoryActionInProgress"
+                            role="menuitem"
+                            @click.stop="deleteHistoryEntry(entry)"
+                          >
+                            <i class="mdi mdi-delete-outline" aria-hidden="true" />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
                 </template>
               </div>
             </section>
@@ -188,6 +260,7 @@
             :class="{ empty: messages.length === 0 }"
             role="log"
             aria-live="polite"
+            @scroll.passive="handleMessagesScroll"
           >
             <h2 v-if="messages.length === 0" class="welcome-text">
               Welcome to FSA Chatbot, How can I help you?
@@ -233,6 +306,7 @@
                         :src="message.map.embedUrl"
                         loading="lazy"
                         referrerpolicy="no-referrer-when-downgrade"
+                        @load="handleMapFrameLoad"
                       />
                       <div v-else class="assistant-map-fallback">
                         <i class="mdi mdi-map-marker-radius-outline" aria-hidden="true" />
@@ -288,9 +362,12 @@
 import axios from "axios";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { API_BASE_URL } from "../config/api";
+import { useAppDialog } from "../composables/useAppDialog";
 
 const router = useRouter();
 const route = useRoute();
+const { alertDialog, confirmDialog } = useAppDialog();
 
 const navItems = [
   {
@@ -323,8 +400,19 @@ const isModelMenuOpen = ref(false);
 const isVersionMenuOpen = ref(false);
 const isHistoryPanelOpen = ref(false);
 const isHistoryLoading = ref(false);
+const isHistoryActionInProgress = ref(false);
 const historyLoadError = ref("");
 const chatHistoryItems = ref([]);
+const currentConversationId = ref("");
+const openHistoryActionMenuId = ref("");
+const editingHistoryId = ref("");
+const historyRenameDraft = ref("");
+const historyActionMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+});
+const isMessageAreaNearBottom = ref(true);
+const SCROLL_BOTTOM_THRESHOLD = 56;
 
 const availableChatModels = ref([]);
 const selectedModelFamily = ref("");
@@ -332,6 +420,8 @@ const selectedChatModelId = ref("");
 const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
 const MODEL_TYPE_SGD = "sgdclassifier";
 const MODEL_TYPE_XLMR = "xlmr";
+
+const toModelIdString = (rawValue) => String(rawValue ?? "").trim();
 
 const normalizeModelFamilyValue = (rawValue) => {
   const normalized = String(rawValue ?? "").trim().toLowerCase();
@@ -407,7 +497,7 @@ const modelVersions = computed(() =>
   availableChatModels.value
     .filter((model) => classifyModelFamily(model) === selectedModelFamily.value)
     .map((model) => ({
-      value: model.model_id,
+      value: toModelIdString(model.model_id),
       label: formatVersionLabel(model.display_name || model.model_id),
     }))
 );
@@ -426,7 +516,7 @@ const readStoredChatModelSelection = () => {
 
     return {
       family: normalizeModelFamilyValue(parsed.family),
-      modelId: String(parsed.modelId ?? parsed.model_id ?? "").trim(),
+      modelId: toModelIdString(parsed.modelId ?? parsed.model_id),
     };
   } catch {
     return null;
@@ -462,7 +552,7 @@ const restoreChatModelSelection = () => {
   }
 
   const matchedModel = availableChatModels.value.find(
-    (model) => model.model_id === storedSelection.modelId
+    (model) => toModelIdString(model.model_id) === storedSelection.modelId
   );
   if (!matchedModel) {
     return;
@@ -484,7 +574,7 @@ const restoreChatModelSelection = () => {
   }
 };
 
-const apiBaseUrl = "https://welcome-bass-thankful.ngrok-free.app";
+const apiBaseUrl = API_BASE_URL;
 
 const apiRequestConfig = {
   headers: {
@@ -500,6 +590,25 @@ const historyListEndpoints = [
 ];
 
 const historyDetailEndpoints = [
+  (historyId) => `/chatbot/history/${encodeURIComponent(historyId)}/`,
+  (historyId) => `/chatbot/chat-history/${encodeURIComponent(historyId)}/`,
+  (historyId) => `/chatbot/conversations/${encodeURIComponent(historyId)}/`,
+];
+
+const historyDeleteEndpoints = [
+  (historyId) => `/chatbot/history/${encodeURIComponent(historyId)}/`,
+  (historyId) => `/chatbot/chat-history/${encodeURIComponent(historyId)}/`,
+  (historyId) => `/chatbot/conversations/${encodeURIComponent(historyId)}/history`,
+  (historyId) => `/chatbot/conversations/${encodeURIComponent(historyId)}/`,
+];
+
+const historyClearAllEndpoints = [
+  "/chatbot/history/",
+  "/chatbot/chat-history/",
+  "/chatbot/conversations/",
+];
+
+const historyRenameEndpoints = [
   (historyId) => `/chatbot/history/${encodeURIComponent(historyId)}/`,
   (historyId) => `/chatbot/chat-history/${encodeURIComponent(historyId)}/`,
   (historyId) => `/chatbot/conversations/${encodeURIComponent(historyId)}/`,
@@ -872,6 +981,9 @@ const extractAddressHintFromText = (rawText) => {
     /address\s+is\s+(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
     /located\s+at\s+(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
     /location\s*(?:is|:)\s*(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
+    /(?:address|location)\s*[:\-]\s*(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
+    /(?:អាសយដ្ឋាន|ទីតាំង)\s*(?:គឺ|នៅ|:)?\s*(.+?)(?:\s+(?:តាម|via)\s+(?:google\s*map|map).*)?$/i,
+    /ស្ថិតនៅ\s+(.+?)(?:\s+(?:តាម|via)\s+(?:google\s*map|map).*)?$/i,
   ];
 
   for (const matcher of matchers) {
@@ -879,6 +991,29 @@ const extractAddressHintFromText = (rawText) => {
     if (match?.[1]) {
       return match[1].replace(/\s+/g, " ").trim();
     }
+  }
+
+  const genericLocationKeywords = [
+    /\bstreet\b/i,
+    /\broad\b/i,
+    /\bsangkat\b/i,
+    /\bkhan\b/i,
+    /\bphnom penh\b/i,
+    /\bcambodia\b/i,
+    /អាសយដ្ឋាន/i,
+    /សង្កាត់/i,
+    /ខណ្ឌ/i,
+    /រាជធានី/i,
+    /ខេត្ត/i,
+  ];
+
+  const hasKeyword = genericLocationKeywords.some((pattern) =>
+    pattern.test(plainText)
+  );
+  const hasDelimiter = plainText.includes(",");
+
+  if (hasKeyword && hasDelimiter && plainText.length <= 220) {
+    return plainText;
   }
 
   return "";
@@ -1031,6 +1166,8 @@ const extractMapDataFromText = (rawText) => {
     return null;
   }
 
+  const addressHint = extractAddressHintFromText(text);
+
   const urlParts = parseMessageParts(text).filter((part) => part.type === "link");
   for (const urlPart of urlParts) {
     const coordinatePair = extractCoordinatePairFromMapUrl(urlPart.href);
@@ -1041,12 +1178,15 @@ const extractMapDataFromText = (rawText) => {
 
   const firstMapLink = urlParts.find((part) => isMapLikeUrl(part.href));
   if (firstMapLink) {
-    const addressHint = extractAddressHintFromText(text);
     if (addressHint) {
       return buildAddressMapCard(addressHint, firstMapLink.href);
     }
 
     return buildMapLinkCard(firstMapLink.href, deriveMapLabelFromUrl(firstMapLink.href));
+  }
+
+  if (addressHint) {
+    return buildAddressMapCard(addressHint);
   }
 
   const coordinatePair = extractCoordinatePairFromText(text);
@@ -1194,7 +1334,115 @@ const formatHistoryTimestamp = (rawTimestamp) => {
     return "Unknown time";
   }
 
-  return parsed.toLocaleString();
+  return parsed.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const UUID_LIKE_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const looksLikeConversationId = (value, conversationId = "") => {
+  const normalized = String(value ?? "").trim();
+  const normalizedConversationId = String(conversationId ?? "").trim();
+  if (!normalized) {
+    return false;
+  }
+  if (normalizedConversationId && normalized === normalizedConversationId) {
+    return true;
+  }
+  if (UUID_LIKE_PATTERN.test(normalized)) {
+    return true;
+  }
+  if (/^conversation[-_\s]?\d+$/i.test(normalized)) {
+    return true;
+  }
+  if (/^conversation(?:\s+id)?[-_\s:]*[0-9a-f-]{6,}$/i.test(normalized)) {
+    return true;
+  }
+  if (/^conv[-_\s]?[0-9a-f-]{8,}$/i.test(normalized)) {
+    return true;
+  }
+  if (/^session(?:\s+id)?[-_\s:]*[0-9a-f-]{6,}$/i.test(normalized)) {
+    return true;
+  }
+  return false;
+};
+
+const sanitizeHistoryTitle = (rawTitle, conversationId = "") => {
+  const normalized = String(rawTitle ?? "").trim().replace(/\s+/g, " ");
+  if (!normalized || looksLikeConversationId(normalized, conversationId)) {
+    return "";
+  }
+  return normalized;
+};
+
+const getModelFamilyLabel = (modelFamily) => {
+  const normalized = normalizeModelFamilyValue(modelFamily);
+  if (normalized === MODEL_TYPE_XLMR) {
+    return "XLM-R";
+  }
+  if (normalized === MODEL_TYPE_SGD) {
+    return "SGDClassifier";
+  }
+  return "";
+};
+
+const resolveModelLabelById = (modelId) => {
+  const normalizedModelId = toModelIdString(modelId);
+  if (!normalizedModelId) {
+    return "";
+  }
+  const matchedModel = availableChatModels.value.find(
+    (model) => toModelIdString(model.model_id) === normalizedModelId
+  );
+  if (!matchedModel) {
+    return "";
+  }
+  return formatVersionLabel(matchedModel.display_name || matchedModel.model_id);
+};
+
+const attachHistoryModelMeta = (entry) => {
+  const backendMeta = entry?.model && typeof entry.model === "object" ? entry.model : {};
+  const modelId = toModelIdString(
+    entry?.modelIdRaw ??
+      entry?.model_id ??
+      entry?.modelId ??
+      backendMeta.model_id
+  );
+  const modelFamily = normalizeModelFamilyValue(
+    entry?.modelFamilyRaw ??
+      entry?.model_family ??
+      entry?.model_type ??
+      entry?.classifier ??
+      backendMeta.model_type ??
+      backendMeta.model_family
+  );
+
+  const modelLabelRaw = String(
+    entry?.modelLabelRaw ??
+      entry?.model_label ??
+      entry?.model_name ??
+      entry?.display_name ??
+      backendMeta.model_display_name ??
+      backendMeta.model_label ??
+      ""
+  ).trim();
+  const modelLabel = modelLabelRaw || resolveModelLabelById(modelId);
+  const modelFamilyLabel = getModelFamilyLabel(modelFamily);
+  const modelSummary = [modelFamilyLabel, modelLabel].filter(Boolean).join(" - ");
+
+  return {
+    ...entry,
+    modelId,
+    modelFamily,
+    modelLabel,
+    modelSummary,
+  };
 };
 
 const normalizeHistoryItems = (payload) => {
@@ -1213,8 +1461,15 @@ const normalizeHistoryItems = (payload) => {
       entry?.messages ?? entry?.chat_history ?? entry?.chat ?? entry?.items
     );
 
-    const preview = messages[0]?.text
+    const historyId = String(
+      entry?.id ?? entry?.conversation_id ?? entry?.session_id ?? `history-${index}`
+    );
+
+    const previewRaw = messages[0]?.text
       || String(entry?.preview ?? entry?.last_message ?? "").trim();
+    const preview = looksLikeConversationId(previewRaw, historyId)
+      ? ""
+      : String(previewRaw ?? "").trim();
 
     const timestamp =
       entry?.updated_at
@@ -1224,21 +1479,42 @@ const normalizeHistoryItems = (payload) => {
       ?? entry?.createdAt
       ?? "";
 
-    return {
-      id: String(entry?.id ?? entry?.conversation_id ?? entry?.session_id ?? `history-${index}`),
-      title:
-        String(
-          entry?.title
-          ?? entry?.name
-          ?? entry?.conversation_name
-          ?? preview
-          ?? ""
-        ).trim() || `Conversation ${index + 1}`,
+    const incomingTitle = String(
+      entry?.title
+      ?? entry?.name
+      ?? entry?.conversation_name
+      ?? ""
+    ).trim();
+    const normalizedTitle =
+      sanitizeHistoryTitle(incomingTitle, historyId) ||
+      String(preview ?? "").trim() ||
+      `Conversation ${index + 1}`;
+
+    return attachHistoryModelMeta({
+      id: historyId,
+      title: normalizedTitle,
       preview,
       updatedAtRaw: timestamp,
       updatedAtLabel: formatHistoryTimestamp(timestamp),
       messages,
-    };
+      model: entry?.model,
+      modelIdRaw: toModelIdString(
+        entry?.model_id ?? entry?.modelId ?? entry?.model?.model_id
+      ),
+      modelFamilyRaw: normalizeModelFamilyValue(
+        entry?.model_family ??
+          entry?.model_type ??
+          entry?.classifier ??
+          entry?.model?.model_type
+      ),
+      modelLabelRaw: String(
+        entry?.model_label ??
+          entry?.model_name ??
+          entry?.display_name ??
+          entry?.model?.model_display_name ??
+          ""
+      ).trim(),
+    });
   });
 };
 
@@ -1296,6 +1572,102 @@ const fetchHistoryDetailMessages = async (historyId) => {
   return [];
 };
 
+const applyHistoryModelSelection = (entry) => {
+  const modelId = toModelIdString(entry?.modelId);
+  const modelFamily = normalizeModelFamilyValue(entry?.modelFamily);
+
+  if (!modelId && !modelFamily) {
+    return;
+  }
+
+  if (modelFamily) {
+    selectedModelFamily.value = modelFamily;
+  }
+
+  if (!modelId) {
+    return;
+  }
+
+  const matchedModel = availableChatModels.value.find(
+    (model) => toModelIdString(model.model_id) === modelId
+  );
+  if (!matchedModel) {
+    return;
+  }
+
+  selectedModelFamily.value = classifyModelFamily(matchedModel);
+  selectedChatModelId.value = toModelIdString(matchedModel.model_id);
+};
+
+const deleteHistoryByIdRemote = async (historyId) => {
+  for (const resolveEndpoint of historyDeleteEndpoints) {
+    try {
+      await axios.delete(
+        `${apiBaseUrl}${resolveEndpoint(historyId)}`,
+        apiRequestConfig
+      );
+      return true;
+    } catch (error) {
+      const status = Number(error?.response?.status ?? 0);
+      if (status === 404 || status === 405) {
+        continue;
+      }
+      throw error;
+    }
+  }
+  return false;
+};
+
+const renameHistoryByIdRemote = async (historyId, nextTitle) => {
+  const payload = {
+    title: nextTitle,
+    name: nextTitle,
+    conversation_name: nextTitle,
+  };
+
+  for (const resolveEndpoint of historyRenameEndpoints) {
+    const endpoint = `${apiBaseUrl}${resolveEndpoint(historyId)}`;
+    try {
+      await axios.patch(endpoint, payload, apiRequestConfig);
+      return true;
+    } catch (error) {
+      const status = Number(error?.response?.status ?? 0);
+      if (status === 404 || status === 405 || status === 501) {
+        try {
+          await axios.put(endpoint, payload, apiRequestConfig);
+          return true;
+        } catch (putError) {
+          const putStatus = Number(putError?.response?.status ?? 0);
+          if (putStatus === 404 || putStatus === 405 || putStatus === 501) {
+            continue;
+          }
+          throw putError;
+        }
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  return false;
+};
+
+const clearAllHistoryRemote = async () => {
+  for (const endpoint of historyClearAllEndpoints) {
+    try {
+      await axios.delete(`${apiBaseUrl}${endpoint}`, apiRequestConfig);
+      return true;
+    } catch (error) {
+      const status = Number(error?.response?.status ?? 0);
+      if (status === 404 || status === 405) {
+        continue;
+      }
+      throw error;
+    }
+  }
+  return false;
+};
+
 watch(
   modelVersions,
   () => {
@@ -1340,6 +1712,8 @@ const selectVersion = (versionId) => {
 
 const openHistoryPanel = async () => {
   isHistoryPanelOpen.value = true;
+  openHistoryActionMenuId.value = "";
+  cancelHistoryRename();
   isModelMenuOpen.value = false;
   isVersionMenuOpen.value = false;
   isHistoryLoading.value = true;
@@ -1364,15 +1738,214 @@ const openHistoryPanel = async () => {
 const toggleHistoryPanel = async () => {
   if (isHistoryPanelOpen.value) {
     isHistoryPanelOpen.value = false;
+    openHistoryActionMenuId.value = "";
+    cancelHistoryRename();
     return;
   }
   await openHistoryPanel();
+};
+
+const handleHistoryPanelScroll = () => {
+  if (openHistoryActionMenuId.value) {
+    openHistoryActionMenuId.value = "";
+  }
+  if (editingHistoryId.value) {
+    cancelHistoryRename();
+  }
+};
+
+const cancelHistoryRename = () => {
+  editingHistoryId.value = "";
+  historyRenameDraft.value = "";
+};
+
+const toggleHistoryItemMenu = (historyId, event) => {
+  if (isHistoryActionInProgress.value) {
+    return;
+  }
+  const normalizedId = String(historyId ?? "").trim();
+  if (!normalizedId) {
+    return;
+  }
+
+  if (openHistoryActionMenuId.value === normalizedId) {
+    openHistoryActionMenuId.value = "";
+    return;
+  }
+
+  const trigger = event?.currentTarget instanceof HTMLElement
+    ? event.currentTarget
+    : null;
+
+  if (trigger) {
+    const rect = trigger.getBoundingClientRect();
+    const menuWidth = 132;
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+    const left = Math.max(8, Math.min(rect.right - menuWidth, viewportWidth - menuWidth - 8));
+    historyActionMenuStyle.value = {
+      top: `${rect.bottom + 6}px`,
+      left: `${left}px`,
+    };
+  }
+
+  openHistoryActionMenuId.value = normalizedId;
+};
+
+const renameHistoryEntry = async (entry) => {
+  const historyId = String(entry?.id ?? "").trim();
+  if (!historyId || isHistoryActionInProgress.value) {
+    return;
+  }
+
+  openHistoryActionMenuId.value = "";
+  editingHistoryId.value = historyId;
+  historyRenameDraft.value = sanitizeHistoryTitle(entry?.title, historyId);
+
+  await nextTick();
+  const renameInput = historyPanelRef.value?.querySelector(".history-rename-input");
+  if (renameInput instanceof HTMLInputElement) {
+    renameInput.focus();
+    renameInput.select();
+  }
+};
+
+const saveHistoryRename = async (entry) => {
+  const historyId = String(entry?.id ?? "").trim();
+  if (!historyId || isHistoryActionInProgress.value) {
+    return;
+  }
+
+  const currentTitle = sanitizeHistoryTitle(entry?.title, historyId);
+  const nextTitle = sanitizeHistoryTitle(historyRenameDraft.value, historyId);
+  if (!nextTitle) {
+    cancelHistoryRename();
+    return;
+  }
+
+  if (nextTitle === currentTitle) {
+    cancelHistoryRename();
+    return;
+  }
+
+  isHistoryActionInProgress.value = true;
+  historyLoadError.value = "";
+  try {
+    const nowIso = new Date().toISOString();
+    const renamed = await renameHistoryByIdRemote(historyId, nextTitle);
+    if (!renamed) {
+      historyLoadError.value = "Could not rename the selected history.";
+      return;
+    }
+    chatHistoryItems.value = sortHistoryItems(
+      chatHistoryItems.value.map((item) =>
+        item.id === historyId
+          ? {
+              ...item,
+              title: nextTitle,
+              updatedAtRaw: nowIso,
+              updatedAtLabel: formatHistoryTimestamp(nowIso),
+            }
+          : item
+      )
+    );
+    cancelHistoryRename();
+  } catch (error) {
+    console.error("Failed to rename history entry:", error);
+    historyLoadError.value = "Could not rename the selected history.";
+  } finally {
+    isHistoryActionInProgress.value = false;
+  }
+};
+
+const deleteHistoryEntry = async (entry) => {
+  if (!entry?.id || isHistoryActionInProgress.value) {
+    return;
+  }
+  openHistoryActionMenuId.value = "";
+  if (editingHistoryId.value === String(entry.id ?? "").trim()) {
+    cancelHistoryRename();
+  }
+
+  const confirmed = await confirmDialog("Delete this conversation history?", {
+    title: "Chat History",
+    variant: "warning",
+    confirmText: "Delete",
+    cancelText: "Cancel",
+  });
+  if (!confirmed) {
+    return;
+  }
+
+  isHistoryActionInProgress.value = true;
+  historyLoadError.value = "";
+  try {
+    const deleted = await deleteHistoryByIdRemote(entry.id);
+    if (!deleted) {
+      historyLoadError.value = "History delete endpoint is not ready from backend yet.";
+      return;
+    }
+
+    chatHistoryItems.value = chatHistoryItems.value.filter(
+      (item) => item.id !== entry.id
+    );
+    if (currentConversationId.value === entry.id) {
+      currentConversationId.value = "";
+    }
+  } catch (error) {
+    console.error("Failed to delete history entry:", error);
+    historyLoadError.value = "Could not delete the selected history.";
+  } finally {
+    isHistoryActionInProgress.value = false;
+  }
+};
+
+const clearAllHistory = async () => {
+  if (isHistoryActionInProgress.value || chatHistoryItems.value.length === 0) {
+    return;
+  }
+  openHistoryActionMenuId.value = "";
+  cancelHistoryRename();
+
+  const confirmed = await confirmDialog("Clear all chat history?", {
+    title: "Chat History",
+    variant: "warning",
+    confirmText: "Clear all",
+    cancelText: "Cancel",
+  });
+  if (!confirmed) {
+    return;
+  }
+
+  isHistoryActionInProgress.value = true;
+  historyLoadError.value = "";
+  try {
+    const cleared = await clearAllHistoryRemote();
+    if (!cleared) {
+      historyLoadError.value = "History clear endpoint is not ready from backend yet.";
+      return;
+    }
+
+    chatHistoryItems.value = [];
+    messages.value = [];
+    currentConversationId.value = "";
+    await alertDialog("All chat history has been cleared.", {
+      title: "Chat History",
+      variant: "success",
+    });
+  } catch (error) {
+    console.error("Failed to clear all history:", error);
+    historyLoadError.value = "Could not clear chat history.";
+  } finally {
+    isHistoryActionInProgress.value = false;
+  }
 };
 
 const applyHistoryConversation = async (entry) => {
   if (!entry) {
     return;
   }
+  openHistoryActionMenuId.value = "";
+  cancelHistoryRename();
 
   let historyMessages = entry.messages;
   if (!historyMessages || historyMessages.length === 0) {
@@ -1390,6 +1963,9 @@ const applyHistoryConversation = async (entry) => {
     return;
   }
 
+  applyHistoryModelSelection(entry);
+  currentConversationId.value = String(entry.id ?? "").trim();
+
   messages.value = historyMessages.map((message, index) => ({
     id: `${entry.id}-${index}-${Math.random()}`,
     sender: message.sender,
@@ -1400,7 +1976,8 @@ const applyHistoryConversation = async (entry) => {
         : null,
   }));
   isHistoryPanelOpen.value = false;
-  scrollToBottom();
+  openHistoryActionMenuId.value = "";
+  scrollToBottom({ force: true, behavior: "auto" });
 };
 
 const handleDocumentClick = (event) => {
@@ -1431,10 +2008,44 @@ const handleDocumentClick = (event) => {
     !historyTriggerRef.value.contains(target)
   ) {
     isHistoryPanelOpen.value = false;
+    openHistoryActionMenuId.value = "";
+    cancelHistoryRename();
+  }
+
+  if (openHistoryActionMenuId.value && target instanceof Element) {
+    const clickedInsideActions =
+      target.closest(".history-item-actions") || target.closest(".history-item-menu");
+    if (!clickedInsideActions) {
+      openHistoryActionMenuId.value = "";
+    }
+  }
+
+  if (editingHistoryId.value && target instanceof Element) {
+    const clickedInsideRename =
+      target.closest(".history-item-editing") || target.closest(".history-item-menu");
+    if (!clickedInsideRename) {
+      cancelHistoryRename();
+    }
   }
 };
 
 const PROMPT_INPUT_MAX_HEIGHT = 132;
+
+const getDistanceFromBottom = () => {
+  const container = chatMessagesContainerRef.value;
+  if (!container) {
+    return 0;
+  }
+  return container.scrollHeight - container.scrollTop - container.clientHeight;
+};
+
+const refreshMessageAreaBottomState = () => {
+  isMessageAreaNearBottom.value = getDistanceFromBottom() <= SCROLL_BOTTOM_THRESHOLD;
+};
+
+const handleMessagesScroll = () => {
+  refreshMessageAreaBottomState();
+};
 
 const autoResizePromptInput = () => {
   const textarea = chatInputRef.value;
@@ -1460,12 +2071,29 @@ const handlePromptKeydown = (event) => {
   }
 };
 
-const scrollToBottom = async () => {
+const scrollToBottom = async ({ force = false, behavior = "smooth" } = {}) => {
   await nextTick();
-  if (chatMessagesContainerRef.value) {
-    chatMessagesContainerRef.value.scrollTop =
-      chatMessagesContainerRef.value.scrollHeight;
+  const container = chatMessagesContainerRef.value;
+  if (!container) {
+    return;
   }
+
+  if (!force && !isMessageAreaNearBottom.value) {
+    return;
+  }
+
+  container.scrollTo({
+    top: container.scrollHeight,
+    behavior,
+  });
+  isMessageAreaNearBottom.value = true;
+};
+
+const handleMapFrameLoad = () => {
+  if (!isMessageAreaNearBottom.value) {
+    return;
+  }
+  scrollToBottom({ behavior: "auto" });
 };
 
 const addMessage = (sender, text, options = {}) => {
@@ -1485,7 +2113,12 @@ const addMessage = (sender, text, options = {}) => {
     text: normalizedText,
     map: mapData,
   });
-  scrollToBottom();
+
+  const forceScroll = sender === "user";
+  scrollToBottom({
+    force: forceScroll,
+    behavior: forceScroll ? "smooth" : "auto",
+  });
 };
 
 const isSingleLineAssistantMessage = (message) => {
@@ -1521,15 +2154,25 @@ const sendMessage = async () => {
   isSending.value = true;
 
   try {
+    const numericModelId = Number.parseInt(String(selectedChatModelId.value), 10);
+    if (!Number.isFinite(numericModelId)) {
+      throw new Error("Selected model version is invalid.");
+    }
+
     const response = await axios.post(
       `${apiBaseUrl}/chatbot/handle-chat-request/`,
       {
-        model_id: selectedChatModelId.value,
+        model_id: numericModelId,
         query,
+        conversation_id: currentConversationId.value || undefined,
       },
       apiRequestConfig
     );
     const assistantText = response.data?.response || "No response returned.";
+    const conversationId = String(response?.data?.conversation_id ?? "").trim();
+    if (conversationId) {
+      currentConversationId.value = conversationId;
+    }
     addMessage("assistant", assistantText, {
       map: extractMapDataFromPayload(response.data, assistantText),
     });
@@ -1553,7 +2196,10 @@ onMounted(async () => {
     console.error("Failed to load models:", error);
   }
   restoreChatModelSelection();
-  nextTick(autoResizePromptInput);
+  nextTick(() => {
+    autoResizePromptInput();
+    refreshMessageAreaBottomState();
+  });
 });
 
 onUnmounted(() => {
@@ -1786,15 +2432,13 @@ onUnmounted(() => {
   color: #6b7280;
 }
 
-.history-trigger:hover,
-.history-trigger.open {
+.history-trigger:hover {
   background: #ecfdf3;
   border-color: #86efac;
   color: #166534;
 }
 
-.history-trigger:hover i,
-.history-trigger.open i {
+.history-trigger:hover i {
   color: #15803d;
 }
 
@@ -1827,6 +2471,34 @@ onUnmounted(() => {
   margin: 0;
   font-size: 1rem;
   color: #111827;
+}
+
+.history-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.history-clear-btn {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.76rem;
+  font-weight: 600;
+  min-height: 30px;
+  padding: 0 0.6rem;
+  cursor: pointer;
+}
+
+.history-clear-btn:hover:not(:disabled) {
+  background: #f9fafb;
+  border-color: #94a3b8;
+}
+
+.history-clear-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .history-close-btn {
@@ -1864,10 +2536,11 @@ onUnmounted(() => {
 }
 
 .history-item {
-  width: 100%;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  border-radius: 10px;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
   padding: 0.6rem 0.65rem;
   text-align: left;
   display: flex;
@@ -1878,14 +2551,167 @@ onUnmounted(() => {
 
 .history-item:hover {
   background: #f9fafb;
+}
+
+.history-item-editing {
+  cursor: default;
+  gap: 0.35rem;
+}
+
+.history-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.history-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111827;
+  font-size: 0.88rem;
+  padding: 0 0.55rem;
+  font-family: inherit;
+}
+
+.history-rename-input:focus {
+  outline: none;
+  border-color: #94a3b8;
+}
+
+.history-item-card {
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border-radius: 10px;
+  overflow: visible;
+  position: relative;
+}
+
+.history-item-card:hover {
   border-color: #cbd5e1;
 }
 
+.history-item-row {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.history-item-actions {
+  position: relative;
+  padding: 0.28rem 0.28rem 0 0;
+  flex-shrink: 0;
+}
+
+.history-item-more {
+  border: none;
+  border-radius: 8px;
+  min-width: 30px;
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  color: #6b7280;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.history-item-more:hover:not(:disabled) {
+  color: #111827;
+  background: #f3f4f6;
+}
+
+.history-item-more:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.history-item-menu {
+  position: fixed;
+  min-width: 132px;
+  z-index: 220;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 2px;
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.14);
+}
+
+.history-item-menu-btn {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #374151;
+  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+  min-height: 32px;
+  margin: 0;
+  padding: 6px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.history-item-menu-btn i {
+  font-size: 0.95rem;
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.history-item-menu-btn:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.history-item-menu-btn.danger {
+  color: #b91c1c;
+}
+
+.history-item-menu-btn.danger:hover:not(:disabled) {
+  background: #fff1f2;
+}
+
+.history-item-menu-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .history-item-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
   font-size: 0.92rem;
   color: #111827;
   font-weight: 600;
   line-height: 1.25;
+}
+
+.history-item-model {
+  font-size: 0.78rem;
+  color: #166534;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .history-item-preview {
@@ -1897,6 +2723,9 @@ onUnmounted(() => {
 }
 
 .history-item-time {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.74rem;
   color: #9ca3af;
 }
@@ -2106,7 +2935,6 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
 }
-
 .option-title {
   font-size: 1rem;
   font-weight: 600;
@@ -2159,6 +2987,15 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.messages-area::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .messages-area.empty {

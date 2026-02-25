@@ -246,6 +246,7 @@ import { useRoute, useRouter } from "vue-router";
 import { QuillEditor } from "@vueup/vue-quill";
 import "@vueup/vue-quill/dist/vue-quill.snow.css";
 import { useAppDialog } from "../composables/useAppDialog";
+import { API_BASE_URL } from "../config/api";
 
 const router = useRouter(); // for go to other page
 const route = useRoute(); // for accessing route parameters
@@ -253,6 +254,17 @@ const { alertDialog } = useAppDialog();
 
 const showIntentNotice = (message, variant = "info") =>
   alertDialog(message, { title: "Intent", variant });
+
+const shouldUseNgrokBypassHeader = /ngrok/i.test(API_BASE_URL);
+const apiRequestHeaders = shouldUseNgrokBypassHeader
+  ? { "ngrok-skip-browser-warning": "true" }
+  : {};
+const apiRequestConfig = {
+  ...(Object.keys(apiRequestHeaders).length > 0
+    ? { headers: apiRequestHeaders }
+    : {}),
+  withCredentials: true,
+};
 
 const navItems = [
   {
@@ -306,10 +318,59 @@ const currentTag = ref({
   questions: [""], //patterns
   answers: [""], //responses
   answerGroups: [], //for dynamic responses
+  context_set: "",
+  context_filter: "",
 });
 const dbName = String(
   route.params.dbName ?? window.location.pathname.split("/")[2] ?? ""
 );
+
+const encodePathSegment = (value) =>
+  encodeURIComponent(String(value ?? "").trim());
+
+const buildIntentEndpoint = (intentTag, suffix = "") =>
+  `${API_BASE_URL}/datasets/${encodePathSegment(dbName)}/intents/${encodePathSegment(intentTag)}${suffix}`;
+
+const buildIntentsBaseEndpoint = () =>
+  `${API_BASE_URL}/datasets/${encodePathSegment(dbName)}/intents/`;
+
+const extractIntentErrorMessage = (
+  error,
+  fallback = "An error occurred while updating the tag. Please try again."
+) => {
+  const detail = error?.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) {
+    return detail.trim();
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const flattened = detail
+      .map((item) => {
+        if (typeof item === "string") {
+          return item;
+        }
+        if (item && typeof item === "object") {
+          return item.msg || item.message || "";
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("; ")
+      .trim();
+    if (flattened) {
+      return flattened;
+    }
+  }
+  const message = String(
+    error?.response?.data?.message ??
+    error?.response?.data?.error ??
+    error?.message ??
+    ""
+  ).trim();
+  if (!error?.response && (error?.code === "ERR_NETWORK" || /network error/i.test(message))) {
+    return `Cannot connect to backend (${API_BASE_URL}). Please check backend server and CORS configuration.`;
+  }
+  return message || fallback;
+};
 
 const parsePositiveInt = (rawValue) => {
   const parsed = Number.parseInt(String(rawValue ?? "").trim(), 10);
@@ -343,125 +404,88 @@ const navigateBackToDataList = () => {
 };
 const allowMultiPresetAdd = ref(false);
 const groupPresetSelections = ref({});
-const keyPresets = [
-  {
-    id: "fsa",
-    label: "FSA",
-    values: [
-      "អ.ស.ហ.",
-      "អាជ្ញាធរសេវាហិរញ្ញវត្ថុមិនមែនធនាគារ",
-      "Financial Services Authority",
-      "FSA",
-      "Non-bank FSA",
-      "Non-bank Financial Services Authority",
-    ],
-  },
-  {
-    id: "gs-fsa",
-    label: "GS-FSA",
-    values: [
-      "អគ្គលេខាធិការដ្ឋានអាជ្ញាធរសេវាហិរញ្ញវត្ថុមិនមែនធនាគារ",
-      "អគ្គលេខាធិការដ្ឋាន អ.ស.ហ.",
-      "General Secretariat of NBFSA",
-      "General Secretariat of FSA",
-      "GS-FSA",
-      "General Secretariat of Non-Bank Financial Services Authority",
-      "General Secretariat of Financial Services Authority",
-    ],
-  },
-  {
-    id: "ftc",
-    label: "FTC",
-    values: [
-      "មជ្ឈមណ្ឌលបច្ចេកវិទ្យាហិរញ្ញវត្ថុ",
-      "FTC",
-      "Fintech Center",
-      "FSA Fintech Center",
-      "Fintech Center of FSA",
-      "Fintech Center of the Secretariat General of FSA",
-    ],
-  },
-  {
-    id: "irc",
-    label: "IRC",
-    values: [
-      "និយ័តករធានារ៉ាប់រងកម្ពុជា",
-      "និយ័តករធានារ៉ាប់រង",
-      "ន.ធ.ក.",
-      "IRC",
-      "Insurance Regulator of Cambodia",
-      "Insurance Regulator",
-      "Insurance Regulator of FSA",
-    ],
-  },
-  {
-    id: "rpr",
-    label: "RPR",
-    values: [
-      "RPR",
-      "និយ័តករអាជីវកម្មអចលនវត្ថុ និងបញ្ចាំ",
-      "និយ័តករអាជីវកម្មអចលនវត្ថុនិងបញ្ចាំ",
-      "Real Estate Business and Pawnshop Regulator",
-      "Real Estate and Pawnshop Regulator",
-    ],
-  },
-  {
-    id: "serc",
-    label: "SERC",
-    values: [
-      "SERC",
-      "និយ័តករមូលបត្រកម្ពុជា",
-      "ន.ម.ក.",
-      "Securities and Exchange Regulator of Cambodia",
-    ],
-  },
-  {
-    id: "acar",
-    label: "ACAR",
-    values: [
-      "ACAR",
-      "និយ័តករគណនេយ្យនិងសវនកម្ម",
-      "Accounting and Auditing Regulator",
-    ],
-  },
-  {
-    id: "tr",
-    label: "TR",
-    values: [
-      "TR",
-      "និយ័តករបរធនបាលកិច្ច",
-      "ន.ប.ធ.",
-      "Trust Regulator",
-      "Trust Regulator of Cambodia",
-    ],
-  },
-  {
-    id: "ssr",
-    label: "SSR",
-    values: [
-      "SSR",
-      "និយ័តករសន្តិសុខសង្គម",
-      "Social Security Regulator",
-      "Social Security Regulator of Cambodia",
-    ],
-  },
-  {
-    id: "iau",
-    label: "IAU",
-    values: [
-      "IAU",
-      "អង្គភាពសវនកម្មផ្ទៃក្នុង",
-      "Internal Audit Unit",
-      "Internal Audit Unit of FSA",
-    ],
-  },
-];
+const defaultKeyPresets = [];
+const keyPresets = ref(defaultKeyPresets);
 
 const normalizePresetValue = (value) =>
   String(value ?? "")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ");
+
+const normalizePresetId = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const normalizePresetListFromPayload = (payload) => {
+  const rawSource = payload?.data ?? payload;
+  const rawItems = Array.isArray(rawSource)
+    ? rawSource
+    : rawSource && typeof rawSource === "object"
+      ? Object.entries(rawSource).map(([id, config]) => ({
+        id,
+        label: config?.shortcut ?? config?.label ?? id,
+        values: config?.values,
+      }))
+      : [];
+
+  const normalized = [];
+  const idSet = new Set();
+
+  for (const rawItem of rawItems) {
+    if (!rawItem || typeof rawItem !== "object") continue;
+
+    const label = String(rawItem.label ?? rawItem.shortcut ?? rawItem.id ?? "").trim();
+    const idCandidate = normalizePresetId(rawItem.id ?? label);
+    if (!label || !idCandidate || idSet.has(idCandidate)) continue;
+
+    const valuesRaw = Array.isArray(rawItem.values) ? rawItem.values : [];
+    const values = [];
+    const seenValues = new Set();
+
+    for (const value of valuesRaw) {
+      const text = String(value ?? "").trim();
+      const normalizedValue = normalizePresetValue(text);
+      if (!text || seenValues.has(normalizedValue)) continue;
+      seenValues.add(normalizedValue);
+      values.push(text);
+    }
+
+    if (values.length === 0) continue;
+
+    normalized.push({
+      id: idCandidate,
+      label,
+      values,
+    });
+    idSet.add(idCandidate);
+  }
+
+  return normalized;
+};
+
+const fetchKeyPresets = async () => {
+  try {
+    const response = await axios.get(
+      `${API_BASE_URL}/datasets/quick-presets/keys`,
+      apiRequestConfig
+    );
+
+    const presetList = normalizePresetListFromPayload(response?.data);
+    if (presetList.length > 0) {
+      keyPresets.value = presetList;
+      return;
+    }
+  } catch (error) {
+    console.warn("Failed to fetch quick presets from backend.", error);
+  }
+
+  keyPresets.value = defaultKeyPresets;
+};
 
 function getSelectedPresetIds(groupIndex) {
   return groupPresetSelections.value[groupIndex] || [];
@@ -493,7 +517,7 @@ function syncGroupKeysFromPresets(groupIndex) {
   const mergedKeys = [];
   const seen = new Set();
   for (const presetId of selectedPresetIds) {
-    const preset = keyPresets.find((item) => item.id === presetId);
+    const preset = keyPresets.value.find((item) => item.id === presetId);
     if (!preset) continue;
 
     for (const rawValue of preset.values) {
@@ -542,34 +566,56 @@ function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
 }
 
 onMounted(async () => {
+  fetchKeyPresets();
+
   //read data when in edit mode
   if (isEditMode) {
-    const tag = await axios.get(
-      `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}`,
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-          withCredentials: true,
-        },
-      }
-    );
-    const isObject = typeof tag.data.responses[0] === "object";
+    const tag = await axios.get(buildIntentEndpoint(tagName), apiRequestConfig);
+    const rawResponses = tag.data?.responses;
+    const directResponses = Array.isArray(rawResponses) ? rawResponses : [];
+    const dynamicResponses = Array.isArray(rawResponses?.dynamic)
+      ? rawResponses.dynamic
+      : [];
+    const staticResponses = Array.isArray(rawResponses?.static)
+      ? rawResponses.static
+      : [];
+
+    const responseList =
+      dynamicResponses.length > 0
+        ? dynamicResponses
+        : staticResponses.length > 0
+          ? staticResponses
+          : directResponses;
+    const isObject =
+      dynamicResponses.length > 0 ||
+      (responseList.length > 0 && typeof responseList[0] === "object");
+    const contextSet = String(
+      tag.data?.context_set ?? tag.data?.content_set ?? ""
+    ).trim();
+    const contextFilter = String(
+      tag.data?.context_filter ?? tag.data?.content_filter ?? ""
+    ).trim();
+
     originalData.value = JSON.parse(
       JSON.stringify({
         name: tag.data.tag,
-        questions: tag.data.patterns,
+        questions: Array.isArray(tag.data?.patterns) ? tag.data.patterns : [],
         responseType: isObject ? "dynamic" : "normal",
-        answerGroups: isObject ? tag.data.responses : [],
-        answers: isObject ? [""] : tag.data.responses,
+        answerGroups: isObject ? responseList : [],
+        answers: isObject ? [""] : responseList,
+        context_set: contextSet,
+        context_filter: contextFilter,
       })
     );
 
     currentTag.value = {
       name: tag.data.tag,
-      questions: tag.data.patterns,
+      questions: Array.isArray(tag.data?.patterns) ? tag.data.patterns : [],
       responseType: isObject ? "dynamic" : "normal",
-      answerGroups: isObject ? tag.data.responses : [],
-      answers: isObject ? [""] : tag.data.responses,
+      answerGroups: isObject ? responseList : [],
+      answers: isObject ? [""] : responseList,
+      context_set: contextSet,
+      context_filter: contextFilter,
     };
   }
 });
@@ -610,6 +656,11 @@ const cleanText = (text) => {
 
 function validateTag() {
   if (isDynamic.value) {
+    if (!Array.isArray(currentTag.value.answerGroups) || currentTag.value.answerGroups.length === 0) {
+      void showIntentNotice("At least one dynamic group is required.", "warning");
+      return false;
+    }
+
     for (const group of currentTag.value.answerGroups) {
       // Check keys: we check the trimmed version, but DON'T save it back to group.key
       const hasKey = (group.key || []).some(k => k.trim() !== "");
@@ -661,12 +712,21 @@ async function updateTag() {
       );
       //change only name
       if (changedKeys.length === 1 && changedKeys[0] === "name") {
+        const previousTag = String(tagName ?? "").trim();
+        const nextTag = String(currentTag.value.name ?? "").trim();
+        if (!nextTag || nextTag === previousTag) {
+          await showIntentNotice("No changes detected. Nothing to save.", "info");
+          isSaving.value = false;
+          return;
+        }
+
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/tag`,
+            buildIntentEndpoint(tagName, "/tag"),
             {
-              new_tag: currentTag.value.name,
-            }
+              new_tag: nextTag,
+            },
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -676,9 +736,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.\n" +
-              error.response.data.detail
-              ,
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -689,16 +747,11 @@ async function updateTag() {
         console.log("Current Questions:", currentTag.value.questions);
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/patterns`,
+            buildIntentEndpoint(tagName, "/patterns"),
             {
               new_patterns: currentTag.value.questions,
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -708,7 +761,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -721,16 +774,11 @@ async function updateTag() {
       ) {
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/responses/static`,
+            buildIntentEndpoint(tagName, "/responses/static"),
             {
               new_responses: currentTag.value.answers,
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -740,7 +788,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -753,16 +801,11 @@ async function updateTag() {
       ) {
         await axios
           .patch(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}/responses/dynamic`,
+            buildIntentEndpoint(tagName, "/responses/dynamic"),
             {
               new_response_dicts: currentTag.value.answerGroups,
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -772,19 +815,19 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
       }
-      //change multiple fields
-      else if (changedKeys.length > 1) {
+      //change other fields or multiple fields
+      else {
         console.log("Multiple fields changed, updating all.");
         console.log("Current Tag Data to be sent:", currentTag.value);
 
         await axios
           .put(
-            `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/${tagName}`,
+            buildIntentEndpoint(tagName),
             {
               tag: currentTag.value.name,
               patterns: currentTag.value.questions,
@@ -792,13 +835,10 @@ async function updateTag() {
               responses: isDynamic.value
                 ? currentTag.value.answerGroups
                 : currentTag.value.answers,
+              context_set: currentTag.value.context_set || "",
+              context_filter: currentTag.value.context_filter || "",
             },
-            {
-              headers: {
-                "ngrok-skip-browser-warning": true,
-                withCredentials: true,
-              },
-            }
+            apiRequestConfig
           )
           .then(async (response) => {
             console.log(response);
@@ -808,7 +848,7 @@ async function updateTag() {
           .catch(async (error) => {
             console.log(error);
             await showIntentNotice(
-              "An error occurred while updating the tag. Please try again.",
+              extractIntentErrorMessage(error),
               "error"
             );
           });
@@ -825,7 +865,7 @@ async function saveTag() {
   if (validateTag()) {
     await axios
       .post(
-        `https://welcome-bass-thankful.ngrok-free.app/datasets/${dbName}/intents/`,
+        buildIntentsBaseEndpoint(),
         [
           {
             tag: currentTag.value.name,
@@ -838,12 +878,7 @@ async function saveTag() {
             content_filter: currentTag.value.context_filter || "",
           },
         ],
-        {
-          headers: {
-            "ngrok-skip-browser-warning": true,
-            withCredentials: true,
-          },
-        }
+        apiRequestConfig
       )
       .then(async (response) => {
         console.log(response);
@@ -852,8 +887,10 @@ async function saveTag() {
       })
       .catch(async (error) => {
         await showIntentNotice(
-          `An error occurred while updating the tag. Please try again. error: ${error.response.data.detail}`
-          ,
+          extractIntentErrorMessage(
+            error,
+            "An error occurred while creating the intent. Please try again."
+          ),
           "error"
         );
       });
