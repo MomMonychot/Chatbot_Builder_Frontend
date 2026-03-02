@@ -6,35 +6,34 @@
       </div>
 
       <div class="top-controls">
-        <p class="header-title">Fintech Center of the Secretariat General of FSA</p>
+        <p class="header-title">
+          <span class="header-title-full">Fintech Center of the Secretariat General of FSA</span>
+          <span class="header-title-short">FinTech of FSA</span>
+        </p>
+        <button type="button" class="mobile-login-icon-btn" aria-label="Log in">
+          <i class="mdi mdi-account-circle-outline" aria-hidden="true" />
+        </button>
       </div>
     </header>
 
     <div class="fsa-layout">
-      <aside class="left-nav" aria-label="Primary Navigation">
-        <div class="sidebar-top">
-          <nav class="nav-list">
-            <button
-              v-for="item in navItems"
-              :key="item.id"
-              type="button"
-              class="nav-item"
-              :class="{ active: activeNavItem === item.id }"
-              @click="goTo(item.id)"
-            >
-              <span class="nav-icon" v-html="item.icon" />
-              <span class="nav-label">{{ item.label }}</span>
-            </button>
-          </nav>
-        </div>
-
-        <button type="button" class="login-btn">Log In</button>
-      </aside>
+      <AppSidebar />
 
       <main class="chat-stage">
         <div class="page-header chat-page-header">
           <h1>Chat</h1>
           <div class="chat-header-controls">
+            <button
+              type="button"
+              class="new-chat-trigger"
+              :disabled="isSending"
+              aria-label="Start new chat"
+              @click="startNewChat"
+            >
+              <i class="mdi mdi-square-edit-outline" aria-hidden="true" />
+              <span>New chat</span>
+            </button>
+
             <button
               ref="historyTriggerRef"
               type="button"
@@ -361,31 +360,11 @@
 <script setup>
 import axios from "axios";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import AppSidebar from "../components/AppSidebar.vue";
 import { API_BASE_URL } from "../config/api";
 import { useAppDialog } from "../composables/useAppDialog";
 
-const router = useRouter();
-const route = useRoute();
 const { alertDialog, confirmDialog } = useAppDialog();
-
-const navItems = [
-  {
-    id: "chat",
-    label: "Chat",
-    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
-  },
-  {
-    id: "data",
-    label: "Data",
-    icon: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M56 16V48C56 52.42 45.25 56 32 56C18.75 56 8 52.42 8 48V16" stroke="currentColor" stroke-width="3.6"></path><path d="M56 16C56 20.42 45.25 24 32 24C18.75 24 8 20.42 8 16C8 11.58 18.75 8 32 8C45.25 8 56 11.58 56 16Z" stroke="currentColor" stroke-width="3.6"></path><path d="M56 32C56 36.42 45.25 40 32 40C18.75 40 8 36.42 8 32" stroke="currentColor" stroke-width="3.6"></path></svg>`,
-  },
-  {
-    id: "training",
-    label: "Training",
-    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 22V11M19 7V2M12 22V17M12 13V2M5 22V11M5 7V2M3 11H7M17 11H21M10 13H14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
-  },
-];
 
 const messages = ref([]);
 const newMessage = ref("");
@@ -418,6 +397,8 @@ const availableChatModels = ref([]);
 const selectedModelFamily = ref("");
 const selectedChatModelId = ref("");
 const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
+const CHAT_SESSION_STORAGE_KEY = "fsa:chat:active-session";
+const CHAT_SESSION_TTL_MS = 60 * 60 * 1000;
 const MODEL_TYPE_SGD = "sgdclassifier";
 const MODEL_TYPE_XLMR = "xlmr";
 
@@ -456,11 +437,6 @@ const modelFamilyOptions = [
     subtitle: "Transformer model for multilingual language understanding",
   },
 ];
-
-const activeNavItem = computed(() => {
-  const segment = route.path.split("/")[1];
-  return segment === "" ? "data" : segment;
-});
 
 const selectedModelFamilyLabel = computed(() => {
   if (!selectedModelFamily.value) {
@@ -535,6 +511,137 @@ const persistChatModelSelection = () => {
   } catch {
     // Keep chat usable even if localStorage is blocked.
   }
+};
+
+const clearStoredChatSession = () => {
+  try {
+    localStorage.removeItem(CHAT_SESSION_STORAGE_KEY);
+  } catch {
+    // Keep chat usable even if localStorage is blocked.
+  }
+};
+
+const persistChatSession = () => {
+  try {
+    const hasSessionData =
+      messages.value.length > 0 ||
+      String(newMessage.value || "").trim().length > 0 ||
+      String(currentConversationId.value || "").trim().length > 0;
+
+    if (!hasSessionData) {
+      clearStoredChatSession();
+      return;
+    }
+
+    const payload = {
+      savedAt: new Date().toISOString(),
+      conversationId: String(currentConversationId.value || "").trim(),
+      draft: String(newMessage.value || ""),
+      messages: messages.value
+        .map((message) => {
+          const sender = normalizeSender(message?.sender);
+          const text = String(message?.text ?? "").trim();
+          if (!text) {
+            return null;
+          }
+          return {
+            id: String(message?.id ?? `${Date.now()}-${Math.random()}`),
+            sender,
+            text,
+            map:
+              sender === "assistant" && message?.map && typeof message.map === "object"
+                ? {
+                    lat:
+                      typeof message.map.lat === "number" ? message.map.lat : null,
+                    lng:
+                      typeof message.map.lng === "number" ? message.map.lng : null,
+                    label: String(message.map.label || ""),
+                    embedUrl: String(message.map.embedUrl || ""),
+                    openUrl: String(message.map.openUrl || ""),
+                  }
+                : null,
+          };
+        })
+        .filter(Boolean),
+    };
+
+    localStorage.setItem(CHAT_SESSION_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Keep chat usable even if localStorage is blocked.
+  }
+};
+
+const readStoredChatSession = () => {
+  try {
+    const raw = localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") {
+      clearStoredChatSession();
+      return null;
+    }
+
+    const savedAtMs = new Date(parsed.savedAt || "").getTime();
+    if (!Number.isFinite(savedAtMs) || Date.now() - savedAtMs > CHAT_SESSION_TTL_MS) {
+      clearStoredChatSession();
+      return null;
+    }
+
+    const restoredMessages = Array.isArray(parsed.messages)
+      ? parsed.messages
+          .map((message, index) => {
+            const sender = normalizeSender(message?.sender);
+            const rawText = String(message?.text ?? "").trim();
+            const text =
+              sender === "assistant"
+                ? normalizeAssistantMessageText(rawText)
+                : rawText;
+            if (!text) {
+              return null;
+            }
+
+            const normalizedMessage = {
+              id: String(message?.id ?? `${Date.now()}-cached-${index}`),
+              sender,
+              text,
+            };
+
+            if (sender !== "assistant") {
+              return { ...normalizedMessage, map: null };
+            }
+
+            return {
+              ...normalizedMessage,
+              map:
+                extractMapDataFromPayload(message, text) ?? extractMapDataFromText(text),
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+    return {
+      conversationId: String(parsed.conversationId || "").trim(),
+      draft: String(parsed.draft || ""),
+      messages: restoredMessages,
+    };
+  } catch {
+    clearStoredChatSession();
+    return null;
+  }
+};
+
+const restoreStoredChatSession = () => {
+  const storedSession = readStoredChatSession();
+  if (!storedSession) {
+    return;
+  }
+
+  currentConversationId.value = storedSession.conversationId;
+  newMessage.value = storedSession.draft;
+  messages.value = storedSession.messages;
 };
 
 const restoreChatModelSelection = () => {
@@ -1300,11 +1407,19 @@ const extractMapDataFromPayload = (rawPayload, fallbackText = "") => {
 };
 
 const normalizeHistoryMessages = (rawMessages) => {
-  if (!Array.isArray(rawMessages)) {
+  const sourceMessages = Array.isArray(rawMessages)
+    ? rawMessages
+    : Array.isArray(rawMessages?.results)
+      ? rawMessages.results
+      : Array.isArray(rawMessages?.items)
+        ? rawMessages.items
+        : [];
+
+  if (!Array.isArray(sourceMessages) || sourceMessages.length === 0) {
     return [];
   }
 
-  return rawMessages
+  return sourceMessages
     .map((message, index) => {
       const rawText = String(
         message?.text ?? message?.content ?? message?.message ?? ""
@@ -1544,11 +1659,18 @@ const fetchHistoryList = async () => {
 };
 
 const fetchHistoryDetailMessages = async (historyId) => {
+  const detailRequestConfig = {
+    ...apiRequestConfig,
+    params: {
+      limit: 100,
+    },
+  };
+
   for (const resolveEndpoint of historyDetailEndpoints) {
     try {
       const response = await axios.get(
         `${apiBaseUrl}${resolveEndpoint(historyId)}`,
-        apiRequestConfig
+        detailRequestConfig
       );
 
       const normalized = normalizeHistoryItems(response.data);
@@ -1559,7 +1681,10 @@ const fetchHistoryDetailMessages = async (historyId) => {
       return normalizeHistoryMessages(
         response?.data?.messages
         ?? response?.data?.chat_history
+        ?? response?.data?.conversation?.messages
         ?? response?.data?.data?.messages
+        ?? response?.data?.results
+        ?? response?.data?.data?.results
       );
     } catch (error) {
       const status = error?.response?.status;
@@ -1684,6 +1809,14 @@ watch(
 watch([selectedModelFamily, selectedChatModelId], () => {
   persistChatModelSelection();
 });
+
+watch(
+  [messages, newMessage, currentConversationId],
+  () => {
+    persistChatSession();
+  },
+  { deep: true }
+);
 
 const toggleModelMenu = () => {
   isModelMenuOpen.value = !isModelMenuOpen.value;
@@ -1927,7 +2060,9 @@ const clearAllHistory = async () => {
 
     chatHistoryItems.value = [];
     messages.value = [];
+    newMessage.value = "";
     currentConversationId.value = "";
+    clearStoredChatSession();
     await alertDialog("All chat history has been cleared.", {
       title: "Chat History",
       variant: "success",
@@ -1947,22 +2082,35 @@ const applyHistoryConversation = async (entry) => {
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
 
-  let historyMessages = entry.messages;
-  if (!historyMessages || historyMessages.length === 0) {
-    try {
-      historyMessages = await fetchHistoryDetailMessages(entry.id);
-    } catch (error) {
-      console.error("Failed to load history conversation details:", error);
-      historyLoadError.value = "Could not load selected conversation.";
-      return;
+  let historyMessages = [];
+  let detailFetchFailed = false;
+
+  try {
+    const detailedMessages = await fetchHistoryDetailMessages(entry.id);
+    if (Array.isArray(detailedMessages) && detailedMessages.length > 0) {
+      historyMessages = detailedMessages;
     }
+  } catch (error) {
+    detailFetchFailed = true;
+    console.error("Failed to load history conversation details:", error);
+  }
+
+  if (
+    historyMessages.length === 0 &&
+    Array.isArray(entry?.messages) &&
+    entry.messages.length > 0
+  ) {
+    historyMessages = entry.messages;
   }
 
   if (!Array.isArray(historyMessages) || historyMessages.length === 0) {
-    historyLoadError.value = "Selected history has no messages yet.";
+    historyLoadError.value = detailFetchFailed
+      ? "Could not load selected conversation."
+      : "Selected history has no messages yet.";
     return;
   }
 
+  historyLoadError.value = "";
   applyHistoryModelSelection(entry);
   currentConversationId.value = String(entry.id ?? "").trim();
 
@@ -2134,12 +2282,21 @@ const isSingleLineAssistantMessage = (message) => {
   return text.length <= 90;
 };
 
-const goTo = (itemId) => {
-  if (itemId === "data") {
-    router.push("/");
+const startNewChat = async () => {
+  if (isSending.value) {
     return;
   }
-  router.push(`/${itemId}`);
+
+  isHistoryPanelOpen.value = false;
+  openHistoryActionMenuId.value = "";
+  cancelHistoryRename();
+  messages.value = [];
+  newMessage.value = "";
+  currentConversationId.value = "";
+  clearStoredChatSession();
+  await nextTick();
+  autoResizePromptInput();
+  refreshMessageAreaBottomState();
 };
 
 const sendMessage = async () => {
@@ -2186,6 +2343,7 @@ const sendMessage = async () => {
 
 onMounted(async () => {
   document.addEventListener("click", handleDocumentClick);
+  restoreStoredChatSession();
   try {
     const response = await axios.get(
       `${apiBaseUrl}/models/?fetch_full=false`,
@@ -2199,6 +2357,9 @@ onMounted(async () => {
   nextTick(() => {
     autoResizePromptInput();
     refreshMessageAreaBottomState();
+    if (messages.value.length > 0) {
+      scrollToBottom({ force: true, behavior: "auto" });
+    }
   });
 });
 
@@ -2255,6 +2416,10 @@ onUnmounted(() => {
   min-width: 0;
 }
 
+.header-title-short {
+  display: none;
+}
+
 .top-controls {
   display: flex;
   align-items: center;
@@ -2264,6 +2429,25 @@ onUnmounted(() => {
   margin-left: 0;
   position: relative;
   z-index: 20;
+}
+
+.mobile-login-icon-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #ffffff;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.mobile-login-icon-btn .mdi {
+  font-size: 1.2rem;
+  line-height: 1;
 }
 
 .fsa-layout {
@@ -2432,6 +2616,27 @@ onUnmounted(() => {
   color: #6b7280;
 }
 
+.new-chat-trigger {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: #1f2937;
+  min-height: 42px;
+  padding: 0 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.new-chat-trigger i {
+  font-size: 1.05rem;
+  color: #6b7280;
+}
+
 .history-trigger:hover {
   background: #ecfdf3;
   border-color: #86efac;
@@ -2440,6 +2645,21 @@ onUnmounted(() => {
 
 .history-trigger:hover i {
   color: #15803d;
+}
+
+.new-chat-trigger:hover:not(:disabled) {
+  background: #ecfdf3;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.new-chat-trigger:hover:not(:disabled) i {
+  color: #15803d;
+}
+
+.new-chat-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .history-panel {
@@ -3278,25 +3498,30 @@ onUnmounted(() => {
 
 @media (max-width: 980px) {
   .shell-page-header {
-    grid-template-columns: 1fr;
-    align-items: flex-start;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
   }
 
   .header-brand {
-    width: 100%;
-    justify-content: flex-start;
+    width: auto;
+    justify-content: center;
+    padding: 0 6px 0 0;
   }
 
   .top-controls {
     width: 100%;
     justify-content: flex-start;
     margin-left: 0;
-    overflow-x: auto;
-    padding-bottom: 2px;
+    min-width: 0;
+    overflow: hidden;
+    padding-bottom: 0;
   }
 
   .header-title {
     max-width: 100%;
+    font-size: clamp(0.92rem, 2.8vw, 1.12rem);
   }
 
   .trigger-text {
@@ -3305,6 +3530,8 @@ onUnmounted(() => {
 
   .fsa-layout {
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: start;
   }
 
   .left-nav {
@@ -3323,8 +3550,8 @@ onUnmounted(() => {
   }
 
   .sidebar-logo {
-    width: 68px;
-    height: 68px;
+    width: 52px;
+    height: 52px;
   }
 
   .nav-list {
@@ -3348,14 +3575,21 @@ onUnmounted(() => {
   }
 
   .chat-page-header {
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+    align-items: center;
   }
 
-  .chat-header-controls,
+  .chat-header-controls {
+    width: auto;
+    margin-left: auto;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
   .version-controls {
-    width: 100%;
+    width: auto;
     justify-content: flex-start;
   }
 
@@ -3380,5 +3614,62 @@ onUnmounted(() => {
     max-width: calc(100vw - 170px);
   }
 
+}
+
+@media (max-width: 980px) and (min-width: 769px) {
+  .mobile-login-icon-btn {
+    display: inline-flex;
+    width: auto;
+    min-width: 94px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+  }
+
+  .mobile-login-icon-btn .mdi {
+    display: none;
+  }
+
+  .mobile-login-icon-btn::after {
+    content: "Log In";
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+  }
+}
+
+@media (max-width: 768px) {
+  .top-controls {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mobile-login-icon-btn {
+    display: inline-flex;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .mobile-login-icon-btn::after {
+    content: none;
+  }
+
+  .mobile-login-icon-btn .mdi {
+    display: inline-flex;
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .header-title-full {
+    display: none;
+  }
+
+  .header-title-short {
+    display: inline;
+  }
 }
 </style>

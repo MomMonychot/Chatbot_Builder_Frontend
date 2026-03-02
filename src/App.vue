@@ -1,11 +1,15 @@
 <script setup>
-import { computed, ref } from "vue";
-import { RouterView, useRoute } from "vue-router";
-import Sidebar from "./components/sidebar.vue";
+import { RouterView } from "vue-router";
 import AppDialogHost from "./components/AppDialogHost.vue";
 
-// This state variable now lives in the parent, where it belongs.
-// It controls the layout of the parent's children.
+/*
+Legacy shell logic is intentionally disabled.
+Current pages render their own layout and sidebar.
+
+import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
+import Sidebar from "./components/sidebar.vue";
+
 const isContentCollapsed = ref(false);
 const route = useRoute();
 const isChatLayout = computed(
@@ -18,20 +22,16 @@ const isChatLayout = computed(
     route.name === "model"
 );
 
-// This function receives the payload (the true/false value) from the sidebar's event.
 function handleSidebarToggle(isSidebarNowOpen) {
-  // Update the parent's state based on the child's state.
   isContentCollapsed.value = !isSidebarNowOpen;
 }
-
-// import { useTheme } from "vuetify";
-// const theme = useTheme();
-// function toggleTheme() {
-//   theme.global.name.value = theme.global.current.value.dark ? "light" : "dark";
-// }
+*/
 </script>
 
 <template>
+  <RouterView />
+  <!-- Legacy shell (disabled) -->
+  <!--
   <RouterView v-if="isChatLayout" />
   <div v-else style="display: flex; justify-content: space-between">
     <Sidebar @toggled="handleSidebarToggle" />
@@ -39,5 +39,6 @@ function handleSidebarToggle(isSidebarNowOpen) {
       <RouterView />
     </div>
   </div>
+  -->
   <AppDialogHost />
 </template>

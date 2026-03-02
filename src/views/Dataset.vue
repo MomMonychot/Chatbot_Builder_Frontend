@@ -6,30 +6,18 @@
       </div>
 
       <div class="top-controls">
-        <p class="header-title">Fintech Center of the Secretariat General of FSA</p>
+        <p class="header-title">
+          <span class="header-title-full">Fintech Center of the Secretariat General of FSA</span>
+          <span class="header-title-short">FinTech of FSA</span>
+        </p>
+        <button type="button" class="mobile-login-icon-btn" aria-label="Log in">
+          <i class="mdi mdi-account-circle-outline" aria-hidden="true" />
+        </button>
       </div>
     </header>
 
     <div class="fsa-layout">
-      <aside class="left-nav" aria-label="Primary Navigation">
-        <div class="sidebar-top">
-          <nav class="nav-list">
-            <button
-              v-for="item in navItems"
-              :key="item.id"
-              type="button"
-              class="nav-item"
-              :class="{ active: activeNavItem === item.id }"
-              @click="goTo(item.id)"
-            >
-              <span class="nav-icon" v-html="item.icon" />
-              <span class="nav-label">{{ item.label }}</span>
-            </button>
-          </nav>
-        </div>
-
-        <button type="button" class="login-btn">Log In</button>
-      </aside>
+      <AppSidebar />
 
       <main class="feature-stage">
         <div class="main-container">
@@ -322,6 +310,7 @@
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import AppSidebar from "../components/AppSidebar.vue";
 import { useAppDialog } from "../composables/useAppDialog";
 import { API_BASE_URL } from "../config/api";
 const pencilIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" /></svg>`;
@@ -337,37 +326,6 @@ const shouldUseNgrokBypassHeader = /ngrok/i.test(API_BASE_URL);
 const ngrokBypassHeaders = shouldUseNgrokBypassHeader
   ? { "ngrok-skip-browser-warning": "true" }
   : {};
-
-const navItems = [
-  {
-    id: "chat",
-    label: "Chat",
-    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
-  },
-  {
-    id: "data",
-    label: "Data",
-    icon: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M56 16V48C56 52.42 45.25 56 32 56C18.75 56 8 52.42 8 48V16" stroke="currentColor" stroke-width="3.6"></path><path d="M56 16C56 20.42 45.25 24 32 24C18.75 24 8 20.42 8 16C8 11.58 18.75 8 32 8C45.25 8 56 11.58 56 16Z" stroke="currentColor" stroke-width="3.6"></path><path d="M56 32C56 36.42 45.25 40 32 40C18.75 40 8 36.42 8 32" stroke="currentColor" stroke-width="3.6"></path></svg>`,
-  },
-  {
-    id: "training",
-    label: "Training",
-    icon: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 22V11M19 7V2M12 22V17M12 13V2M5 22V11M5 7V2M3 11H7M17 11H21M10 13H14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
-  },
-];
-
-const activeNavItem = computed(() => {
-  const segment = route.path.split("/")[1];
-  return segment === "" ? "data" : segment;
-});
-
-const goTo = (itemId) => {
-  if (itemId === "data") {
-    router.push("/");
-    return;
-  }
-  router.push(`/${itemId}`);
-};
 
 const isModalVisible = ref(false);
 const newDatasetName = ref("");
@@ -813,7 +771,7 @@ function openModal() {
   isModalVisible.value = true;
 }
 function addnewDataset() {
-  editingDataset.value = false;
+  editingDataset.value = null;
   openModal();
 }
 
@@ -894,6 +852,7 @@ async function updateDatasetMetadataByName(datasetName, payload) {
 
   await axios.patch(endpoint, requestBody, datasetRequestConfig());
 }
+
 
 async function handleDeleteDataset(dbName) {
   const confirmed = await confirmDialog(
@@ -1236,7 +1195,10 @@ async function downloadTemplateFile(format = "json") {
     const response = await axios.get(
       `${API_BASE_URL}/datasets/template`,
       datasetRequestConfig({
-        params: { format: selectedFormat },
+        params: {
+          format: selectedFormat,
+          _ts: Date.now(), // avoid browser/ngrok cache for updated template files
+        },
         responseType: "blob",
       })
     );
@@ -1479,6 +1441,25 @@ async function handleImportDataset(event) {
   z-index: 20;
 }
 
+.mobile-login-icon-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #ffffff;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.mobile-login-icon-btn .mdi {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
 .header-title {
   margin: 0;
   color: #f1c259;
@@ -1490,6 +1471,10 @@ async function handleImportDataset(event) {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+}
+
+.header-title-short {
+  display: none;
 }
 
 .fsa-layout {
@@ -1610,9 +1595,9 @@ async function handleImportDataset(event) {
 .dataset-page-header {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, clamp(260px, 30vw, 560px)) minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: clamp(10px, 1.2vw, 16px);
   margin-bottom: 16px;
   border-bottom: 1px solid #e5e7eb;
   padding-bottom: 14px;
@@ -1888,11 +1873,19 @@ async function handleImportDataset(event) {
 
 .header-search {
   width: 100%;
+  min-width: 0;
+  --search-height: clamp(34px, calc(30px + 0.8vw), 44px);
+  --search-icon-size: clamp(15px, calc(13px + 0.35vw), 18px);
+  --search-icon-pad-start: clamp(9px, calc(8px + 0.35vw), 12px);
+  --search-input-pad-start: clamp(8px, calc(7px + 0.3vw), 12px);
+  --search-input-pad-end: clamp(9px, calc(8px + 0.4vw), 14px);
+  --search-font-size: clamp(0.86rem, calc(0.78rem + 0.22vw), 0.96rem);
 }
 
 .header-search-field {
   width: 100%;
-  height: 42px;
+  height: var(--search-height);
+  min-height: 36px;
   border: 1px solid #d1d5db;
   border-radius: 999px;
   background: #ffffff;
@@ -1906,7 +1899,7 @@ async function handleImportDataset(event) {
   width: auto;
   min-width: 0;
   height: 100%;
-  padding-left: 12px;
+  padding-left: var(--search-icon-pad-start);
   color: #9ca3af;
   display: inline-flex;
   align-items: center;
@@ -1914,16 +1907,16 @@ async function handleImportDataset(event) {
 }
 
 .header-search-icon svg {
-  width: 18px;
-  height: 18px;
+  width: var(--search-icon-size);
+  height: var(--search-icon-size);
 }
 
 .header-search-input {
   width: 100%;
   height: 100%;
   border: none;
-  padding: 0 14px 0 12px;
-  font-size: 0.95rem;
+  padding: 0 var(--search-input-pad-end) 0 var(--search-input-pad-start);
+  font-size: var(--search-font-size);
   color: #111827;
   background: transparent;
 }
@@ -2250,19 +2243,35 @@ async function handleImportDataset(event) {
   gap: 8px;
 }
 
+@media (max-width: 1280px) and (min-width: 981px) {
+  .dataset-page-header {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr) auto;
+  }
+}
+
 @media (max-width: 980px) {
   .shell-page-header {
-    grid-template-columns: 1fr;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
     gap: 8px;
+    margin-bottom: 6px;
   }
 
   .header-brand {
-    width: 100%;
-    justify-content: flex-start;
+    width: auto;
+    justify-content: center;
+    padding: 0 6px 0 0;
+  }
+
+  .top-controls {
+    min-width: 0;
+    overflow: hidden;
   }
 
   .fsa-layout {
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: start;
   }
 
   .left-nav {
@@ -2281,8 +2290,8 @@ async function handleImportDataset(event) {
   }
 
   .sidebar-logo {
-    width: 68px;
-    height: 68px;
+    width: 52px;
+    height: 52px;
   }
 
   .nav-list {
@@ -2297,6 +2306,7 @@ async function handleImportDataset(event) {
 
   .header-title {
     max-width: 100%;
+    font-size: clamp(0.92rem, 2.8vw, 1.12rem);
   }
 
   .dataset-page-header {
@@ -2340,6 +2350,73 @@ async function handleImportDataset(event) {
   .transfer-progress-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 980px) and (min-width: 769px) {
+  .mobile-login-icon-btn {
+    display: inline-flex;
+    width: auto;
+    min-width: 94px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+  }
+
+  .mobile-login-icon-btn .mdi {
+    display: none;
+  }
+
+  .mobile-login-icon-btn::after {
+    content: "Log In";
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+  }
+}
+
+@media (max-width: 768px) {
+  .top-controls {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mobile-login-icon-btn {
+    display: inline-flex;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .mobile-login-icon-btn::after {
+    content: none;
+  }
+
+  .mobile-login-icon-btn .mdi {
+    display: inline-flex;
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .header-title-full {
+    display: none;
+  }
+
+  .header-title-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-search {
+    --search-height: 36px;
+    --search-icon-size: 16px;
+    --search-icon-pad-start: 10px;
+    --search-input-pad-start: 8px;
+    --search-input-pad-end: 10px;
   }
 }
 </style>
