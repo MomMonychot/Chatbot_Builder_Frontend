@@ -341,13 +341,22 @@
                 @keydown="handlePromptKeydown"
               />
               <button
+                v-if="isSending"
+                type="button"
+                class="send-btn cancel-btn"
+                aria-label="Cancel request"
+                @click="cancelSendMessage"
+              >
+                <i class="mdi mdi-close" aria-hidden="true" />
+              </button>
+              <button
+                v-else
                 type="submit"
                 class="send-btn"
-                :disabled="isSending || !newMessage.trim() || !selectedChatModelId"
+                :disabled="!newMessage.trim() || !selectedChatModelId"
                 aria-label="Send message"
               >
-                <span v-if="isSending" class="spinner" />
-                <i v-else class="mdi mdi-arrow-right" aria-hidden="true" />
+                <i class="mdi mdi-arrow-right" aria-hidden="true" />
               </button>
             </div>
           </form>
@@ -369,6 +378,7 @@ const { alertDialog, confirmDialog } = useAppDialog();
 const messages = ref([]);
 const newMessage = ref("");
 const isSending = ref(false);
+const activeSendAbortController = ref(null);
 const chatInputRef = ref(null);
 const chatMessagesContainerRef = ref(null);
 const modelDropdownRef = ref(null);
@@ -2299,6 +2309,32 @@ const startNewChat = async () => {
   refreshMessageAreaBottomState();
 };
 
+const generateClientConversationId = () => {
+  const cryptoApi = globalThis?.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === "function") {
+    return cryptoApi.randomUUID();
+  }
+  return `conv-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+};
+
+const isCanceledSendError = (error) => {
+  const code = String(error?.code ?? "").toUpperCase();
+  const name = String(error?.name ?? "").toLowerCase();
+  return (
+    code === "ERR_CANCELED" ||
+    code === "ECONNABORTED" ||
+    name === "cancelederror" ||
+    name === "aborterror"
+  );
+};
+
+const cancelSendMessage = () => {
+  if (!isSending.value) {
+    return;
+  }
+  activeSendAbortController.value?.abort();
+};
+
 const sendMessage = async () => {
   const query = newMessage.value.trim();
   if (!query || isSending.value || !selectedChatModelId.value) {
@@ -2309,6 +2345,10 @@ const sendMessage = async () => {
   newMessage.value = "";
   nextTick(autoResizePromptInput);
   isSending.value = true;
+  const fallbackConversationId =
+    String(currentConversationId.value || "").trim() || generateClientConversationId();
+  const controller = new AbortController();
+  activeSendAbortController.value = controller;
 
   try {
     const numericModelId = Number.parseInt(String(selectedChatModelId.value), 10);
@@ -2321,12 +2361,17 @@ const sendMessage = async () => {
       {
         model_id: numericModelId,
         query,
-        conversation_id: currentConversationId.value || undefined,
+        conversation_id: fallbackConversationId,
       },
-      apiRequestConfig
+      {
+        ...apiRequestConfig,
+        signal: controller.signal,
+      }
     );
     const assistantText = response.data?.response || "No response returned.";
-    const conversationId = String(response?.data?.conversation_id ?? "").trim();
+    const conversationId = String(
+      response?.data?.conversation_id ?? fallbackConversationId
+    ).trim();
     if (conversationId) {
       currentConversationId.value = conversationId;
     }
@@ -2334,9 +2379,13 @@ const sendMessage = async () => {
       map: extractMapDataFromPayload(response.data, assistantText),
     });
   } catch (error) {
+    if (isCanceledSendError(error)) {
+      return;
+    }
     console.error("Chat request failed:", error);
     addMessage("assistant", "I couldn't get a response right now. Please try again.");
   } finally {
+    activeSendAbortController.value = null;
     isSending.value = false;
   }
 };
@@ -2364,6 +2413,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  activeSendAbortController.value?.abort();
   document.removeEventListener("click", handleDocumentClick);
 });
 </script>
@@ -2974,9 +3024,9 @@ onUnmounted(() => {
   color: #1f2937;
   font-size: 0.95rem;
   font-weight: 600;
-  padding: 0 1.25rem;
+  padding: 0.4rem 1.25rem;
   min-height: 42px;
-  line-height: 1;
+  line-height: 1.25;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2988,6 +3038,7 @@ onUnmounted(() => {
 
 .trigger-text {
   display: block;
+  line-height: 1.25;
   max-width: 280px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3464,6 +3515,14 @@ onUnmounted(() => {
   background: #098d52;
 }
 
+.send-btn.cancel-btn {
+  background: #d94848;
+}
+
+.send-btn.cancel-btn:hover {
+  background: #c93b3b;
+}
+
 .send-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -3643,6 +3702,32 @@ onUnmounted(() => {
   .top-controls {
     justify-content: space-between;
     gap: 8px;
+  }
+
+  .chat-header-controls {
+    gap: 6px;
+  }
+
+  .new-chat-trigger,
+  .history-trigger {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 10px;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .new-chat-trigger span,
+  .history-trigger span {
+    display: none;
+  }
+
+  .new-chat-trigger i,
+  .history-trigger i {
+    margin: 0;
   }
 
   .mobile-login-icon-btn {

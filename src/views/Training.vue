@@ -142,6 +142,17 @@
                     <div class="trained-model-actions">
                       <button
                         type="button"
+                        class="model-action-button action icon-only-button"
+                        @click.stop="goToChatWithModel(model)"
+                        @keydown.enter.stop
+                        @keydown.space.stop
+                        aria-label="Open in chat"
+                        data-tooltip="Chat"
+                      >
+                        <span class="icon-svg" v-html="chatIconSVG"></span>
+                      </button>
+                      <button
+                        type="button"
                         class="model-action-button delete icon-only-button"
                         :disabled="deletingModelId === model.model_id"
                         @click.stop="deleteModel(model)"
@@ -610,6 +621,8 @@ import AppSidebar from "../components/AppSidebar.vue";
 import { useAppDialog } from "../composables/useAppDialog";
 import { API_BASE_URL } from "../config/api";
 const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
+const chatIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75h6.75M8.625 13.5h3.75m8.625-1.5c0 4.142-4.03 7.5-9 7.5a9.89 9.89 0 01-4.255-.949l-3.87.86.95-3.676A6.942 6.942 0 013 12c0-4.142 4.03-7.5 9-7.5s9 3.358 9 7.5z" /></svg>`;
+const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
 
 const router = useRouter();
 const route = useRoute();
@@ -1532,6 +1545,29 @@ async function deleteModel(model) {
 
 function goToModelDetail(modelId) {
   router.push(`/model/${modelId}`);
+}
+
+function goToChatWithModel(model) {
+  const modelId = String(model?.model_id ?? "").trim();
+  if (!modelId) {
+    return;
+  }
+
+  const family = classifyTrainedModelFamily(model);
+
+  try {
+    localStorage.setItem(
+      CHAT_MODEL_SELECTION_STORAGE_KEY,
+      JSON.stringify({
+        family,
+        modelId,
+      })
+    );
+  } catch {
+    // Keep navigation working even if localStorage is unavailable.
+  }
+
+  router.push("/chat");
 }
 
 // onUnmounted(() => clearInterval(intervalId.value));
