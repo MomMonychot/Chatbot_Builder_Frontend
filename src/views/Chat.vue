@@ -347,7 +347,7 @@
                 aria-label="Cancel request"
                 @click="cancelSendMessage"
               >
-                <i class="mdi mdi-close" aria-hidden="true" />
+                <span class="cancel-stop-icon" aria-hidden="true" />
               </button>
               <button
                 v-else
@@ -369,11 +369,14 @@
 <script setup>
 import axios from "axios";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import AppSidebar from "../components/AppSidebar.vue";
 import { API_BASE_URL } from "../config/api";
 import { useAppDialog } from "../composables/useAppDialog";
 
 const { alertDialog, confirmDialog } = useAppDialog();
+const route = useRoute();
+const router = useRouter();
 
 const messages = ref([]);
 const newMessage = ref("");
@@ -404,6 +407,7 @@ const isMessageAreaNearBottom = ref(true);
 const SCROLL_BOTTOM_THRESHOLD = 56;
 
 const availableChatModels = ref([]);
+const hasLoadedChatModels = ref(false);
 const selectedModelFamily = ref("");
 const selectedChatModelId = ref("");
 const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
@@ -689,6 +693,93 @@ const restoreChatModelSelection = () => {
   if (versionExists) {
     selectedChatModelId.value = storedSelection.modelId;
   }
+};
+
+const readRouteQueryValue = (rawValue) =>
+  Array.isArray(rawValue) ? rawValue[0] : rawValue;
+
+const isRouteQueryFlagEnabled = (rawValue) => {
+  const normalized = String(readRouteQueryValue(rawValue) ?? "")
+    .trim()
+    .toLowerCase();
+  return (
+    normalized === "1" ||
+    normalized === "true" ||
+    normalized === "yes" ||
+    normalized === "y" ||
+    normalized === "on"
+  );
+};
+
+const readChatLaunchSelection = () => {
+  const modelId = toModelIdString(
+    readRouteQueryValue(route.query.model_id ?? route.query.modelId)
+  );
+  const family = normalizeModelFamilyValue(
+    readRouteQueryValue(
+      route.query.family ?? route.query.model_family ?? route.query.modelFamily
+    )
+  );
+  const forceNewChat = isRouteQueryFlagEnabled(
+    route.query.new_chat ?? route.query.newChat ?? route.query.fresh
+  );
+  const hasLaunchTarget = Boolean(modelId || family);
+
+  return {
+    modelId,
+    family,
+    forceNewChat,
+    hasLaunchTarget,
+  };
+};
+
+const applyChatLaunchSelection = ({ modelId, family }) => {
+  const requestedModelId = toModelIdString(modelId);
+  const requestedFamily = normalizeModelFamilyValue(family);
+
+  if (requestedModelId) {
+    const matchedModel = availableChatModels.value.find(
+      (model) => toModelIdString(model.model_id) === requestedModelId
+    );
+    if (matchedModel) {
+      selectedModelFamily.value = classifyModelFamily(matchedModel);
+      selectedChatModelId.value = toModelIdString(matchedModel.model_id);
+      return true;
+    }
+  }
+
+  if (requestedFamily) {
+    selectedModelFamily.value = requestedFamily;
+    selectedChatModelId.value = "";
+    return true;
+  }
+
+  return false;
+};
+
+const clearChatLaunchQuery = async () => {
+  const nextQuery = { ...route.query };
+  delete nextQuery.model_id;
+  delete nextQuery.modelId;
+  delete nextQuery.family;
+  delete nextQuery.model_family;
+  delete nextQuery.modelFamily;
+  delete nextQuery.new_chat;
+  delete nextQuery.newChat;
+  delete nextQuery.fresh;
+
+  if (Object.keys(nextQuery).length === Object.keys(route.query).length) {
+    return;
+  }
+
+  await router
+    .replace({
+      path: route.path,
+      query: nextQuery,
+    })
+    .catch(() => {
+      // Ignore duplicate navigation errors.
+    });
 };
 
 const apiBaseUrl = API_BASE_URL;
@@ -1652,6 +1743,100 @@ const sortHistoryItems = (items) =>
     return safeBTime - safeATime;
   });
 
+const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
+  attachHistoryModelMeta({
+    id: String(
+      historyId ||
+        payload?.id ||
+        payload?.conversation_id ||
+        payload?.session_id ||
+        payload?.conversation?.id ||
+        ""
+    ).trim(),
+    model:
+      payload?.model ??
+      payload?.conversation?.model ??
+      payload?.data?.model ??
+      null,
+    modelIdRaw: toModelIdString(
+      payload?.model_id ??
+        payload?.modelId ??
+        payload?.conversation?.model_id ??
+        payload?.conversation?.modelId ??
+        payload?.conversation?.model?.model_id ??
+        payload?.data?.model_id ??
+        payload?.data?.model?.model_id
+    ),
+    modelFamilyRaw: normalizeModelFamilyValue(
+      payload?.model_family ??
+        payload?.model_type ??
+        payload?.classifier ??
+        payload?.conversation?.model_family ??
+        payload?.conversation?.model_type ??
+        payload?.conversation?.classifier ??
+        payload?.conversation?.model?.model_type ??
+        payload?.data?.model_family ??
+        payload?.data?.model_type ??
+        payload?.data?.classifier ??
+        payload?.data?.model?.model_type
+    ),
+    modelLabelRaw: String(
+      payload?.model_label ??
+        payload?.model_name ??
+        payload?.display_name ??
+        payload?.conversation?.model_label ??
+        payload?.conversation?.model_name ??
+        payload?.conversation?.display_name ??
+        payload?.conversation?.model?.model_display_name ??
+        payload?.conversation?.model?.model_label ??
+        payload?.data?.model_label ??
+        payload?.data?.model_name ??
+        payload?.data?.display_name ??
+        payload?.data?.model?.model_display_name ??
+        payload?.data?.model?.model_label ??
+        ""
+    ).trim(),
+  });
+
+const cleanupHistoryItemsForDeletedModels = async (items) => {
+  if (!hasLoadedChatModels.value || !Array.isArray(items) || items.length === 0) {
+    return items;
+  }
+
+  const availableModelIds = new Set(
+    availableChatModels.value
+      .map((model) => toModelIdString(model?.model_id))
+      .filter(Boolean)
+  );
+
+  const staleItems = items.filter((entry) => {
+    const entryModelId = toModelIdString(entry?.modelId);
+    return entryModelId && !availableModelIds.has(entryModelId);
+  });
+
+  if (staleItems.length === 0) {
+    return items;
+  }
+
+  const staleIds = new Set(staleItems.map((entry) => String(entry.id ?? "").trim()));
+  for (const staleItem of staleItems) {
+    try {
+      await deleteHistoryByIdRemote(staleItem.id);
+    } catch {
+      // Keep remaining history items even if one delete request fails.
+    }
+  }
+
+  if (staleIds.has(String(currentConversationId.value ?? "").trim())) {
+    currentConversationId.value = "";
+    messages.value = [];
+    newMessage.value = "";
+    clearStoredChatSession();
+  }
+
+  return items.filter((item) => !staleIds.has(String(item.id ?? "").trim()));
+};
+
 const fetchHistoryList = async () => {
   for (const endpoint of historyListEndpoints) {
     try {
@@ -1684,18 +1869,29 @@ const fetchHistoryDetailMessages = async (historyId) => {
       );
 
       const normalized = normalizeHistoryItems(response.data);
+      const detailModelMeta =
+        normalized.length > 0
+          ? normalized[0]
+          : extractHistoryModelMetaFromPayload(response.data, historyId);
+
       if (normalized.length > 0 && normalized[0].messages.length > 0) {
-        return normalized[0].messages;
+        return {
+          messages: normalized[0].messages,
+          modelMeta: detailModelMeta,
+        };
       }
 
-      return normalizeHistoryMessages(
+      return {
+        messages: normalizeHistoryMessages(
         response?.data?.messages
         ?? response?.data?.chat_history
         ?? response?.data?.conversation?.messages
         ?? response?.data?.data?.messages
         ?? response?.data?.results
         ?? response?.data?.data?.results
-      );
+      ),
+        modelMeta: detailModelMeta,
+      };
     } catch (error) {
       const status = error?.response?.status;
       if (status === 404 || status === 405) {
@@ -1704,7 +1900,10 @@ const fetchHistoryDetailMessages = async (historyId) => {
       throw error;
     }
   }
-  return [];
+  return {
+    messages: [],
+    modelMeta: null,
+  };
 };
 
 const applyHistoryModelSelection = (entry) => {
@@ -1869,7 +2068,8 @@ const openHistoryPanel = async () => {
       historyLoadError.value = "History endpoint is not ready from backend yet.";
       return;
     }
-    chatHistoryItems.value = sortHistoryItems(items);
+    const sortedItems = sortHistoryItems(items);
+    chatHistoryItems.value = await cleanupHistoryItemsForDeletedModels(sortedItems);
   } catch (error) {
     console.error("Failed to load chat history:", error);
     historyLoadError.value = "Could not load history from backend.";
@@ -2093,12 +2293,19 @@ const applyHistoryConversation = async (entry) => {
   cancelHistoryRename();
 
   let historyMessages = [];
+  let historyModelMeta = attachHistoryModelMeta(entry);
   let detailFetchFailed = false;
 
   try {
-    const detailedMessages = await fetchHistoryDetailMessages(entry.id);
-    if (Array.isArray(detailedMessages) && detailedMessages.length > 0) {
-      historyMessages = detailedMessages;
+    const detailResult = await fetchHistoryDetailMessages(entry.id);
+    if (Array.isArray(detailResult?.messages) && detailResult.messages.length > 0) {
+      historyMessages = detailResult.messages;
+    }
+    if (detailResult?.modelMeta) {
+      historyModelMeta = attachHistoryModelMeta({
+        ...entry,
+        ...detailResult.modelMeta,
+      });
     }
   } catch (error) {
     detailFetchFailed = true;
@@ -2121,7 +2328,7 @@ const applyHistoryConversation = async (entry) => {
   }
 
   historyLoadError.value = "";
-  applyHistoryModelSelection(entry);
+  applyHistoryModelSelection(historyModelMeta);
   currentConversationId.value = String(entry.id ?? "").trim();
 
   messages.value = historyMessages.map((message, index) => ({
@@ -2392,17 +2599,39 @@ const sendMessage = async () => {
 
 onMounted(async () => {
   document.addEventListener("click", handleDocumentClick);
-  restoreStoredChatSession();
+  const launchSelection = readChatLaunchSelection();
+  const shouldForceFreshChat =
+    launchSelection.forceNewChat || launchSelection.hasLaunchTarget;
+
+  if (shouldForceFreshChat) {
+    messages.value = [];
+    newMessage.value = "";
+    currentConversationId.value = "";
+    clearStoredChatSession();
+  } else {
+    restoreStoredChatSession();
+  }
+
   try {
     const response = await axios.get(
       `${apiBaseUrl}/models/?fetch_full=false`,
       apiRequestConfig
     );
     availableChatModels.value = response.data || [];
+    hasLoadedChatModels.value = true;
   } catch (error) {
     console.error("Failed to load models:", error);
+    hasLoadedChatModels.value = false;
   }
-  restoreChatModelSelection();
+
+  if (!applyChatLaunchSelection(launchSelection)) {
+    restoreChatModelSelection();
+  }
+
+  if (launchSelection.hasLaunchTarget || launchSelection.forceNewChat) {
+    await clearChatLaunchQuery();
+  }
+
   nextTick(() => {
     autoResizePromptInput();
     refreshMessageAreaBottomState();
@@ -3516,11 +3745,22 @@ onUnmounted(() => {
 }
 
 .send-btn.cancel-btn {
-  background: #d94848;
+  background: #0b995a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 10px 18px rgba(8, 114, 70, 0.24),
+    0 0 0 10px rgba(11, 153, 90, 0.14);
 }
 
 .send-btn.cancel-btn:hover {
-  background: #c93b3b;
+  background: #087246;
+}
+
+.cancel-stop-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: #ffffff;
+  display: inline-block;
 }
 
 .send-btn:disabled {

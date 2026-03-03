@@ -1115,9 +1115,36 @@ function removeGroupAnswer(groupIndex, answerIndex) {
   box-shadow: none;
   border-radius: 0;
   padding: 0;
+  padding-right: 10px;
+  width: calc(100% + 10px);
+  margin-right: -10px;
   min-height: 0;
   height: 100%;
   overflow-y: auto;
+  box-sizing: border-box;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #9ca3af #e5e7eb;
+}
+
+.content-wrapper::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.content-wrapper::-webkit-scrollbar-track {
+  background: #e5e7eb;
+  border-radius: 999px;
+}
+
+.content-wrapper::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border-radius: 999px;
+  border: 2px solid #e5e7eb;
+}
+
+.content-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
 }
 
 .data-form-page {

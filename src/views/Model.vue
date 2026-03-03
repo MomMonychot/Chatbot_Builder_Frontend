@@ -273,6 +273,7 @@ import { useRouter, useRoute } from "vue-router";
 import axios from "axios";
 import AppSidebar from "../components/AppSidebar.vue";
 import { useAppDialog } from "../composables/useAppDialog";
+import { purgeChatHistoryForModel } from "../composables/chatHistoryCleanup";
 import { API_BASE_URL } from "../config/api";
 
 const router = useRouter();
@@ -615,6 +616,11 @@ async function deleteModel() {
         withCredentials: true,
       }
     );
+    try {
+      await purgeChatHistoryForModel(API_BASE_URL, modelIdentifier);
+    } catch (cleanupError) {
+      console.warn("Failed to remove related chat history after model delete.", cleanupError);
+    }
     await alertDialog("Model deleted successfully.", {
       title: "Delete Model",
       variant: "success",
@@ -650,7 +656,18 @@ function goToChatWithModel() {
     // Keep navigation working if localStorage is blocked.
   }
 
-  router.push("/chat");
+  const query = {
+    model_id: modelIdentifier,
+    new_chat: "1",
+  };
+  if (payload.family) {
+    query.family = payload.family;
+  }
+
+  router.push({
+    path: "/chat",
+    query,
+  });
 }
 
 function goBack() {
@@ -853,9 +870,36 @@ function goBack() {
   box-shadow: none;
   border-radius: 0;
   padding: 0;
+  padding-right: 10px;
+  width: calc(100% + 10px);
+  margin-right: -10px;
   min-height: 0;
   height: 100%;
   overflow-y: auto;
+  box-sizing: border-box;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #9ca3af #e5e7eb;
+}
+
+.content-wrapper::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.content-wrapper::-webkit-scrollbar-track {
+  background: #e5e7eb;
+  border-radius: 999px;
+}
+
+.content-wrapper::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border-radius: 999px;
+  border: 2px solid #e5e7eb;
+}
+
+.content-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
 }
 
 .model-page {
@@ -989,6 +1033,27 @@ function goBack() {
 } /* Data Table Styles */
 .table-responsive {
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #9ca3af #e5e7eb;
+}
+
+.table-responsive::-webkit-scrollbar {
+  height: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+  background: #e5e7eb;
+  border-radius: 999px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border-radius: 999px;
+  border: 2px solid #e5e7eb;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
 }
 .data-table {
   width: 100%;
