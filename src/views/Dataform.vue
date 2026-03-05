@@ -1298,6 +1298,7 @@ body {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
+  overflow: hidden;
 }
 
 /* --- Dynamic Lists (Questions, Answers, Keys) --- */
