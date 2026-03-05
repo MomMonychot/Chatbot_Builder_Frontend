@@ -24,12 +24,10 @@
           <div class="content-wrapper">
             <div class="data-form-page">
               <!-- Page Header -->
-              <div>
-                <button @click="cancelEdit()" class="back-btn">
-                  <span class="icon-svg" v-html="backIconSVG"></span>
-                  Back
-                </button>
-              </div>
+              <button @click="cancelEdit()" class="back-btn">
+                <span class="icon-svg" v-html="backIconSVG"></span>
+                Back
+              </button>
               <div class="page-header text-center" style="width: 100%">
                 <h1 class="top-title">{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</h1>
               </div>

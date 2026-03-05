@@ -23,11 +23,12 @@
         <div class="main-container">
           <div class="content-wrapper">
             <div class="data-list-page">
+              <button @click="goBack()" class="back-btn">
+                <span class="icon-svg" v-html="backIconSVG"></span>
+                Back
+              </button>
               <div>
-                <button @click="goBack()" class="back-btn">
-                  <span class="icon-svg" v-html="backIconSVG"></span>
-                  Back
-                </button>
+
                 <h1 class="text-center">
                   {{ dbDetail.name }}
                 </h1>
