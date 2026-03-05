@@ -671,7 +671,7 @@ const goBack = () => {
   min-height: clamp(36px, 3.2vw, 42px);
   padding: 0 clamp(10px, 1vw, 12px);
   border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
+  border-radius: 20px;
   font-size: clamp(0.88rem, 0.45vw + 0.74rem, 0.95rem);
   background-color: #ffffff;
   color: #1f2937;

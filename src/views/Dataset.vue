@@ -1825,7 +1825,7 @@ async function handleImportDataset(event) {
   height: var(--search-height);
   min-height: 36px;
   border: 1px solid #d1d5db;
-  border-radius: 999px;
+  border-radius: 20px;
   background: #ffffff;
   display: flex;
   align-items: center;

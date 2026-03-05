@@ -31,7 +31,7 @@
                 </button>
               </div>
               <div class="page-header text-center" style="width: 100%">
-                <h1>{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</h1>
+                <h1 class="top-title">{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</h1>
               </div>
 
               <!-- Form -->
@@ -46,17 +46,17 @@
                       </div>
                       <div class="section-content">
                         <label for="tag-name-input" class="label">
-                          <h3>Tag Name <span style="color: red">*</span></h3>
+                          <h4>Tag Name <span style="color: red">*</span></h4>
                         </label>
                         <input id="tag-name-input" class="form-input" type="text"
                           placeholder="e.g., askAboutFTCLocation" v-model="currentTag.name" required />
                         <label for="tag-name-input" class="label">
-                          <h3>Context Set</h3>
+                          <h4>Context Set</h4>
                         </label>
                         <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., bookAppointment"
                           v-model="currentTag.context_set" />
                         <label for="tag-name-input" class="label">
-                          <h3>Context Filter</h3>
+                          <h4>Context Filter</h4>
                         </label>
                         <input id="tag-name-input" class="form-input" type="text"
                           placeholder="e.g., providePhoneNumber,provideEmail" v-model="currentTag.context_filter" />
@@ -97,7 +97,7 @@
                     </div>
                     <div class="section-content">
                       <div class="form-group border-b pb-6 response-box">
-                        <h3 style="margin-right: 20px">Response Type</h3>
+                        <h4 style="margin-right: 20px">Response Type</h4>
                         <div class="toggle-switch-container">
                           <span>Static</span>
                           <label class="toggle-switch">
@@ -921,6 +921,16 @@ function removeGroupAnswer(groupIndex, answerIndex) {
 }
 </script>
 <style scoped>
+.top-title {
+  font-size: 45px;
+}
+
+.title {
+  width: 100%;
+  text-align: left;
+  padding: 20px;
+}
+
 .fsa-shell {
   --bg-green: #5db973;
   --bg-green-dark: #52b16a;
