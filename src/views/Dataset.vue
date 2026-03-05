@@ -27,97 +27,63 @@
               <div class="header-search">
                 <label class="header-search-field" aria-label="Search datasets">
                   <span class="header-search-icon" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
                       <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
                     </svg>
                   </span>
-                  <input
-                    v-model.trim="datasetSearchQuery"
-                    type="search"
-                    class="header-search-input"
-                    placeholder="Search datasets"
-                  />
+                  <input v-model.trim="datasetSearchQuery" type="search" class="header-search-input"
+                    placeholder="Search datasets" />
                 </label>
               </div>
               <div class="btn-container">
                 <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
-                  <button
-                    class="model-action-button action menu-toggle"
-                    :disabled="isImporting || isExporting"
-                    @click.stop="toggleTemplateMenu"
-                  >
+                  <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
+                    @click.stop="toggleTemplateMenu">
                     Template <span class="icon-svg" v-html="exportSVG"></span>
                   </button>
                   <div v-if="isTemplateMenuOpen" class="file-menu">
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('json')">JSON</button>
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('xlsx')">Excel</button>
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="downloadTemplateFile('csv')">CSV</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting"
+                      @click.stop="downloadTemplateFile('json')">JSON</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting"
+                      @click.stop="downloadTemplateFile('xlsx')">Excel</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting"
+                      @click.stop="downloadTemplateFile('csv')">CSV</button>
                   </div>
                 </div>
-                <div
-                  ref="importMenuRef"
-                  class="file-menu-wrapper import-menu-wrapper"
-                  @click.stop
-                >
-                  <button
-                    class="model-action-button action menu-toggle"
-                    :disabled="isImporting || isExporting"
-                    @click.stop="toggleImportMenu"
-                  >
+                <div ref="importMenuRef" class="file-menu-wrapper import-menu-wrapper" @click.stop>
+                  <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
+                    @click.stop="toggleImportMenu">
                     {{ isImporting ? "Importing..." : "Import" }} <span class="icon-svg" v-html="importSVG"></span>
                   </button>
                   <div v-if="isImportMenuOpen" class="file-menu">
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('json')">JSON</button>
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('xlsx')">Excel</button>
-                    <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="triggerImportDataset('csv')">CSV</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting"
+                      @click.stop="triggerImportDataset('json')">JSON</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting"
+                      @click.stop="triggerImportDataset('xlsx')">Excel</button>
+                    <button class="file-menu-item" :disabled="isImporting || isExporting"
+                      @click.stop="triggerImportDataset('csv')">CSV</button>
                   </div>
                 </div>
-                <input
-                  ref="datasetFileInputRef"
-                  type="file"
-                  accept=".json,.csv,.xlsx,.xls,.xml"
-                  style="display: none"
-                  @change="handleImportDataset"
-                />
+                <input ref="datasetFileInputRef" type="file" accept=".json,.csv,.xlsx,.xls,.xml" style="display: none"
+                  @change="handleImportDataset" />
                 <button id="add-new-dataset-btn" class="add-dataset-button green-700" aria-label="Add new dataset"
                   @click="addnewDataset">
                   Add New Dataset
                 </button>
               </div>
             </div>
-            <div
-              v-if="operationStatus.visible"
-              class="transfer-progress-overlay"
-              @click.self="handleOperationStatusOverlayClick"
-            >
-              <section
-                class="transfer-progress"
-                :class="`tone-${operationStatusTone}`"
-                role="status"
-                aria-live="polite"
-              >
+            <div v-if="operationStatus.visible" class="transfer-progress-overlay"
+              @click.self="handleOperationStatusOverlayClick">
+              <section class="transfer-progress" :class="`tone-${operationStatusTone}`" role="status"
+                aria-live="polite">
                 <header class="transfer-progress-top">
                   <div class="transfer-progress-icon" :class="`tone-${operationStatusTone}`">
-                    <i
-                      v-if="operationStatusTone === 'success'"
-                      class="mdi mdi-check"
-                      aria-hidden="true"
-                    />
-                    <i
-                      v-else-if="operationStatusTone === 'error'"
-                      class="mdi mdi-alert-circle-outline"
-                      aria-hidden="true"
-                    />
-                    <i
-                      v-else-if="operationStatusTone === 'warning'"
-                      class="mdi mdi-close-circle-outline"
-                      aria-hidden="true"
-                    />
+                    <i v-if="operationStatusTone === 'success'" class="mdi mdi-check" aria-hidden="true" />
+                    <i v-else-if="operationStatusTone === 'error'" class="mdi mdi-alert-circle-outline"
+                      aria-hidden="true" />
+                    <i v-else-if="operationStatusTone === 'warning'" class="mdi mdi-close-circle-outline"
+                      aria-hidden="true" />
                     <i v-else class="mdi mdi-progress-clock" aria-hidden="true" />
                   </div>
 
@@ -125,13 +91,8 @@
                     <p class="transfer-progress-title">{{ operationDisplayTitle }}</p>
                   </div>
 
-                  <button
-                    v-if="!isOperationInFlight"
-                    type="button"
-                    class="transfer-close-btn"
-                    aria-label="Close transfer progress"
-                    @click="dismissOperationStatus"
-                  >
+                  <button v-if="!isOperationInFlight" type="button" class="transfer-close-btn"
+                    aria-label="Close transfer progress" @click="dismissOperationStatus">
                     <i class="mdi mdi-close" aria-hidden="true" />
                   </button>
                 </header>
@@ -144,41 +105,23 @@
                 </div>
 
                 <div class="transfer-progress-track">
-                  <span
-                    class="transfer-progress-fill"
-                    :class="{ indeterminate: operationStatus.indeterminate }"
-                    :style="
-                      operationStatus.indeterminate
-                        ? undefined
-                        : { width: `${operationStatus.percent ?? 0}%` }
-                    "
-                  />
+                  <span class="transfer-progress-fill" :class="{ indeterminate: operationStatus.indeterminate }" :style="operationStatus.indeterminate
+                    ? undefined
+                    : { width: `${operationStatus.percent ?? 0}%` }
+                    " />
                 </div>
 
                 <footer class="transfer-progress-foot">
                   <div class="transfer-progress-actions">
-                    <button
-                      v-if="isOperationCancelable"
-                      type="button"
-                      class="transfer-cancel-btn"
-                      @click="cancelCurrentOperation"
-                    >
+                    <button v-if="isOperationCancelable" type="button" class="transfer-cancel-btn"
+                      @click="cancelCurrentOperation">
                       Cancel
                     </button>
-                    <button
-                      v-if="isOperationInFlight"
-                      type="button"
-                      class="transfer-close-action-btn"
-                      @click="dismissOperationStatus"
-                    >
+                    <button v-if="isOperationInFlight" type="button" class="transfer-close-action-btn"
+                      @click="dismissOperationStatus">
                       Run in background
                     </button>
-                    <button
-                      v-else
-                      type="button"
-                      class="transfer-close-action-btn"
-                      @click="dismissOperationStatus"
-                    >
+                    <button v-else type="button" class="transfer-close-action-btn" @click="dismissOperationStatus">
                       Close
                     </button>
                   </div>
@@ -202,15 +145,9 @@
                   No datasets match your search.
                 </div>
 
-                <a
-                  v-for="(data, index) in filteredDatasets"
-                  :key="index"
-                  @click="goPageDetail(data.name)"
-                  class="dataset-card"
-                  :class="{ 'menu-open': activeExportMenuKey === getDatasetFormatKey(data) }"
-                  role="article"
-                  :aria-labelledby="`dataset-name-${data.id}`"
-                >
+                <a v-for="(data, index) in filteredDatasets" :key="index" @click="goPageDetail(data.name)"
+                  class="dataset-card" :class="{ 'menu-open': activeExportMenuKey === getDatasetFormatKey(data) }"
+                  role="article" :aria-labelledby="`dataset-name-${data.id}`">
                   <h3 :id="`dataset-name-${data.id}`">{{ data.name }}</h3>
                   <p><strong>Number of Intent:</strong> {{ data.intent_count }}</p>
                   <p>
@@ -221,50 +158,36 @@
                   <div>
                     <div class="card-actions">
                       <!-- edit -->
-                      <button
-                        class="model-action-button icon-only-button"
-                        aria-label="Edit dataset"
-                        data-tooltip="Edit"
-                        @click.stop="openEditModal(data)"
-                      >
+                      <button class="model-action-button icon-only-button" aria-label="Edit dataset" data-tooltip="Edit"
+                        @click.stop="openEditModal(data)">
                         <span class="icon-svg" v-html="pencilIconSVG"></span>
                       </button>
                       <!-- delete -->
-                      <button
-                        class="model-action-button delete icon-only-button"
-                        aria-label="Delete dataset"
-                        data-tooltip="Delete"
-                        @click.stop="handleDeleteDataset(data.name)"
-                      >
+                      <button class="model-action-button delete icon-only-button" aria-label="Delete dataset"
+                        data-tooltip="Delete" @click.stop="handleDeleteDataset(data.name)">
                         <span class="icon-svg" v-html="trashIconSVG"></span>
                       </button>
-                      <button
-                        class="model-action-button action icon-only-button"
-                        aria-label="Duplicate dataset"
-                        data-tooltip="Duplicate"
-                        @click.stop="handleDuplicateDataset(data.name)"
-                      >
+                      <button class="model-action-button action icon-only-button" aria-label="Duplicate dataset"
+                        data-tooltip="Duplicate" @click.stop="handleDuplicateDataset(data.name)">
                         <span class="icon-svg" v-html="duplicatSVG"></span>
                       </button>
                       <div class="file-menu-wrapper export-menu" @click.stop>
-                        <button
-                          :class="[
-                            'model-action-button action menu-toggle icon-only-button export-trigger',
-                            {
-                              'tooltip-hidden': activeExportMenuKey === getDatasetFormatKey(data),
-                            },
-                          ]"
-                          aria-label="Export dataset"
-                          data-tooltip="Export"
-                          :disabled="isImporting || isExporting"
-                          @click.stop="toggleExportMenu(getDatasetFormatKey(data))"
-                        >
+                        <button :class="[
+                          'model-action-button action menu-toggle icon-only-button export-trigger',
+                          {
+                            'tooltip-hidden': activeExportMenuKey === getDatasetFormatKey(data),
+                          },
+                        ]" aria-label="Export dataset" data-tooltip="Export" :disabled="isImporting || isExporting"
+                          @click.stop="toggleExportMenu(getDatasetFormatKey(data))">
                           <span class="icon-svg" v-html="exportSVG"></span>
                         </button>
                         <div v-if="activeExportMenuKey === getDatasetFormatKey(data)" class="file-menu">
-                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
-                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'xlsx')">Excel</button>
-                          <button class="file-menu-item" :disabled="isImporting || isExporting" @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
+                          <button class="file-menu-item" :disabled="isImporting || isExporting"
+                            @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
+                          <button class="file-menu-item" :disabled="isImporting || isExporting"
+                            @click.stop="chooseExportFormat(data.name, 'xlsx')">Excel</button>
+                          <button class="file-menu-item" :disabled="isImporting || isExporting"
+                            @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
                         </div>
                       </div>
                     </div>
@@ -280,7 +203,8 @@
                 <form @submit.prevent="handleSubmit">
                   <div class="form-group">
                     <label for="datasetName">Dataset Name <span style="color: red">*</span></label>
-                    <input id="datasetName" v-model="newDatasetName" type="text" required placeholder="Enter dataset name" />
+                    <input id="datasetName" v-model="newDatasetName" type="text" required
+                      placeholder="Enter dataset name" />
                   </div>
                   <div class="form-group">
                     <label for="datasetDescription">Description <span style="color: red">*</span></label>
@@ -602,6 +526,23 @@ const ensureUniqueDatasetName = (preferredName) => {
   return candidate;
 };
 
+const checkDatasetNameConflict = async (safeDatasetName, sourceNameKey = null) => {
+  const hasNameConflict = datasets.value.some((dataset) => {
+    const existingName = sanitizeDatasetName(dataset?.name);
+    return existingName === safeDatasetName && (sourceNameKey === null || existingName !== sourceNameKey);
+  });
+
+  if (hasNameConflict) {
+    dismissOperationStatus();
+    await alertDialog(`Dataset name "${safeDatasetName}" already exists.`, {
+      title: "Dataset",
+      variant: "warning",
+    });
+    return true;
+  }
+  return false;
+};
+
 const triggerBrowserDownload = (fileName, payload, mimeType) => {
   const blob = new Blob([payload], { type: mimeType });
   const url = window.URL.createObjectURL(blob);
@@ -824,9 +765,9 @@ const extractDatasetErrorMessage = (error) => {
   }
   const message = String(
     error?.response?.data?.message ??
-      error?.response?.data?.error ??
-      error?.message ??
-      ""
+    error?.response?.data?.error ??
+    error?.message ??
+    ""
   ).trim();
   return message;
 };
@@ -941,24 +882,18 @@ async function handleSubmit() {
 
     let successMessage = "Dataset created successfully!";
 
+    const sourceNameKey = isEditMode
+      ? sanitizeDatasetName(editingDataset.value.name)
+      : null;
+
+    if (await checkDatasetNameConflict(safeDatasetName, sourceNameKey)) {
+      return;
+    }
+
     if (isEditMode) {
       successMessage = "Dataset updated successfully!";
       const sourceName = String(editingDataset.value.name || "").trim();
-      const sourceNameKey = sanitizeDatasetName(sourceName);
       const isRename = sourceName !== safeDatasetName;
-      const hasNameConflict = datasets.value.some((dataset) => {
-        const existingName = sanitizeDatasetName(dataset?.name);
-        return existingName === safeDatasetName && existingName !== sourceNameKey;
-      });
-
-      if (hasNameConflict) {
-        dismissOperationStatus();
-        await alertDialog(`Dataset name "${safeDatasetName}" already exists.`, {
-          title: "Dataset",
-          variant: "warning",
-        });
-        return;
-      }
 
       pushSaveProgress("Updating dataset metadata...", isRename ? 34 : 48);
       await updateDatasetMetadataByName(sourceName, {
@@ -1846,6 +1781,7 @@ async function handleImportDataset(event) {
   0% {
     left: -36%;
   }
+
   100% {
     left: 100%;
   }
@@ -1855,6 +1791,7 @@ async function handleImportDataset(event) {
   0% {
     opacity: 0;
   }
+
   100% {
     opacity: 1;
   }
@@ -1865,6 +1802,7 @@ async function handleImportDataset(event) {
     opacity: 0;
     transform: translateY(12px) scale(0.975);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
