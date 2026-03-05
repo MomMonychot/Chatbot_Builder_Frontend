@@ -943,10 +943,6 @@ function removeGroupAnswer(groupIndex, answerIndex) {
 }
 </script>
 <style scoped>
-.top-title {
-  font-size: 45px;
-}
-
 .title {
   width: 100%;
   text-align: left;

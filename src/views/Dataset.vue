@@ -1889,15 +1889,6 @@ async function handleImportDataset(event) {
   min-height: 42px;
 }
 
-.icon-only-button {
-  width: 38px;
-  min-width: 38px;
-  min-height: 38px;
-  padding: 0;
-  justify-content: center !important;
-  position: relative;
-}
-
 .icon-only-button[data-tooltip]:not(.tooltip-hidden):hover::after,
 .icon-only-button[data-tooltip]:not(.tooltip-hidden):focus-visible::after {
   content: attr(data-tooltip);

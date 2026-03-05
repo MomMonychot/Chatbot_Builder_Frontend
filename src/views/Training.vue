@@ -28,75 +28,39 @@
                 <div class="header-search">
                   <label class="header-search-field" aria-label="Search training models">
                     <span class="header-search-icon" aria-hidden="true">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
                         <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
                       </svg>
                     </span>
-                    <input
-                      v-model.trim="trainedModelSearchQuery"
-                      type="search"
-                      class="header-search-input"
-                      placeholder="Search trained models"
-                    />
+                    <input v-model.trim="trainedModelSearchQuery" type="search" class="header-search-input"
+                      placeholder="Search trained models" />
                   </label>
                 </div>
                 <div class="header-action-slot">
-                  <div
-                    ref="trainedModelFilterDropdownRef"
-                    class="model-type-filter"
-                  >
-                    <button
-                      type="button"
-                      class="filter-trigger"
-                      :class="{ open: isTrainedModelFilterMenuOpen }"
-                      aria-haspopup="listbox"
-                      :aria-expanded="isTrainedModelFilterMenuOpen"
-                      @click="toggleTrainedModelFilterMenu"
-                    >
+                  <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
+                    <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
+                      aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
+                      @click="toggleTrainedModelFilterMenu">
                       <span class="filter-trigger-text">
                         {{ selectedTrainedModelFilterLabel }}
                       </span>
                       <i class="mdi mdi-chevron-down" aria-hidden="true" />
                     </button>
 
-                    <div
-                      v-if="isTrainedModelFilterMenuOpen"
-                      class="filter-menu"
-                      role="listbox"
-                    >
-                      <button
-                        v-for="option in trainedModelFilterOptions"
-                        :key="option.value"
-                        type="button"
-                        class="filter-option"
-                        @click.stop="selectTrainedModelFilter(option.value)"
-                      >
+                    <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
+                      <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
+                        class="filter-option" @click.stop="selectTrainedModelFilter(option.value)">
                         <span class="filter-option-label">{{ option.label }}</span>
-                        <i
-                          class="mdi mdi-check filter-option-check"
-                          :class="{ visible: option.value === trainedModelTypeFilter }"
-                          aria-hidden="true"
-                        />
+                        <i class="mdi mdi-check filter-option-check"
+                          :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
-                  <button
-                    v-if="currentSession"
-                    class="secondary-action-button"
-                    @click="showTrainingProgressPopup"
-                  >
+                  <button v-if="currentSession" class="secondary-action-button" @click="showTrainingProgressPopup">
                     View Progress
                   </button>
-                  <button
-                    v-else
-                    class="primary-action-button"
-                    @click="openTrainingModal"
-                  >
+                  <button v-else class="primary-action-button" @click="openTrainingModal">
                     Start New Training
                   </button>
                 </div>
@@ -110,28 +74,17 @@
                     <div class="skeleton-line text short"></div>
                   </div>
                 </div>
-                <div
-                  v-else-if="trainedModels.length === 0"
-                  class="empty-trained-models-message"
-                >
+                <div v-else-if="trainedModels.length === 0" class="empty-trained-models-message">
                   No models trained yet. Start a new training session to begin.
                 </div>
-                <div
-                  v-else-if="filteredTrainedModels.length === 0"
-                  class="empty-trained-models-message"
-                >
+                <div v-else-if="filteredTrainedModels.length === 0" class="empty-trained-models-message">
                   No training models match your search.
                 </div>
                 <div v-else class="trained-models-grid">
-                  <article
-                    v-for="model in filteredTrainedModels"
-                    :key="model.model_id"
-                    class="trained-model-card"
-                    tabindex="0"
-                    @click="goToModelDetail(model.model_id)"
+                  <article v-for="model in filteredTrainedModels" :key="model.model_id" class="trained-model-card"
+                    tabindex="0" @click="goToModelDetail(model.model_id)"
                     @keydown.enter="goToModelDetail(model.model_id)"
-                    @keydown.space.prevent="goToModelDetail(model.model_id)"
-                  >
+                    @keydown.space.prevent="goToModelDetail(model.model_id)">
                     <h3 v-if="model.display_name">{{ model.display_name }}</h3>
                     <h3 v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</h3>
                     <p><strong>Dataset:</strong> {{ model.dataset_name }}</p>
@@ -140,16 +93,9 @@
                       {{ new Date(model.updated_at).toLocaleString() }}
                     </p>
                     <div class="trained-model-actions">
-                      <button
-                        type="button"
-                        class="model-action-button delete icon-only-button"
-                        :disabled="deletingModelId === model.model_id"
-                        @click.stop="deleteModel(model)"
-                        @keydown.enter.stop
-                        @keydown.space.stop
-                        aria-label="Delete model"
-                        data-tooltip="Delete"
-                      >
+                      <button type="button" class="model-action-button delete icon-only-button"
+                        :disabled="deletingModelId === model.model_id" @click.stop="deleteModel(model)"
+                        @keydown.enter.stop @keydown.space.stop aria-label="Delete model" data-tooltip="Delete">
                         <span class="icon-svg" v-html="trashIconSVG"></span>
                       </button>
                     </div>
@@ -157,55 +103,29 @@
                 </div>
               </section>
 
-              <div
-                v-if="trainingProgressPopup.visible"
-                class="training-progress-overlay"
-                @click.self="handleTrainingProgressOverlayClick"
-              >
+              <div v-if="trainingProgressPopup.visible" class="training-progress-overlay"
+                @click.self="handleTrainingProgressOverlayClick">
                 <section class="training-progress-popup" role="status" aria-live="polite">
                   <header class="training-progress-popup-head">
                     <h2>{{ trainingProgressTitle }}</h2>
                   </header>
 
-                  <p
-                    class="training-progress-popup-stage"
-                    :class="trainingProgressToneClass"
-                  >
+                  <p class="training-progress-popup-stage" :class="trainingProgressToneClass">
                     {{ trainingProgressPopup.stage }}
                   </p>
 
-                  <div
-                    class="training-progress-stepper"
-                    :class="{ error: trainingProgressHasError, warning: trainingProgressIsCanceled || trainingProgressIsCanceling }"
-                  >
+                  <div class="training-progress-stepper"
+                    :class="{ error: trainingProgressHasError, warning: trainingProgressIsCanceled || trainingProgressIsCanceling }">
                     <span class="training-progress-stepper-line" />
-                    <span
-                      class="training-progress-stepper-line-active"
-                      :style="{ width: `${trainingProgressStepLineWidth}%` }"
-                    />
+                    <span class="training-progress-stepper-line-active"
+                      :style="{ width: `${trainingProgressStepLineWidth}%` }" />
 
-                    <div
-                      v-for="(step, stepIndex) in trainingProgressStepItems"
-                      :key="`training-step-${stepIndex}`"
-                      class="training-progress-stepper-item"
-                      :class="`is-${step.status}`"
-                    >
+                    <div v-for="(step, stepIndex) in trainingProgressStepItems" :key="`training-step-${stepIndex}`"
+                      class="training-progress-stepper-item" :class="`is-${step.status}`">
                       <span class="training-progress-stepper-dot">
-                        <i
-                          v-if="step.status === 'complete'"
-                          class="mdi mdi-check"
-                          aria-hidden="true"
-                        />
-                        <i
-                          v-else-if="step.status === 'error'"
-                          class="mdi mdi-close"
-                          aria-hidden="true"
-                        />
-                        <i
-                          v-else-if="step.status === 'warning'"
-                          class="mdi mdi-stop"
-                          aria-hidden="true"
-                        />
+                        <i v-if="step.status === 'complete'" class="mdi mdi-check" aria-hidden="true" />
+                        <i v-else-if="step.status === 'error'" class="mdi mdi-close" aria-hidden="true" />
+                        <i v-else-if="step.status === 'warning'" class="mdi mdi-stop" aria-hidden="true" />
                       </span>
                       <span class="training-progress-stepper-label">{{ step.label }}</span>
                     </div>
@@ -215,10 +135,7 @@
                     <p class="training-progress-meta-line">
                       Task ID: {{ trainingProgressPopup.taskId || "-" }}
                     </p>
-                    <p
-                      v-if="trainingProgressPopup.progress !== null"
-                      class="training-progress-meta-line"
-                    >
+                    <p v-if="trainingProgressPopup.progress !== null" class="training-progress-meta-line">
                       Progress: {{ trainingProgressPopup.progress }}%
                     </p>
                     <p class="training-progress-meta-line">
@@ -227,29 +144,17 @@
                   </div>
 
                   <div class="training-progress-actions">
-                    <button
-                      v-if="trainingProgressIsActive"
-                      type="button"
+                    <button v-if="trainingProgressIsActive" type="button"
                       class="secondary-action-button danger-action-button"
                       :disabled="trainingProgressPopup.state === 'canceling' || !trainingProgressPopup.taskId"
-                      @click="cancelTrainingTask"
-                    >
+                      @click="cancelTrainingTask">
                       {{ trainingProgressPopup.state === "canceling" ? "Canceling..." : "Cancel" }}
                     </button>
-                    <button
-                      v-if="trainingProgressIsActive"
-                      type="button"
-                      class="secondary-action-button"
-                      @click="hideTrainingProgressPopup"
-                    >
+                    <button v-if="trainingProgressIsActive" type="button" class="secondary-action-button"
+                      @click="hideTrainingProgressPopup">
                       Run in background
                     </button>
-                    <button
-                      v-else
-                      type="button"
-                      class="primary-action-button"
-                      @click="closeTrainingProgressPopup"
-                    >
+                    <button v-else type="button" class="primary-action-button" @click="closeTrainingProgressPopup">
                       Close
                     </button>
                   </div>
@@ -265,25 +170,13 @@
                   <div class="modal-body">
                     <div class="form-group">
                       <label>Model Display Name</label>
-                      <input
-                        v-model="modelName"
-                        class="form-input"
-                        placeholder="Set a name for your model"
-                        @input="handleModelNameInput"
-                      />
+                      <input v-model="modelName" class="form-input" placeholder="Set a name for your model"
+                        @input="handleModelNameInput" />
                     </div>
                     <div class="form-group">
                       <label>Select Model</label>
-                      <select
-                        v-model="selectedTrainingModel"
-                        class="form-select"
-                        @change="handleTrainingModelChange"
-                      >
-                        <option
-                          v-for="option in trainingModelOptions"
-                          :key="option.value"
-                          :value="option.value"
-                        >
+                      <select v-model="selectedTrainingModel" class="form-select" @change="handleTrainingModelChange">
+                        <option v-for="option in trainingModelOptions" :key="option.value" :value="option.value">
                           {{ option.label }}
                         </option>
                       </select>
@@ -299,25 +192,15 @@
                     </div>
                     <div class="form-group">
                       <label>Description</label>
-                      <input
-                        v-model.trim="trainingConfig.description"
-                        class="form-input"
-                        placeholder="Describe this training setup"
-                      />
+                      <input v-model.trim="trainingConfig.description" class="form-input"
+                        placeholder="Describe this training setup" />
                     </div>
 
                     <div class="advanced-config-toggle-wrap">
-                      <button
-                        type="button"
-                        class="advanced-config-toggle"
-                        :class="{ open: showAdvancedTrainingConfig }"
-                        @click="showAdvancedTrainingConfig = !showAdvancedTrainingConfig"
-                      >
+                      <button type="button" class="advanced-config-toggle" :class="{ open: showAdvancedTrainingConfig }"
+                        @click="showAdvancedTrainingConfig = !showAdvancedTrainingConfig">
                         <span class="advanced-config-toggle-main">
-                          <i
-                            class="mdi mdi-tune-variant advanced-config-leading"
-                            aria-hidden="true"
-                          />
+                          <i class="mdi mdi-tune-variant advanced-config-leading" aria-hidden="true" />
                           <span class="advanced-config-toggle-label">
                             {{
                               showAdvancedTrainingConfig
@@ -326,112 +209,68 @@
                             }}
                           </span>
                         </span>
-                        <span
-                          class="advanced-config-toggle-state"
-                          :class="{ active: showAdvancedTrainingConfig }"
-                        >
+                        <span class="advanced-config-toggle-state" :class="{ active: showAdvancedTrainingConfig }">
                           {{ showAdvancedTrainingConfig ? "On" : "Default" }}
                         </span>
-                        <i
-                          class="mdi mdi-chevron-down advanced-config-chevron"
-                          aria-hidden="true"
-                        />
+                        <i class="mdi mdi-chevron-down advanced-config-chevron" aria-hidden="true" />
                       </button>
                     </div>
 
-                    <section
-                      v-if="showAdvancedTrainingConfig"
-                      class="hyperparameter-panel"
-                      aria-label="Hyperparameter configuration"
-                    >
+                    <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel"
+                      aria-label="Hyperparameter configuration">
                       <h3 class="hyperparameter-title">Configuration</h3>
 
-                      <div
-                        v-if="selectedTrainingModel === 'sgdclassifier'"
-                        class="hyperparameter-grid"
-                      >
+                      <div v-if="selectedTrainingModel === 'sgdclassifier'" class="hyperparameter-grid">
                         <h4 class="config-section-title">Data Handling</h4>
                         <div class="form-group compact">
                           <label>Oversampler</label>
-                          <select
-                            v-model="trainingConfig.data_config.oversampler"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.data_config.oversampler" class="form-select">
                             <option value="none">None</option>
                             <option value="smote">SMOTE</option>
                           </select>
                         </div>
-                        <div
-                          v-if="trainingConfig.data_config.oversampler === 'smote'"
-                          class="form-group compact"
-                        >
+                        <div v-if="trainingConfig.data_config.oversampler === 'smote'" class="form-group compact">
                           <label>k_neighbors</label>
-                          <input
-                            v-model.number="trainingConfig.oversampler_config.k_neighbors"
-                            class="form-input"
-                            type="number"
-                            min="1"
-                          />
+                          <input v-model.number="trainingConfig.oversampler_config.k_neighbors" class="form-input"
+                            type="number" min="1" />
                         </div>
-                        <div
-                          v-if="trainingConfig.data_config.oversampler === 'smote'"
-                          class="form-group compact"
-                        >
+                        <div v-if="trainingConfig.data_config.oversampler === 'smote'" class="form-group compact">
                           <label>sampling_strategy</label>
-                          <input
-                            v-model="trainingConfig.oversampler_config.sampling_strategy"
-                            class="form-input"
-                            type="text"
-                          />
+                          <input v-model="trainingConfig.oversampler_config.sampling_strategy" class="form-input"
+                            type="text" />
                         </div>
 
                         <h4 class="config-section-title">Model Config</h4>
                         <div class="form-group compact">
                           <label>Loss</label>
-                          <select
-                            v-model="trainingConfig.model_config.loss"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.model_config.loss" class="form-select">
                             <option value="log_loss">log_loss</option>
                             <option value="hinge">hinge</option>
                           </select>
                         </div>
                         <div class="form-group compact">
                           <label>Random State</label>
-                          <input
-                            v-model.number="trainingConfig.model_config.random_state"
-                            class="form-input"
-                            type="number"
-                          />
+                          <input v-model.number="trainingConfig.model_config.random_state" class="form-input"
+                            type="number" />
                         </div>
 
                         <h4 class="config-section-title">Training Config</h4>
                         <div class="form-group compact">
                           <label>Early Stopping</label>
-                          <select
-                            v-model="trainingConfig.training_config.early_stopping"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.training_config.early_stopping" class="form-select">
                             <option :value="true">True</option>
                             <option :value="false">False</option>
                           </select>
                         </div>
                         <div class="form-group compact">
                           <label>n_jobs</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.n_jobs"
-                            class="form-input"
-                            type="number"
-                          />
+                          <input v-model.number="trainingConfig.training_config.n_jobs" class="form-input"
+                            type="number" />
                         </div>
                         <div class="form-group compact">
                           <label>Max Iter</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.max_iter"
-                            class="form-input"
-                            type="number"
-                            min="1"
-                          />
+                          <input v-model.number="trainingConfig.training_config.max_iter" class="form-input"
+                            type="number" min="1" />
                         </div>
                       </div>
 
@@ -439,20 +278,12 @@
                         <h4 class="config-section-title">Data Config</h4>
                         <div class="form-group compact">
                           <label>Max Sequence Length</label>
-                          <input
-                            v-model.number="trainingConfig.data_config.max_length"
-                            class="form-input"
-                            type="number"
-                            min="8"
-                            step="1"
-                          />
+                          <input v-model.number="trainingConfig.data_config.max_length" class="form-input" type="number"
+                            min="8" step="1" />
                         </div>
                         <div class="form-group compact">
                           <label>Class Weight</label>
-                          <select
-                            v-model="trainingConfig.data_config.class_weight"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.data_config.class_weight" class="form-select">
                             <option value="none">None</option>
                             <option value="balanced">Balanced</option>
                           </select>
@@ -461,20 +292,14 @@
                         <h4 class="config-section-title">Model Config</h4>
                         <div class="form-group compact">
                           <label>Pretrained Model Name</label>
-                          <select
-                            v-model="trainingConfig.model_config.pretrained_model_name"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.model_config.pretrained_model_name" class="form-select">
                             <option value="xlm-roberta-base">xlm-roberta-base</option>
                             <option value="xlm-roberta-large">xlm-roberta-large</option>
                           </select>
                         </div>
                         <div class="form-group compact">
                           <label>Freeze Encoder</label>
-                          <select
-                            v-model="trainingConfig.model_config.freeze_encoder"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.model_config.freeze_encoder" class="form-select">
                             <option :value="false">False</option>
                             <option :value="true">True</option>
                           </select>
@@ -483,104 +308,58 @@
                         <h4 class="config-section-title">Training Config</h4>
                         <div class="form-group compact">
                           <label>Learning Rate</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.learning_rate"
-                            class="form-input"
-                            type="number"
-                            min="0"
-                            step="0.000001"
-                          />
+                          <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input"
+                            type="number" min="0" step="0.000001" />
                         </div>
                         <div class="form-group compact">
                           <label>Batch Size</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.batch_size"
-                            class="form-input"
-                            type="number"
-                            min="1"
-                            step="1"
-                          />
+                          <input v-model.number="trainingConfig.training_config.batch_size" class="form-input"
+                            type="number" min="1" step="1" />
                         </div>
                         <div class="form-group compact">
                           <label>Epochs</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.epochs"
-                            class="form-input"
-                            type="number"
-                            min="1"
-                            step="1"
-                          />
+                          <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number"
+                            min="1" step="1" />
                         </div>
                         <div class="form-group compact">
                           <label>Weight Decay</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.weight_decay"
-                            class="form-input"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                          />
+                          <input v-model.number="trainingConfig.training_config.weight_decay" class="form-input"
+                            type="number" min="0" step="0.01" />
                         </div>
                         <div class="form-group compact">
                           <label>Warmup Ratio</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.warmup_ratio"
-                            class="form-input"
-                            type="number"
-                            min="0"
-                            max="1"
-                            step="0.01"
-                          />
+                          <input v-model.number="trainingConfig.training_config.warmup_ratio" class="form-input"
+                            type="number" min="0" max="1" step="0.01" />
                         </div>
                         <div class="form-group compact">
                           <label>Optimizer</label>
-                          <select
-                            v-model="trainingConfig.training_config.optimizer"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.training_config.optimizer" class="form-select">
                             <option value="adamw">adamw</option>
                             <option value="adam">adam</option>
                           </select>
                         </div>
                         <div class="form-group compact">
                           <label>Scheduler</label>
-                          <select
-                            v-model="trainingConfig.training_config.scheduler"
-                            class="form-select"
-                          >
+                          <select v-model="trainingConfig.training_config.scheduler" class="form-select">
                             <option value="linear">linear</option>
                             <option value="cosine">cosine</option>
                           </select>
                         </div>
                         <div class="form-group compact">
                           <label>Early Stopping Patience</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.early_stopping_patience"
-                            class="form-input"
-                            type="number"
-                            min="1"
-                            step="1"
-                          />
+                          <input v-model.number="trainingConfig.training_config.early_stopping_patience"
+                            class="form-input" type="number" min="1" step="1" />
                         </div>
                         <div class="form-group compact">
                           <label>Gradient Clipping</label>
-                          <input
-                            v-model.number="trainingConfig.training_config.gradient_clipping"
-                            class="form-input"
-                            type="number"
-                            min="0"
-                            step="0.1"
-                          />
+                          <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input"
+                            type="number" min="0" step="0.1" />
                         </div>
                       </div>
 
                       <div class="form-group compact">
                         <label>Version</label>
-                        <input
-                          v-model.trim="trainingConfig.version"
-                          class="form-input"
-                          type="text"
-                        />
+                        <input v-model.trim="trainingConfig.version" class="form-input" type="text" />
                       </div>
                     </section>
                   </div>
@@ -1746,17 +1525,21 @@ function goToModelDetail(modelId) {
     transform: rotate(360deg);
   }
 }
+
 .spinner {
   display: inline-block;
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 3px solid rgba(22, 101, 52, 0.2); /* Light green */
-  border-top-color: #166534; /* Dark Green */
+  border: 3px solid rgba(22, 101, 52, 0.2);
+  /* Light green */
+  border-top-color: #166534;
+  /* Dark Green */
   animation: spin 0.9s linear infinite;
   vertical-align: middle;
   margin-left: 0.75rem;
 }
+
 .training-progress-overlay {
   position: fixed;
   inset: 0;
@@ -1998,34 +1781,6 @@ function goToModelDetail(modelId) {
   gap: 0.5rem;
 }
 
-.icon-only-button {
-  width: 38px;
-  min-width: 38px;
-  min-height: 38px;
-  padding: 0;
-  justify-content: center !important;
-  position: relative;
-}
-
-.icon-only-button[data-tooltip]:hover::after,
-.icon-only-button[data-tooltip]:focus-visible::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(100% + 8px);
-  background: #111827;
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  padding: 6px 8px;
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 80;
-}
-
 .trained-model-actions .model-action-button:disabled {
   opacity: 0.65;
   cursor: not-allowed;
@@ -2077,6 +1832,7 @@ function goToModelDetail(modelId) {
   0% {
     background-position: 100% 0;
   }
+
   100% {
     background-position: 0 0;
   }
@@ -2095,6 +1851,7 @@ function goToModelDetail(modelId) {
   align-items: center;
   z-index: 2000;
 }
+
 .modal-content {
   background-color: white;
   border-radius: 0.5rem;
@@ -2106,13 +1863,16 @@ function goToModelDetail(modelId) {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
     0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
+
 .modal-header {
   margin-bottom: 1.5rem;
 }
+
 .modal-header h2 {
   margin: 0;
   font-size: 1.25rem;
 }
+
 .modal-body {
   display: flex;
   flex-direction: column;
@@ -2275,7 +2035,8 @@ function goToModelDetail(modelId) {
   align-items: center;
   gap: clamp(10px, 1.2vw, 16px);
   margin-bottom: 16px;
-  border-bottom: 1px solid #e5e7eb; /* A light grey underline */
+  border-bottom: 1px solid #e5e7eb;
+  /* A light grey underline */
   padding-bottom: 14px;
 }
 
@@ -2472,7 +2233,8 @@ function goToModelDetail(modelId) {
 .primary-action-button,
 .secondary-action-button,
 .danger-action-button {
-  background-color: #166534; /* Default to primary green */
+  background-color: #166534;
+  /* Default to primary green */
   color: white;
   min-height: 42px;
   padding: 0 1.25rem;
@@ -2523,36 +2285,49 @@ function goToModelDetail(modelId) {
   background-color: #ffffff;
   color: #1f2937;
 }
+
 .form-input:focus,
 .form-select:focus {
   outline: none;
-  border-color: #166534; /* Green focus ring */
+  border-color: #166534;
+  /* Green focus ring */
   box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.2);
-} /* Data Table Styles */
+}
+
+/* Data Table Styles */
 .table-responsive {
   overflow-x: auto;
 }
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
+
 .data-table thead {
-  background-color: #f3f4f6; /* Light grey table header */
+  background-color: #f3f4f6;
+  /* Light grey table header */
 }
+
 .data-table th,
 .data-table td {
   padding: 0.75rem 1rem;
   text-align: left;
   border-bottom: 1px solid #e5e7eb;
 }
+
 .data-table th {
   font-weight: 600;
   color: #374151;
 }
+
 .data-table tbody tr:hover {
-  background-color: #f9fafb; /* Subtle hover effect for rows */
-} /* Pagination Styles */
+  background-color: #f9fafb;
+  /* Subtle hover effect for rows */
+}
+
+/* Pagination Styles */
 .pagination-controls {
   display: flex;
   justify-content: space-between;
@@ -2561,10 +2336,12 @@ function goToModelDetail(modelId) {
   font-size: 0.9rem;
   color: #4b5563;
 }
+
 .pagination-buttons {
   display: flex;
   gap: 0.25rem;
 }
+
 .pagination-buttons button {
   background-color: #ffffff;
   border: 1px solid #d1d5db;
@@ -2574,15 +2351,19 @@ function goToModelDetail(modelId) {
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
+
 .pagination-buttons button:hover:not(:disabled):not(.active) {
   background-color: #f3f4f6;
 }
+
 .pagination-buttons button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 .pagination-buttons button.active {
-  background-color: #166534; /* Green for the active page */
+  background-color: #166534;
+  /* Green for the active page */
   border-color: #166534;
   color: white;
   font-weight: 600;

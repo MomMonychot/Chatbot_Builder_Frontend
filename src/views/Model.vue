@@ -23,6 +23,10 @@
         <div class="main-container">
           <div class="content-wrapper">
             <div class="model-page">
+              <button class="back-btn" @click="goBack">
+                <span class="icon-svg" v-html="backIconSVG"></span>
+                Back
+              </button>
               <div v-if="isLoading">
                 <div v-for="n in 1" :key="n" class="skeleton-card">
                   <div class="skeleton-line title"></div>
@@ -33,59 +37,11 @@
               </div>
               <div v-else>
                 <div class="model-detail-container" v-if="model">
-                  <div class="page-header">
-                    <h1>{{ model.name }}</h1>
-                    <div class="top-btn-container">
-                      <button class="back-btn" @click="goBack">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="#000000"
-                          viewBox="0 0 1024 1024"
-                          stroke-width="1.5"
-                          stroke="currentColor"
-                          class="icon-svg"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
-                          />
-                        </svg>
-                        Back
-                      </button>
-
-                      <button
-                        class="model-action-button delete icon-only-button"
-                        aria-label="Delete model"
-                        data-tooltip="Delete Model"
-                        @click="deleteModel"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke-width="1.5"
-                          stroke="currentColor"
-                          class="icon-svg"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-
+                  <h1 class="top-title" v-if="model.display_name">{{ model.display_name }}</h1>
+                  <h1 class="top-title" v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</h1>
                   <div class="detail-card">
                     <h3>Model Details:</h3>
                     <div class="model-detail-grid">
-                      <p class="model-detail-item">
-                        <strong>Model Name:</strong>
-                        <span v-if="model.display_name">{{ model.display_name }}</span>
-                        <span v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</span>
-                      </p>
                       <p class="model-detail-item">
                         <strong>Model Type:</strong>
                         {{ getModelTypeLabel(model.model_type) }}
@@ -110,11 +66,19 @@
                         <strong>Version:</strong>
                         {{ fullTrainingConfiguration.version || model.version || "N/A" }}
                       </p>
-                      <p class="model-detail-item model-detail-full">
+                      <p class="model-detail-item ">
                         <strong>Training Date:</strong>
                         {{ formatDateTime(model.updated_at) }}
                       </p>
                     </div>
+                    <div class="del-btn-container">
+                      <button class="model-action-button delete" aria-label="Delete model" data-tooltip="Delete Model"
+                        @click="deleteModel">
+                        <span class="icon-svg" v-html="trashIconSVG"></span>
+                        Delete Model
+                      </button>
+                    </div>
+
                     <div v-if="hasTrainingConfiguration">
                       <p class="config-description"><strong>Training Configuration:</strong></p>
                       <div class="config-grid">
@@ -213,19 +177,10 @@
                 <div v-else>
                   <div class="no-model">
                     <button class="back-btn" @click="goBack">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="#000000"
-                        viewBox="0 0 1024 1024"
-                        stroke-width="1.5"
-                        stroke="currentColor"
-                        class="icon-svg"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"
-                        />
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="#000000" viewBox="0 0 1024 1024" stroke-width="1.5"
+                        stroke="currentColor" class="icon-svg">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z" />
                       </svg>
                       Back
                     </button>
@@ -265,7 +220,64 @@ const summary = ref();
 const isLoading = ref(true);
 const MODEL_TYPE_SGD = "sgdclassifier";
 const MODEL_TYPE_XLMR = "xlmr";
+const backIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="#000000" viewBox="0 0 1024 1024" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"/></svg>`;
+const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
 
+onMounted(() => {
+  //get model data from backend
+  axios
+    .get(
+      `${API_BASE_URL}/models/${modelId}/?fetch_full=false`,
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+        },
+        withCredentials: true,
+      }
+    )
+    .then((response) => {
+      // Handle the response data
+      model.value = response.data;
+      isLoading.value = false;
+    })
+    .catch((error) => {
+      console.error("There was an error fetching the model data!", error);
+      if (error.response && error.response.status === 404) {
+        model.value = ""; // Model not found
+        isLoading.value = false;
+      }
+    });
+
+  //get model metrics from backend
+  axios
+    .get(
+      `${API_BASE_URL}/models/${modelId}/metrics`,
+      {
+        headers: {
+          "ngrok-skip-browser-warning": true,
+        },
+        withCredentials: true,
+      }
+    )
+    .then((response) => {
+      // Handle the response data
+      accuracy.value = response.data.accuracy;
+      summary.value = {
+        "macro avg": response.data["macro avg"],
+        "weighted avg": response.data["weighted avg"],
+      };
+
+      const data = { ...response.data };
+      delete data.accuracy; // remove accuracy field once
+      delete data["macro avg"]; // remove macro avg field once
+      delete data["weighted avg"]; // remove weighted avg field once
+
+      performance.value = data;
+    })
+    .catch((error) => {
+      console.error("There was an error fetching the model data!", error);
+    });
+});
 const normalizeModelType = (rawType) => {
   const normalized = String(rawType ?? "").toLowerCase().trim();
   if (!normalized) {
@@ -363,9 +375,9 @@ const fullTrainingConfiguration = computed(() => {
 
   const normalizedModelType = normalizeModelType(
     latest.model_type ??
-      latest.model_family ??
-      latest.classifier ??
-      modelValue.model_type
+    latest.model_family ??
+    latest.classifier ??
+    modelValue.model_type
   );
 
   const dataConfig = pickFirstObject(
@@ -450,9 +462,9 @@ const hasTrainingConfiguration = computed(() => {
 const resolvedOversamplerLabel = computed(() => {
   const oversampler = String(
     fullTrainingConfiguration.value?.data_config?.oversampler ??
-      latestConfiguration.value?.oversampler ??
-      model.value?.oversampler ??
-      ""
+    latestConfiguration.value?.oversampler ??
+    model.value?.oversampler ??
+    ""
   ).trim();
   return oversampler || "N/A";
 });
@@ -468,62 +480,6 @@ const totalIntentCount = computed(() => {
   }
 
   return null;
-});
-
-onMounted(() => {
-  //get model data from backend
-  axios
-    .get(
-      `${API_BASE_URL}/models/${modelId}/?fetch_full=false`,
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-        },
-        withCredentials: true,
-      }
-    )
-    .then((response) => {
-      // Handle the response data
-      model.value = response.data;
-      isLoading.value = false;
-    })
-    .catch((error) => {
-      console.error("There was an error fetching the model data!", error);
-      if (error.response && error.response.status === 404) {
-        model.value = ""; // Model not found
-        isLoading.value = false;
-      }
-    });
-
-  //get model metrics from backend
-  axios
-    .get(
-      `${API_BASE_URL}/models/${modelId}/metrics`,
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-        },
-        withCredentials: true,
-      }
-    )
-    .then((response) => {
-      // Handle the response data
-      accuracy.value = response.data.accuracy;
-      summary.value = {
-        "macro avg": response.data["macro avg"],
-        "weighted avg": response.data["weighted avg"],
-      };
-
-      const data = { ...response.data };
-      delete data.accuracy; // remove accuracy field once
-      delete data["macro avg"]; // remove macro avg field once
-      delete data["weighted avg"]; // remove weighted avg field once
-
-      performance.value = data;
-    })
-    .catch((error) => {
-      console.error("There was an error fetching the model data!", error);
-    });
 });
 
 function format(val) {
@@ -820,15 +776,18 @@ function goBack() {
   padding: 1.5rem;
   margin-top: 1.5rem;
 }
+
 .detail-card h3 {
   font-size: 1.1rem;
   color: #166534;
 }
+
 .detail-card p {
   margin: 0.5rem 0;
   font-size: 1rem;
   color: #374151;
 }
+
 .detail-card code {
   background-color: #e5e7eb;
   padding: 0.125rem 0.375rem;
@@ -840,7 +799,8 @@ function goBack() {
 .model-detail-grid {
   margin-top: 0.9rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, auto);
   gap: 0.85rem 2rem;
 }
 
@@ -857,9 +817,7 @@ function goBack() {
   color: #1f2937;
 }
 
-.model-detail-full {
-  grid-column: 1 / -1;
-}
+
 
 .config-description {
   margin: 0.65rem 0 0;
@@ -909,15 +867,6 @@ function goBack() {
   background: #ffffff;
 }
 
-/* Page Header & General Button Styles */
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid #e5e7eb; /* A light grey underline */
-  padding-bottom: 1rem;
-}
 
 /* Button styles used within the header and elsewhere */
 
@@ -932,37 +881,50 @@ function goBack() {
   background-color: #ffffff;
   color: #1f2937;
 }
+
 .form-input:focus,
 .form-select:focus {
   outline: none;
-  border-color: #166534; /* Green focus ring */
+  border-color: #166534;
+  /* Green focus ring */
   box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.2);
-} /* Data Table Styles */
+}
+
+/* Data Table Styles */
 .table-responsive {
   overflow-x: auto;
 }
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
   margin-bottom: 2rem;
 }
+
 .data-table thead {
-  background-color: #f3f4f6; /* Light grey table header */
+  background-color: #f3f4f6;
+  /* Light grey table header */
 }
+
 .data-table th,
 .data-table td {
   padding: 0.75rem 1rem;
   text-align: left;
   border-bottom: 1px solid #e5e7eb;
 }
+
 .data-table th {
   font-weight: 600;
   color: #374151;
 }
+
 .data-table tbody tr:hover {
-  background-color: #f9fafb; /* Subtle hover effect for rows */
-} /* Pagination Styles */
+  background-color: #f9fafb;
+  /* Subtle hover effect for rows */
+}
+
+/* Pagination Styles */
 
 .metrics-table th:nth-child(n + 2),
 .metrics-table td:nth-child(n + 2) {
@@ -990,10 +952,12 @@ function goBack() {
   font-size: 0.9rem;
   color: #4b5563;
 }
+
 .pagination-buttons {
   display: flex;
   gap: 0.25rem;
 }
+
 .pagination-buttons button {
   background-color: #ffffff;
   border: 1px solid #d1d5db;
@@ -1003,15 +967,19 @@ function goBack() {
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
+
 .pagination-buttons button:hover:not(:disabled):not(.active) {
   background-color: #f3f4f6;
 }
+
 .pagination-buttons button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 .pagination-buttons button.active {
-  background-color: #166534; /* Green for the active page */
+  background-color: #166534;
+  /* Green for the active page */
   border-color: #166534;
   color: white;
   font-weight: 600;
@@ -1033,38 +1001,11 @@ function goBack() {
   display: flex;
   justify-content: space-between;
 }
-.top-btn-container {
-  display: flex;
-  justify-content: space-between;
+
+.del-btn-container {
   width: 100%;
-}
+  margin-top: 40px;
 
-.icon-only-button {
-  width: 38px;
-  min-width: 38px;
-  min-height: 38px;
-  padding: 0;
-  justify-content: center !important;
-  position: relative;
-}
-
-.icon-only-button[data-tooltip]:hover::after,
-.icon-only-button[data-tooltip]:focus-visible::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(100% + 8px);
-  background: #111827;
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  padding: 6px 8px;
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 80;
 }
 
 @media (max-width: 980px) {

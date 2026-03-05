@@ -382,3 +382,36 @@ select {
     width: 20px;
     height: 20px;
 }
+
+.top-title {
+    font-size: 45px;
+    text-align: center;
+}
+
+.icon-only-button[data-tooltip]:hover::after,
+.icon-only-button[data-tooltip]:focus-visible::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(100% + 8px);
+    background: #111827;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    padding: 6px 8px;
+    border-radius: 6px;
+    pointer-events: none;
+    z-index: 80;
+}
+
+.icon-only-button {
+    width: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+    justify-content: center !important;
+    position: relative;
+}
