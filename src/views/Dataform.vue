@@ -71,16 +71,28 @@
                       <h2 class="title">Patterns</h2>
                     </div>
                     <div class="section-content">
+                      <div class="pattern-search-wrapper mb-4">
+                        <div class="header-search">
+                          <label class="header-search-field" aria-label="Search patterns">
+                            <span class="header-search-icon" aria-hidden="true" v-html="searchIconSVG"></span>
+                            <input v-model.trim="patternSearchQuery" type="search" class="header-search-input"
+                              placeholder="Search patterns..." />
+                          </label>
+                        </div>
+                      </div>
                       <div id="questions-list">
-                        <div v-for="(q, index) in currentTag.questions" :key="index">
-                          <h4>Question {{ index + 1 }}</h4>
+                        <div v-for="item in filteredQuestions" :key="item.index">
+                          <h4>Question {{ item.index + 1 }}</h4>
                           <div class="question-item">
-                            <textarea class="form-input" v-model="currentTag.questions[index]"
+                            <textarea class="form-input" v-model="currentTag.questions[item.index]"
                               placeholder="Enter a user question or phrase" required></textarea>
-                            <button type="button" class="delete-item-btn" @click="removeQuestion(index)">
+                            <button type="button" class="delete-item-btn" @click="removeQuestion(item.index)">
                               &times;
                             </button>
                           </div>
+                        </div>
+                        <div v-if="filteredQuestions.length === 0 && patternSearchQuery" class="empty-search-notice">
+                          No patterns match your search.
                         </div>
                       </div>
                       <button class="add-more-btn mt-4" @click="addQuestion" type="button">
@@ -263,6 +275,7 @@ const apiRequestConfig = {
 
 const backIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="#000000" viewBox="0 0 1024 1024" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"/></svg>`;
 const chevronDownSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>`;
+const searchIconSVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="icon-svg"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" /><path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>`;
 // Determine if we are in edit mode based on route params
 const tagName = route.params.tag ?? "";
 const isEditMode = !!tagName;
@@ -282,6 +295,17 @@ const currentTag = ref({
 const dbName = String(
   route.params.dbName ?? window.location.pathname.split("/")[2] ?? ""
 );
+
+const patternSearchQuery = ref("");
+const filteredQuestions = computed(() => {
+  const query = patternSearchQuery.value.toLowerCase().trim();
+  if (!query) {
+    return currentTag.value.questions.map((q, index) => ({ q, index }));
+  }
+  return currentTag.value.questions
+    .map((q, index) => ({ q, index }))
+    .filter((item) => String(item.q ?? "").toLowerCase().includes(query));
+});
 
 const encodePathSegment = (value) =>
   encodeURIComponent(String(value ?? "").trim());
@@ -929,6 +953,57 @@ function removeGroupAnswer(groupIndex, answerIndex) {
   width: 100%;
   text-align: left;
   padding: 20px;
+}
+
+.pattern-search-wrapper {
+  max-width: 400px;
+}
+
+.header-search-field {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  padding: 0 12px;
+  height: 38px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.header-search-field:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+.header-search-icon {
+  display: flex;
+  align-items: center;
+  color: #9ca3af;
+  margin-right: 8px;
+}
+
+.header-search-icon :deep(.icon-svg),
+.header-search-icon.icon-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-search-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  font-size: 0.95rem;
+  color: #1f2937;
+}
+
+.empty-search-notice {
+  padding: 20px;
+  text-align: center;
+  color: #6b7280;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px dashed #d1d5db;
 }
 
 .fsa-shell {
