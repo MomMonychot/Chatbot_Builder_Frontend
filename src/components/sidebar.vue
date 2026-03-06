@@ -1,4 +1,5 @@
 <template>
+  <!-- Legacy sidebar component kept for reference. Active layout uses AppShell + AppSidebar. -->
   <!-- The root element no longer needs an ID if not used elsewhere -->
   <div class="app-body">
     <!-- 
@@ -51,6 +52,11 @@
 </template>
 
 <script setup>
+/**
+ * Purpose: Legacy sidebar implementation kept for reference only.
+ * Used by: Not used by active shell; preserved as deprecated component.
+ * Created for: Retain old implementation safely during UI migration.
+ */
 import { ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useNavStore } from '@/stores/navigation'

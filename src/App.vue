@@ -8,7 +8,6 @@ Current pages render their own layout and sidebar.
 
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
-import Sidebar from "./components/sidebar.vue";
 
 const isContentCollapsed = ref(false);
 const route = useRoute();
@@ -34,7 +33,7 @@ function handleSidebarToggle(isSidebarNowOpen) {
   <!--
   <RouterView v-if="isChatLayout" />
   <div v-else style="display: flex; justify-content: space-between">
-    <Sidebar @toggled="handleSidebarToggle" />
+    <LegacySidebar @toggled="handleSidebarToggle" />
     <div class="content" id="content" :class="{ collapsed: isContentCollapsed }">
       <RouterView />
     </div>

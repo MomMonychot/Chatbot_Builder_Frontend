@@ -31,3 +31,7 @@ npm run dev
 ```sh
 npm run build
 ```
+
+### Frontend Smoke Test Checklist
+
+See `docs/frontend-smoke-checklist.md`.

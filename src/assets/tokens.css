@@ -1,0 +1,22 @@
+:root {
+  --app-font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+
+  --shell-bg-start: #5db973;
+  --shell-bg-end: #52b16a;
+  --shell-panel-bg: #ffffff;
+  --shell-content-bg: #f3f4f6;
+
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #6b7280;
+
+  --brand-gold: #f1c259;
+  --brand-green-700: #166534;
+  --brand-green-600: #15803d;
+
+  --border-default: #d1d5db;
+  --radius-md: 0.75rem;
+  --radius-sm: 0.375rem;
+
+  --shadow-sm: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}

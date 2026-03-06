@@ -1,0 +1,57 @@
+/**
+ * Purpose: Provide reusable click-outside handler for dropdowns/panels.
+ * Used by: Chat, Training, and other dropdown/popup controls.
+ * Created for: Avoid duplicating DOM outside-click wiring in views.
+ */
+import { onMounted, onUnmounted, unref } from "vue";
+
+const resolveElements = (targets) => {
+  const source = typeof targets === "function" ? targets() : targets;
+  const list = Array.isArray(source) ? source : [source];
+
+  return list
+    .map((target) => {
+      const resolved = unref(target);
+      return resolved instanceof Element ? resolved : null;
+    })
+    .filter(Boolean);
+};
+
+export function useClickOutside(targets, handler, options = {}) {
+  const eventName = options.eventName || "click";
+  const listenerOptions = options.listenerOptions || false;
+  const isActive = options.isActive;
+
+  const onDocumentEvent = (event) => {
+    if (typeof handler !== "function") {
+      return;
+    }
+
+    if (typeof isActive === "function" && !isActive()) {
+      return;
+    }
+
+    const targetNode = event.target;
+    if (!(targetNode instanceof Node)) {
+      return;
+    }
+
+    const elements = resolveElements(targets);
+    if (elements.length === 0) {
+      return;
+    }
+
+    const clickedInside = elements.some((element) => element.contains(targetNode));
+    if (!clickedInside) {
+      handler(event);
+    }
+  };
+
+  onMounted(() => {
+    document.addEventListener(eventName, onDocumentEvent, listenerOptions);
+  });
+
+  onUnmounted(() => {
+    document.removeEventListener(eventName, onDocumentEvent, listenerOptions);
+  });
+}

@@ -1,6 +1,5 @@
-:root {
-    --app-font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
-}
+@import "./tokens.css";
+@import "../styles/model-actions.css";
 
 html,
 body,
@@ -23,17 +22,17 @@ select {
 }
 
 .content-wrapper {
-    background-color: white;
+    background-color: var(--shell-panel-bg);
     padding: 2rem;
-    border-radius: 0.75rem;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
     min-height: calc(100% - 4rem);
     overflow-y: auto;
     box-sizing: border-box;
 }
 
 .main-container {
-    background-color: #F3F4F6;
+    background-color: var(--shell-content-bg);
     padding: 2rem;
     height: 100vh;
 }
@@ -59,18 +58,18 @@ select {
 
 /* medium green */
 .green-600 {
-    background-color: #15803d !important;
+    background-color: var(--brand-green-600) !important;
     color: white !important;
 }
 
 /* dark green */
 .green-700 {
-    background-color: #166534 !important;
+    background-color: var(--brand-green-700) !important;
     color: white !important;
 }
 
 .green-700:hover {
-    background-color: #15803d !important;
+    background-color: var(--brand-green-600) !important;
     color: white !important;
     transform: scale(1.02);
 }
@@ -207,50 +206,47 @@ select {
     flex-shrink: 0;
 }
 
-.model-action-button {
-    background: transparent;
-    border: 1px solid #d1d5db;
-    color: #374151;
-    border-radius: 0.375rem;
-    padding: 0.375rem 0.75rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    transition: background-color 0.15s ease, color 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.model-action-button .icon-svg {
-    width: 1rem;
-    height: 1rem;
-}
-
-.model-action-button:hover {
-    background-color: #f3f4f6;
-    border-color: lightblue;
-    color: blue;
-}
-
-.model-action-button.delete:hover {
-    background-color: #fef2f2;
-    border-color: #fca5a5;
-    color: #b91c1c;
-}
-
-.model-action-button.action:hover {
-    background-color: #d1fae5;
-    border-color: #86efac;
-    color: #15803d;
-}
 .page-header h1 {
     margin: 0;
     font-size: 1.5rem;
     font-weight: 600;
     color: #111827;
     /* A dark, near-black color for contrast */
+}
+
+.primary-action-button,
+.secondary-action-button,
+.danger-action-button {
+    min-height: 42px;
+    padding: 0 1.25rem;
+    border-radius: 0.375rem;
+    border: 1px solid transparent;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease-in-out;
+}
+
+.primary-action-button {
+    background-color: #166534;
+    color: #ffffff;
+}
+
+.primary-action-button:disabled,
+.secondary-action-button:disabled,
+.danger-action-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.secondary-action-button {
+    background-color: #ffffff;
+    color: #374151;
+    border-color: #d1d5db;
 }
 
 .primary-action-button:hover {

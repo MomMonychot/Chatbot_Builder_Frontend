@@ -46,6 +46,11 @@
 </template>
 
 <script setup>
+/**
+ * Purpose: Render one centralized modal/alert host bound to global dialog state.
+ * Used by: src/App.vue
+ * Created for: Replace mixed browser alerts with one consistent dialog UI.
+ */
 import { computed, onMounted, onUnmounted } from "vue";
 import { useAppDialog } from "../composables/useAppDialog";
 
