@@ -250,12 +250,15 @@
 } /* Data Table Styles */
 .table-responsive {
   overflow-x: auto;
+  overflow-y: visible;
+  position: relative;
   scrollbar-width: thin;
   scrollbar-color: #9ca3af #e5e7eb;
 }
 
 .metrics-table-wrap {
   margin-top: 1rem;
+  overflow: visible;
 }
 
 .table-responsive::-webkit-scrollbar {
@@ -496,6 +499,45 @@
 .metrics-toolbar-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.performance-summary-export-btn {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.performance-summary-export-btn i {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.performance-summary-export-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.performance-summary-export-wrap[data-tooltip]:hover::after,
+.performance-summary-export-wrap[data-tooltip]:focus-within::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 8px);
+  background: #111827;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 6px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 120;
 }
 
 .file-menu-wrapper {

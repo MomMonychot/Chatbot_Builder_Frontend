@@ -22,10 +22,10 @@
                   <div class="form-section section-container" :class="{ collapsed: collapsedSections.tags }">
                     <div class="form-group">
                       <div class="section-header" @click="toggleSection('tags')">
+                        <h2 class="title">Intent Info</h2>
                         <span class="section-toggle-icon">
                           <AppIcon name="chevronDown" />
                         </span>
-                        <h2 class="title">Intent Info</h2>
                       </div>
                       <div class="section-content">
                         <label for="tag-name-input" class="label">
@@ -50,10 +50,10 @@
                   <!-- Questions -->
                   <div class="form-section section-container" :class="{ collapsed: collapsedSections.questions }">
                     <div class="section-header" @click="toggleSection('questions')">
+                      <h2 class="title">Patterns</h2>
                       <span class="section-toggle-icon">
                         <AppIcon name="chevronDown" />
                       </span>
-                      <h2 class="title">Patterns</h2>
                     </div>
                     <div class="section-content">
                       <div id="questions-list">
@@ -77,10 +77,10 @@
                   <!-- Response Type -->
                   <div class="form-section section-container" :class="{ collapsed: collapsedSections.answers }">
                     <div class="section-header" @click="toggleSection('answers')">
+                      <h2 class="title">Responses</h2>
                       <span class="section-toggle-icon">
                         <AppIcon name="chevronDown" />
                       </span>
-                      <h2 class="title">Responses</h2>
                     </div>
                     <div class="section-content">
                       <div class="form-group border-b pb-6 response-box">

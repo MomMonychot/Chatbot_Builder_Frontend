@@ -4,6 +4,17 @@
       <div>
         <h4>Performance Dashboard</h4>
       </div>
+      <div class="dash-header-actions">
+        <button
+          type="button"
+          class="dashboard-export-zip-btn"
+          :disabled="isExportingDashboardZip"
+          @click.stop="exportDashboardChartsZip"
+        >
+          <i class="mdi mdi-folder-zip-outline" aria-hidden="true"></i>
+          <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download Graphs ZIP" }}</span>
+        </button>
+      </div>
     </header>
 
     <section class="kpi-row">
@@ -96,18 +107,22 @@
               @keydown.space.prevent="toggleMetricMenu"
             >
               <div class="metric-chip-list">
-                <span v-for="metricKey in selectedMetrics" :key="`metric-chip-${metricKey}`" class="metric-chip">
-                  <span class="metric-chip-label">{{ getMetricLabel(metricKey) }}</span>
-                  <button
-                    v-if="isMetricMultiMode"
-                    type="button"
-                    class="metric-chip-remove"
-                    :aria-label="`Remove ${getMetricLabel(metricKey)}`"
-                    @mousedown.stop.prevent="removeMetric(metricKey)"
-                  >
-                    <i class="mdi mdi-close" aria-hidden="true"></i>
-                  </button>
+                <span v-if="!isMetricMultiMode" class="metric-single-label">
+                  {{ singleMetricLabel }}
                 </span>
+                <template v-else>
+                  <span v-for="metricKey in selectedMetrics" :key="`metric-chip-${metricKey}`" class="metric-chip">
+                    <span class="metric-chip-label">{{ getMetricLabel(metricKey) }}</span>
+                    <button
+                      type="button"
+                      class="metric-chip-remove"
+                      :aria-label="`Remove ${getMetricLabel(metricKey)}`"
+                      @mousedown.stop.prevent="removeMetric(metricKey)"
+                    >
+                      <i class="mdi mdi-close" aria-hidden="true"></i>
+                    </button>
+                  </span>
+                </template>
               </div>
 
               <div class="metric-trigger-actions">
@@ -126,6 +141,8 @@
                 :key="`metric-option-${option.value}`"
                 type="button"
                 class="metric-select-option"
+                :class="{ disabled: isMetricOptionDisabled(option.value) }"
+                :disabled="isMetricOptionDisabled(option.value)"
                 :aria-selected="isMetricSelected(option.value)"
                 @mousedown.stop.prevent="toggleMetricOption(option.value)"
               >
@@ -147,7 +164,8 @@
               id="sort-trigger"
               type="button"
               class="filter-select-trigger"
-              :class="{ open: isSortMenuOpen }"
+              :class="{ open: isSortMenuOpen, disabled: isSortControlDisabled }"
+              :disabled="isSortControlDisabled"
               aria-haspopup="listbox"
               :aria-expanded="isSortMenuOpen"
               @click.stop="toggleSortMenu"
@@ -183,7 +201,8 @@
               id="focus-trigger"
               type="button"
               class="filter-select-trigger"
-              :class="{ open: isFocusMenuOpen }"
+              :class="{ open: isFocusMenuOpen, disabled: isFocusControlDisabled }"
+              :disabled="isFocusControlDisabled"
               aria-haspopup="listbox"
               :aria-expanded="isFocusMenuOpen"
               @click.stop="toggleFocusMenu"
@@ -210,6 +229,20 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <div v-if="!showHeader" class="control control-export">
+          <label for="dashboard-export-inline">Export</label>
+          <button
+            id="dashboard-export-inline"
+            type="button"
+            class="dashboard-export-zip-btn inline-control-btn"
+            :disabled="isExportingDashboardZip"
+            @click.stop="exportDashboardChartsZip"
+          >
+            <i class="mdi mdi-folder-zip-outline" aria-hidden="true"></i>
+            <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download ZIP" }}</span>
+          </button>
         </div>
 
       </div>
@@ -514,6 +547,7 @@ const hoveredBarInfo = ref("");
 const hoveredBarInfoX = ref(120);
 const hoveredBarInfoY = ref(30);
 const CHART_EXPORT_SCALE = 3;
+const isExportingDashboardZip = ref(false);
 
 const METRIC_OPTIONS = ["f1", "precision", "recall", "support"];
 const METRIC_LABELS = {
@@ -545,6 +579,7 @@ const INTENT_DISTRIBUTION_METRIC_COLORS = {
 };
 
 const getMetricLabel = (metricKey) => METRIC_LABELS[metricKey] || "F1-Score";
+const singleMetricLabel = computed(() => getMetricLabel(selectedMetrics.value[0] || "f1"));
 
 const normalizeSelectedMetrics = () => {
   const sanitized = Array.isArray(selectedMetrics.value)
@@ -557,6 +592,30 @@ normalizeSelectedMetrics();
 
 const isMetricSelected = (metricKey) =>
   Array.isArray(selectedMetrics.value) && selectedMetrics.value.includes(metricKey);
+
+const isMetricOptionDisabled = (metricKey) =>
+  Boolean(isMetricMultiMode.value && String(metricKey || "") === "support");
+
+const isSortControlDisabled = computed(() => isMetricMultiMode.value);
+
+const isFocusControlDisabled = computed(() => {
+  if (isMetricMultiMode.value) {
+    return true;
+  }
+  const selected = Array.isArray(selectedMetrics.value) ? selectedMetrics.value : [];
+  return selected.length === 1 && selected[0] === "support";
+});
+
+const normalizeSortAndFocusModes = () => {
+  if (isSortControlDisabled.value) {
+    sortMode.value = "class";
+    closeSortMenu();
+  }
+  if (isFocusControlDisabled.value) {
+    focusMode.value = "all";
+    closeFocusMenu();
+  }
+};
 
 const toggleMetricMenu = () => {
   isMetricMenuOpen.value = !isMetricMenuOpen.value;
@@ -573,20 +632,31 @@ const closeMetricMenu = () => {
 
 const toggleMetricMultiMode = () => {
   isMetricMultiMode.value = !isMetricMultiMode.value;
+  if (isMetricMultiMode.value && selectedMetrics.value.includes("support")) {
+    selectedMetrics.value = selectedMetrics.value.filter((key) => key !== "support");
+    if (selectedMetrics.value.length === 0) {
+      selectedMetrics.value = ["f1"];
+    }
+  }
   if (!isMetricMultiMode.value && selectedMetrics.value.length > 1) {
     selectedMetrics.value = [selectedMetrics.value[0]];
   }
   normalizeSelectedMetrics();
+  normalizeSortAndFocusModes();
 };
 
 const toggleMetricOption = (metricKey) => {
   if (!METRIC_OPTIONS.includes(metricKey)) {
     return;
   }
+  if (isMetricOptionDisabled(metricKey)) {
+    return;
+  }
 
   if (!isMetricMultiMode.value) {
     selectedMetrics.value = [metricKey];
     normalizeSelectedMetrics();
+    normalizeSortAndFocusModes();
     closeMetricMenu();
     return;
   }
@@ -605,6 +675,7 @@ const toggleMetricOption = (metricKey) => {
 
   selectedMetrics.value = next;
   normalizeSelectedMetrics();
+  normalizeSortAndFocusModes();
 };
 
 const removeMetric = (metricKey) => {
@@ -619,6 +690,7 @@ const removeMetric = (metricKey) => {
   }
   selectedMetrics.value = selectedMetrics.value.filter((key) => key !== metricKey);
   normalizeSelectedMetrics();
+  normalizeSortAndFocusModes();
 };
 
 const selectedSortLabel = computed(() => {
@@ -627,6 +699,10 @@ const selectedSortLabel = computed(() => {
 });
 
 const toggleSortMenu = () => {
+  if (isSortControlDisabled.value) {
+    closeSortMenu();
+    return;
+  }
   isSortMenuOpen.value = !isSortMenuOpen.value;
   if (isSortMenuOpen.value) {
     isMetricMenuOpen.value = false;
@@ -640,6 +716,10 @@ const closeSortMenu = () => {
 };
 
 const selectSortOption = (value) => {
+  if (isSortControlDisabled.value) {
+    closeSortMenu();
+    return;
+  }
   sortMode.value = String(value || "class");
   closeSortMenu();
 };
@@ -650,6 +730,10 @@ const selectedFocusLabel = computed(() => {
 });
 
 const toggleFocusMenu = () => {
+  if (isFocusControlDisabled.value) {
+    closeFocusMenu();
+    return;
+  }
   isFocusMenuOpen.value = !isFocusMenuOpen.value;
   if (isFocusMenuOpen.value) {
     isMetricMenuOpen.value = false;
@@ -663,6 +747,10 @@ const closeFocusMenu = () => {
 };
 
 const selectFocusOption = (value) => {
+  if (isFocusControlDisabled.value) {
+    closeFocusMenu();
+    return;
+  }
   focusMode.value = String(value || "all");
   closeFocusMenu();
 };
@@ -1301,7 +1389,192 @@ const buildSvgOnlySnapshot = (chartKey) => {
   clonedSvg.setAttribute("width", String(width));
   clonedSvg.setAttribute("height", String(height));
 
+  // Ensure Support-vs-Metric export always includes a visible title
+  // even when full-card rendering falls back to SVG-only mode.
+  if (chartKey === "bubble") {
+    const padX = 14;
+    const padY = 10;
+    const headerHeight = 52;
+    const chartTop = padY + headerHeight + 8;
+    const wrappedWidth = width + padX * 2;
+    const wrappedHeight = chartTop + height + 12;
+
+    const root = createSvgElement("svg");
+    root.setAttribute("xmlns", SVG_NS);
+    root.setAttribute("width", String(wrappedWidth));
+    root.setAttribute("height", String(wrappedHeight));
+    root.setAttribute("viewBox", `0 0 ${wrappedWidth} ${wrappedHeight}`);
+
+    const card = createSvgElement("rect");
+    card.setAttribute("x", "0.5");
+    card.setAttribute("y", "0.5");
+    card.setAttribute("width", String(wrappedWidth - 1));
+    card.setAttribute("height", String(wrappedHeight - 1));
+    card.setAttribute("rx", "14");
+    card.setAttribute("fill", "#ffffff");
+    card.setAttribute("stroke", "#d7e3db");
+    card.setAttribute("stroke-width", "1");
+    root.appendChild(card);
+
+    const header = createSvgElement("rect");
+    header.setAttribute("x", "1");
+    header.setAttribute("y", "1");
+    header.setAttribute("width", String(wrappedWidth - 2));
+    header.setAttribute("height", String(headerHeight));
+    header.setAttribute("rx", "14");
+    header.setAttribute("fill", "#f8fbf9");
+    root.appendChild(header);
+
+    appendSvgText(root, {
+      x: 22,
+      y: 33,
+      text: bubbleTitle.value || "Support vs F1-Score",
+      fontSize: 18,
+      fontWeight: "700",
+      fill: "#14532d",
+    });
+
+    const chartGroup = createSvgElement("g");
+    chartGroup.setAttribute("transform", `translate(${padX}, ${chartTop})`);
+    chartGroup.appendChild(clonedSvg);
+    root.appendChild(chartGroup);
+
+    return buildSvgBlobUrl(root, wrappedWidth, wrappedHeight);
+  }
+
   return buildSvgBlobUrl(clonedSvg, width, height);
+};
+
+const ZIP_LOCAL_FILE_SIGNATURE = 0x04034b50;
+const ZIP_CENTRAL_FILE_SIGNATURE = 0x02014b50;
+const ZIP_END_OF_CENTRAL_SIGNATURE = 0x06054b50;
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let j = 0; j < 8; j += 1) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+const toUint16LE = (value) => {
+  const v = Number(value) >>> 0;
+  return new Uint8Array([v & 0xff, (v >>> 8) & 0xff]);
+};
+
+const toUint32LE = (value) => {
+  const v = Number(value) >>> 0;
+  return new Uint8Array([
+    v & 0xff,
+    (v >>> 8) & 0xff,
+    (v >>> 16) & 0xff,
+    (v >>> 24) & 0xff,
+  ]);
+};
+
+const concatenateBytes = (parts) => {
+  const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
+  const output = new Uint8Array(totalLength);
+  let offset = 0;
+  parts.forEach((part) => {
+    output.set(part, offset);
+    offset += part.length;
+  });
+  return output;
+};
+
+const computeCrc32 = (data) => {
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i += 1) {
+    crc = CRC32_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+};
+
+const createStoredZipBlob = (entries, mimeType = "application/zip") => {
+  const encoder = new TextEncoder();
+  const localFileParts = [];
+  const centralDirectoryParts = [];
+  let offset = 0;
+
+  entries.forEach((entry) => {
+    const nameBytes = encoder.encode(String(entry?.name ?? "file.bin"));
+    const dataBytes =
+      entry?.data instanceof Uint8Array
+        ? entry.data
+        : encoder.encode(String(entry?.data ?? ""));
+
+    const crc32 = computeCrc32(dataBytes);
+    const size = dataBytes.length;
+
+    const localHeader = concatenateBytes([
+      toUint32LE(ZIP_LOCAL_FILE_SIGNATURE),
+      toUint16LE(20),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint32LE(crc32),
+      toUint32LE(size),
+      toUint32LE(size),
+      toUint16LE(nameBytes.length),
+      toUint16LE(0),
+      nameBytes,
+    ]);
+
+    localFileParts.push(localHeader, dataBytes);
+
+    const centralHeader = concatenateBytes([
+      toUint32LE(ZIP_CENTRAL_FILE_SIGNATURE),
+      toUint16LE(20),
+      toUint16LE(20),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint32LE(crc32),
+      toUint32LE(size),
+      toUint32LE(size),
+      toUint16LE(nameBytes.length),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint16LE(0),
+      toUint32LE(0),
+      toUint32LE(offset),
+      nameBytes,
+    ]);
+
+    centralDirectoryParts.push(centralHeader);
+    offset += localHeader.length + dataBytes.length;
+  });
+
+  const centralDirectoryOffset = offset;
+  const centralDirectory = concatenateBytes(centralDirectoryParts);
+  const centralDirectorySize = centralDirectory.length;
+
+  const endOfCentralDirectory = concatenateBytes([
+    toUint32LE(ZIP_END_OF_CENTRAL_SIGNATURE),
+    toUint16LE(0),
+    toUint16LE(0),
+    toUint16LE(entries.length),
+    toUint16LE(entries.length),
+    toUint32LE(centralDirectorySize),
+    toUint32LE(centralDirectoryOffset),
+    toUint16LE(0),
+  ]);
+
+  const zipBytes = concatenateBytes([
+    ...localFileParts,
+    centralDirectory,
+    endOfCentralDirectory,
+  ]);
+
+  return new Blob([zipBytes], { type: mimeType });
 };
 
 const downloadBlob = (blob, fileName) => {
@@ -1318,7 +1591,7 @@ const downloadBlob = (blob, fileName) => {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 };
 
-const exportChart = async (chartKey) => {
+const createChartImageBlob = async (chartKey) => {
   let fullCardSnapshot = null;
   let fallbackSnapshot = null;
 
@@ -1344,19 +1617,16 @@ const exportChart = async (chartKey) => {
 
   if (!fullCardSnapshot && !fallbackSnapshot) {
     console.error("Chart export failed: no export snapshot could be created.");
-    return;
+    return null;
   }
 
-  let exported = false;
   try {
     if (fullCardSnapshot) {
-      const imageBlob = await renderSvgUrlToPngBlob(
+      return await renderSvgUrlToPngBlob(
         fullCardSnapshot.svgUrl,
         fullCardSnapshot.width,
         fullCardSnapshot.height
       );
-      downloadBlob(imageBlob, `${getChartFileBaseName(chartKey)}.png`);
-      exported = true;
     }
   } catch (error) {
     console.warn("Full card export failed, falling back to SVG-only export:", error);
@@ -1366,26 +1636,80 @@ const exportChart = async (chartKey) => {
     }
   }
 
-  if (exported) {
-    return;
-  }
-
   try {
     if (!fallbackSnapshot) {
-      return;
+      return null;
     }
-    const imageBlob = await renderSvgUrlToPngBlob(
+    return await renderSvgUrlToPngBlob(
       fallbackSnapshot.svgUrl,
       fallbackSnapshot.width,
       fallbackSnapshot.height
     );
-    downloadBlob(imageBlob, `${getChartFileBaseName(chartKey)}.png`);
   } catch (error) {
     console.error("Chart export failed:", error);
+    return null;
   } finally {
     if (fallbackSnapshot?.svgUrl) {
       URL.revokeObjectURL(fallbackSnapshot.svgUrl);
     }
+  }
+};
+
+const exportChart = async (chartKey) => {
+  const imageBlob = await createChartImageBlob(chartKey);
+  if (!imageBlob) {
+    return;
+  }
+  downloadBlob(imageBlob, `${getChartFileBaseName(chartKey)}.png`);
+};
+
+const getExportableChartKeys = () => {
+  const keys = ["primary"];
+  if (showSecondaryCharts.value) {
+    keys.push("bubble");
+  }
+  if (showQualityChart.value) {
+    keys.push("quality");
+  }
+  return keys;
+};
+
+const exportDashboardChartsZip = async () => {
+  if (isExportingDashboardZip.value) {
+    return;
+  }
+
+  isExportingDashboardZip.value = true;
+  try {
+    const exportableChartKeys = getExportableChartKeys();
+    if (exportableChartKeys.length === 0) {
+      return;
+    }
+
+    const zipEntries = [];
+    for (const chartKey of exportableChartKeys) {
+      const imageBlob = await createChartImageBlob(chartKey);
+      if (!imageBlob) {
+        continue;
+      }
+      const imageBytes = new Uint8Array(await imageBlob.arrayBuffer());
+      zipEntries.push({
+        name: `${getChartFileBaseName(chartKey)}.png`,
+        data: imageBytes,
+      });
+    }
+
+    if (zipEntries.length === 0) {
+      return;
+    }
+
+    const fileStamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const zipBlob = createStoredZipBlob(zipEntries, "application/zip");
+    downloadBlob(zipBlob, `performance-dashboard-graphs-${fileStamp}.zip`);
+  } catch (error) {
+    console.error("Failed to export dashboard charts ZIP:", error);
+  } finally {
+    isExportingDashboardZip.value = false;
   }
 };
 
@@ -2216,6 +2540,43 @@ const bubbleChartSvgStyle = computed(() => ({
   font-weight: 800;
 }
 
+.dash-header-actions {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dashboard-export-zip-btn {
+  min-height: 34px;
+  border: 1px solid #cfdcd4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #166534;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.dashboard-export-zip-btn:hover:not(:disabled) {
+  border-color: #166534;
+  background: #eef7f1;
+}
+
+.dashboard-export-zip-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.dashboard-export-zip-btn i {
+  font-size: 16px;
+  line-height: 1;
+}
+
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -2294,8 +2655,21 @@ const bubbleChartSvgStyle = computed(() => ({
 
 .controls-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 1.7fr) repeat(3, minmax(120px, 1fr));
+  grid-template-columns:
+    minmax(320px, 2.35fr)
+    minmax(170px, 1fr)
+    minmax(160px, 0.95fr)
+    minmax(160px, 0.95fr)
+    minmax(150px, 0.9fr);
   gap: 12px;
+  align-items: start;
+}
+
+.control-export .dashboard-export-zip-btn.inline-control-btn {
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  justify-content: center;
 }
 
 .distribution-grid {
@@ -2426,12 +2800,17 @@ const bubbleChartSvgStyle = computed(() => ({
 }
 
 .control {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 24px 38px;
+  gap: 6px;
 }
 
 .control label {
+  margin: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   font-size: 0.77rem;
   color: var(--dash-muted);
   font-weight: 600;
@@ -2442,6 +2821,7 @@ const bubbleChartSvgStyle = computed(() => ({
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 24px;
 }
 
 .metric-mode-toggle {
@@ -2449,11 +2829,12 @@ const bubbleChartSvgStyle = computed(() => ({
   background: #ffffff;
   color: #4b5563;
   border-radius: 999px;
-  padding: 2px 9px;
+  min-height: 24px;
+  padding: 0 10px;
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  line-height: 1.4;
+  line-height: 1;
 }
 
 .metric-mode-toggle.active {
@@ -2529,6 +2910,13 @@ const bubbleChartSvgStyle = computed(() => ({
 .metric-chip-list::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 999px;
+}
+
+.metric-single-label {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #1f2937;
+  white-space: nowrap;
 }
 
 .metric-select-menu {
@@ -2614,6 +3002,13 @@ const bubbleChartSvgStyle = computed(() => ({
   background: #eaf6ee;
 }
 
+.metric-select-option:disabled,
+.metric-select-option.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: transparent;
+}
+
 .metric-select-option[aria-selected="true"] {
   background: #f1f8f4;
 }
@@ -2647,6 +3042,15 @@ const bubbleChartSvgStyle = computed(() => ({
   font-size: 0.88rem;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.filter-select-trigger:disabled,
+.filter-select-trigger.disabled {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+  color: #9ca3af;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 .filter-select-trigger.open {

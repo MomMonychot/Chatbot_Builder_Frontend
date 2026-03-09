@@ -11,7 +11,14 @@
       type="search"
       class="header-search-input"
       :placeholder="placeholder"
+      :disabled="disabled"
       @input="$emit('update:modelValue', $event.target.value)"
+      @keydown.enter.prevent="$emit('enter')"
+      @keydown.down.prevent="$emit('arrow-down')"
+      @keydown.up.prevent="$emit('arrow-up')"
+      @keydown.esc.prevent="$emit('escape')"
+      @focus="$emit('focus')"
+      @blur="$emit('blur')"
     />
   </label>
 </template>
@@ -35,9 +42,21 @@ defineProps({
     type: String,
     default: "Search",
   },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-defineEmits(["update:modelValue"]);
+defineEmits([
+  "update:modelValue",
+  "enter",
+  "arrow-down",
+  "arrow-up",
+  "escape",
+  "focus",
+  "blur",
+]);
 </script>
 
 <style scoped>
@@ -80,6 +99,11 @@ defineEmits(["update:modelValue"]);
   line-height: 1.3;
   outline: none;
   padding: 0;
+}
+
+.header-search-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
 }
 
 .header-search-input::placeholder {

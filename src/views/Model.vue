@@ -156,8 +156,19 @@
                         Overall Accuracy: {{ (accuracy * 100).toFixed(2) }}%
                       </p>
                       <div class="table-responsive metrics-table-wrap">
-                        <div class="table-header">
+                        <div class="table-header table-header-inline">
                           <p><strong>Performance Summary:</strong></p>
+                          <span class="performance-summary-export-wrap" data-tooltip="Export">
+                            <button
+                              type="button"
+                              class="metrics-toolbar-button menu-toggle icon-only-button performance-summary-export-btn"
+                              aria-label="Export performance summary as PNG"
+                              :disabled="!canExportPerformanceSummary || isExportingPerformanceSummaryPng"
+                              @click="handlePerformanceSummaryExportPng"
+                            >
+                              <i class="mdi mdi-export-variant" aria-hidden="true"></i>
+                            </button>
+                          </span>
                         </div>
                         <table class="data-table metrics-table">
                           <colgroup>
@@ -446,6 +457,7 @@ const performanceSortKeyMenuRef = ref(null);
 const isPerformanceSortKeyMenuOpen = ref(false);
 const performanceExportMenuRef = ref(null);
 const isPerformanceExportMenuOpen = ref(false);
+const isExportingPerformanceSummaryPng = ref(false);
 const confusionMatrixValues = ref([]);
 const confusionMatrixLabels = ref([]);
 const confusionTopK = ref(10);
@@ -1207,6 +1219,41 @@ function getPerformanceExportRows() {
   }));
 }
 
+function getPerformanceSummaryExportRows() {
+  if (!summary.value || typeof summary.value !== "object") {
+    return [];
+  }
+
+  return Object.entries(summary.value)
+    .map(([label, stats]) => {
+      const source = stats && typeof stats === "object" ? stats : {};
+      const precision = Number(source.precision);
+      const recall = Number(source.recall);
+      const f1 = Number(source["f1-score"]);
+      const support = Number(source.support);
+      return {
+        label: String(label || ""),
+        precision: Number.isFinite(precision) ? precision : null,
+        recall: Number.isFinite(recall) ? recall : null,
+        f1: Number.isFinite(f1) ? f1 : null,
+        support: Number.isFinite(support) ? support : null,
+      };
+    })
+    .filter((row) => {
+      return (
+        row.label &&
+        (row.precision !== null ||
+          row.recall !== null ||
+          row.f1 !== null ||
+          row.support !== null)
+      );
+    });
+}
+
+const canExportPerformanceSummary = computed(
+  () => getPerformanceSummaryExportRows().length > 0
+);
+
 function escapeCsvField(value) {
   const text = String(value ?? "");
   if (!/[",\n]/.test(text)) {
@@ -1653,6 +1700,152 @@ async function exportPerformanceDetailsPng() {
   }
 
   downloadBlob(blob, `${modelIdentifier}-performance-details.png`);
+}
+
+async function exportPerformanceSummaryPng() {
+  const rows = getPerformanceSummaryExportRows();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    await alertDialog("Performance summary is not available to export yet.", {
+      title: "Export",
+      variant: "warning",
+    });
+    return;
+  }
+
+  const columns = [
+    { key: "label", label: "Avg", width: 220, align: "left" },
+    { key: "precision", label: "Precision", width: 150, align: "center" },
+    { key: "recall", label: "Recall", width: 150, align: "center" },
+    { key: "f1", label: "F1-Score", width: 150, align: "center" },
+    { key: "support", label: "Support", width: 150, align: "center" },
+  ];
+
+  const paddingX = 30;
+  const paddingY = 30;
+  const titleHeight = 54;
+  const headerHeight = 44;
+  const rowHeight = 38;
+  const tableWidth = columns.reduce((sum, column) => sum + column.width, 0);
+  const tableHeight = headerHeight + rows.length * rowHeight;
+  const width = paddingX * 2 + tableWidth;
+  const height = paddingY * 2 + titleHeight + tableHeight;
+  const scale = 2;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("Canvas context is unavailable.");
+  }
+
+  context.scale(scale, scale);
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, width, height);
+
+  const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value) || "model";
+  const exportedAt = new Date().toLocaleString();
+  context.fillStyle = "#111827";
+  context.font = "700 20px 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.fillText("Performance Summary", paddingX, paddingY + 24);
+  context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.fillStyle = "#4b5563";
+  context.fillText(`Model: ${modelIdentifier} • Exported: ${exportedAt}`, paddingX, paddingY + 44);
+
+  const tableLeft = paddingX;
+  const tableTop = paddingY + titleHeight;
+  const textPadding = 12;
+
+  context.fillStyle = "#f3f4f6";
+  context.fillRect(tableLeft, tableTop, tableWidth, headerHeight);
+  context.strokeStyle = "#d1d5db";
+  context.lineWidth = 1;
+  context.strokeRect(tableLeft, tableTop, tableWidth, tableHeight);
+
+  let xCursor = tableLeft;
+  columns.forEach((column, index) => {
+    if (index > 0) {
+      context.beginPath();
+      context.moveTo(xCursor, tableTop);
+      context.lineTo(xCursor, tableTop + tableHeight);
+      context.stroke();
+    }
+
+    context.fillStyle = "#111827";
+    context.font = "700 14px 'NotoSans_Regular', mef1, Arial, sans-serif";
+    const headerTextWidth = context.measureText(column.label).width;
+    const headerTextX =
+      column.align === "center"
+        ? xCursor + (column.width - headerTextWidth) / 2
+        : xCursor + textPadding;
+    context.fillText(column.label, headerTextX, tableTop + 28);
+    xCursor += column.width;
+  });
+
+  rows.forEach((row, rowIndex) => {
+    const y = tableTop + headerHeight + rowIndex * rowHeight;
+    if (rowIndex % 2 === 1) {
+      context.fillStyle = "#fafafa";
+      context.fillRect(tableLeft, y, tableWidth, rowHeight);
+    }
+    context.beginPath();
+    context.moveTo(tableLeft, y);
+    context.lineTo(tableLeft + tableWidth, y);
+    context.stroke();
+
+    let cellX = tableLeft;
+    columns.forEach((column) => {
+      let cellValue = "";
+      if (column.key === "label") {
+        cellValue = String(row.label ?? "");
+      } else if (column.key === "support") {
+        cellValue = row.support === null ? "N/A" : String(Math.round(toFiniteNumber(row.support, 0)));
+      } else if (column.key === "precision" || column.key === "recall" || column.key === "f1") {
+        cellValue =
+          row[column.key] === null
+            ? "N/A"
+            : Number(toFiniteNumber(row[column.key], 0)).toFixed(3);
+      }
+
+      context.fillStyle = "#1f2937";
+      context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
+      if (column.align === "center") {
+        const valueWidth = context.measureText(cellValue).width;
+        const textX = cellX + (column.width - valueWidth) / 2;
+        context.fillText(cellValue, textX, y + 25);
+      } else {
+        const truncated = measureTruncatedText(context, cellValue, column.width - textPadding * 2);
+        context.fillText(truncated, cellX + textPadding, y + 25);
+      }
+      cellX += column.width;
+    });
+  });
+
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
+  if (!(blob instanceof Blob)) {
+    throw new Error("Unable to export image.");
+  }
+
+  downloadBlob(blob, `${modelIdentifier}-performance-summary.png`);
+}
+
+async function handlePerformanceSummaryExportPng() {
+  if (isExportingPerformanceSummaryPng.value) {
+    return;
+  }
+  isExportingPerformanceSummaryPng.value = true;
+  try {
+    await exportPerformanceSummaryPng();
+  } catch (error) {
+    console.error("Failed to export performance summary image:", error);
+    await alertDialog(getApiErrorMessage(error, "Failed to export performance summary image."), {
+      title: "Export",
+      variant: "error",
+    });
+  } finally {
+    isExportingPerformanceSummaryPng.value = false;
+  }
 }
 
 function togglePerformanceExportMenu() {

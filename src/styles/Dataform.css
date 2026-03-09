@@ -368,6 +368,11 @@ input:checked+.slider:before {
   padding-bottom: 0.5rem;
 }
 
+.section-header .title,
+.response-group-header h3 {
+  margin: 0;
+}
+
 .section-container.collapsed .section-content,
 .response-group-card.collapsed .response-group-body {
   display: none;
@@ -380,11 +385,6 @@ input:checked+.slider:before {
 
 .textBox {
   width: 100%;
-}
-
-.section-header:not(.response-group-header) {
-  justify-content: flex-start;
-  gap: 0.5rem;
 }
 
 .section-toggle-icon {
