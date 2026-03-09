@@ -16,6 +16,7 @@ export default defineConfig({
     },
   },
   build: {
+    chunkSizeWarningLimit: 650,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -25,6 +26,12 @@ export default defineConfig({
             }
             if (id.includes('@vueup/vue-quill')) {
               return 'quill';
+            }
+            if (id.includes('vue-router') || id.includes('/vue/') || id.includes('/pinia/')) {
+              return 'vue-core';
+            }
+            if (id.includes('/axios/')) {
+              return 'network';
             }
             return 'vendor';
           }

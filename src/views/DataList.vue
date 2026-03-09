@@ -335,12 +335,7 @@ async function handleDeleteTag(tagName) {
 
   try {
     const response = await deleteDatasetIntentByTagApi(dbName, tagName);
-    if (response.status === 404) {
-      await alertDialog("Tag not found or already deleted.", {
-        title: "Delete Intent",
-        variant: "warning",
-      });
-    } else if (response.status === 200) {
+    if (response.status === 200) {
       await alertDialog(response.data.message || "Intent deleted successfully.", {
         title: "Delete Intent",
         variant: "success",
@@ -353,6 +348,14 @@ async function handleDeleteTag(tagName) {
       });
     }
   } catch (error) {
+    if (error?.response?.status === 404) {
+      await alertDialog("Tag not found or already deleted.", {
+        title: "Delete Intent",
+        variant: "warning",
+      });
+      rawData.value = rawData.value.filter((d) => d !== tagName);
+      return;
+    }
     console.error("Failed to delete tag:", error);
     await alertDialog(getApiErrorMessage(error, "Failed to delete tag. Please try again."), {
       title: "Delete Intent",

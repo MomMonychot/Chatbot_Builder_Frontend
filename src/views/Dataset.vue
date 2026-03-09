@@ -48,7 +48,7 @@
                 <input
                   ref="datasetFileInputRef"
                   type="file"
-                  accept=".json,.csv,.xlsx,.xls,.xml"
+                  accept=".json,.csv,.xlsx"
                   class="visually-hidden"
                   @change="handleImportDataset"
                 />

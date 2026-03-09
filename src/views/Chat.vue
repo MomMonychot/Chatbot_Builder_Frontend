@@ -1976,10 +1976,13 @@ const applyHistoryConversation = async (entry) => {
 
   historyLoadError.value = "";
   applyHistoryModelSelection(historyModelMeta);
-  currentConversationId.value = String(entry.id ?? "").trim();
+  const resolvedConversationId = String(
+    historyModelMeta?.id ?? entry?.id ?? ""
+  ).trim();
+  currentConversationId.value = resolvedConversationId;
 
   messages.value = historyMessages.map((message, index) => ({
-    id: `${entry.id}-${index}-${Math.random()}`,
+    id: `${resolvedConversationId || "history"}-${index}-${Math.random()}`,
     sender: message.sender,
     text: message.text,
     map:
