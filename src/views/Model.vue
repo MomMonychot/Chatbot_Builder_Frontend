@@ -1,423 +1,329 @@
 <template>
   <AppShell>
-      <main class="feature-stage">
-        <div class="main-container">
-          <div class="content-wrapper">
-            <div class="model-page">
-              <button class="back-btn" @click="goBack">
-                <span class="icon-svg" v-html="backIconSVG"></span>
-                Back
-              </button>
-              <div v-if="isLoading">
-                <div v-for="n in 1" :key="n" class="skeleton-card">
-                  <div class="skeleton-line title"></div>
-                  <div class="skeleton-line text"></div>
-                  <div class="skeleton-line text short"></div>
-                  <div class="skeleton-line text"></div>
+    <main class="feature-stage">
+      <div class="main-container">
+        <div class="content-wrapper">
+          <div class="model-page">
+            <button class="back-btn" @click="goBack">
+              <AppIcon name="back" />
+              Back
+            </button>
+            <div v-if="isLoading">
+              <div v-for="n in 1" :key="n" class="skeleton-card">
+                <div class="skeleton-line title"></div>
+                <div class="skeleton-line text"></div>
+                <div class="skeleton-line text short"></div>
+                <div class="skeleton-line text"></div>
+              </div>
+            </div>
+            <div v-else>
+              <div class="model-detail-container" v-if="model">
+                <h1 class="top-title" v-if="model.display_name">{{ model.display_name }}</h1>
+                <h1 class="top-title" v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</h1>
+
+                <div class="detail-card">
+                  <h3>Model Details:</h3>
+                  <div class="model-detail-grid">
+                    <p class="model-detail-item">
+                      <strong>Model Type:</strong>
+                      {{ getModelTypeLabel(model.model_type) }}
+                    </p>
+                    <p class="model-detail-item">
+                      <strong>Source Dataset:</strong>
+                      {{ model.dataset_name }}
+                    </p>
+                    <p class="model-detail-item">
+                      <strong>Oversampler:</strong>
+                      {{ resolvedOversamplerLabel }}
+                    </p>
+                    <p class="model-detail-item">
+                      <strong>Classifier:</strong>
+                      {{
+                        getModelTypeLabel(
+                          fullTrainingConfiguration.model_type || model.model_type || "N/A"
+                        )
+                      }}
+                    </p>
+                    <p class="model-detail-item">
+                      <strong>Version:</strong>
+                      {{ fullTrainingConfiguration.version || model.version || "N/A" }}
+                    </p>
+                    <p class="model-detail-item">
+                      <strong>Total Intents:</strong>
+                      {{ totalIntentCount ?? "N/A" }}
+                    </p>
+                    <p class="model-detail-item model-detail-full">
+                      <strong>Training Date:</strong>
+                      {{ formatDateTime(model.updated_at) }}
+                    </p>
+                  </div>
+                  <div v-if="hasTrainingConfiguration">
+                    <p class="config-description"><strong>Training Configuration:</strong></p>
+                    <div class="config-grid">
+                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.data_config)" class="config-card">
+                        <p class="config-card-title">data_config</p>
+                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.data_config) }}</pre>
+                      </div>
+                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.model_config)" class="config-card">
+                        <p class="config-card-title">model_config</p>
+                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.model_config) }}</pre>
+                      </div>
+                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.training_config)" class="config-card">
+                        <p class="config-card-title">training_config</p>
+                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.training_config) }}</pre>
+                      </div>
+                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.oversampler_config)" class="config-card">
+                        <p class="config-card-title">oversampler_config</p>
+                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.oversampler_config) }}</pre>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="page-header">
+                    <div class="model-header-actions">
+                      <button class="model-action-button action icon-only-button" aria-label="Use in chat"
+                        data-tooltip="Chat" @click="goToChatWithModel">
+                        <AppIcon name="chat" />
+                      </button>
+
+                      <button class="model-action-button delete icon-only-button" aria-label="Delete model"
+                        data-tooltip="Delete Model" @click="deleteModel">
+                        <AppIcon name="delete" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div v-if="performance" class="detail-card section-container"
+                  :class="{ collapsed: collapsedPerformanceSections.dashboard }">
+                  <div class="section-header performance-section-header" role="button" tabindex="0"
+                    @click="togglePerformanceSection('dashboard')"
+                    @keydown.enter.prevent="togglePerformanceSection('dashboard')"
+                    @keydown.space.prevent="togglePerformanceSection('dashboard')">
+                    <h3>Performance Dashboard</h3>
+                    <span class="section-toggle-icon" aria-hidden="true">
+                      <i class="mdi mdi-chevron-down"></i>
+                    </span>
+                  </div>
+
+                  <div class="section-content performance-section-content">
+                    <IntentMetricsCharts :rows="performanceRows" :overview="metricsOverview" :show-header="false" />
+                  </div>
+                </div>
+                <div v-if="performance" class="detail-card section-container"
+                  :class="{ collapsed: collapsedPerformanceSections.matrix }">
+                  <div class="section-header performance-section-header" role="button" tabindex="0"
+                    @click="togglePerformanceSection('matrix')"
+                    @keydown.enter.prevent="togglePerformanceSection('matrix')"
+                    @keydown.space.prevent="togglePerformanceSection('matrix')">
+                    <h3>Performance Matrix</h3>
+                    <span class="section-toggle-icon" aria-hidden="true">
+                      <i class="mdi mdi-chevron-down"></i>
+                    </span>
+                  </div>
+
+                  <div class="section-content performance-section-content">
+                    <p v-if="accuracy !== null" class="performance-overall-accuracy">
+                      Overall Accuracy: {{ (accuracy * 100).toFixed(2) }}%
+                    </p>
+                    <div class="table-responsive metrics-table-wrap">
+                      <div class="table-header table-header-inline">
+                        <p><strong>Performance Summary:</strong></p>
+                        <span class="performance-summary-export-wrap" data-tooltip="Export">
+                          <button type="button"
+                            class="metrics-toolbar-button menu-toggle icon-only-button performance-summary-export-btn"
+                            aria-label="Export performance summary as PNG"
+                            :disabled="!canExportPerformanceSummary || isExportingPerformanceSummaryPng"
+                            @click="handlePerformanceSummaryExportPng">
+                            <i class="mdi mdi-export-variant" aria-hidden="true"></i>
+                          </button>
+                        </span>
+                      </div>
+                      <table class="data-table metrics-table">
+                        <colgroup>
+                          <col class="metrics-col-label" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th>Avg</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>Support</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="(stats, key) in summary" :key="key">
+                            <td>{{ key }}</td>
+                            <td>{{ format(stats.precision) }}</td>
+                            <td>{{ format(stats.recall) }}</td>
+                            <td>{{ format(stats['f1-score']) }}</td>
+                            <td>{{ stats.support ?? "N/A" }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div class="table-header table-header-inline">
+                        <p><strong>Performance Details:</strong></p>
+                        <div class="performance-table-toolbar">
+                          <div class="performance-search-input">
+                            <i class="mdi mdi-magnify" aria-hidden="true"></i>
+                            <input v-model.trim="performanceSearchQuery" type="text"
+                              placeholder="Search class or intent" aria-label="Search performance details" />
+                          </div>
+
+                          <div ref="performanceSortKeyMenuRef" class="file-menu-wrapper performance-filter-menu"
+                            @click.stop>
+                            <button type="button" class="metrics-toolbar-button menu-toggle performance-filter-trigger"
+                              @click.stop="togglePerformanceSortKeyMenu">
+                              <span>{{ selectedPerformanceSortOptionLabel }}</span>
+                              <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                            </button>
+
+                            <div v-if="isPerformanceSortKeyMenuOpen" class="file-menu performance-filter-options">
+                              <button v-for="option in performanceSortOptions" :key="`perf-sort-${option.value}`"
+                                type="button" class="file-menu-item performance-filter-option"
+                                :class="{ active: option.value === performanceSortKey }"
+                                @click.stop="selectPerformanceSortKey(option.value)">
+                                <span>{{ option.label }}</span>
+                                <i class="mdi mdi-check" :class="{ visible: option.value === performanceSortKey }"
+                                  aria-hidden="true"></i>
+                              </button>
+                            </div>
+                          </div>
+
+                          <button type="button" class="metrics-toolbar-button" @click="togglePerformanceSortDirection">
+                            {{ performanceSortDirection === "asc" ? "Low to high" : "High to low" }}
+                          </button>
+
+                          <div ref="performanceExportMenuRef" class="file-menu-wrapper perf-export-menu" @click.stop>
+                            <button type="button"
+                              class="metrics-toolbar-button metrics-toolbar-button-primary menu-toggle"
+                              :disabled="!canExportPerformance" @click.stop="togglePerformanceExportMenu">
+                              <i class="mdi mdi-export-variant" aria-hidden="true"></i>
+                              Export
+                              <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                            </button>
+
+                            <div v-if="isPerformanceExportMenuOpen" class="file-menu">
+                              <button class="file-menu-item" :disabled="!canExportPerformance"
+                                @click.stop="selectPerformanceExportFormat('xlsx')">
+                                XLSX
+                              </button>
+                              <button class="file-menu-item" :disabled="!canExportPerformance"
+                                @click.stop="selectPerformanceExportFormat('png')">
+                                PNG
+                              </button>
+                              <button class="file-menu-item" :disabled="!canExportPerformance"
+                                @click.stop="selectPerformanceExportFormat('csv')">
+                                CSV
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <table class="data-table metrics-table metrics-detail-table">
+                        <colgroup>
+                          <col class="metrics-col-class" />
+                          <col class="metrics-col-intent" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                          <col class="metrics-col-value" />
+                        </colgroup>
+                        <thead>
+                          <tr>
+                            <th>Class</th>
+                            <th>Intent</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>Support</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="row in sortedPerformanceRows" :key="`perf-${row.classId}-${row.label}`">
+                            <td>{{ row.classId }}</td>
+                            <td>{{ row.label }}</td>
+                            <td>{{ format(row.precision) }}</td>
+                            <td>{{ format(row.recall) }}</td>
+                            <td>{{ format(row.f1) }}</td>
+                            <td>{{ row.support ?? "N/A" }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      <template v-if="hasConfusionMatrix">
+                        <div class="table-header table-header-inline">
+                          <p><strong>Confusion Matrix:</strong></p>
+                          <div class="confusion-toolbar">
+                            <label for="confusion-top-k">Top intents</label>
+                            <select id="confusion-top-k" v-model.number="confusionTopK"
+                              class="metrics-control-select metrics-control-select-small">
+                              <option v-for="size in confusionTopKOptions" :key="`confusion-size-${size}`"
+                                :value="size">
+                                {{ size }}
+                              </option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <p class="confusion-help-text">
+                          Rows = true intent, Columns = predicted intent.
+                        </p>
+                        <div class="confusion-table-wrap">
+                          <table class="data-table confusion-table">
+                            <thead>
+                              <tr>
+                                <th class="confusion-sticky-col">Intent</th>
+                                <th v-for="column in confusionColumnHeaders" :key="`conf-col-${column.index}`">
+                                  C{{ column.classId }}
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr v-for="row in confusionDisplayRows" :key="`conf-row-${row.index}`">
+                                <td class="confusion-sticky-col">
+                                  <span class="confusion-class-chip">C{{ row.classId }}</span>
+                                  <span class="confusion-intent-label">{{ row.label }}</span>
+                                </td>
+                                <td v-for="cell in row.cells" :key="`conf-cell-${row.index}-${cell.index}`"
+                                  :style="getConfusionCellStyle(cell.value)"
+                                  :title="`True: ${row.label}\nPredicted: ${cell.label}\nCount: ${cell.value}`">
+                                  {{ cell.value }}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </template>
+                      <p v-else class="confusion-empty-text">
+                        Confusion matrix is not available in this model metrics response.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div v-else>
-                  <div class="model-detail-container" v-if="model">
-                  <div class="page-header">
-                    <div class="top-btn-container">
-                      <button class="back-btn" @click="goBack">
-                        <AppIcon name="back" />
-                        Back
-                      </button>
-                      <div class="model-header-actions">
-                        <button
-                          class="model-action-button action icon-only-button"
-                          aria-label="Use in chat"
-                          data-tooltip="Chat"
-                          @click="goToChatWithModel"
-                        >
-                          <AppIcon name="chat" />
-                        </button>
-
-                        <button
-                          class="model-action-button delete icon-only-button"
-                          aria-label="Delete model"
-                          data-tooltip="Delete Model"
-                          @click="deleteModel"
-                        >
-                          <AppIcon name="delete" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="detail-card">
-                    <h3>Model Details:</h3>
-                    <div class="model-detail-grid">
-                      <p class="model-detail-item">
-                        <strong>Model Name:</strong>
-                        <span v-if="model.display_name">{{ model.display_name }}</span>
-                        <span v-else>{{ getModelTypeLabel(model.model_type) }} {{ resolveModelIdentifier(model) }}</span>
-                      </p>
-                      <p class="model-detail-item">
-                        <strong>Model Type:</strong>
-                        {{ getModelTypeLabel(model.model_type) }}
-                      </p>
-                      <p class="model-detail-item">
-                        <strong>Source Dataset:</strong>
-                        {{ model.dataset_name }}
-                      </p>
-                      <p class="model-detail-item">
-                        <strong>Oversampler:</strong>
-                        {{ resolvedOversamplerLabel }}
-                      </p>
-                      <p class="model-detail-item">
-                        <strong>Classifier:</strong>
-                        {{
-                          getModelTypeLabel(
-                            fullTrainingConfiguration.model_type || model.model_type || "N/A"
-                          )
-                        }}
-                      </p>
-                      <p class="model-detail-item">
-                        <strong>Version:</strong>
-                        {{ fullTrainingConfiguration.version || model.version || "N/A" }}
-                      </p>
-                      <p class="model-detail-item">
-                        <strong>Total Intents:</strong>
-                        {{ totalIntentCount ?? "N/A" }}
-                      </p>
-                      <p class="model-detail-item model-detail-full">
-                        <strong>Training Date:</strong>
-                        {{ formatDateTime(model.updated_at) }}
-                      </p>
-                    </div>
-                    <div class="del-btn-container">
-                      <button class="model-action-button delete" aria-label="Delete model" data-tooltip="Delete Model"
-                        @click="deleteModel">
-                        <span class="icon-svg" v-html="trashIconSVG"></span>
-                        Delete Model
-                      </button>
-                    </div>
-
-                    <div v-if="hasTrainingConfiguration">
-                      <p class="config-description"><strong>Training Configuration:</strong></p>
-                      <div class="config-grid">
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.data_config)" class="config-card">
-                          <p class="config-card-title">data_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.data_config) }}</pre>
-                        </div>
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.model_config)" class="config-card">
-                          <p class="config-card-title">model_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.model_config) }}</pre>
-                        </div>
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.training_config)" class="config-card">
-                          <p class="config-card-title">training_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.training_config) }}</pre>
-                        </div>
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.oversampler_config)" class="config-card">
-                          <p class="config-card-title">oversampler_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.oversampler_config) }}</pre>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    v-if="performance"
-                    class="detail-card section-container"
-                    :class="{ collapsed: collapsedPerformanceSections.dashboard }"
-                  >
-                    <div
-                      class="section-header performance-section-header"
-                      role="button"
-                      tabindex="0"
-                      @click="togglePerformanceSection('dashboard')"
-                      @keydown.enter.prevent="togglePerformanceSection('dashboard')"
-                      @keydown.space.prevent="togglePerformanceSection('dashboard')"
-                    >
-                      <h3>Performance Dashboard</h3>
-                      <span class="section-toggle-icon" aria-hidden="true">
-                        <i class="mdi mdi-chevron-down"></i>
-                      </span>
-                    </div>
-
-                    <div class="section-content performance-section-content">
-                      <IntentMetricsCharts
-                        :rows="performanceRows"
-                        :overview="metricsOverview"
-                        :show-header="false"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    v-if="performance"
-                    class="detail-card section-container"
-                    :class="{ collapsed: collapsedPerformanceSections.matrix }"
-                  >
-                    <div
-                      class="section-header performance-section-header"
-                      role="button"
-                      tabindex="0"
-                      @click="togglePerformanceSection('matrix')"
-                      @keydown.enter.prevent="togglePerformanceSection('matrix')"
-                      @keydown.space.prevent="togglePerformanceSection('matrix')"
-                    >
-                      <h3>Performance Matrix</h3>
-                      <span class="section-toggle-icon" aria-hidden="true">
-                        <i class="mdi mdi-chevron-down"></i>
-                      </span>
-                    </div>
-
-                    <div class="section-content performance-section-content">
-                      <p v-if="accuracy !== null" class="performance-overall-accuracy">
-                        Overall Accuracy: {{ (accuracy * 100).toFixed(2) }}%
-                      </p>
-                      <div class="table-responsive metrics-table-wrap">
-                        <div class="table-header table-header-inline">
-                          <p><strong>Performance Summary:</strong></p>
-                          <span class="performance-summary-export-wrap" data-tooltip="Export">
-                            <button
-                              type="button"
-                              class="metrics-toolbar-button menu-toggle icon-only-button performance-summary-export-btn"
-                              aria-label="Export performance summary as PNG"
-                              :disabled="!canExportPerformanceSummary || isExportingPerformanceSummaryPng"
-                              @click="handlePerformanceSummaryExportPng"
-                            >
-                              <i class="mdi mdi-export-variant" aria-hidden="true"></i>
-                            </button>
-                          </span>
-                        </div>
-                        <table class="data-table metrics-table">
-                          <colgroup>
-                            <col class="metrics-col-label" />
-                            <col class="metrics-col-value" />
-                            <col class="metrics-col-value" />
-                            <col class="metrics-col-value" />
-                            <col class="metrics-col-value" />
-                          </colgroup>
-                          <thead>
-                            <tr>
-                              <th>Avg</th>
-                              <th>Precision</th>
-                              <th>Recall</th>
-                              <th>F1-Score</th>
-                              <th>Support</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr v-for="(stats, key) in summary" :key="key">
-                              <td>{{ key }}</td>
-                              <td>{{ format(stats.precision) }}</td>
-                              <td>{{ format(stats.recall) }}</td>
-                              <td>{{ format(stats['f1-score']) }}</td>
-                              <td>{{ stats.support ?? "N/A" }}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                        <div class="table-header table-header-inline">
-                          <p><strong>Performance Details:</strong></p>
-                          <div class="performance-table-toolbar">
-                            <div class="performance-search-input">
-                              <i class="mdi mdi-magnify" aria-hidden="true"></i>
-                              <input
-                                v-model.trim="performanceSearchQuery"
-                                type="text"
-                                placeholder="Search class or intent"
-                                aria-label="Search performance details"
-                              />
-                            </div>
-
-                            <div
-                              ref="performanceSortKeyMenuRef"
-                              class="file-menu-wrapper performance-filter-menu"
-                              @click.stop
-                            >
-                              <button
-                                type="button"
-                                class="metrics-toolbar-button menu-toggle performance-filter-trigger"
-                                @click.stop="togglePerformanceSortKeyMenu"
-                              >
-                                <span>{{ selectedPerformanceSortOptionLabel }}</span>
-                                <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
-                              </button>
-
-                              <div v-if="isPerformanceSortKeyMenuOpen" class="file-menu performance-filter-options">
-                                <button
-                                  v-for="option in performanceSortOptions"
-                                  :key="`perf-sort-${option.value}`"
-                                  type="button"
-                                  class="file-menu-item performance-filter-option"
-                                  :class="{ active: option.value === performanceSortKey }"
-                                  @click.stop="selectPerformanceSortKey(option.value)"
-                                >
-                                  <span>{{ option.label }}</span>
-                                  <i
-                                    class="mdi mdi-check"
-                                    :class="{ visible: option.value === performanceSortKey }"
-                                    aria-hidden="true"
-                                  ></i>
-                                </button>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              class="metrics-toolbar-button"
-                              @click="togglePerformanceSortDirection"
-                            >
-                              {{ performanceSortDirection === "asc" ? "Low to high" : "High to low" }}
-                            </button>
-
-                            <div
-                              ref="performanceExportMenuRef"
-                              class="file-menu-wrapper perf-export-menu"
-                              @click.stop
-                            >
-                              <button
-                                type="button"
-                                class="metrics-toolbar-button metrics-toolbar-button-primary menu-toggle"
-                                :disabled="!canExportPerformance"
-                                @click.stop="togglePerformanceExportMenu"
-                              >
-                                <i class="mdi mdi-export-variant" aria-hidden="true"></i>
-                                Export
-                                <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
-                              </button>
-
-                              <div v-if="isPerformanceExportMenuOpen" class="file-menu">
-                                <button
-                                  class="file-menu-item"
-                                  :disabled="!canExportPerformance"
-                                  @click.stop="selectPerformanceExportFormat('xlsx')"
-                                >
-                                  XLSX
-                                </button>
-                                <button
-                                  class="file-menu-item"
-                                  :disabled="!canExportPerformance"
-                                  @click.stop="selectPerformanceExportFormat('png')"
-                                >
-                                  PNG
-                                </button>
-                                <button
-                                  class="file-menu-item"
-                                  :disabled="!canExportPerformance"
-                                  @click.stop="selectPerformanceExportFormat('csv')"
-                                >
-                                  CSV
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <table class="data-table metrics-table metrics-detail-table">
-                          <colgroup>
-                            <col class="metrics-col-class" />
-                            <col class="metrics-col-intent" />
-                            <col class="metrics-col-value" />
-                            <col class="metrics-col-value" />
-                            <col class="metrics-col-value" />
-                            <col class="metrics-col-value" />
-                          </colgroup>
-                          <thead>
-                            <tr>
-                              <th>Class</th>
-                              <th>Intent</th>
-                              <th>Precision</th>
-                              <th>Recall</th>
-                              <th>F1-Score</th>
-                              <th>Support</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr v-for="row in sortedPerformanceRows" :key="`perf-${row.classId}-${row.label}`">
-                              <td>{{ row.classId }}</td>
-                              <td>{{ row.label }}</td>
-                              <td>{{ format(row.precision) }}</td>
-                              <td>{{ format(row.recall) }}</td>
-                              <td>{{ format(row.f1) }}</td>
-                              <td>{{ row.support ?? "N/A" }}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-
-                        <template v-if="hasConfusionMatrix">
-                          <div class="table-header table-header-inline">
-                            <p><strong>Confusion Matrix:</strong></p>
-                            <div class="confusion-toolbar">
-                              <label for="confusion-top-k">Top intents</label>
-                              <select
-                                id="confusion-top-k"
-                                v-model.number="confusionTopK"
-                                class="metrics-control-select metrics-control-select-small"
-                              >
-                                <option
-                                  v-for="size in confusionTopKOptions"
-                                  :key="`confusion-size-${size}`"
-                                  :value="size"
-                                >
-                                  {{ size }}
-                                </option>
-                              </select>
-                            </div>
-                          </div>
-
-                          <p class="confusion-help-text">
-                            Rows = true intent, Columns = predicted intent.
-                          </p>
-                          <div class="confusion-table-wrap">
-                            <table class="data-table confusion-table">
-                              <thead>
-                                <tr>
-                                  <th class="confusion-sticky-col">Intent</th>
-                                  <th
-                                    v-for="column in confusionColumnHeaders"
-                                    :key="`conf-col-${column.index}`"
-                                  >
-                                    C{{ column.classId }}
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr v-for="row in confusionDisplayRows" :key="`conf-row-${row.index}`">
-                                  <td class="confusion-sticky-col">
-                                    <span class="confusion-class-chip">C{{ row.classId }}</span>
-                                    <span class="confusion-intent-label">{{ row.label }}</span>
-                                  </td>
-                                  <td
-                                    v-for="cell in row.cells"
-                                    :key="`conf-cell-${row.index}-${cell.index}`"
-                                    :style="getConfusionCellStyle(cell.value)"
-                                    :title="`True: ${row.label}\nPredicted: ${cell.label}\nCount: ${cell.value}`"
-                                  >
-                                    {{ cell.value }}
-                                  </td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
-                        </template>
-                        <p v-else class="confusion-empty-text">
-                          Confusion matrix is not available in this model metrics response.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div v-else>
-                  <div class="no-model">
-                    <button class="back-btn" @click="goBack">
-                      <AppIcon name="back" />
-                      Back
-                    </button>
-                    <h2 class="text-center error-text">
-                      {{ modelLoadError || "Error Occurred! Cannot Load or Find the model. Please go back." }}
-                    </h2>
-                    <button class="back-btn" @click="loadModelData">
-                      Retry
-                    </button>
-                  </div>
+                <div class="no-model">
+                  <button class="back-btn" @click="goBack">
+                    <AppIcon name="back" />
+                    Back
+                  </button>
+                  <h2 class="text-center error-text">
+                    {{ modelLoadError || "Error Occurred! Cannot Load or Find the model. Please go back." }}
+                  </h2>
+                  <button class="back-btn" @click="loadModelData">
+                    Retry
+                  </button>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </main>
+      </div>
+    </main>
   </AppShell>
 </template>
 
@@ -660,12 +566,12 @@ const applyMetricsPayload = (rawMetrics) => {
     rawMetrics && typeof rawMetrics === "object"
       ? rawMetrics
       : (() => {
-          try {
-            return typeof rawMetrics === "string" ? JSON.parse(rawMetrics) : null;
-          } catch {
-            return null;
-          }
-        })();
+        try {
+          return typeof rawMetrics === "string" ? JSON.parse(rawMetrics) : null;
+        } catch {
+          return null;
+        }
+      })();
 
   if (!metricsSource || typeof metricsSource !== "object") {
     return false;
@@ -789,8 +695,8 @@ const hasTrainingConfiguration = computed(() => {
 const resolvedOversamplerLabel = computed(() => {
   const oversampler = String(
     fullTrainingConfiguration.value?.data_config?.oversampler ??
-      model.value?.oversampler ??
-      ""
+    model.value?.oversampler ??
+    ""
   ).trim();
   return oversampler || "N/A";
 });
@@ -868,25 +774,21 @@ const selectedPerformanceSortOptionLabel = computed(() => {
 
 const canExportPerformance = computed(() => performanceRows.value.length > 0);
 
-useClickOutside(
-  () => performanceSortKeyMenuRef.value,
-  () => {
-    isPerformanceSortKeyMenuOpen.value = false;
-  },
-  {
-    isActive: () => isPerformanceSortKeyMenuOpen.value,
-  }
-);
+// Handle all "click outside" logic for all floating menus in the model page
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
 
-useClickOutside(
-  () => performanceExportMenuRef.value,
-  () => {
-    isPerformanceExportMenuOpen.value = false;
-  },
-  {
-    isActive: () => isPerformanceExportMenuOpen.value,
+  // 1. Performance Sort Menu
+  if (isPerformanceSortKeyMenuOpen.value && !performanceSortKeyMenuRef.value?.contains(target)) {
+    isPerformanceSortKeyMenuOpen.value = false;
   }
-);
+
+  // 2. Performance Export Menu
+  if (isPerformanceExportMenuOpen.value && !performanceExportMenuRef.value?.contains(target)) {
+    isPerformanceExportMenuOpen.value = false;
+  }
+});
 
 const hasConfusionMatrix = computed(
   () =>

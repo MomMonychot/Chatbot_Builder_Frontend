@@ -3,6 +3,64 @@
  * Used by: src/views/Dataform.vue
  * Created for: Keep Dataform.vue focused on form logic and payload handling.
  */
+.title {
+  width: 100%;
+  text-align: left;
+  padding: 20px;
+  padding-left: 0;
+}
+
+.pattern-search-wrapper {
+  max-width: 400px;
+}
+
+.header-search-field {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  padding: 0 12px;
+  height: 38px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.header-search-field:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+.header-search-icon {
+  display: flex;
+  align-items: center;
+  color: #9ca3af;
+  margin-right: 8px;
+}
+
+.header-search-icon :deep(.icon-svg),
+.header-search-icon.icon-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-search-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  font-size: 0.95rem;
+  color: #1f2937;
+}
+
+.empty-search-notice {
+  padding: 20px;
+  text-align: center;
+  color: #6b7280;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px dashed #d1d5db;
+}
+
 .feature-stage {
   background: var(--panel);
   border-radius: 14px;
@@ -408,11 +466,8 @@ input:checked+.slider:before {
   margin-top: 20px;
 }
 
-@media (max-width: 980px) {
-}
+@media (max-width: 980px) {}
 
-@media (max-width: 980px) and (min-width: 769px) {
-}
+@media (max-width: 980px) and (min-width: 769px) {}
 
-@media (max-width: 768px) {
-}
+@media (max-width: 768px) {}

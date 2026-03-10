@@ -1,166 +1,114 @@
 <template>
   <AppShell>
-      <main class="feature-stage">
-        <div class="main-container">
-          <div class="content-wrapper">
-            <div class="training-page">
-              <div class="page-header training-header">
-                <h1>Training Models</h1>
-                <div class="header-search">
-                  <HeaderSearchField
-                    v-model="trainedModelSearchQuery"
-                    aria-label="Search training models"
-                    placeholder="Search trained models"
-                  />
-                </div>
-                <div class="header-action-slot">
-                  <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
-                    <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
-                      aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
-                      @click="toggleTrainedModelFilterMenu">
-                      <span class="filter-trigger-text">
-                        {{ selectedTrainedModelFilterLabel }}
-                      </span>
-                      <i class="mdi mdi-chevron-down" aria-hidden="true" />
-                    </button>
+    <main class="feature-stage">
+      <div class="main-container">
+        <div class="content-wrapper">
+          <div class="training-page">
+            <div class="page-header training-header">
+              <h1>Training Models</h1>
+              <div class="header-search">
+                <HeaderSearchField v-model="trainedModelSearchQuery" aria-label="Search training models"
+                  placeholder="Search trained models" />
+              </div>
+              <div class="header-action-slot">
+                <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
+                  <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
+                    aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
+                    @click="toggleTrainedModelFilterMenu">
+                    <span class="filter-trigger-text">
+                      {{ selectedTrainedModelFilterLabel }}
+                    </span>
+                    <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                  </button>
 
-                    <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
-                      <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
-                        class="filter-option" @click.stop="selectTrainedModelFilter(option.value)">
-                        <span class="filter-option-label">{{ option.label }}</span>
-                        <i class="mdi mdi-check filter-option-check"
-                          :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
-                      </button>
-                    </div>
+                  <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
+                    <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
+                      class="filter-option" @click.stop="selectTrainedModelFilter(option.value)">
+                      <span class="filter-option-label">{{ option.label }}</span>
+                      <i class="mdi mdi-check filter-option-check"
+                        :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
+                    </button>
                   </div>
-                  <button v-if="currentSession" class="secondary-action-button" @click="showTrainingProgressPopup">
-                    View Progress
-                  </button>
-                  <button v-else class="primary-action-button" @click="openTrainingModal">
-                    Start New Training
-                  </button>
+                </div>
+                <button v-if="currentSession" class="secondary-action-button" @click="showTrainingProgressPopup">
+                  View Progress
+                </button>
+                <button v-else class="primary-action-button" @click="openTrainingModal">
+                  Start New Training
+                </button>
+              </div>
+            </div>
+
+            <section class="trained-models-inline-section" aria-label="Trained models">
+              <div v-if="isLoadingModels" class="skeleton-container">
+                <div v-for="n in 3" :key="n" class="skeleton-card">
+                  <div class="skeleton-line title"></div>
+                  <div class="skeleton-line text"></div>
+                  <div class="skeleton-line text short"></div>
                 </div>
               </div>
-
-              <section class="trained-models-inline-section" aria-label="Trained models">
-                <div v-if="isLoadingModels" class="skeleton-container">
-                  <div v-for="n in 3" :key="n" class="skeleton-card">
-                    <div class="skeleton-line title"></div>
-                    <div class="skeleton-line text"></div>
-                    <div class="skeleton-line text short"></div>
+              <div v-else-if="trainedModelsLoadError" class="empty-trained-models-message">
+                <p>{{ trainedModelsLoadError }}</p>
+                <button type="button" class="retry-load-button" @click="fetchTrainedModels">
+                  Retry
+                </button>
+              </div>
+              <div v-else-if="trainedModels.length === 0" class="empty-trained-models-message">
+                No models trained yet. Start a new training session to begin.
+              </div>
+              <div v-else-if="filteredTrainedModels.length === 0" class="empty-trained-models-message">
+                No training models match your search.
+              </div>
+              <div v-else class="trained-models-grid">
+                <article v-for="(model, index) in filteredTrainedModels"
+                  :key="resolveModelId(model) || `model-${index}`" class="trained-model-card" tabindex="0"
+                  @click="goToModelDetail(model)" @keydown.enter="goToModelDetail(model)"
+                  @keydown.space.prevent="goToModelDetail(model)">
+                  <h3 v-if="model.display_name">{{ model.display_name }}</h3>
+                  <h3 v-else>{{ getModelTypeLabel(model.model_type) }} {{ resolveModelId(model) }}</h3>
+                  <p><strong>Dataset:</strong> {{ model.dataset_name }}</p>
+                  <p>
+                    <strong>Updated:</strong>
+                    {{ new Date(model.updated_at).toLocaleString() }}
+                  </p>
+                  <div class="trained-model-actions">
+                    <button type="button" class="model-action-button action icon-only-button"
+                      @click.stop="goToChatWithModel(model)" @keydown.enter.stop @keydown.space.stop
+                      aria-label="Open in chat" data-tooltip="Chat">
+                      <AppIcon name="chat" />
+                    </button>
+                    <button type="button" class="model-action-button delete icon-only-button"
+                      :disabled="deletingModelId === resolveModelId(model)" @click.stop="deleteModel(model)"
+                      @keydown.enter.stop @keydown.space.stop aria-label="Delete model" data-tooltip="Delete">
+                      <AppIcon name="delete" />
+                    </button>
                   </div>
-                </div>
-                <div
-                  v-else-if="trainedModelsLoadError"
-                  class="empty-trained-models-message"
-                >
-                  <p>{{ trainedModelsLoadError }}</p>
-                  <button
-                    type="button"
-                    class="retry-load-button"
-                    @click="fetchTrainedModels"
-                  >
-                    Retry
-                  </button>
-                </div>
-                <div
-                  v-else-if="trainedModels.length === 0"
-                  class="empty-trained-models-message"
-                >
-                  No models trained yet. Start a new training session to begin.
-                </div>
-                <div v-else-if="filteredTrainedModels.length === 0" class="empty-trained-models-message">
-                  No training models match your search.
-                </div>
-                <div v-else class="trained-models-grid">
-                  <article
-                    v-for="(model, index) in filteredTrainedModels"
-                    :key="resolveModelId(model) || `model-${index}`"
-                    class="trained-model-card"
-                    tabindex="0"
-                    @click="goToModelDetail(model)"
-                    @keydown.enter="goToModelDetail(model)"
-                    @keydown.space.prevent="goToModelDetail(model)"
-                  >
-                    <h3 v-if="model.display_name">{{ model.display_name }}</h3>
-                    <h3 v-else>{{ getModelTypeLabel(model.model_type) }} {{ resolveModelId(model) }}</h3>
-                    <p><strong>Dataset:</strong> {{ model.dataset_name }}</p>
-                    <p>
-                      <strong>Updated:</strong>
-                      {{ new Date(model.updated_at).toLocaleString() }}
-                    </p>
-                    <div class="trained-model-actions">
-                      <button
-                        type="button"
-                        class="model-action-button action icon-only-button"
-                        @click.stop="goToChatWithModel(model)"
-                        @keydown.enter.stop
-                        @keydown.space.stop
-                        aria-label="Open in chat"
-                        data-tooltip="Chat"
-                      >
-                        <AppIcon name="chat" />
-                      </button>
-                      <button
-                        type="button"
-                        class="model-action-button delete icon-only-button"
-                        :disabled="deletingModelId === resolveModelId(model)"
-                        @click.stop="deleteModel(model)"
-                        @keydown.enter.stop
-                        @keydown.space.stop
-                        aria-label="Delete model"
-                        data-tooltip="Delete"
-                      >
-                        <AppIcon name="delete" />
-                      </button>
-                    </div>
-                  </article>
-                </div>
-              </section>
+                </article>
+              </div>
+            </section>
 
-              <TrainingProgressPopup
-                :visible="trainingProgressPopup.visible"
-                :title="trainingProgressTitle"
-                :stage="trainingProgressPopup.stage"
-                :tone-class="trainingProgressToneClass"
-                :has-error="trainingProgressHasError"
-                :is-canceled="trainingProgressIsCanceled"
-                :is-canceling="trainingProgressIsCanceling"
-                :step-items="trainingProgressStepItems"
-                :step-line-width="trainingProgressStepLineWidth"
-                :task-id="trainingProgressPopup.taskId"
-                :progress="trainingProgressPopup.progress"
-                :elapsed-label="trainingElapsedLabel"
-                :is-active="trainingProgressIsActive"
-                :state="trainingProgressPopup.state"
-                @overlay-click="handleTrainingProgressOverlayClick"
-                @cancel="cancelTrainingTask"
-                @hide="hideTrainingProgressPopup"
-                @close="closeTrainingProgressPopup"
-              />
+            <TrainingProgressPopup :visible="trainingProgressPopup.visible" :title="trainingProgressTitle"
+              :stage="trainingProgressPopup.stage" :tone-class="trainingProgressToneClass"
+              :has-error="trainingProgressHasError" :is-canceled="trainingProgressIsCanceled"
+              :is-canceling="trainingProgressIsCanceling" :step-items="trainingProgressStepItems"
+              :step-line-width="trainingProgressStepLineWidth" :task-id="trainingProgressPopup.taskId"
+              :progress="trainingProgressPopup.progress" :elapsed-label="trainingElapsedLabel"
+              :is-active="trainingProgressIsActive" :state="trainingProgressPopup.state"
+              @overlay-click="handleTrainingProgressOverlayClick" @cancel="cancelTrainingTask"
+              @hide="hideTrainingProgressPopup" @close="closeTrainingProgressPopup" />
 
-              <TrainingConfigModal
-                :visible="showModal"
-                :model-name="modelName"
-                :selected-training-model="selectedTrainingModel"
-                :selected-dataset="selectedDataset"
-                :datasets="datasets"
-                :training-config="trainingConfig"
-                :training-model-options="trainingModelOptions"
-                :show-advanced-training-config="showAdvancedTrainingConfig"
-                @close="closeModal"
-                @start="startTraining"
-                @model-name-input="handleModelNameInput"
-                @model-change="handleTrainingModelChange"
-                @update:model-name="modelName = $event"
-                @update:selected-training-model="selectedTrainingModel = $event"
-                @update:selected-dataset="selectedDataset = $event"
-                @update:show-advanced-training-config="showAdvancedTrainingConfig = $event"
-              />
-            </div>
+            <TrainingConfigModal :visible="showModal" :model-name="modelName"
+              :selected-training-model="selectedTrainingModel" :selected-dataset="selectedDataset" :datasets="datasets"
+              :training-config="trainingConfig" :training-model-options="trainingModelOptions"
+              :show-advanced-training-config="showAdvancedTrainingConfig" @close="closeModal" @start="startTraining"
+              @model-name-input="handleModelNameInput" @model-change="handleTrainingModelChange"
+              @update:model-name="modelName = $event" @update:selected-training-model="selectedTrainingModel = $event"
+              @update:selected-dataset="selectedDataset = $event"
+              @update:show-advanced-training-config="showAdvancedTrainingConfig = $event" />
           </div>
         </div>
-      </main>
+      </div>
+    </main>
   </AppShell>
 </template>
 
@@ -299,8 +247,8 @@ const normalizeTrainingPresetPayload = (rawPreset, modelKey) => {
         : {},
     oversampler_config:
       source.oversampler_config &&
-      typeof source.oversampler_config === "object" &&
-      !Array.isArray(source.oversampler_config)
+        typeof source.oversampler_config === "object" &&
+        !Array.isArray(source.oversampler_config)
         ? { ...source.oversampler_config }
         : {},
     version: String(source.version || "1.0.0"),
@@ -400,12 +348,16 @@ const selectTrainedModelFilter = (value) => {
   isTrainedModelFilterMenuOpen.value = false;
 };
 
-useClickOutside(
-  () => [trainedModelFilterDropdownRef],
-  () => {
+// Handle all "click outside" logic for filters in the training page
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Model Type Filter Menu
+  if (isTrainedModelFilterMenuOpen.value && !trainedModelFilterDropdownRef.value?.contains(target)) {
     isTrainedModelFilterMenuOpen.value = false;
   }
-);
+});
 
 onMounted(() => {
   fetchTrainingConfigPresets();
@@ -797,8 +749,8 @@ async function deleteModel(model) {
     await alertDialog(
       getApiErrorMessage(error, `Failed to delete model "${modelName}".`),
       {
-      title: "Delete Model",
-      variant: "error",
+        title: "Delete Model",
+        variant: "error",
       }
     );
   } finally {

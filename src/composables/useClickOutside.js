@@ -22,6 +22,12 @@ export function useClickOutside(targets, handler, options = {}) {
   const listenerOptions = options.listenerOptions || false;
   const isActive = options.isActive;
 
+  let mousedownTarget = null; //track the element where the mouse was pressed down
+
+  const onMousedown = (event) => {
+    mousedownTarget = event.target;
+  };
+
   const onDocumentEvent = (event) => {
     if (typeof handler !== "function") {
       return;
@@ -42,16 +48,29 @@ export function useClickOutside(targets, handler, options = {}) {
     }
 
     const clickedInside = elements.some((element) => element.contains(targetNode));
-    if (!clickedInside) {
-      handler(event);
+    if (clickedInside) {
+      return;
     }
-  };
+    // if user press mouse inside and release outside, it should not close the dropdown
+    // Check if the mousedown was also outside.
+    // This prevents accidental closure when selecting text and releasing the mouse outside.
+    if (mousedownTarget instanceof Node) {
+      const mousedownInside = elements.some((element) => element.contains(mousedownTarget));
+      if (mousedownInside) {
+        return;
+      }
+    }
 
+    handler(event);
+  };
+  //add and remove event listeners
   onMounted(() => {
+    document.addEventListener("mousedown", onMousedown, listenerOptions);
     document.addEventListener(eventName, onDocumentEvent, listenerOptions);
   });
 
   onUnmounted(() => {
+    document.removeEventListener("mousedown", onMousedown, listenerOptions);
     document.removeEventListener(eventName, onDocumentEvent, listenerOptions);
   });
 }

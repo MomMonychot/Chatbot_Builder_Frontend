@@ -1,18 +1,9 @@
 <template>
   <Teleport to="body">
     <Transition name="app-dialog-fade">
-      <div
-        v-if="dialogState.visible"
-        class="app-dialog-overlay"
-        @click.self="handleOverlayClick"
-      >
-        <section
-          class="app-dialog-card"
-          :class="`tone-${tone}`"
-          role="dialog"
-          aria-modal="true"
-          :aria-label="dialogState.title"
-        >
+      <div v-if="dialogState.visible" class="app-dialog-overlay">
+        <section ref="cardRef" class="app-dialog-card" :class="`tone-${tone}`" role="dialog" aria-modal="true"
+          :aria-label="dialogState.title">
           <header class="app-dialog-head">
             <span class="app-dialog-icon" :class="`tone-${tone}`">
               <i :class="iconClass" aria-hidden="true" />
@@ -23,19 +14,11 @@
           <p class="app-dialog-message">{{ dialogState.message }}</p>
 
           <footer class="app-dialog-actions">
-            <button
-              v-if="dialogState.showCancel"
-              type="button"
-              class="app-dialog-btn secondary"
-              @click="closeDialog(false)"
-            >
+            <button v-if="dialogState.showCancel" type="button" class="app-dialog-btn secondary"
+              @click="closeDialog(false)">
               {{ dialogState.cancelText }}
             </button>
-            <button
-              type="button"
-              class="app-dialog-btn primary"
-              @click="closeDialog(true)"
-            >
+            <button type="button" class="app-dialog-btn primary" @click="closeDialog(true)">
               {{ dialogState.confirmText }}
             </button>
           </footer>
@@ -51,10 +34,12 @@
  * Used by: src/App.vue
  * Created for: Replace mixed browser alerts with one consistent dialog UI.
  */
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useAppDialog } from "../composables/useAppDialog";
+import { useClickOutside } from "../composables/useClickOutside";
 
 const { dialogState, closeDialog } = useAppDialog();
+const cardRef = ref(null);
 
 const tone = computed(() => {
   const normalized = String(dialogState?.variant || "").toLowerCase().trim();
@@ -85,6 +70,16 @@ const handleOverlayClick = () => {
     closeDialog(false);
   }
 };
+// Handle closing dialog when clicking outside the main card
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Dialog Card
+  if (dialogState.visible && !cardRef.value?.contains(target)) {
+    handleOverlayClick();
+  }
+});
 
 const handleWindowKeydown = (event) => {
   if (!dialogState.visible) {

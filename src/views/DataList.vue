@@ -1,129 +1,117 @@
 <template>
   <AppShell>
-      <main class="feature-stage">
-        <div class="main-container">
-          <div class="content-wrapper">
-            <div class="data-list-page">
-              <button @click="goBack()" class="back-btn">
-                <span class="icon-svg" v-html="backIconSVG"></span>
-                Back
-              </button>
-              <div>
-                <button @click="goBack()" class="back-btn">
-                  <AppIcon name="back" />
-                  Back
-                </button>
-                <h1 class="text-center">
-                  {{ dbDetail.name }}
-                </h1>
-                <div class="description-container">
-                  <p class="description-top">Dataset Description:</p>
-                  <p class="description text-center">
-                    &nbsp;&nbsp;
-                    {{ dbDetail.description }}
-                  </p>
-                </div>
+    <main class="feature-stage">
+      <div class="main-container">
+        <div class="content-wrapper">
+          <div class="data-list-page">
+            <!-- <button @click="goBack()" class="back-btn">
+              <span class="icon-svg" v-html="backIconSVG"></span>
+              Back
+            </button> -->
+            <button @click="goBack()" class="back-btn">
+              <AppIcon name="back" />
+              Back
+            </button>
+            <div>
+              <h1 class="text-center">
+                {{ dbDetail.name }}
+              </h1>
+              <div class="description-container">
+                <p class="description-top">Dataset Description:</p>
+                <p class="description text-center">
+                  &nbsp;&nbsp;
+                  {{ dbDetail.description }}
+                </p>
               </div>
+            </div>
 
-              <div class="page-header">
-                <p class="description-top">Intents Management:</p>
-                <button @click="openTagModal(dbName)" class="primary-action-button">
-                  Add New Intent
-                </button>
-              </div>
-              <!-- Search -->
-              <div class="table-controls">
-                <div ref="intentSearchBoxRef" class="header-search datalist-search-box">
-                  <HeaderSearchField
-                    v-model="tagSearchQuery"
-                    aria-label="Search intents"
-                    placeholder="Search intent tag or pattern..."
-                    @focus="openIntentSearchSuggestions"
-                    @blur="handleIntentSearchBlur"
-                    @escape="closeIntentSearchSuggestions"
-                    @arrow-down="moveIntentSuggestion(1)"
-                    @arrow-up="moveIntentSuggestion(-1)"
-                    @enter="handleIntentSearchEnter"
-                  />
-                  <div v-if="showIntentSearchSuggestions" class="datalist-search-popup">
-                    <button
-                      v-for="(item, index) in intentSearchSuggestions"
-                      :key="`intent-search-${item.tag}-${index}`"
-                      type="button"
-                      class="datalist-search-popup-item"
-                      :class="{ active: index === activeIntentSuggestionIndex }"
-                      @mousedown.prevent="selectIntentSearchSuggestion(item)"
-                    >
-                      <span class="datalist-search-popup-primary">{{ item.primary }}</span>
-                      <span class="datalist-search-popup-secondary">{{ item.secondary }}</span>
-                    </button>
-                    <div
-                      v-if="intentSearchSuggestions.length === 0 && tagSearchQuery.trim()"
-                      class="datalist-search-popup-state"
-                    >
-                      No matches found.
-                    </div>
+            <div class="page-header">
+              <p class="description-top">Intents Management:</p>
+              <button @click="openTagModal(dbName)" class="primary-action-button">
+                Add New Intent
+              </button>
+            </div>
+            <!-- Search -->
+            <div class="table-controls">
+              <div ref="intentSearchBoxRef" class="header-search datalist-search-box">
+                <HeaderSearchField v-model="tagSearchQuery" aria-label="Search intents"
+                  placeholder="Search intent tag or pattern..." @focus="openIntentSearchSuggestions"
+                  @blur="handleIntentSearchBlur" @escape="closeIntentSearchSuggestions"
+                  @arrow-down="moveIntentSuggestion(1)" @arrow-up="moveIntentSuggestion(-1)"
+                  @enter="handleIntentSearchEnter" />
+                <div v-if="showIntentSearchSuggestions" class="datalist-search-popup">
+                  <button v-for="(item, index) in intentSearchSuggestions" :key="`intent-search-${item.tag}-${index}`"
+                    type="button" class="datalist-search-popup-item"
+                    :class="{ active: index === activeIntentSuggestionIndex }"
+                    @mousedown.prevent="selectIntentSearchSuggestion(item)">
+                    <span class="datalist-search-popup-primary">{{ item.primary }}</span>
+                    <span class="datalist-search-popup-secondary">{{ item.secondary }}</span>
+                  </button>
+                  <div v-if="intentSearchSuggestions.length === 0 && tagSearchQuery.trim()"
+                    class="datalist-search-popup-state">
+                    No matches found.
                   </div>
                 </div>
               </div>
-              <!-- Table -->
-              <div class="table-responsive">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Intent</th>
-                      <th class="table-actions-column">&nbsp;</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(tag, index) in paginatedTags" :key="index">
-                      <td @click="openTagModal(dbName, tag)" class="intent-cell">{{ tag }}</td>
-                      <td class="table-actions">
-                        <button class="model-action-button" @click="openTagModal(dbName, tag)"
-                          :aria-label="`Edit ${tag}`">
-                          <AppIcon name="edit" />
-                        </button>
-                        <button class="model-action-button delete" @click="handleDeleteTag(tag)"
-                          :aria-label="`Delete ${tag}`">
-                          <AppIcon name="delete" />
-                        </button>
-                      </td>
-                    </tr>
-                    <tr v-if="paginatedTags.length === 0">
-                      <td colspan="2">No tags found.</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+            </div>
+            <!-- Table -->
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Intent</th>
+                    <th class="table-actions-column">&nbsp;</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(tag, index) in paginatedTags" :key="index">
+                    <td @click="openTagModal(dbName, tag)" class="intent-cell">{{ tag }}</td>
+                    <td class="table-actions">
+                      <button class="model-action-button" @click="openTagModal(dbName, tag)"
+                        :aria-label="`Edit ${tag}`">
+                        <AppIcon name="edit" />
+                      </button>
+                      <button class="model-action-button delete" @click="handleDeleteTag(tag)"
+                        :aria-label="`Delete ${tag}`">
+                        <AppIcon name="delete" />
+                      </button>
+                    </td>
+                  </tr>
+                  <tr v-if="paginatedTags.length === 0">
+                    <td colspan="2">No tags found.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
-              <div id="tag-pagination-controls" class="pagination-controls">
-                <span>
-                  Showing {{ startItem }} to {{ endItem }} of
-                  {{ filteredTags.length }} results
-                </span>
+            <div id="tag-pagination-controls" class="pagination-controls">
+              <span>
+                Showing {{ startItem }} to {{ endItem }} of
+                {{ filteredTags.length }} results
+              </span>
 
-                <div class="pagination-buttons" v-if="totalPages > 1">
-                  <button class="pagination-btn" :disabled="tagCurrentPage === 1" @click="goPrev"
-                    aria-label="Previous page">
-                    &lt;
-                  </button>
+              <div class="pagination-buttons" v-if="totalPages > 1">
+                <button class="pagination-btn" :disabled="tagCurrentPage === 1" @click="goPrev"
+                  aria-label="Previous page">
+                  &lt;
+                </button>
 
-                  <button v-for="i in visiblePages" :key="i" class="pagination-btn"
-                    :class="{ active: i === tagCurrentPage }" @click="tagCurrentPage = i"
-                    :aria-label="`Go to page ${i}`" :aria-current="i === tagCurrentPage ? 'page' : 'false'">
-                    {{ i }}
-                  </button>
+                <button v-for="i in visiblePages" :key="i" class="pagination-btn"
+                  :class="{ active: i === tagCurrentPage }" @click="tagCurrentPage = i" :aria-label="`Go to page ${i}`"
+                  :aria-current="i === tagCurrentPage ? 'page' : 'false'">
+                  {{ i }}
+                </button>
 
-                  <button class="pagination-btn" :disabled="tagCurrentPage === totalPages" @click="goNext"
-                    aria-label="Next page">
-                    &gt;
-                  </button>
-                </div>
+                <button class="pagination-btn" :disabled="tagCurrentPage === totalPages" @click="goNext"
+                  aria-label="Next page">
+                  &gt;
+                </button>
               </div>
             </div>
           </div>
         </div>
-      </main>
+      </div>
+    </main>
   </AppShell>
 </template>
 
@@ -174,8 +162,8 @@ const truncateText = (value, maxLength = 72) => {
 const getStringArray = (value) =>
   Array.isArray(value)
     ? value
-        .map((item) => String(item ?? "").trim())
-        .filter(Boolean)
+      .map((item) => String(item ?? "").trim())
+      .filter(Boolean)
     : [];
 
 const normalizeIntentRecord = (rawIntent, keyHint = "") => {
@@ -682,16 +670,17 @@ watch([tagCurrentPage, tagSearchQuery], () => {
   }
 });
 
-useClickOutside(
-  () => [intentSearchBoxRef],
-  () => {
+// Handle all "click outside" logic for search suggestions in the data list page
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Intent Search Suggestions
+  if (showIntentSearchSuggestions.value && !intentSearchBoxRef.value?.contains(target)) {
     isIntentSearchFocused.value = false;
     closeIntentSearchSuggestions();
-  },
-  {
-    isActive: () => showIntentSearchSuggestions.value,
   }
-);
+});
 
 // Functions to handle tag actions
 

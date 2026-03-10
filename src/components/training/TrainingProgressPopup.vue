@@ -1,10 +1,6 @@
 <template>
-  <div
-    v-if="visible"
-    class="training-progress-overlay"
-    @click.self="$emit('overlay-click')"
-  >
-    <section class="training-progress-popup" role="status" aria-live="polite">
+  <div v-if="visible" class="training-progress-overlay">
+    <section ref="popupRef" class="training-progress-popup" role="status" aria-live="polite">
       <header class="training-progress-popup-head">
         <h2>{{ title }}</h2>
       </header>
@@ -13,38 +9,16 @@
         {{ stage }}
       </p>
 
-      <div
-        class="training-progress-stepper"
-        :class="{ error: hasError, warning: isCanceled || isCanceling }"
-      >
+      <div class="training-progress-stepper" :class="{ error: hasError, warning: isCanceled || isCanceling }">
         <span class="training-progress-stepper-line" />
-        <span
-          class="training-progress-stepper-line-active"
-          :style="{ width: `${stepLineWidth}%` }"
-        />
+        <span class="training-progress-stepper-line-active" :style="{ width: `${stepLineWidth}%` }" />
 
-        <div
-          v-for="(step, stepIndex) in stepItems"
-          :key="`training-step-${stepIndex}`"
-          class="training-progress-stepper-item"
-          :class="`is-${step.status}`"
-        >
+        <div v-for="(step, stepIndex) in stepItems" :key="`training-step-${stepIndex}`"
+          class="training-progress-stepper-item" :class="`is-${step.status}`">
           <span class="training-progress-stepper-dot">
-            <i
-              v-if="step.status === 'complete'"
-              class="mdi mdi-check"
-              aria-hidden="true"
-            />
-            <i
-              v-else-if="step.status === 'error'"
-              class="mdi mdi-close"
-              aria-hidden="true"
-            />
-            <i
-              v-else-if="step.status === 'warning'"
-              class="mdi mdi-stop"
-              aria-hidden="true"
-            />
+            <i v-if="step.status === 'complete'" class="mdi mdi-check" aria-hidden="true" />
+            <i v-else-if="step.status === 'error'" class="mdi mdi-close" aria-hidden="true" />
+            <i v-else-if="step.status === 'warning'" class="mdi mdi-stop" aria-hidden="true" />
           </span>
           <span class="training-progress-stepper-label">{{ step.label }}</span>
         </div>
@@ -57,29 +31,14 @@
       </div>
 
       <div class="training-progress-actions">
-        <button
-          v-if="isActive"
-          type="button"
-          class="secondary-action-button danger-action-button"
-          :disabled="state === 'canceling' || !taskId"
-          @click="$emit('cancel')"
-        >
+        <button v-if="isActive" type="button" class="secondary-action-button danger-action-button"
+          :disabled="state === 'canceling' || !taskId" @click="$emit('cancel')">
           {{ state === 'canceling' ? 'Canceling...' : 'Cancel' }}
         </button>
-        <button
-          v-if="isActive"
-          type="button"
-          class="secondary-action-button"
-          @click="$emit('hide')"
-        >
+        <button v-if="isActive" type="button" class="secondary-action-button" @click="$emit('hide')">
           Run in background
         </button>
-        <button
-          v-else
-          type="button"
-          class="primary-action-button"
-          @click="$emit('close')"
-        >
+        <button v-else type="button" class="primary-action-button" @click="$emit('close')">
           Close
         </button>
       </div>
@@ -88,12 +47,15 @@
 </template>
 
 <script setup>
+import { ref } from "vue";
+import { useClickOutside } from "../../composables/useClickOutside";
+
 /**
  * Purpose: Render training progress popup with stepper and action buttons.
  * Used by: src/views/Training.vue
  * Created for: Centralize long-running training progress UI.
  */
-defineProps({
+const props = defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, default: '' },
   stage: { type: String, default: '' },
@@ -110,5 +72,17 @@ defineProps({
   state: { type: String, default: 'idle' },
 });
 
-defineEmits(['overlay-click', 'cancel', 'hide', 'close']);
+const emit = defineEmits(['overlay-click', 'cancel', 'hide', 'close']);
+
+const popupRef = ref(null);
+// Handle closing popup when clicking outside its content area
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Popup Content
+  if (props.visible && !popupRef.value?.contains(target)) {
+    emit("overlay-click");
+  }
+});
 </script>

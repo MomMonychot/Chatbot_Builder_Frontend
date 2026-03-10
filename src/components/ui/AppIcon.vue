@@ -1,9 +1,5 @@
 <template>
-  <i
-    class="mdi app-icon"
-    :class="[resolvedIconClass, sizeClass]"
-    :aria-hidden="decorative ? 'true' : undefined"
-  />
+  <i class="mdi app-icon" :class="[resolvedIconClass, sizeClass]" :aria-hidden="decorative ? 'true' : undefined" />
 </template>
 
 <script setup>
@@ -30,8 +26,10 @@ const props = defineProps({
 });
 
 const ICON_CLASS_MAP = {
-  back: "F-chevron-left",
+  back: "mdi-chevron-left",
+  "chevron-left": "mdi-chevron-left",
   chevronDown: "mdi-chevron-down",
+  "chevron-down": "mdi-chevron-down",
   edit: "mdi-pencil-outline",
   delete: "mdi-delete-outline",
   duplicate: "mdi-content-copy",
@@ -41,6 +39,7 @@ const ICON_CLASS_MAP = {
   history: "mdi-history",
   data: "mdi-database-outline",
   training: "mdi-tune-variant",
+  search: "mdi-magnify",
   settings: "mdi-cog-outline",
 };
 

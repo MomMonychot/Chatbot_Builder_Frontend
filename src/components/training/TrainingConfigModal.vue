@@ -1,42 +1,27 @@
 <template>
-  <div v-if="visible" class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-content">
+  <div v-if="visible" class="modal-overlay">
+    <div ref="modalContentRef" class="modal-content">
       <div class="modal-header">
         <h2>Start New Training</h2>
       </div>
       <div class="modal-body">
         <div class="form-group">
           <label>Model Display Name</label>
-          <input
-            :value="modelName"
-            class="form-input"
-            placeholder="Set a name for your model"
-            @input="onModelNameInput"
-          />
+          <input :value="modelName" class="form-input" placeholder="Set a name for your model"
+            @input="onModelNameInput" />
         </div>
         <div class="form-group">
           <label>Select Model</label>
-          <select
-            :value="selectedTrainingModel"
-            class="form-select"
-            @change="onModelTypeChange"
-          >
-            <option
-              v-for="option in trainingModelOptions"
-              :key="option.value"
-              :value="option.value"
-            >
+          <select :value="selectedTrainingModel" class="form-select" @change="onModelTypeChange">
+            <option v-for="option in trainingModelOptions" :key="option.value" :value="option.value">
               {{ option.label }}
             </option>
           </select>
         </div>
         <div class="form-group">
           <label>Select Dataset</label>
-          <select
-            :value="selectedDataset"
-            class="form-select"
-            @change="$emit('update:selectedDataset', $event.target.value)"
-          >
+          <select :value="selectedDataset" class="form-select"
+            @change="$emit('update:selectedDataset', $event.target.value)">
             <option value="">-- Please select a dataset --</option>
             <option v-for="d in datasets" :key="d.id" :value="d.id">
               {{ d.name }}
@@ -45,20 +30,13 @@
         </div>
         <div class="form-group">
           <label>Description</label>
-          <input
-            v-model.trim="trainingConfig.description"
-            class="form-input"
-            placeholder="Describe this training setup"
-          />
+          <input v-model.trim="trainingConfig.description" class="form-input"
+            placeholder="Describe this training setup" />
         </div>
 
         <div class="advanced-config-toggle-wrap">
-          <button
-            type="button"
-            class="advanced-config-toggle"
-            :class="{ open: showAdvancedTrainingConfig }"
-            @click="toggleAdvanced"
-          >
+          <button type="button" class="advanced-config-toggle" :class="{ open: showAdvancedTrainingConfig }"
+            @click="toggleAdvanced">
             <span class="advanced-config-toggle-main">
               <i class="mdi mdi-tune-variant advanced-config-leading" aria-hidden="true" />
               <span class="advanced-config-toggle-label">
@@ -76,11 +54,8 @@
           </button>
         </div>
 
-        <section
-          v-if="showAdvancedTrainingConfig"
-          class="hyperparameter-panel"
-          aria-label="Hyperparameter configuration"
-        >
+        <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel"
+          aria-label="Hyperparameter configuration">
           <h3 class="hyperparameter-title">Configuration</h3>
 
           <div v-if="selectedTrainingModel === 'sgdclassifier'" class="hyperparameter-grid">
@@ -94,20 +69,12 @@
             </div>
             <div v-if="trainingConfig.data_config.oversampler === 'smote'" class="form-group compact">
               <label>k_neighbors</label>
-              <input
-                v-model.number="trainingConfig.oversampler_config.k_neighbors"
-                class="form-input"
-                type="number"
-                min="1"
-              />
+              <input v-model.number="trainingConfig.oversampler_config.k_neighbors" class="form-input" type="number"
+                min="1" />
             </div>
             <div v-if="trainingConfig.data_config.oversampler === 'smote'" class="form-group compact">
               <label>sampling_strategy</label>
-              <input
-                v-model="trainingConfig.oversampler_config.sampling_strategy"
-                class="form-input"
-                type="text"
-              />
+              <input v-model="trainingConfig.oversampler_config.sampling_strategy" class="form-input" type="text" />
             </div>
 
             <h4 class="config-section-title">Model Config</h4>
@@ -120,11 +87,7 @@
             </div>
             <div class="form-group compact">
               <label>Random State</label>
-              <input
-                v-model.number="trainingConfig.model_config.random_state"
-                class="form-input"
-                type="number"
-              />
+              <input v-model.number="trainingConfig.model_config.random_state" class="form-input" type="number" />
             </div>
 
             <h4 class="config-section-title">Training Config</h4>
@@ -137,20 +100,12 @@
             </div>
             <div class="form-group compact">
               <label>n_jobs</label>
-              <input
-                v-model.number="trainingConfig.training_config.n_jobs"
-                class="form-input"
-                type="number"
-              />
+              <input v-model.number="trainingConfig.training_config.n_jobs" class="form-input" type="number" />
             </div>
             <div class="form-group compact">
               <label>Max Iter</label>
-              <input
-                v-model.number="trainingConfig.training_config.max_iter"
-                class="form-input"
-                type="number"
-                min="1"
-              />
+              <input v-model.number="trainingConfig.training_config.max_iter" class="form-input" type="number"
+                min="1" />
             </div>
           </div>
 
@@ -158,13 +113,8 @@
             <h4 class="config-section-title">Data Config</h4>
             <div class="form-group compact">
               <label>Max Sequence Length</label>
-              <input
-                v-model.number="trainingConfig.data_config.max_length"
-                class="form-input"
-                type="number"
-                min="8"
-                step="1"
-              />
+              <input v-model.number="trainingConfig.data_config.max_length" class="form-input" type="number" min="8"
+                step="1" />
             </div>
             <div class="form-group compact">
               <label>Class Weight</label>
@@ -193,54 +143,28 @@
             <h4 class="config-section-title">Training Config</h4>
             <div class="form-group compact">
               <label>Learning Rate</label>
-              <input
-                v-model.number="trainingConfig.training_config.learning_rate"
-                class="form-input"
-                type="number"
-                min="0"
-                step="0.000001"
-              />
+              <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number"
+                min="0" step="0.000001" />
             </div>
             <div class="form-group compact">
               <label>Batch Size</label>
-              <input
-                v-model.number="trainingConfig.training_config.batch_size"
-                class="form-input"
-                type="number"
-                min="1"
-                step="1"
-              />
+              <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1"
+                step="1" />
             </div>
             <div class="form-group compact">
               <label>Epochs</label>
-              <input
-                v-model.number="trainingConfig.training_config.epochs"
-                class="form-input"
-                type="number"
-                min="1"
-                step="1"
-              />
+              <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1"
+                step="1" />
             </div>
             <div class="form-group compact">
               <label>Weight Decay</label>
-              <input
-                v-model.number="trainingConfig.training_config.weight_decay"
-                class="form-input"
-                type="number"
-                min="0"
-                step="0.01"
-              />
+              <input v-model.number="trainingConfig.training_config.weight_decay" class="form-input" type="number"
+                min="0" step="0.01" />
             </div>
             <div class="form-group compact">
               <label>Warmup Ratio</label>
-              <input
-                v-model.number="trainingConfig.training_config.warmup_ratio"
-                class="form-input"
-                type="number"
-                min="0"
-                max="1"
-                step="0.01"
-              />
+              <input v-model.number="trainingConfig.training_config.warmup_ratio" class="form-input" type="number"
+                min="0" max="1" step="0.01" />
             </div>
             <div class="form-group compact">
               <label>Optimizer</label>
@@ -258,23 +182,13 @@
             </div>
             <div class="form-group compact">
               <label>Early Stopping Patience</label>
-              <input
-                v-model.number="trainingConfig.training_config.early_stopping_patience"
-                class="form-input"
-                type="number"
-                min="1"
-                step="1"
-              />
+              <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input"
+                type="number" min="1" step="1" />
             </div>
             <div class="form-group compact">
               <label>Gradient Clipping</label>
-              <input
-                v-model.number="trainingConfig.training_config.gradient_clipping"
-                class="form-input"
-                type="number"
-                min="0"
-                step="0.1"
-              />
+              <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number"
+                min="0" step="0.1" />
             </div>
           </div>
 
@@ -293,6 +207,9 @@
 </template>
 
 <script setup>
+import { ref } from "vue";
+import { useClickOutside } from "../../composables/useClickOutside";
+
 /**
  * Purpose: Render Start Training modal and advanced parameter form sections.
  * Used by: src/views/Training.vue
@@ -319,6 +236,19 @@ const emit = defineEmits([
   'update:selectedDataset',
   'update:showAdvancedTrainingConfig',
 ]);
+
+const modalContentRef = ref(null);
+
+// Handle closing modal when clicking outside its content area
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Modal Content
+  if (props.visible && !modalContentRef.value?.contains(target)) {
+    emit("close");
+  }
+});
 
 const onModelNameInput = (event) => {
   const value = event?.target?.value ?? '';

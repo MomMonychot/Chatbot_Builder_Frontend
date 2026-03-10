@@ -1,216 +1,124 @@
 <template>
   <AppShell>
-      <main class="chat-stage">
-        <div class="page-header chat-page-header">
-          <h1>Chat</h1>
-          <div class="chat-header-controls">
-            <button
-              type="button"
-              class="new-chat-trigger"
-              :disabled="isSending"
-              aria-label="Start new chat"
-              @click="startNewChat"
-            >
-              <i class="mdi mdi-square-edit-outline" aria-hidden="true" />
-              <span>New chat</span>
-            </button>
+    <main class="chat-stage">
+      <div class="page-header chat-page-header">
+        <h1>Chat</h1>
+        <div class="chat-header-controls">
+          <button type="button" class="new-chat-trigger" :disabled="isSending" aria-label="Start new chat"
+            @click="startNewChat">
+            <i class="mdi mdi-square-edit-outline" aria-hidden="true" />
+            <span>New chat</span>
+          </button>
 
-            <button
-              ref="historyTriggerRef"
-              type="button"
-              class="history-trigger"
-              :class="{ open: isHistoryPanelOpen }"
-              :aria-expanded="isHistoryPanelOpen"
-              aria-controls="chat-history-panel"
-              aria-label="Open chat history"
-              @click.stop="toggleHistoryPanel"
-            >
-              <i class="mdi mdi-history" aria-hidden="true" />
-              <span>History</span>
-            </button>
+          <button ref="historyTriggerRef" type="button" class="history-trigger" :class="{ open: isHistoryPanelOpen }"
+            :aria-expanded="isHistoryPanelOpen" aria-controls="chat-history-panel" aria-label="Open chat history"
+            @click.stop="toggleHistoryPanel">
+            <i class="mdi mdi-history" aria-hidden="true" />
+            <span>History</span>
+          </button>
 
-            <div ref="modelDropdownRef" class="dropdown model-dropdown">
-              <button
-                type="button"
-                class="dropdown-trigger"
-                :class="{ open: isModelMenuOpen }"
-                aria-haspopup="listbox"
-                :aria-expanded="isModelMenuOpen"
-                @click="toggleModelMenu"
-              >
-                <span class="trigger-text">{{ selectedModelFamilyLabel }}</span>
-                <i class="mdi mdi-chevron-down" aria-hidden="true" />
-              </button>
-
-              <div v-if="isModelMenuOpen" class="dropdown-menu dark-menu" role="listbox">
-                <button
-                  v-for="option in modelFamilyOptions"
-                  :key="option.value"
-                  type="button"
-                  class="dropdown-option model-option"
-                  @mousedown.stop.prevent="selectModelFamily(option.value)"
-                  @click.stop="selectModelFamily(option.value)"
-                >
-                  <span class="option-copy">
-                    <span class="option-title">{{ option.label }}</span>
-                    <span class="option-subtitle">{{ option.subtitle }}</span>
-                  </span>
-                  <i
-                    class="mdi mdi-check option-check"
-                    :class="{ visible: option.value === selectedModelFamily }"
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-            </div>
-
-            <section
-              v-if="isHistoryPanelOpen"
-              id="chat-history-panel"
-              ref="historyPanelRef"
-              class="history-panel"
-              aria-label="Chat history"
-            >
-              <header class="history-panel-header">
-                <h2>Chat History</h2>
-                <div class="history-header-actions">
-                  <button
-                    type="button"
-                    class="history-clear-btn"
-                    :disabled="isHistoryLoading || isHistoryActionInProgress || chatHistoryItems.length === 0"
-                    @click="clearAllHistory"
-                  >
-                    Clear all
-                  </button>
-                  <button
-                    type="button"
-                    class="history-close-btn"
-                    aria-label="Close chat history"
-                    @click="isHistoryPanelOpen = false"
-                  >
-                    <i class="mdi mdi-close" aria-hidden="true" />
-                  </button>
-                </div>
-              </header>
-
-              <div
-                class="history-panel-body"
-                @scroll.passive="handleHistoryPanelScroll"
-                @click="handleHistoryPanelBodyClick"
-              >
-                <p v-if="isHistoryLoading" class="history-state-text">
-                  Loading history...
-                </p>
-                <p v-else-if="historyLoadError" class="history-state-text error">
-                  {{ historyLoadError }}
-                </p>
-                <p v-else-if="chatHistoryItems.length === 0" class="history-state-text">
-                  No chat history yet.
-                </p>
-
-                <template v-else>
-                  <HistoryItemCard
-                    v-for="entry in chatHistoryItems"
-                    :key="entry.id"
-                    :entry="entry"
-                    :is-editing="editingHistoryId === String(entry.id)"
-                    :is-menu-open="openHistoryActionMenuId === String(entry.id)"
-                    :rename-draft="historyRenameDraft"
-                    :is-action-in-progress="isHistoryActionInProgress"
-                    :menu-style="historyActionMenuStyle"
-                    @select="applyHistoryConversation(entry)"
-                    @toggle-menu="toggleHistoryItemMenu(String(entry.id), $event)"
-                    @rename="renameHistoryEntry(entry)"
-                    @delete="deleteHistoryEntry(entry)"
-                    @save-rename="saveHistoryRename(entry)"
-                    @cancel-rename="cancelHistoryRename"
-                    @update:rename-draft="historyRenameDraft = $event"
-                  />
-                </template>
-              </div>
-            </section>
-          </div>
-        </div>
-
-        <div class="version-controls">
-          <div ref="versionDropdownRef" class="dropdown version-dropdown">
-            <button
-              type="button"
-              class="dropdown-trigger"
-              :class="{ open: isVersionMenuOpen }"
-              aria-haspopup="listbox"
-              :aria-expanded="isVersionMenuOpen"
-              @click="toggleVersionMenu"
-            >
-              <span class="trigger-text">{{ selectedVersionLabel }}</span>
+          <div ref="modelDropdownRef" class="dropdown model-dropdown">
+            <button type="button" class="dropdown-trigger" :class="{ open: isModelMenuOpen }" aria-haspopup="listbox"
+              :aria-expanded="isModelMenuOpen" @click="toggleModelMenu">
+              <span class="trigger-text">{{ selectedModelFamilyLabel }}</span>
               <i class="mdi mdi-chevron-down" aria-hidden="true" />
             </button>
 
-            <div v-if="isVersionMenuOpen" class="dropdown-menu dark-menu version-menu" role="listbox">
-              <button
-                v-if="!selectedModelFamily"
-                type="button"
-                class="dropdown-option"
-                disabled
-              >
-                Select model first
-              </button>
-              <button
-                v-else-if="modelVersions.length === 0"
-                type="button"
-                class="dropdown-option"
-                disabled
-              >
-                No version available
-              </button>
-              <button
-                v-for="version in modelVersions"
-                :key="version.value"
-                type="button"
-                class="dropdown-option"
-                @click.stop="selectVersion(version.value)"
-              >
-                <span class="version-option-label">{{ version.label }}</span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: version.value === selectedChatModelId }"
-                  aria-hidden="true"
-                />
+            <div v-if="isModelMenuOpen" class="dropdown-menu dark-menu" role="listbox">
+              <button v-for="option in modelFamilyOptions" :key="option.value" type="button"
+                class="dropdown-option model-option" @mousedown.stop.prevent="selectModelFamily(option.value)"
+                @click.stop="selectModelFamily(option.value)">
+                <span class="option-copy">
+                  <span class="option-title">{{ option.label }}</span>
+                  <span class="option-subtitle">{{ option.subtitle }}</span>
+                </span>
+                <i class="mdi mdi-check option-check" :class="{ visible: option.value === selectedModelFamily }"
+                  aria-hidden="true" />
               </button>
             </div>
           </div>
-        </div>
 
-        <div class="conversation-column" :class="{ 'empty-state': messages.length === 0 }">
-          <div
-            ref="chatMessagesContainerRef"
-            class="messages-area"
-            :class="{ empty: messages.length === 0 }"
-            role="log"
-            aria-live="polite"
-            @scroll.passive="handleMessagesScroll"
-          >
-            <ChatMessageList
-              :messages="messages"
-              :is-single-line-assistant-message="isSingleLineAssistantMessage"
-              :parse-message-parts="parseMessageParts"
-              @map-frame-load="handleMapFrameLoad"
-            />
+          <section v-if="isHistoryPanelOpen" id="chat-history-panel" ref="historyPanelRef" class="history-panel"
+            aria-label="Chat history">
+            <header class="history-panel-header">
+              <h2>Chat History</h2>
+              <div class="history-header-actions">
+                <button type="button" class="history-clear-btn"
+                  :disabled="isHistoryLoading || isHistoryActionInProgress || chatHistoryItems.length === 0"
+                  @click="clearAllHistory">
+                  Clear all
+                </button>
+                <button type="button" class="history-close-btn" aria-label="Close chat history"
+                  @click="isHistoryPanelOpen = false">
+                  <i class="mdi mdi-close" aria-hidden="true" />
+                </button>
+              </div>
+            </header>
+
+            <div class="history-panel-body" @scroll.passive="handleHistoryPanelScroll"
+              @click="handleHistoryPanelBodyClick">
+              <p v-if="isHistoryLoading" class="history-state-text">
+                Loading history...
+              </p>
+              <p v-else-if="historyLoadError" class="history-state-text error">
+                {{ historyLoadError }}
+              </p>
+              <p v-else-if="chatHistoryItems.length === 0" class="history-state-text">
+                No chat history yet.
+              </p>
+
+              <template v-else>
+                <HistoryItemCard v-for="entry in chatHistoryItems" :key="entry.id" :entry="entry"
+                  :is-editing="editingHistoryId === String(entry.id)"
+                  :is-menu-open="openHistoryActionMenuId === String(entry.id)" :rename-draft="historyRenameDraft"
+                  :is-action-in-progress="isHistoryActionInProgress" :menu-style="historyActionMenuStyle"
+                  @select="applyHistoryConversation(entry)"
+                  @toggle-menu="toggleHistoryItemMenu(String(entry.id), $event)" @rename="renameHistoryEntry(entry)"
+                  @delete="deleteHistoryEntry(entry)" @save-rename="saveHistoryRename(entry)"
+                  @cancel-rename="cancelHistoryRename" @update:rename-draft="historyRenameDraft = $event" />
+              </template>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="version-controls">
+        <div ref="versionDropdownRef" class="dropdown version-dropdown">
+          <button type="button" class="dropdown-trigger" :class="{ open: isVersionMenuOpen }" aria-haspopup="listbox"
+            :aria-expanded="isVersionMenuOpen" @click="toggleVersionMenu">
+            <span class="trigger-text">{{ selectedVersionLabel }}</span>
+            <i class="mdi mdi-chevron-down" aria-hidden="true" />
+          </button>
+
+          <div v-if="isVersionMenuOpen" class="dropdown-menu dark-menu version-menu" role="listbox">
+            <button v-if="!selectedModelFamily" type="button" class="dropdown-option" disabled>
+              Select model first
+            </button>
+            <button v-else-if="modelVersions.length === 0" type="button" class="dropdown-option" disabled>
+              No version available
+            </button>
+            <button v-for="version in modelVersions" :key="version.value" type="button" class="dropdown-option"
+              @click.stop="selectVersion(version.value)">
+              <span class="version-option-label">{{ version.label }}</span>
+              <i class="mdi mdi-check option-check" :class="{ visible: version.value === selectedChatModelId }"
+                aria-hidden="true" />
+            </button>
           </div>
-
-          <ChatPromptComposer
-            ref="chatPromptComposerRef"
-            v-model="newMessage"
-            :is-sending="isSending"
-            :has-selected-model="Boolean(selectedChatModelId)"
-            placeholder="Ask me anything"
-            @submit="sendMessage"
-            @cancel="cancelSendMessage"
-            @input="handlePromptInput"
-            @keydown="handlePromptKeydown"
-          />
         </div>
-      </main>
+      </div>
+
+      <div class="conversation-column" :class="{ 'empty-state': messages.length === 0 }">
+        <div ref="chatMessagesContainerRef" class="messages-area" :class="{ empty: messages.length === 0 }" role="log"
+          aria-live="polite" @scroll.passive="handleMessagesScroll">
+          <ChatMessageList :messages="messages" :is-single-line-assistant-message="isSingleLineAssistantMessage"
+            :parse-message-parts="parseMessageParts" @map-frame-load="handleMapFrameLoad" />
+        </div>
+
+        <ChatPromptComposer ref="chatPromptComposerRef" v-model="newMessage" :is-sending="isSending"
+          :has-selected-model="Boolean(selectedChatModelId)" placeholder="Ask me anything" @submit="sendMessage"
+          @cancel="cancelSendMessage" @input="handlePromptInput" @keydown="handlePromptKeydown" />
+      </div>
+    </main>
   </AppShell>
 </template>
 
@@ -1323,27 +1231,27 @@ const attachHistoryModelMeta = (entry) => {
   const backendMeta = entry?.model && typeof entry.model === "object" ? entry.model : {};
   const modelId = toModelIdString(
     entry?.modelIdRaw ??
-      entry?.model_id ??
-      entry?.modelId ??
-      backendMeta.model_id
+    entry?.model_id ??
+    entry?.modelId ??
+    backendMeta.model_id
   );
   const modelFamily = normalizeModelFamilyValue(
     entry?.modelFamilyRaw ??
-      entry?.model_family ??
-      entry?.model_type ??
-      entry?.classifier ??
-      backendMeta.model_type ??
-      backendMeta.model_family
+    entry?.model_family ??
+    entry?.model_type ??
+    entry?.classifier ??
+    backendMeta.model_type ??
+    backendMeta.model_family
   );
 
   const modelLabelRaw = String(
     entry?.modelLabelRaw ??
-      entry?.model_label ??
-      entry?.model_name ??
-      entry?.display_name ??
-      backendMeta.model_display_name ??
-      backendMeta.model_label ??
-      ""
+    entry?.model_label ??
+    entry?.model_name ??
+    entry?.display_name ??
+    backendMeta.model_display_name ??
+    backendMeta.model_label ??
+    ""
   ).trim();
   const modelLabel = modelLabelRaw || resolveModelLabelById(modelId);
   const modelFamilyLabel = getModelFamilyLabel(modelFamily);
@@ -1416,16 +1324,16 @@ const normalizeHistoryItems = (payload) => {
       ),
       modelFamilyRaw: normalizeModelFamilyValue(
         entry?.model_family ??
-          entry?.model_type ??
-          entry?.classifier ??
-          entry?.model?.model_type
+        entry?.model_type ??
+        entry?.classifier ??
+        entry?.model?.model_type
       ),
       modelLabelRaw: String(
         entry?.model_label ??
-          entry?.model_name ??
-          entry?.display_name ??
-          entry?.model?.model_display_name ??
-          ""
+        entry?.model_name ??
+        entry?.display_name ??
+        entry?.model?.model_display_name ??
+        ""
       ).trim(),
     });
   });
@@ -1444,11 +1352,11 @@ const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
   attachHistoryModelMeta({
     id: String(
       historyId ||
-        payload?.id ||
-        payload?.conversation_id ||
-        payload?.session_id ||
-        payload?.conversation?.id ||
-        ""
+      payload?.id ||
+      payload?.conversation_id ||
+      payload?.session_id ||
+      payload?.conversation?.id ||
+      ""
     ).trim(),
     model:
       payload?.model ??
@@ -1457,41 +1365,41 @@ const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
       null,
     modelIdRaw: toModelIdString(
       payload?.model_id ??
-        payload?.modelId ??
-        payload?.conversation?.model_id ??
-        payload?.conversation?.modelId ??
-        payload?.conversation?.model?.model_id ??
-        payload?.data?.model_id ??
-        payload?.data?.model?.model_id
+      payload?.modelId ??
+      payload?.conversation?.model_id ??
+      payload?.conversation?.modelId ??
+      payload?.conversation?.model?.model_id ??
+      payload?.data?.model_id ??
+      payload?.data?.model?.model_id
     ),
     modelFamilyRaw: normalizeModelFamilyValue(
       payload?.model_family ??
-        payload?.model_type ??
-        payload?.classifier ??
-        payload?.conversation?.model_family ??
-        payload?.conversation?.model_type ??
-        payload?.conversation?.classifier ??
-        payload?.conversation?.model?.model_type ??
-        payload?.data?.model_family ??
-        payload?.data?.model_type ??
-        payload?.data?.classifier ??
-        payload?.data?.model?.model_type
+      payload?.model_type ??
+      payload?.classifier ??
+      payload?.conversation?.model_family ??
+      payload?.conversation?.model_type ??
+      payload?.conversation?.classifier ??
+      payload?.conversation?.model?.model_type ??
+      payload?.data?.model_family ??
+      payload?.data?.model_type ??
+      payload?.data?.classifier ??
+      payload?.data?.model?.model_type
     ),
     modelLabelRaw: String(
       payload?.model_label ??
-        payload?.model_name ??
-        payload?.display_name ??
-        payload?.conversation?.model_label ??
-        payload?.conversation?.model_name ??
-        payload?.conversation?.display_name ??
-        payload?.conversation?.model?.model_display_name ??
-        payload?.conversation?.model?.model_label ??
-        payload?.data?.model_label ??
-        payload?.data?.model_name ??
-        payload?.data?.display_name ??
-        payload?.data?.model?.model_display_name ??
-        payload?.data?.model?.model_label ??
-        ""
+      payload?.model_name ??
+      payload?.display_name ??
+      payload?.conversation?.model_label ??
+      payload?.conversation?.model_name ??
+      payload?.conversation?.display_name ??
+      payload?.conversation?.model?.model_display_name ??
+      payload?.conversation?.model?.model_label ??
+      payload?.data?.model_label ??
+      payload?.data?.model_name ??
+      payload?.data?.display_name ??
+      payload?.data?.model?.model_display_name ??
+      payload?.data?.model?.model_label ??
+      ""
     ).trim(),
   });
 
@@ -1829,11 +1737,11 @@ const saveHistoryRename = async (entry) => {
       chatHistoryItems.value.map((item) =>
         item.id === historyId
           ? {
-              ...item,
-              title: nextTitle,
-              updatedAtRaw: nowIso,
-              updatedAtLabel: formatHistoryTimestamp(nowIso),
-            }
+            ...item,
+            title: nextTitle,
+            updatedAtRaw: nowIso,
+            updatedAtLabel: formatHistoryTimestamp(nowIso),
+          }
           : item
       )
     );
@@ -1995,31 +1903,33 @@ const applyHistoryConversation = async (entry) => {
   scrollToBottom({ force: true, behavior: "auto" });
 };
 
-useClickOutside(
-  () => [modelDropdownRef],
-  () => {
+// Handle all "click outside" logic for all floating menus in the chat page
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Model Selection Menu
+  if (isModelMenuOpen.value && !modelDropdownRef.value?.contains(target)) {
     isModelMenuOpen.value = false;
   }
-);
 
-useClickOutside(
-  () => [versionDropdownRef],
-  () => {
+  // 2. Model Version Menu
+  if (isVersionMenuOpen.value && !versionDropdownRef.value?.contains(target)) {
     isVersionMenuOpen.value = false;
   }
-);
 
-useClickOutside(
-  () => [historyPanelRef, historyTriggerRef],
-  () => {
-    if (!isHistoryPanelOpen.value) {
-      return;
+  // 3. History Panel
+  if (isHistoryPanelOpen.value) {
+    const isOutsidePanel = !historyPanelRef.value?.contains(target);
+    const isOutsideTrigger = !historyTriggerRef.value?.contains(target);
+
+    if (isOutsidePanel && isOutsideTrigger) {
+      isHistoryPanelOpen.value = false;
+      openHistoryActionMenuId.value = "";
+      cancelHistoryRename();
     }
-    isHistoryPanelOpen.value = false;
-    openHistoryActionMenuId.value = "";
-    cancelHistoryRename();
   }
-);
+});
 
 const PROMPT_INPUT_MAX_HEIGHT = 132;
 

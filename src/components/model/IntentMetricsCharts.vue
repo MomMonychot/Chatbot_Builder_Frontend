@@ -5,12 +5,8 @@
         <h4>Performance Dashboard</h4>
       </div>
       <div class="dash-header-actions">
-        <button
-          type="button"
-          class="dashboard-export-zip-btn"
-          :disabled="isExportingDashboardZip"
-          @click.stop="exportDashboardChartsZip"
-        >
+        <button type="button" class="dashboard-export-zip-btn" :disabled="isExportingDashboardZip"
+          @click.stop="exportDashboardChartsZip">
           <i class="mdi mdi-folder-zip-outline" aria-hidden="true"></i>
           <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download Graphs ZIP" }}</span>
         </button>
@@ -18,12 +14,8 @@
     </header>
 
     <section class="kpi-row">
-      <article
-        v-for="card in kpiCards"
-        :key="card.label"
-        class="kpi-card"
-        :aria-label="`${card.label}: ${card.value}. ${card.hint}`"
-      >
+      <article v-for="card in kpiCards" :key="card.label" class="kpi-card"
+        :aria-label="`${card.label}: ${card.value}. ${card.hint}`">
         <p class="kpi-label">{{ card.label }}</p>
         <p class="kpi-value">{{ card.value }}</p>
         <span class="kpi-tooltip" role="tooltip">{{ card.hint }}</span>
@@ -38,42 +30,21 @@
             <span class="intent-search-icon" aria-hidden="true">
               <i class="mdi mdi-magnify"></i>
             </span>
-            <input
-              id="intent-search-input"
-              v-model.trim="intentSearchTerm"
-              type="text"
-              placeholder="Search or select intent..."
-              autocomplete="off"
-              @focus="openIntentSuggestions"
-              @input="handleIntentInput"
-              @keydown.down.prevent="moveIntentSuggestion(1)"
-              @keydown.up.prevent="moveIntentSuggestion(-1)"
-              @keydown.enter.prevent="handleIntentEnter"
-              @keydown.esc.prevent="closeIntentSuggestions"
-            />
-            <button
-              v-if="intentSearchTerm"
-              type="button"
-              class="intent-search-clear"
-              aria-label="Clear intent search"
-              @click="clearIntentSearch"
-            >
+            <input id="intent-search-input" v-model.trim="intentSearchTerm" type="text"
+              placeholder="Search or select intent..." autocomplete="off" @focus="openIntentSuggestions"
+              @input="handleIntentInput" @keydown.down.prevent="moveIntentSuggestion(1)"
+              @keydown.up.prevent="moveIntentSuggestion(-1)" @keydown.enter.prevent="handleIntentEnter"
+              @keydown.esc.prevent="closeIntentSuggestions" />
+            <button v-if="intentSearchTerm" type="button" class="intent-search-clear" aria-label="Clear intent search"
+              @click="clearIntentSearch">
               <i class="mdi mdi-close"></i>
             </button>
-            <ul
-              v-if="showIntentSuggestions && suggestedIntentOptions.length > 0"
-              class="intent-suggestion-list"
-              role="listbox"
-            >
-              <li
-                v-for="(option, index) in suggestedIntentOptions"
-                :key="`intent-suggest-${option.value}`"
-                class="intent-suggestion-item"
-                :class="{ active: index === activeIntentSuggestionIndex }"
-                role="option"
+            <ul v-if="showIntentSuggestions && suggestedIntentOptions.length > 0" class="intent-suggestion-list"
+              role="listbox">
+              <li v-for="(option, index) in suggestedIntentOptions" :key="`intent-suggest-${option.value}`"
+                class="intent-suggestion-item" :class="{ active: index === activeIntentSuggestionIndex }" role="option"
                 :aria-selected="index === activeIntentSuggestionIndex"
-                @mousedown.prevent="applyIntentSuggestion(option.label)"
-              >
+                @mousedown.prevent="applyIntentSuggestion(option.label)">
                 <span class="intent-suggestion-label">{{ option.label }}</span>
                 <span class="intent-suggestion-meta">Class {{ option.value }}</span>
               </li>
@@ -84,28 +55,15 @@
         <div class="control">
           <label for="metric-trigger" class="metric-label-row">
             <span>Metric</span>
-            <button
-              type="button"
-              class="metric-mode-toggle"
-              :class="{ active: isMetricMultiMode }"
-              @click.stop="toggleMetricMultiMode"
-            >
+            <button type="button" class="metric-mode-toggle" :class="{ active: isMetricMultiMode }"
+              @click.stop="toggleMetricMultiMode">
               Multiple
             </button>
           </label>
           <div ref="metricDropdownRef" class="metric-select-dropdown">
-            <div
-              id="metric-trigger"
-              class="metric-select-trigger"
-              :class="{ open: isMetricMenuOpen }"
-              role="button"
-              tabindex="0"
-              aria-haspopup="listbox"
-              :aria-expanded="isMetricMenuOpen"
-              @click.stop="toggleMetricMenu"
-              @keydown.enter.prevent="toggleMetricMenu"
-              @keydown.space.prevent="toggleMetricMenu"
-            >
+            <div id="metric-trigger" class="metric-select-trigger" :class="{ open: isMetricMenuOpen }" role="button"
+              tabindex="0" aria-haspopup="listbox" :aria-expanded="isMetricMenuOpen" @click.stop="toggleMetricMenu"
+              @keydown.enter.prevent="toggleMetricMenu" @keydown.space.prevent="toggleMetricMenu">
               <div class="metric-chip-list">
                 <span v-if="!isMetricMultiMode" class="metric-single-label">
                   {{ singleMetricLabel }}
@@ -113,12 +71,8 @@
                 <template v-else>
                   <span v-for="metricKey in selectedMetrics" :key="`metric-chip-${metricKey}`" class="metric-chip">
                     <span class="metric-chip-label">{{ getMetricLabel(metricKey) }}</span>
-                    <button
-                      type="button"
-                      class="metric-chip-remove"
-                      :aria-label="`Remove ${getMetricLabel(metricKey)}`"
-                      @mousedown.stop.prevent="removeMetric(metricKey)"
-                    >
+                    <button type="button" class="metric-chip-remove" :aria-label="`Remove ${getMetricLabel(metricKey)}`"
+                      @mousedown.stop.prevent="removeMetric(metricKey)">
                       <i class="mdi mdi-close" aria-hidden="true"></i>
                     </button>
                   </span>
@@ -130,28 +84,15 @@
               </div>
             </div>
 
-            <div
-              v-if="isMetricMenuOpen"
-              class="metric-select-menu"
-              role="listbox"
-              :aria-multiselectable="isMetricMultiMode ? 'true' : 'false'"
-            >
-              <button
-                v-for="option in metricOptions"
-                :key="`metric-option-${option.value}`"
-                type="button"
-                class="metric-select-option"
-                :class="{ disabled: isMetricOptionDisabled(option.value) }"
-                :disabled="isMetricOptionDisabled(option.value)"
-                :aria-selected="isMetricSelected(option.value)"
-                @mousedown.stop.prevent="toggleMetricOption(option.value)"
-              >
+            <div v-if="isMetricMenuOpen" class="metric-select-menu" role="listbox"
+              :aria-multiselectable="isMetricMultiMode ? 'true' : 'false'">
+              <button v-for="option in metricOptions" :key="`metric-option-${option.value}`" type="button"
+                class="metric-select-option" :class="{ disabled: isMetricOptionDisabled(option.value) }"
+                :disabled="isMetricOptionDisabled(option.value)" :aria-selected="isMetricSelected(option.value)"
+                @mousedown.stop.prevent="toggleMetricOption(option.value)">
                 <span>{{ option.label }}</span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: isMetricSelected(option.value) }"
-                  aria-hidden="true"
-                ></i>
+                <i class="mdi mdi-check option-check" :class="{ visible: isMetricSelected(option.value) }"
+                  aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -160,35 +101,20 @@
         <div class="control">
           <label for="sort-trigger">Sort</label>
           <div ref="sortDropdownRef" class="filter-select-dropdown">
-            <button
-              id="sort-trigger"
-              type="button"
-              class="filter-select-trigger"
-              :class="{ open: isSortMenuOpen, disabled: isSortControlDisabled }"
-              :disabled="isSortControlDisabled"
-              aria-haspopup="listbox"
-              :aria-expanded="isSortMenuOpen"
-              @click.stop="toggleSortMenu"
-            >
+            <button id="sort-trigger" type="button" class="filter-select-trigger"
+              :class="{ open: isSortMenuOpen, disabled: isSortControlDisabled }" :disabled="isSortControlDisabled"
+              aria-haspopup="listbox" :aria-expanded="isSortMenuOpen" @click.stop="toggleSortMenu">
               <span>{{ selectedSortLabel }}</span>
               <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
             </button>
 
             <div v-if="isSortMenuOpen" class="filter-select-menu" role="listbox">
-              <button
-                v-for="option in sortOptions"
-                :key="`sort-option-${option.value}`"
-                type="button"
-                class="filter-select-option"
-                :aria-selected="option.value === sortMode"
-                @mousedown.stop.prevent="selectSortOption(option.value)"
-              >
+              <button v-for="option in sortOptions" :key="`sort-option-${option.value}`" type="button"
+                class="filter-select-option" :aria-selected="option.value === sortMode"
+                @mousedown.stop.prevent="selectSortOption(option.value)">
                 <span>{{ option.label }}</span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: option.value === sortMode }"
-                  aria-hidden="true"
-                ></i>
+                <i class="mdi mdi-check option-check" :class="{ visible: option.value === sortMode }"
+                  aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -197,35 +123,20 @@
         <div class="control">
           <label for="focus-trigger">Focus</label>
           <div ref="focusDropdownRef" class="filter-select-dropdown">
-            <button
-              id="focus-trigger"
-              type="button"
-              class="filter-select-trigger"
-              :class="{ open: isFocusMenuOpen, disabled: isFocusControlDisabled }"
-              :disabled="isFocusControlDisabled"
-              aria-haspopup="listbox"
-              :aria-expanded="isFocusMenuOpen"
-              @click.stop="toggleFocusMenu"
-            >
+            <button id="focus-trigger" type="button" class="filter-select-trigger"
+              :class="{ open: isFocusMenuOpen, disabled: isFocusControlDisabled }" :disabled="isFocusControlDisabled"
+              aria-haspopup="listbox" :aria-expanded="isFocusMenuOpen" @click.stop="toggleFocusMenu">
               <span>{{ selectedFocusLabel }}</span>
               <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
             </button>
 
             <div v-if="isFocusMenuOpen" class="filter-select-menu" role="listbox">
-              <button
-                v-for="option in focusOptions"
-                :key="`focus-option-${option.value}`"
-                type="button"
-                class="filter-select-option"
-                :aria-selected="option.value === focusMode"
-                @mousedown.stop.prevent="selectFocusOption(option.value)"
-              >
+              <button v-for="option in focusOptions" :key="`focus-option-${option.value}`" type="button"
+                class="filter-select-option" :aria-selected="option.value === focusMode"
+                @mousedown.stop.prevent="selectFocusOption(option.value)">
                 <span>{{ option.label }}</span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: option.value === focusMode }"
-                  aria-hidden="true"
-                ></i>
+                <i class="mdi mdi-check option-check" :class="{ visible: option.value === focusMode }"
+                  aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -233,13 +144,8 @@
 
         <div v-if="!showHeader" class="control control-export">
           <label for="dashboard-export-inline">Export</label>
-          <button
-            id="dashboard-export-inline"
-            type="button"
-            class="dashboard-export-zip-btn inline-control-btn"
-            :disabled="isExportingDashboardZip"
-            @click.stop="exportDashboardChartsZip"
-          >
+          <button id="dashboard-export-inline" type="button" class="dashboard-export-zip-btn inline-control-btn"
+            :disabled="isExportingDashboardZip" @click.stop="exportDashboardChartsZip">
             <i class="mdi mdi-folder-zip-outline" aria-hidden="true"></i>
             <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download ZIP" }}</span>
           </button>
@@ -253,13 +159,8 @@
         <div class="chart-card-header">
           <div class="chart-card-title-row">
             <h5>{{ distributionTitle }}</h5>
-            <button
-              type="button"
-              class="chart-export-button"
-              aria-label="Export intent distribution chart as PNG"
-              data-tooltip="Export PNG"
-              @click.stop="exportChart('primary')"
-            >
+            <button type="button" class="chart-export-button" aria-label="Export intent distribution chart as PNG"
+              data-tooltip="Export PNG" @click.stop="exportChart('primary')">
               <i class="mdi mdi-export-variant" aria-hidden="true"></i>
             </button>
           </div>
@@ -271,64 +172,34 @@
           </div>
         </div>
         <div class="chart-wrapper">
-          <svg
-            ref="primaryChartSvgRef"
-            class="metrics-chart-svg"
-            :viewBox="`0 0 ${primaryChart.width} ${primaryChart.height}`"
-            :style="primaryChartSvgStyle"
-            :preserveAspectRatio="isMultiMetricMode ? 'xMinYMin meet' : 'xMidYMid meet'"
-            role="img"
-            :aria-label="`${distributionTitle} chart`"
-          >
+          <svg ref="primaryChartSvgRef" class="metrics-chart-svg"
+            :viewBox="`0 0 ${primaryChart.width} ${primaryChart.height}`" :style="primaryChartSvgStyle"
+            :preserveAspectRatio="isMultiMetricMode ? 'xMinYMin meet' : 'xMidYMid meet'" role="img"
+            :aria-label="`${distributionTitle} chart`">
             <g v-for="grid in primaryChart.yTicks" :key="`primary-grid-${grid.ratio}`">
-              <line
-                :x1="primaryChart.paddingLeft"
-                :x2="primaryChart.width - primaryChart.paddingRight"
-                :y1="grid.y"
-                :y2="grid.y"
-                class="chart-gridline"
-              />
+              <line :x1="primaryChart.paddingLeft" :x2="primaryChart.width - primaryChart.paddingRight" :y1="grid.y"
+                :y2="grid.y" class="chart-gridline" />
               <text :x="6" :y="grid.y + 3" class="chart-y-tick">{{ grid.label }}</text>
             </g>
 
-            <line
-              :x1="primaryChart.paddingLeft"
-              :x2="primaryChart.width - primaryChart.paddingRight"
-              :y1="primaryChart.plotBottom"
-              :y2="primaryChart.plotBottom"
-              class="chart-axis"
-            />
+            <line :x1="primaryChart.paddingLeft" :x2="primaryChart.width - primaryChart.paddingRight"
+              :y1="primaryChart.plotBottom" :y2="primaryChart.plotBottom" class="chart-axis" />
 
             <g v-for="bar in primaryChart.bars" :key="`primary-${bar.classId}-${bar.metricKey}`">
-              <rect
-                :x="bar.x"
-                :y="bar.y"
-                :width="bar.width"
-                :height="bar.height"
-                class="chart-bar"
-                :style="{ fill: bar.fill }"
-                rx="3"
-                @mouseenter="setHoveredBarInfo(bar.tooltip, $event)"
-                @mousemove="moveHoveredBarInfo($event)"
-                @mouseleave="clearHoveredBarInfo"
-              ></rect>
+              <rect :x="bar.x" :y="bar.y" :width="bar.width" :height="bar.height" class="chart-bar"
+                :style="{ fill: bar.fill }" rx="3" @mouseenter="setHoveredBarInfo(bar.tooltip, $event)"
+                @mousemove="moveHoveredBarInfo($event)" @mouseleave="clearHoveredBarInfo"></rect>
             </g>
 
             <g v-for="tick in primaryChart.ticks" :key="`primary-tick-${tick.index}`">
-              <text
-                :x="tick.x"
-                :y="primaryChart.height - 10"
-                :class="['chart-tick', { 'chart-tick-small': tick.small }]"
-              >
+              <text :x="tick.x" :y="primaryChart.height - 10"
+                :class="['chart-tick', { 'chart-tick-small': tick.small }]">
                 {{ tick.label }}
               </text>
             </g>
           </svg>
-          <div
-            v-if="hoveredBarInfo"
-            class="chart-hover-popup"
-            :style="{ left: `${hoveredBarInfoX}px`, top: `${hoveredBarInfoY}px` }"
-          >
+          <div v-if="hoveredBarInfo" class="chart-hover-popup"
+            :style="{ left: `${hoveredBarInfoX}px`, top: `${hoveredBarInfoY}px` }">
             {{ hoveredBarInfo }}
           </div>
         </div>
@@ -338,84 +209,44 @@
         <div class="chart-card-header">
           <div class="chart-card-title-row">
             <h5>{{ bubbleTitle }}</h5>
-            <button
-              type="button"
-              class="chart-export-button"
-              aria-label="Export support vs metric chart as PNG"
-              data-tooltip="Export PNG"
-              @click.stop="exportChart('bubble')"
-            >
+            <button type="button" class="chart-export-button" aria-label="Export support vs metric chart as PNG"
+              data-tooltip="Export PNG" @click.stop="exportChart('bubble')">
               <i class="mdi mdi-export-variant" aria-hidden="true"></i>
             </button>
           </div>
         </div>
         <div class="chart-wrapper">
-          <svg
-            ref="bubbleChartSvgRef"
-            class="metrics-chart-svg bubble-chart-svg"
-            :viewBox="`0 0 ${bubbleChart.width} ${bubbleChart.height}`"
-            :style="bubbleChartSvgStyle"
-            role="img"
-            :aria-label="`${bubbleTitle} chart`"
-          >
+          <svg ref="bubbleChartSvgRef" class="metrics-chart-svg bubble-chart-svg"
+            :viewBox="`0 0 ${bubbleChart.width} ${bubbleChart.height}`" :style="bubbleChartSvgStyle" role="img"
+            :aria-label="`${bubbleTitle} chart`">
             <g v-for="tick in bubbleChart.xTicks" :key="`bubble-x-grid-${tick.ratio}`">
-              <line
-                :x1="tick.x"
-                :x2="tick.x"
-                :y1="bubbleChart.paddingTop"
-                :y2="bubbleChart.plotBottom"
-                class="chart-gridline chart-gridline-vertical"
-              />
+              <line :x1="tick.x" :x2="tick.x" :y1="bubbleChart.paddingTop" :y2="bubbleChart.plotBottom"
+                class="chart-gridline chart-gridline-vertical" />
               <text :x="tick.x" :y="bubbleChart.height - 10" class="chart-tick">
                 {{ tick.label }}
               </text>
             </g>
 
             <g v-for="tick in bubbleChart.yTicks" :key="`bubble-y-grid-${tick.ratio}`">
-              <line
-                :x1="bubbleChart.paddingLeft"
-                :x2="bubbleChart.width - bubbleChart.paddingRight"
-                :y1="tick.y"
-                :y2="tick.y"
-                class="chart-gridline"
-              />
+              <line :x1="bubbleChart.paddingLeft" :x2="bubbleChart.width - bubbleChart.paddingRight" :y1="tick.y"
+                :y2="tick.y" class="chart-gridline" />
               <text :x="6" :y="tick.y + 3" class="chart-y-tick">{{ tick.label }}</text>
             </g>
 
-            <line
-              :x1="bubbleChart.paddingLeft"
-              :x2="bubbleChart.width - bubbleChart.paddingRight"
-              :y1="bubbleChart.plotBottom"
-              :y2="bubbleChart.plotBottom"
-              class="chart-axis"
-            />
+            <line :x1="bubbleChart.paddingLeft" :x2="bubbleChart.width - bubbleChart.paddingRight"
+              :y1="bubbleChart.plotBottom" :y2="bubbleChart.plotBottom" class="chart-axis" />
 
-            <line
-              :x1="bubbleChart.paddingLeft"
-              :x2="bubbleChart.paddingLeft"
-              :y1="bubbleChart.paddingTop"
-              :y2="bubbleChart.plotBottom"
-              class="chart-axis"
-            />
+            <line :x1="bubbleChart.paddingLeft" :x2="bubbleChart.paddingLeft" :y1="bubbleChart.paddingTop"
+              :y2="bubbleChart.plotBottom" class="chart-axis" />
 
             <g v-for="point in bubbleChart.points" :key="`bubble-point-${point.classId}`">
-              <circle
-                :cx="point.x"
-                :cy="point.y"
-                :r="point.radius"
-                class="bubble-point"
-                :style="{ fill: point.fill }"
-                @mouseenter="setHoveredBarInfo(point.tooltip, $event)"
-                @mousemove="moveHoveredBarInfo($event)"
-                @mouseleave="clearHoveredBarInfo"
-              />
+              <circle :cx="point.x" :cy="point.y" :r="point.radius" class="bubble-point" :style="{ fill: point.fill }"
+                @mouseenter="setHoveredBarInfo(point.tooltip, $event)" @mousemove="moveHoveredBarInfo($event)"
+                @mouseleave="clearHoveredBarInfo" />
             </g>
           </svg>
-          <div
-            v-if="hoveredBarInfo"
-            class="chart-hover-popup"
-            :style="{ left: `${hoveredBarInfoX}px`, top: `${hoveredBarInfoY}px` }"
-          >
+          <div v-if="hoveredBarInfo" class="chart-hover-popup"
+            :style="{ left: `${hoveredBarInfoX}px`, top: `${hoveredBarInfoY}px` }">
             {{ hoveredBarInfo }}
           </div>
         </div>
@@ -425,13 +256,8 @@
         <div class="chart-card-header">
           <div class="chart-card-title-row">
             <h5>{{ qualityTitle }}</h5>
-            <button
-              type="button"
-              class="chart-export-button"
-              aria-label="Export quality distribution chart as PNG"
-              data-tooltip="Export PNG"
-              @click.stop="exportChart('quality')"
-            >
+            <button type="button" class="chart-export-button" aria-label="Export quality distribution chart as PNG"
+              data-tooltip="Export PNG" @click.stop="exportChart('quality')">
               <i class="mdi mdi-export-variant" aria-hidden="true"></i>
             </button>
           </div>
@@ -439,48 +265,23 @@
         <div class="quality-wrap">
           <div class="quality-pie-layout">
             <div class="quality-pie-frame">
-              <svg
-                ref="qualityChartSvgRef"
-                class="quality-pie-chart"
-                viewBox="0 0 200 200"
-                role="img"
-                :aria-label="`${qualityTitle} pie chart`"
-              >
+              <svg ref="qualityChartSvgRef" class="quality-pie-chart" viewBox="0 0 200 200" role="img"
+                :aria-label="`${qualityTitle} pie chart`">
                 <template v-if="qualityPieSegments.length > 0">
                   <g v-for="segment in qualityPieSegments" :key="`pie-segment-${segment.key}`">
-                    <circle
-                      v-if="segment.fullCircle"
-                      class="quality-pie-segment"
-                      cx="100"
-                      cy="100"
-                      r="88"
-                      :fill="segment.color"
-                      :style="segment.style"
+                    <circle v-if="segment.fullCircle" class="quality-pie-segment" cx="100" cy="100" r="88"
+                      :fill="segment.color" :style="segment.style"
                       @mouseenter="setHoveredQualityInfo(segment.tooltip, $event)"
-                      @mousemove="moveHoveredQualityInfo($event)"
-                      @mouseleave="clearHoveredQualityInfo"
-                    ></circle>
-                    <path
-                      v-else
-                      class="quality-pie-segment"
-                      :d="segment.d"
-                      :fill="segment.color"
-                      :style="segment.style"
-                      stroke="#ffffff"
-                      stroke-width="1.2"
-                      @mouseenter="setHoveredQualityInfo(segment.tooltip, $event)"
-                      @mousemove="moveHoveredQualityInfo($event)"
-                      @mouseleave="clearHoveredQualityInfo"
-                    ></path>
+                      @mousemove="moveHoveredQualityInfo($event)" @mouseleave="clearHoveredQualityInfo"></circle>
+                    <path v-else class="quality-pie-segment" :d="segment.d" :fill="segment.color" :style="segment.style"
+                      stroke="#ffffff" stroke-width="1.2" @mouseenter="setHoveredQualityInfo(segment.tooltip, $event)"
+                      @mousemove="moveHoveredQualityInfo($event)" @mouseleave="clearHoveredQualityInfo"></path>
                   </g>
                 </template>
                 <circle v-else cx="100" cy="100" r="88" fill="#e5e7eb"></circle>
               </svg>
-              <div
-                v-if="hoveredQualityInfo"
-                class="quality-hover-popup"
-                :style="{ left: `${hoveredQualityInfoX}px`, top: `${hoveredQualityInfoY}px` }"
-              >
+              <div v-if="hoveredQualityInfo" class="quality-hover-popup"
+                :style="{ left: `${hoveredQualityInfoX}px`, top: `${hoveredQualityInfoY}px` }">
                 {{ hoveredQualityInfo }}
               </div>
             </div>
@@ -1963,45 +1764,31 @@ const handleIntentEnter = () => {
   closeIntentSuggestions();
 };
 
-useClickOutside(
-  () => intentSearchBoxRef.value,
-  () => {
+// Handle all "click outside" logic for all floating menus in the metrics dashboard
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Intent Search Suggestions
+  if (showIntentSuggestions.value && !intentSearchBoxRef.value?.contains(target)) {
     closeIntentSuggestions();
-  },
-  {
-    isActive: () => showIntentSuggestions.value,
   }
-);
 
-useClickOutside(
-  () => metricDropdownRef.value,
-  () => {
+  // 2. Metric Dropdown
+  if (isMetricMenuOpen.value && !metricDropdownRef.value?.contains(target)) {
     closeMetricMenu();
-  },
-  {
-    isActive: () => isMetricMenuOpen.value,
   }
-);
 
-useClickOutside(
-  () => sortDropdownRef.value,
-  () => {
+  // 3. Sort Menu
+  if (isSortMenuOpen.value && !sortDropdownRef.value?.contains(target)) {
     closeSortMenu();
-  },
-  {
-    isActive: () => isSortMenuOpen.value,
   }
-);
 
-useClickOutside(
-  () => focusDropdownRef.value,
-  () => {
+  // 4. Focus Menu
+  if (isFocusMenuOpen.value && !focusDropdownRef.value?.contains(target)) {
     closeFocusMenu();
-  },
-  {
-    isActive: () => isFocusMenuOpen.value,
   }
-);
+});
 
 const filteredRows = computed(() => {
   let data = props.rows.slice();
@@ -2656,11 +2443,7 @@ const bubbleChartSvgStyle = computed(() => ({
 .controls-grid {
   display: grid;
   grid-template-columns:
-    minmax(320px, 2.35fr)
-    minmax(170px, 1fr)
-    minmax(160px, 0.95fr)
-    minmax(160px, 0.95fr)
-    minmax(150px, 0.9fr);
+    minmax(320px, 2.35fr) minmax(170px, 1fr) minmax(160px, 0.95fr) minmax(160px, 0.95fr) minmax(150px, 0.9fr);
   gap: 12px;
   align-items: start;
 }

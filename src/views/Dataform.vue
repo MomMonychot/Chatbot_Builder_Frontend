@@ -1,235 +1,239 @@
 <template>
   <AppShell>
-      <main class="feature-stage">
-        <div class="main-container">
-          <div class="content-wrapper">
-            <div class="data-form-page">
-              <!-- Page Header -->
+    <main class="feature-stage">
+      <div class="main-container">
+        <div class="content-wrapper">
+          <div class="data-form-page">
+            <!-- Page Header -->
 
-              <button @click="cancelEdit()" class="back-btn">
-                <AppIcon name="back" />
-                Back
-              </button>
-              <div class="page-header text-center full-width-header">
-                <h1 class="top-title">{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</h1>
-              </div>
+            <button @click="cancelEdit()" class="back-btn">
+              <AppIcon name="back" />
+              Back
+            </button>
+            <div class="page-header text-center full-width-header">
+              <h1 class="top-title">{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</h1>
+            </div>
 
-              <!-- Form -->
-              <form @submit.prevent="isEditMode ? updateTag() : saveTag()">
-                <div class="form-container">
-                  <!-- Tag info -->
-                  <div class="form-section section-container" :class="{ collapsed: collapsedSections.tags }">
-                    <div class="form-group">
-                      <div class="section-header" @click="toggleSection('tags')">
-                        <h2 class="title">Intent Info</h2>
-                        <span class="section-toggle-icon">
-                          <AppIcon name="chevronDown" />
-                        </span>
-                      </div>
-                      <div class="section-content">
-                        <label for="tag-name-input" class="label">
-                          <h4>Tag Name <RequiredMark /></h4>
-                        </label>
-                        <input id="tag-name-input" class="form-input" type="text"
-                          placeholder="e.g., askAboutFTCLocation" v-model="currentTag.name" required />
-                        <label for="tag-name-input" class="label">
-                          <h4>Context Set</h4>
-                        </label>
-                        <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., bookAppointment"
-                          v-model="currentTag.context_set" />
-                        <label for="tag-name-input" class="label">
-                          <h4>Context Filter</h4>
-                        </label>
-                        <input id="tag-name-input" class="form-input" type="text"
-                          placeholder="e.g., providePhoneNumber,provideEmail" v-model="currentTag.context_filter" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Questions -->
-                  <div class="form-section section-container" :class="{ collapsed: collapsedSections.questions }">
-                    <div class="section-header" @click="toggleSection('questions')">
-                      <h2 class="title">Patterns</h2>
+            <!-- Form -->
+            <form @submit.prevent="isEditMode ? updateTag() : saveTag()">
+              <div class="form-container">
+                <!-- Tag info -->
+                <div class="form-section section-container" :class="{ collapsed: collapsedSections.tags }">
+                  <div class="form-group">
+                    <div class="section-header" @click="toggleSection('tags')">
+                      <h2 class="title">Intent Info</h2>
                       <span class="section-toggle-icon">
                         <AppIcon name="chevronDown" />
                       </span>
                     </div>
                     <div class="section-content">
-                      <div class="pattern-search-wrapper mb-4">
-                        <div class="header-search">
-                          <label class="header-search-field" aria-label="Search patterns">
-                            <span class="header-search-icon" aria-hidden="true" v-html="searchIconSVG"></span>
-                            <input v-model.trim="patternSearchQuery" type="search" class="header-search-input"
-                              placeholder="Search patterns..." />
-                          </label>
+                      <label for="tag-name-input" class="label">
+                        <h4>Tag Name
+                          <RequiredMark />
+                        </h4>
+                      </label>
+                      <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., askAboutFTCLocation"
+                        v-model="currentTag.name" required />
+                      <label for="tag-name-input" class="label">
+                        <h4>Context Set</h4>
+                      </label>
+                      <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., bookAppointment"
+                        v-model="currentTag.context_set" />
+                      <label for="tag-name-input" class="label">
+                        <h4>Context Filter</h4>
+                      </label>
+                      <input id="tag-name-input" class="form-input" type="text"
+                        placeholder="e.g., providePhoneNumber,provideEmail" v-model="currentTag.context_filter" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Questions -->
+                <div class="form-section section-container" :class="{ collapsed: collapsedSections.questions }">
+                  <div class="section-header" @click="toggleSection('questions')">
+                    <h2 class="title">Patterns</h2>
+                    <span class="section-toggle-icon">
+                      <AppIcon name="chevronDown" />
+                    </span>
+                  </div>
+                  <div class="section-content">
+                    <div class="pattern-search-wrapper mb-4">
+                      <div class="header-search">
+                        <label class="header-search-field" aria-label="Search patterns">
+                          <span class="header-search-icon" aria-hidden="true">
+                            <AppIcon name="search" />
+                          </span>
+                          <input v-model.trim="patternSearchQuery" type="search" class="header-search-input"
+                            placeholder="Search patterns..." />
+                        </label>
+                      </div>
+                    </div>
+                    <div id="questions-list">
+                      <div v-for="item in filteredQuestions" :key="item.index">
+                        <h4>Question {{ item.index + 1 }}</h4>
+                        <div class="question-item">
+                          <textarea class="form-input" v-model="currentTag.questions[item.index]"
+                            placeholder="Enter a user question or phrase" required></textarea>
+                          <button type="button" class="delete-item-btn" @click="removeQuestion(item.index)">
+                            &times;
+                          </button>
                         </div>
                       </div>
-                      <div id="questions-list">
-                        <div v-for="item in filteredQuestions" :key="item.index">
-                          <h4>Question {{ item.index + 1 }}</h4>
-                          <div class="question-item">
-                            <textarea class="form-input" v-model="currentTag.questions[item.index]"
-                              placeholder="Enter a user question or phrase" required></textarea>
-                            <button type="button" class="delete-item-btn" @click="removeQuestion(item.index)">
+                      <div v-if="filteredQuestions.length === 0 && patternSearchQuery" class="empty-search-notice">
+                        No patterns match your search.
+                      </div>
+                    </div>
+                    <button class="add-more-btn mt-4" @click="addQuestion" type="button">
+                      + Add Question
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Response Type -->
+                <div class="form-section section-container" :class="{ collapsed: collapsedSections.answers }">
+                  <div class="section-header" @click="toggleSection('answers')">
+                    <h2 class="title">Responses</h2>
+                    <span class="section-toggle-icon">
+                      <AppIcon name="chevronDown" />
+                    </span>
+                  </div>
+                  <div class="section-content">
+                    <div class="form-group border-b pb-6 response-box">
+                      <h4 class="response-type-title">Response Type</h4>
+                      <div class="toggle-switch-container">
+                        <span>Static</span>
+                        <label class="toggle-switch">
+                          <input type="checkbox" v-model="isDynamic" />
+                          <span class="slider"></span>
+                        </label>
+                        <span>Dynamic</span>
+                      </div>
+                    </div>
+
+                    <!-- Normal Answers -->
+                    <div v-if="!isDynamic" class="mt-4">
+                      <div id="answers-list">
+                        <div v-for="(answer, index) in currentTag.answers" :key="index">
+                          <h4>Answer {{ index + 1 }}</h4>
+                          <div class="answer-item">
+                            <div class="textBox">
+                              <QuillEditor class="quill-editor-plain" theme="snow" toolbar=""
+                                v-model:content="currentTag.answers[index]" contentType="html"
+                                placeholder="Enter a bot answer"></QuillEditor>
+                            </div>
+                            <button type="button" class="delete-item-btn" @click="removeAnswer(index)">
                               &times;
                             </button>
                           </div>
                         </div>
-                        <div v-if="filteredQuestions.length === 0 && patternSearchQuery" class="empty-search-notice">
-                          No patterns match your search.
-                        </div>
                       </div>
-                      <button class="add-more-btn mt-4" @click="addQuestion" type="button">
-                        + Add Question
+                      <button class="add-more-btn" @click="addAnswer" type="button">
+                        + Add Answer
                       </button>
                     </div>
-                  </div>
 
-                  <!-- Response Type -->
-                  <div class="form-section section-container" :class="{ collapsed: collapsedSections.answers }">
-                    <div class="section-header" @click="toggleSection('answers')">
-                      <h2 class="title">Responses</h2>
-                      <span class="section-toggle-icon">
-                        <AppIcon name="chevronDown" />
-                      </span>
-                    </div>
-                    <div class="section-content">
-                      <div class="form-group border-b pb-6 response-box">
-                        <h4 class="response-type-title">Response Type</h4>
-                        <div class="toggle-switch-container">
-                          <span>Static</span>
-                          <label class="toggle-switch">
-                            <input type="checkbox" v-model="isDynamic" />
-                            <span class="slider"></span>
-                          </label>
-                          <span>Dynamic</span>
-                        </div>
-                      </div>
-
-                      <!-- Normal Answers -->
-                      <div v-if="!isDynamic" class="mt-4">
-                        <div id="answers-list">
-                          <div v-for="(answer, index) in currentTag.answers" :key="index">
-                            <h4>Answer {{ index + 1 }}</h4>
-                            <div class="answer-item">
-                              <div class="textBox">
-                                <QuillEditor class="quill-editor-plain" theme="snow" toolbar=""
-                                  v-model:content="currentTag.answers[index]" contentType="html"
-                                  placeholder="Enter a bot answer"></QuillEditor>
-                              </div>
-                              <button type="button" class="delete-item-btn" @click="removeAnswer(index)">
+                    <!-- Dynamic Answers -->
+                    <div v-else class="mt-4">
+                      <div class="response-groups-container">
+                        <div v-for="(group, gIndex) in currentTag.answerGroups" :key="gIndex"
+                          class="response-group-card section-container"
+                          :class="{ collapsed: collapsedGroups.includes(gIndex) }">
+                          <div class="response-group-header section-header" @click="toggleGroup(gIndex)">
+                            <h3>Group {{ gIndex + 1 }}</h3>
+                            <div class="header-actions">
+                              <button type="button" class="delete-item-btn delete-group-btn"
+                                @click.stop="removeGroup(gIndex)">
                                 &times;
+                              </button>
+                              <span class="section-toggle-icon">
+                                <AppIcon name="chevronDown" />
+                              </span>
+                            </div>
+                          </div>
+                          <div class="response-group-body section-content">
+                            <!-- Keys -->
+                            <div class="keys-section">
+                              <h3>Keys</h3>
+                              <div class="key-presets-toolbar">
+                                <span class="key-presets-label">Quick presets</span>
+                                <div class="preset-toggle-switch-container">
+                                  <span class="preset-toggle-label" :class="{ active: !allowMultiPresetAdd }">
+                                    Single
+                                  </span>
+                                  <label class="toggle-switch">
+                                    <input type="checkbox" v-model="allowMultiPresetAdd" />
+                                    <span class="slider"></span>
+                                  </label>
+                                  <span class="preset-toggle-label" :class="{ active: allowMultiPresetAdd }">
+                                    Multiple
+                                  </span>
+                                </div>
+                              </div>
+                              <div class="key-presets">
+                                <button v-for="preset in keyPresets" :key="preset.id" type="button"
+                                  class="key-preset-chip" :class="{ active: isPresetSelected(gIndex, preset.id) }"
+                                  @click="toggleKeyPreset(gIndex, preset.id)">
+                                  {{ preset.label }}
+                                </button>
+                              </div>
+                              <div class="keys-list">
+                                <div v-for="(k, kIndex) in group.key" :key="kIndex" class="key-item">
+                                  <input class="form-input" v-model="currentTag.answerGroups[gIndex].key[kIndex]
+                                    " @input="clearPresetSelection(gIndex)" placeholder="Enter a key" />
+                                  <button class="delete-item-btn" @click="removeKey(gIndex, kIndex)">
+                                    &times;
+                                  </button>
+                                </div>
+                              </div>
+                              <button type="button" class="add-more-btn" @click="addKey(gIndex)">
+                                + Add Key
+                              </button>
+                            </div>
+                            <!-- Answers -->
+                            <div class="answers-section">
+                              <h3>Answers</h3>
+                              <div class="answers-list">
+                                <div v-for="(ans, aIndex) in group.values" :key="aIndex" class="answer-item">
+                                  <div class="textBox">
+                                    <QuillEditor class="quill-editor-plain" theme="snow" toolbar=""
+                                      v-model:content="currentTag.answerGroups[gIndex].values[aIndex]"
+                                      contentType="html" placeholder="Enter a bot answer"></QuillEditor>
+                                  </div>
+                                  <button type="button" class="delete-item-btn"
+                                    @click="removeGroupAnswer(gIndex, aIndex)">
+                                    &times;
+                                  </button>
+                                </div>
+                              </div>
+                              <button type="button" class="add-more-btn" @click="addGroupAnswer(gIndex)">
+                                + Add Answer
                               </button>
                             </div>
                           </div>
                         </div>
-                        <button class="add-more-btn" @click="addAnswer" type="button">
-                          + Add Answer
-                        </button>
                       </div>
-
-                      <!-- Dynamic Answers -->
-                      <div v-else class="mt-4">
-                        <div class="response-groups-container">
-                          <div v-for="(group, gIndex) in currentTag.answerGroups" :key="gIndex"
-                            class="response-group-card section-container"
-                            :class="{ collapsed: collapsedGroups.includes(gIndex) }">
-                            <div class="response-group-header section-header" @click="toggleGroup(gIndex)">
-                              <h3>Group {{ gIndex + 1 }}</h3>
-                              <div class="header-actions">
-                                <button type="button" class="delete-item-btn delete-group-btn"
-                                  @click.stop="removeGroup(gIndex)">
-                                  &times;
-                                </button>
-                                <span class="section-toggle-icon">
-                                  <AppIcon name="chevronDown" />
-                                </span>
-                              </div>
-                            </div>
-                            <div class="response-group-body section-content">
-                              <!-- Keys -->
-                              <div class="keys-section">
-                                <h3>Keys</h3>
-                                <div class="key-presets-toolbar">
-                                  <span class="key-presets-label">Quick presets</span>
-                                  <div class="preset-toggle-switch-container">
-                                    <span class="preset-toggle-label" :class="{ active: !allowMultiPresetAdd }">
-                                      Single
-                                    </span>
-                                    <label class="toggle-switch">
-                                      <input type="checkbox" v-model="allowMultiPresetAdd" />
-                                      <span class="slider"></span>
-                                    </label>
-                                    <span class="preset-toggle-label" :class="{ active: allowMultiPresetAdd }">
-                                      Multiple
-                                    </span>
-                                  </div>
-                                </div>
-                                <div class="key-presets">
-                                  <button v-for="preset in keyPresets" :key="preset.id" type="button"
-                                    class="key-preset-chip" :class="{ active: isPresetSelected(gIndex, preset.id) }"
-                                    @click="toggleKeyPreset(gIndex, preset.id)">
-                                    {{ preset.label }}
-                                  </button>
-                                </div>
-                                <div class="keys-list">
-                                  <div v-for="(k, kIndex) in group.key" :key="kIndex" class="key-item">
-                                    <input class="form-input" v-model="currentTag.answerGroups[gIndex].key[kIndex]
-                                      " @input="clearPresetSelection(gIndex)" placeholder="Enter a key" />
-                                    <button class="delete-item-btn" @click="removeKey(gIndex, kIndex)">
-                                      &times;
-                                    </button>
-                                  </div>
-                                </div>
-                                <button type="button" class="add-more-btn" @click="addKey(gIndex)">
-                                  + Add Key
-                                </button>
-                              </div>
-                              <!-- Answers -->
-                              <div class="answers-section">
-                                <h3>Answers</h3>
-                                <div class="answers-list">
-                                  <div v-for="(ans, aIndex) in group.values" :key="aIndex" class="answer-item">
-                                    <div class="textBox">
-                                      <QuillEditor class="quill-editor-plain" theme="snow" toolbar=""
-                                        v-model:content="currentTag.answerGroups[gIndex].values[aIndex]"
-                                        contentType="html" placeholder="Enter a bot answer"></QuillEditor>
-                                    </div>
-                                    <button type="button" class="delete-item-btn"
-                                      @click="removeGroupAnswer(gIndex, aIndex)">
-                                      &times;
-                                    </button>
-                                  </div>
-                                </div>
-                                <button type="button" class="add-more-btn" @click="addGroupAnswer(gIndex)">
-                                  + Add Answer
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <button class="add-more-btn mt-4" @click="addGroup" type="button">
-                          + Add Response Group
-                        </button>
-                      </div>
+                      <button class="add-more-btn mt-4" @click="addGroup" type="button">
+                        + Add Response Group
+                      </button>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <!-- Footer Actions -->
-                <div class="page-footer-actions mt-6">
-                  <button class="secondary-action-button" @click="cancelEdit" type="button">
-                    Cancel
-                  </button>
-                  <button type="submit" class="primary-action-button green-700" :disabled="isSaving">
-                    Save
-                  </button>
-                </div>
-              </form>
-            </div>
+              <!-- Footer Actions -->
+              <div class="page-footer-actions mt-6">
+                <button class="secondary-action-button" @click="cancelEdit" type="button">
+                  Cancel
+                </button>
+                <button type="submit" class="primary-action-button green-700" :disabled="isSaving">
+                  Save
+                </button>
+              </div>
+            </form>
           </div>
         </div>
-      </main>
+      </div>
+    </main>
   </AppShell>
 </template>
 <script setup>
@@ -276,6 +280,17 @@ const currentTag = ref({
 const dbName = String(
   route.params.dbName ?? window.location.pathname.split("/")[2] ?? ""
 );
+
+const patternSearchQuery = ref("");
+const filteredQuestions = computed(() => {
+  const query = patternSearchQuery.value.toLowerCase().trim();
+  if (!query) {
+    return currentTag.value.questions.map((q, index) => ({ q, index }));
+  }
+  return currentTag.value.questions
+    .map((q, index) => ({ q, index }))
+    .filter((item) => String(item.q ?? "").toLowerCase().includes(query));
+});
 
 const buildDataListReturnQuery = () => {
   const query = {};

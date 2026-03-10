@@ -195,8 +195,8 @@
             </div>
           </div>
 
-          <div v-if="isModalVisible" class="modal-overlay" @click.self="closeModal">
-            <div class="modal-content">
+          <div v-if="isModalVisible" class="modal-overlay">
+            <div ref="modalContentRef" class="modal-content">
               <h2>{{ editingDataset ? "Edit Dataset" : "Add New Dataset" }}</h2>
               <form @submit.prevent="handleSubmit">
                 <div class="form-group">
@@ -259,6 +259,7 @@ const router = useRouter();
 const { alertDialog, confirmDialog } = useAppDialog();
 
 const isModalVisible = ref(false);
+const modalContentRef = ref(null);
 const newDatasetName = ref("");
 const newDatasetDescription = ref("");
 const editingDataset = ref(null);
@@ -1265,13 +1266,11 @@ const getFileNameWithoutExtension = (fileName) =>
     .replace(/\.[^/.]+$/, "")
     .trim();
 
-const sanitizeDatasetName = (name) => String(name || "").trim();
-
-const normalizeDatasetNameInput = (name) => sanitizeDatasetName(name);
+const normalizeDatasetNameInput = (name) => String(name || "").trim();
 
 const checkDatasetNameConflict = async (normalizedDatasetName, sourceNameKey = null) => {
   const hasNameConflict = datasets.value.some((dataset) => {
-    const existingName = sanitizeDatasetName(dataset?.name);
+    const existingName = normalizeDatasetNameInput(dataset?.name);
     return (
       existingName === normalizedDatasetName &&
       (sourceNameKey === null || existingName !== sourceNameKey)
@@ -1406,43 +1405,35 @@ watch(
   }
 );
 
-useClickOutside(
-  () => [templateMenuRef],
-  () => {
+// Handle all "click outside" logic for all elements in the dataset page
+useClickOutside([], (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  // 1. Top-level Dropdowns (Template & Import)
+  if (isTemplateMenuOpen.value && !templateMenuRef.value?.contains(target)) {
     isTemplateMenuOpen.value = false;
   }
-);
-
-useClickOutside(
-  () => [importMenuRef],
-  () => {
+  if (isImportMenuOpen.value && !importMenuRef.value?.contains(target)) {
     isImportMenuOpen.value = false;
   }
-);
 
-useClickOutside(
-  () => [templateMenuRef, importMenuRef],
-  (event) => {
-    const target = event?.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    if (!target.closest(".export-menu")) {
-      activeExportMenuKey.value = "";
-    }
+  // 2. Export Menus (Dataset Cards)
+  if (activeExportMenuKey.value && !target.closest(".export-menu")) {
+    activeExportMenuKey.value = "";
   }
-);
 
-useClickOutside(
-  () => [datasetSearchBoxRef],
-  () => {
+  // 3. Search Suggestions
+  if (showDatasetSearchSuggestions.value && !datasetSearchBoxRef.value?.contains(target)) {
     isDatasetSearchFocused.value = false;
     closeDatasetSearchSuggestions();
-  },
-  {
-    isActive: () => showDatasetSearchSuggestions.value,
   }
-);
+
+  // 4. Modals
+  if (isModalVisible.value && !modalContentRef.value?.contains(target)) {
+    closeModal();
+  }
+});
 
 onMounted(() => {
   fetchDatasets();
