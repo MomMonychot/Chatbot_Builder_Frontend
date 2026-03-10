@@ -10,7 +10,9 @@
           :class="{ active: currentSelectedItemId === item.id }"
           @click="handleSelectItem(item.id)"
         >
-          <span class="nav-icon" v-html="item.icon" />
+          <span class="nav-icon">
+            <AppIcon :name="resolveIconName(item)" size="lg" />
+          </span>
           <span class="nav-label">{{ item.label }}</span>
         </button>
       </nav>
@@ -28,8 +30,14 @@
 </template>
 
 <script setup>
+/**
+ * Purpose: Render primary navigation tabs and route switching logic.
+ * Used by: src/components/AppShell.vue
+ * Created for: Keep navigation behavior in one reusable component.
+ */
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import AppIcon from "./ui/AppIcon.vue";
 import { useNavStore } from "@/stores/navigation";
 
 const emit = defineEmits(["navigate", "login"]);
@@ -56,19 +64,27 @@ const defaultSidebarItems = [
   {
     id: "data",
     label: "Data",
-    icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke-width="3.8" stroke="currentColor" class="icon-svg" viewBox="0 0 64 64"><path d="M56 16v32c0 4.42-10.75 8-24 8S8 52.42 8 48V16c0-4.42 10.75-8 24-8s24 3.58 24 8z"></path><path d="M56 16c0 4.42-10.75 8-24 8S8 20.42 8 16"></path><path d="M56 32c0 4.42-10.75 8-24 8S8 36.42 8 32"></path></svg>`,
+    iconName: "data",
   },
   {
     id: "training",
     label: "Training",
-    icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 22V11" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M19 7V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12 22V17" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12 13V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M5 22V11" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M5 7V2" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3 11H7" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M17 11H21" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path><path d="M10 13H14" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
+    iconName: "training",
   },
   {
     id: "chat",
     label: "Chat",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="icon-svg" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
+    iconName: "chat",
   },
 ];
+
+const resolveIconName = (item) => {
+  const rawValue = String(item?.iconName ?? item?.icon ?? "").trim();
+  if (!rawValue || rawValue.includes("<")) {
+    return "mdi-help-circle-outline";
+  }
+  return rawValue;
+};
 
 const sidebarItems = computed(() => {
   return Array.isArray(props.items) && props.items.length > 0
@@ -181,10 +197,9 @@ const handleSelectItem = (itemId) => {
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
 }
 
-.nav-icon :deep(svg) {
-  width: 24px;
-  height: 24px;
-  display: block;
+.nav-icon :deep(.app-icon) {
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .nav-label {

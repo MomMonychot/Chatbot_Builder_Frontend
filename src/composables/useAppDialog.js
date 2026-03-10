@@ -1,3 +1,8 @@
+/**
+ * Purpose: Store and expose shared dialog open/confirm/close behavior.
+ * Used by: src/components/AppDialogHost.vue and calling pages/composables.
+ * Created for: Replace native alerts with consistent, promise-based dialogs.
+ */
 import { reactive, readonly } from "vue";
 
 const defaultState = () => ({

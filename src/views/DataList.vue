@@ -1,24 +1,5 @@
 <template>
-  <section class="fsa-shell">
-    <header class="shell-page-header">
-      <div class="header-brand">
-        <img src="/logo.png" alt="FSA logo" class="sidebar-logo" />
-      </div>
-
-      <div class="top-controls">
-        <p class="header-title">
-          <span class="header-title-full">Fintech Center of the Secretariat General of FSA</span>
-          <span class="header-title-short">FinTech of FSA</span>
-        </p>
-        <button type="button" class="mobile-login-icon-btn" aria-label="Log in">
-          <i class="mdi mdi-account-circle-outline" aria-hidden="true" />
-        </button>
-      </div>
-    </header>
-
-    <div class="fsa-layout">
-      <AppSidebar />
-
+  <AppShell>
       <main class="feature-stage">
         <div class="main-container">
           <div class="content-wrapper">
@@ -28,7 +9,10 @@
                 Back
               </button>
               <div>
-
+                <button @click="goBack()" class="back-btn">
+                  <AppIcon name="back" />
+                  Back
+                </button>
                 <h1 class="text-center">
                   {{ dbDetail.name }}
                 </h1>
@@ -49,8 +33,38 @@
               </div>
               <!-- Search -->
               <div class="table-controls">
-                <input type="search" v-model="tagSearchQuery" class="search-input"
-                  placeholder="Search tags by name..." />
+                <div ref="intentSearchBoxRef" class="header-search datalist-search-box">
+                  <HeaderSearchField
+                    v-model="tagSearchQuery"
+                    aria-label="Search intents"
+                    placeholder="Search intent tag or pattern..."
+                    @focus="openIntentSearchSuggestions"
+                    @blur="handleIntentSearchBlur"
+                    @escape="closeIntentSearchSuggestions"
+                    @arrow-down="moveIntentSuggestion(1)"
+                    @arrow-up="moveIntentSuggestion(-1)"
+                    @enter="handleIntentSearchEnter"
+                  />
+                  <div v-if="showIntentSearchSuggestions" class="datalist-search-popup">
+                    <button
+                      v-for="(item, index) in intentSearchSuggestions"
+                      :key="`intent-search-${item.tag}-${index}`"
+                      type="button"
+                      class="datalist-search-popup-item"
+                      :class="{ active: index === activeIntentSuggestionIndex }"
+                      @mousedown.prevent="selectIntentSearchSuggestion(item)"
+                    >
+                      <span class="datalist-search-popup-primary">{{ item.primary }}</span>
+                      <span class="datalist-search-popup-secondary">{{ item.secondary }}</span>
+                    </button>
+                    <div
+                      v-if="intentSearchSuggestions.length === 0 && tagSearchQuery.trim()"
+                      class="datalist-search-popup-state"
+                    >
+                      No matches found.
+                    </div>
+                  </div>
+                </div>
               </div>
               <!-- Table -->
               <div class="table-responsive">
@@ -58,20 +72,20 @@
                   <thead>
                     <tr>
                       <th>Intent</th>
-                      <th style="width: 1%">&nbsp;</th>
+                      <th class="table-actions-column">&nbsp;</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="(tag, index) in paginatedTags" :key="index">
-                      <td @click="openTagModal(dbName, tag)" style="cursor: pointer;">{{ tag }}</td>
+                      <td @click="openTagModal(dbName, tag)" class="intent-cell">{{ tag }}</td>
                       <td class="table-actions">
                         <button class="model-action-button" @click="openTagModal(dbName, tag)"
                           :aria-label="`Edit ${tag}`">
-                          <span class="icon-svg" v-html="pencilIconSVG"></span>
+                          <AppIcon name="edit" />
                         </button>
                         <button class="model-action-button delete" @click="handleDeleteTag(tag)"
                           :aria-label="`Delete ${tag}`">
-                          <span class="icon-svg" v-html="trashIconSVG"></span>
+                          <AppIcon name="delete" />
                         </button>
                       </td>
                     </tr>
@@ -110,34 +124,202 @@
           </div>
         </div>
       </main>
-    </div>
-  </section>
+  </AppShell>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
-import axios from "axios";
 import { useRouter, useRoute } from "vue-router";
-import AppSidebar from "../components/AppSidebar.vue";
+import AppShell from "../components/AppShell.vue";
+import AppIcon from "../components/ui/AppIcon.vue";
+import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
+import {
+  deleteDatasetIntentByTagApi,
+  fetchDatasetByNameApi,
+  fetchDatasetIntentByTagApi,
+  fetchDatasetIntentTagsApi,
+} from "../composables/backendApi";
+import { getApiErrorMessage } from "../composables/apiError";
+import { parsePositiveInt } from "../composables/numberParsing";
+import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
-import { API_BASE_URL } from "../config/api";
 const router = useRouter();
 const route = useRoute();
 const { alertDialog, confirmDialog } = useAppDialog();
 
-const pencilIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" /></svg>`;
-const trashIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12.56 0c.342.052.682.107 1.022.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
-const backIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" fill="#000000" viewBox="0 0 1024 1024" stroke-width="1.5" stroke="currentColor" class="icon-svg"><path stroke-linecap="round" stroke-linejoin="round" d="M669.6 849.6c8.8 8 22.4 7.2 30.4-1.6s7.2-22.4-1.6-30.4l-309.6-280c-8-7.2-8-17.6 0-24.8l309.6-270.4c8.8-8 9.6-21.6 2.4-30.4-8-8.8-21.6-9.6-30.4-2.4L360.8 480.8c-27.2 24-28 64-0.8 88.8l309.6 280z"/></svg>`;
 const dbName = String(route.params.name ?? "");
 const dbDetail = ref({});
 const rawData = ref([]);
+const intentPatternsByTag = ref(new Map());
+const isHydratingIntentPatterns = ref(false);
+const requestedPatternTags = new Set();
+const intentSearchBoxRef = ref(null);
+const showIntentSearchSuggestions = ref(false);
+const intentSearchSuggestions = ref([]);
+const activeIntentSuggestionIndex = ref(-1);
+const isIntentSearchFocused = ref(false);
 
-const parsePositiveInt = (rawValue) => {
-  const parsed = Number.parseInt(String(rawValue ?? "").trim(), 10);
-  if (!Number.isFinite(parsed) || parsed < 1) {
+const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
+const truncateText = (value, maxLength = 72) => {
+  const text = String(value ?? "").trim();
+  if (!text) {
+    return "";
+  }
+  if (text.length <= maxLength) {
+    return text;
+  }
+  return `${text.slice(0, maxLength - 3)}...`;
+};
+
+const getStringArray = (value) =>
+  Array.isArray(value)
+    ? value
+        .map((item) => String(item ?? "").trim())
+        .filter(Boolean)
+    : [];
+
+const normalizeIntentRecord = (rawIntent, keyHint = "") => {
+  if (typeof rawIntent === "string" || typeof rawIntent === "number") {
+    const tag = String(rawIntent ?? "").trim();
+    return tag ? { tag, patterns: [] } : null;
+  }
+
+  if (!rawIntent || typeof rawIntent !== "object") {
     return null;
   }
-  return parsed;
+
+  const source =
+    rawIntent.data && typeof rawIntent.data === "object" ? rawIntent.data : rawIntent;
+  const tag = String(
+    source.tag ?? source.name ?? source.intent ?? source.tag_name ?? keyHint ?? ""
+  ).trim();
+  const patterns = [
+    ...getStringArray(source.patterns),
+    ...getStringArray(source.questions),
+    ...getStringArray(source.utterances),
+    ...getStringArray(source.examples),
+    ...getStringArray(source.pattern),
+    ...getStringArray(source.question),
+    ...getStringArray(source.example),
+  ];
+
+  if (!tag && patterns.length === 0) {
+    return null;
+  }
+
+  return { tag, patterns };
+};
+
+const extractIntentRecordsFromDatasetPayload = (payload) => {
+  const root = payload && typeof payload === "object" ? payload : {};
+  const source = root?.data && typeof root.data === "object" ? root.data : root;
+  const candidates = [source?.intents, source?.dataset?.intents, source?.data?.intents];
+  const records = [];
+
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      for (const item of candidate) {
+        const normalized = normalizeIntentRecord(item);
+        if (normalized) {
+          records.push(normalized);
+        }
+      }
+      if (records.length > 0) {
+        return records;
+      }
+    }
+
+    if (candidate && typeof candidate === "object") {
+      for (const [key, value] of Object.entries(candidate)) {
+        const normalized = normalizeIntentRecord(value, key);
+        if (normalized) {
+          records.push(normalized);
+        }
+      }
+      if (records.length > 0) {
+        return records;
+      }
+    }
+  }
+
+  return records;
+};
+
+const buildIntentPatternIndex = (payload) => {
+  const map = new Map();
+  const records = extractIntentRecordsFromDatasetPayload(payload);
+  for (const record of records) {
+    const tagName = String(record?.tag ?? "").trim();
+    if (!tagName) {
+      continue;
+    }
+    map.set(tagName, getStringArray(record.patterns));
+  }
+  return map;
+};
+
+const extractPatternsFromIntentByTagPayload = (payload) => {
+  const root = payload && typeof payload === "object" ? payload : {};
+  const source = root?.data && typeof root.data === "object" ? root.data : root;
+  const merged = [
+    ...getStringArray(source?.patterns),
+    ...getStringArray(source?.questions),
+    ...getStringArray(source?.utterances),
+    ...getStringArray(source?.examples),
+    ...getStringArray(source?.pattern),
+    ...getStringArray(source?.question),
+    ...getStringArray(source?.example),
+  ];
+  return Array.from(new Set(merged));
+};
+
+const hydrateMissingIntentPatterns = async () => {
+  if (isHydratingIntentPatterns.value) {
+    return;
+  }
+
+  const tags = rawData.value
+    .map((tag) => String(tag ?? "").trim())
+    .filter(Boolean);
+
+  const missingTags = tags.filter((tag) => {
+    if (requestedPatternTags.has(tag)) {
+      return false;
+    }
+    if (!intentPatternsByTag.value.has(tag)) {
+      return true;
+    }
+    const existingPatterns = intentPatternsByTag.value.get(tag);
+    return !Array.isArray(existingPatterns);
+  });
+
+  if (missingTags.length === 0) {
+    return;
+  }
+
+  isHydratingIntentPatterns.value = true;
+  for (const tag of missingTags) {
+    requestedPatternTags.add(tag);
+  }
+
+  try {
+    const responses = await Promise.allSettled(
+      missingTags.map((tag) =>
+        fetchDatasetIntentByTagApi(dbName, tag, { timeout: 12000 })
+      )
+    );
+
+    responses.forEach((result, index) => {
+      const tag = missingTags[index];
+      if (result.status !== "fulfilled") {
+        return;
+      }
+      const patterns = extractPatternsFromIntentByTagPayload(result.value?.data);
+      intentPatternsByTag.value.set(tag, patterns);
+    });
+  } finally {
+    isHydratingIntentPatterns.value = false;
+  }
 };
 
 const buildListStateStorageKey = () => `fsa:data-list:${dbName}:state`;
@@ -165,27 +347,45 @@ const routeSearchQuery =
 
 // Fetch tags from the backend
 onMounted(async () => {
-  const response = await axios.get(
-    `${API_BASE_URL}/datasets/${dbName}/intents/tags`,
-    {
-      headers: {
-        "ngrok-skip-browser-warning": true,
-      },
-      withCredentials: true,
-    }
-  );
-  rawData.value = await response.data.data;
+  try {
+    const [tagResponse, datasetResponse] = await Promise.all([
+      fetchDatasetIntentTagsApi(dbName),
+      fetchDatasetByNameApi(dbName),
+    ]);
+    const datasetPayload = datasetResponse?.data || {};
+    const rawTagList = Array.isArray(tagResponse?.data?.data) ? tagResponse.data.data : [];
+    const tagList = rawTagList
+      .map((item) => {
+        if (typeof item === "string" || typeof item === "number") {
+          return String(item).trim();
+        }
+        if (item && typeof item === "object") {
+          return String(item.tag ?? item.name ?? item.intent ?? "").trim();
+        }
+        return "";
+      })
+      .filter(Boolean);
 
-  const rawDB = await axios.get(
-    `${API_BASE_URL}/datasets/${dbName}`,
-    {
-      headers: {
-        "ngrok-skip-browser-warning": true,
-      },
-      withCredentials: true,
-    }
-  );
-  dbDetail.value = await rawDB.data;
+    intentPatternsByTag.value = buildIntentPatternIndex(datasetPayload);
+    rawData.value =
+      tagList.length > 0 ? tagList : Array.from(intentPatternsByTag.value.keys());
+    dbDetail.value = datasetPayload;
+    void hydrateMissingIntentPatterns();
+  } catch (error) {
+    rawData.value = [];
+    intentPatternsByTag.value = new Map();
+    dbDetail.value = {
+      name: dbName,
+      description: "",
+    };
+    await alertDialog(
+      getApiErrorMessage(error, "Failed to load dataset details. Please try again."),
+      {
+        title: "Dataset",
+        variant: "error",
+      }
+    );
+  }
 });
 
 // handle search and paging
@@ -198,11 +398,153 @@ const tagSearchQuery = ref(
   routeSearchQuery || String(storedListState.search ?? "")
 );
 
+const buildIntentSearchSuggestions = () => {
+  const query = normalizeSearchText(tagSearchQuery.value);
+  const intentTags = rawData.value
+    .map((tag) => String(tag ?? "").trim())
+    .filter(Boolean);
+
+  if (!query) {
+    return intentTags.slice(0, 12).map((tag) => ({
+      tag,
+      primary: tag,
+      secondary: "Intent tag",
+      rank: 0,
+      position: 0,
+    }));
+  }
+
+  const suggestions = [];
+  for (const tag of intentTags) {
+    const normalizedTag = normalizeSearchText(tag);
+    const tagMatchIndex = normalizedTag.indexOf(query);
+    const patterns = intentPatternsByTag.value.get(tag) || [];
+    const patternMatch = patterns.find((pattern) =>
+      normalizeSearchText(pattern).includes(query)
+    );
+
+    if (tagMatchIndex < 0 && !patternMatch) {
+      continue;
+    }
+
+    const rank = tagMatchIndex >= 0 ? 0 : 1;
+    const position = tagMatchIndex >= 0 ? tagMatchIndex : 9999;
+    suggestions.push({
+      tag,
+      primary: tag,
+      secondary:
+        rank === 0
+          ? "Intent tag"
+          : `Pattern: ${truncateText(patternMatch)}`,
+      rank,
+      position,
+    });
+  }
+
+  suggestions.sort((a, b) => {
+    if (a.rank !== b.rank) {
+      return a.rank - b.rank;
+    }
+    if (a.position !== b.position) {
+      return a.position - b.position;
+    }
+    return a.primary.localeCompare(b.primary, undefined, {
+      sensitivity: "base",
+      numeric: true,
+    });
+  });
+
+  return suggestions.slice(0, 80);
+};
+
+const refreshIntentSearchSuggestions = () => {
+  intentSearchSuggestions.value = buildIntentSearchSuggestions();
+  activeIntentSuggestionIndex.value =
+    intentSearchSuggestions.value.length > 0 ? 0 : -1;
+};
+
+const closeIntentSearchSuggestions = () => {
+  showIntentSearchSuggestions.value = false;
+  activeIntentSuggestionIndex.value = -1;
+};
+
+const openIntentSearchSuggestions = () => {
+  isIntentSearchFocused.value = true;
+  showIntentSearchSuggestions.value = true;
+  refreshIntentSearchSuggestions();
+  void hydrateMissingIntentPatterns();
+};
+
+const handleIntentSearchBlur = () => {
+  isIntentSearchFocused.value = false;
+  window.setTimeout(() => {
+    const searchBox = intentSearchBoxRef.value;
+    if (searchBox && searchBox.contains(document.activeElement)) {
+      return;
+    }
+    closeIntentSearchSuggestions();
+  }, 110);
+};
+
+const selectIntentSearchSuggestion = (item) => {
+  if (!item || !item.tag) {
+    return;
+  }
+  tagSearchQuery.value = item.tag;
+  tagCurrentPage.value = 1;
+  closeIntentSearchSuggestions();
+};
+
+const moveIntentSuggestion = (direction) => {
+  if (!showIntentSearchSuggestions.value) {
+    showIntentSearchSuggestions.value = true;
+  }
+  const total = intentSearchSuggestions.value.length;
+  if (total === 0) {
+    return;
+  }
+
+  const currentIndex = activeIntentSuggestionIndex.value;
+  if (direction > 0) {
+    activeIntentSuggestionIndex.value =
+      currentIndex < 0 ? 0 : (currentIndex + 1) % total;
+    return;
+  }
+
+  activeIntentSuggestionIndex.value =
+    currentIndex < 0 ? total - 1 : (currentIndex - 1 + total) % total;
+};
+
+const handleIntentSearchEnter = () => {
+  if (!showIntentSearchSuggestions.value || intentSearchSuggestions.value.length === 0) {
+    return;
+  }
+  const targetIndex =
+    activeIntentSuggestionIndex.value >= 0 ? activeIntentSuggestionIndex.value : 0;
+  const selected = intentSearchSuggestions.value[targetIndex];
+  if (selected) {
+    selectIntentSearchSuggestion(selected);
+  }
+};
+
 //filter tags based on search query
 const filteredTags = computed(() => {
-  const searchData = rawData.value.filter((tag) =>
-    tag.toLowerCase().includes(tagSearchQuery.value.toLowerCase())
-  );
+  const normalizedQuery = normalizeSearchText(tagSearchQuery.value);
+  if (!normalizedQuery) {
+    return rawData.value;
+  }
+
+  const searchData = rawData.value.filter((tag) => {
+    const tagText = String(tag ?? "");
+    if (normalizeSearchText(tagText).includes(normalizedQuery)) {
+      return true;
+    }
+
+    const patterns = intentPatternsByTag.value.get(tagText) || [];
+    return patterns.some((pattern) =>
+      normalizeSearchText(pattern).includes(normalizedQuery)
+    );
+  });
   return searchData;
 });
 
@@ -331,7 +673,25 @@ watch(totalPages, (pages) => {
 watch([tagCurrentPage, tagSearchQuery], () => {
   persistListState();
   syncListStateToRoute();
+  if (isIntentSearchFocused.value) {
+    showIntentSearchSuggestions.value = true;
+    refreshIntentSearchSuggestions();
+  }
+  if (String(tagSearchQuery.value || "").trim()) {
+    void hydrateMissingIntentPatterns();
+  }
 });
+
+useClickOutside(
+  () => [intentSearchBoxRef],
+  () => {
+    isIntentSearchFocused.value = false;
+    closeIntentSearchSuggestions();
+  },
+  {
+    isActive: () => showIntentSearchSuggestions.value,
+  }
+);
 
 // Functions to handle tag actions
 
@@ -360,26 +720,14 @@ async function handleDeleteTag(tagName) {
   }
 
   try {
-    const response = await axios.delete(
-      `${API_BASE_URL}/datasets/${dbName}/intents/${tagName}`,
-      {
-        headers: {
-          "ngrok-skip-browser-warning": true,
-        },
-        withCredentials: true,
-      }
-    );
-    if (response.status === 404) {
-      await alertDialog("Tag not found or already deleted.", {
-        title: "Delete Intent",
-        variant: "warning",
-      });
-    } else if (response.status === 200) {
+    const response = await deleteDatasetIntentByTagApi(dbName, tagName);
+    if (response.status === 200) {
       await alertDialog(response.data.message || "Intent deleted successfully.", {
         title: "Delete Intent",
         variant: "success",
       });
       rawData.value = rawData.value.filter((d) => d !== tagName);
+      intentPatternsByTag.value.delete(tagName);
     } else {
       await alertDialog("Failed to delete tag. Please try again.", {
         title: "Delete Intent",
@@ -387,8 +735,17 @@ async function handleDeleteTag(tagName) {
       });
     }
   } catch (error) {
+    if (error?.response?.status === 404) {
+      await alertDialog("Tag not found or already deleted.", {
+        title: "Delete Intent",
+        variant: "warning",
+      });
+      rawData.value = rawData.value.filter((d) => d !== tagName);
+      intentPatternsByTag.value.delete(tagName);
+      return;
+    }
     console.error("Failed to delete tag:", error);
-    await alertDialog("Failed to delete tag. Please try again.", {
+    await alertDialog(getApiErrorMessage(error, "Failed to delete tag. Please try again."), {
       title: "Delete Intent",
       variant: "error",
     });
@@ -399,476 +756,4 @@ const goBack = () => {
 };
 </script>
 
-<style scoped>
-.fsa-shell {
-  --bg-green: #5db973;
-  --bg-green-dark: #52b16a;
-  --panel: #ffffff;
-  --white: #f6fff9;
-  height: 100vh;
-  background: linear-gradient(150deg, var(--bg-green), var(--bg-green-dark));
-  box-sizing: border-box;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.shell-page-header {
-  display: grid;
-  grid-template-columns: 70px 1fr;
-  align-items: center;
-  gap: 0;
-  margin-bottom: 10px;
-}
-
-.header-brand {
-  display: flex;
-  width: 70px;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 0 10px 0;
-}
-
-.sidebar-logo {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-}
-
-.top-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  margin-left: 0;
-  min-width: 0;
-  position: relative;
-  z-index: 20;
-}
-
-.mobile-login-icon-btn {
-  display: none;
-  width: 38px;
-  height: 38px;
-  border: 1px solid #ffffff;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.15);
-  color: #ffffff;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  cursor: pointer;
-}
-
-.mobile-login-icon-btn .mdi {
-  font-size: 1.2rem;
-  line-height: 1;
-}
-
-.header-title {
-  margin: 0;
-  color: #f1c259;
-  font-size: clamp(1rem, 2vw, 1.35rem);
-  font-weight: 700;
-  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.header-title-short {
-  display: none;
-}
-
-.fsa-layout {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 110px 1fr;
-}
-
-.left-nav {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: stretch;
-  padding: 0 10px 12px;
-}
-
-.sidebar-top {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.nav-list {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 0;
-  padding: 0;
-}
-
-.nav-item {
-  width: 100%;
-  min-height: 72px;
-  border: none;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--white);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 7px 4px;
-  cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-}
-
-.nav-item:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.nav-item.active {
-  background: #ffffff;
-  color: #d2a64f;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
-}
-
-.nav-icon :deep(svg) {
-  width: 24px;
-  height: 24px;
-  display: block;
-}
-
-.nav-label {
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.login-btn {
-  width: 100%;
-  border: 1px solid #fff;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.15);
-  color: #fff;
-  font-size: 0.9rem;
-  font-weight: 700;
-  padding: 8px 0;
-  cursor: pointer;
-}
-
-.feature-stage {
-  background: var(--panel);
-  border-radius: 14px;
-  padding: 14px 16px 16px;
-  box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
-  min-height: 0;
-  overflow: hidden;
-}
-
-.main-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  padding: 0;
-  background: transparent;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.content-wrapper {
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 0;
-  min-height: 0;
-  height: 100%;
-  overflow-y: auto;
-}
-
-.data-list-page {
-  min-height: 100%;
-}
-
-/* Header */
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-
-  padding-bottom: 1rem;
-}
-
-
-
-/* Action buttons */
-.primary-action-button {
-  background-color: #166534;
-  color: white;
-  padding: 0.625rem 1.25rem;
-  border-radius: 0.375rem;
-  border: none;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease-in-out;
-}
-
-.model-action-button {
-  background: transparent;
-  border: 1px solid #d1d5db;
-  color: #374151;
-  border-radius: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  transition: background-color 0.15s ease, color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.model-action-button .icon-svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.model-action-button:hover {
-  background-color: #f3f4f6;
-  border-color: lightblue;
-  color: blue;
-}
-
-.model-action-button.delete:hover {
-  background-color: #fef2f2;
-  border-color: #fca5a5;
-  color: #b91c1c;
-}
-
-/* Table controls */
-.table-controls {
-  margin-bottom: 1.5rem;
-}
-
-.search-input {
-  width: 100%;
-  max-width: 400px;
-  min-height: clamp(36px, 3.2vw, 42px);
-  padding: 0 clamp(10px, 1vw, 12px);
-  border: 1px solid #d1d5db;
-  border-radius: 20px;
-  font-size: clamp(0.88rem, 0.45vw + 0.74rem, 0.95rem);
-  background-color: #ffffff;
-  color: #1f2937;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: #166534;
-  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.2);
-}
-
-/* Table */
-.table-responsive {
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-.data-table thead {
-  background-color: #f3f4f6;
-}
-
-.data-table th,
-.data-table td {
-  padding: 0.75rem 1rem;
-  text-align: left;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.data-table th {
-  font-weight: 600;
-  color: #374151;
-}
-
-.data-table td {
-  color: #4b5563;
-}
-
-.data-table tbody tr:hover {
-  background-color: #f9fafb;
-}
-
-.table-actions {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-}
-
-.table-actions .icon-svg {
-  width: 1.125rem;
-  height: 1.125rem;
-}
-
-/* Pagination */
-.pagination-controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 1.5rem;
-  font-size: 0.9rem;
-  color: #4b5563;
-}
-
-.pagination-buttons button {
-  background-color: #ffffff;
-  border: 1px solid #d1d5db;
-  color: #374151;
-  padding: 0.375rem 0.75rem;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    color 0.15s ease;
-  margin-left: 0.25rem;
-  min-width: 36px;
-  text-align: center;
-}
-
-.pagination-buttons button:hover:not(:disabled):not(.active) {
-  background-color: #f3f4f6;
-}
-
-.pagination-buttons button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.pagination-buttons button.active {
-  background-color: #166534;
-  border-color: #166534;
-  color: white;
-  font-weight: 600;
-  cursor: default;
-}
-
-.description {
-  margin: 20px 0px 30px;
-}
-
-.description-top {
-  margin: 10px 0px 20px;
-  color: black;
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-
-.description-container {
-  border-bottom: 1px solid #e5e7eb;
-  margin-bottom: 20px;
-}
-
-@media (max-width: 980px) {
-  .shell-page-header {
-    grid-template-columns: 56px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-
-  .header-brand {
-    width: auto;
-    justify-content: center;
-    padding: 0 6px 0 0;
-  }
-
-  .top-controls {
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .fsa-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    align-content: start;
-  }
-
-  .left-nav {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 8px;
-    gap: 10px;
-  }
-
-  .sidebar-top {
-    width: auto;
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .sidebar-logo {
-    width: 52px;
-    height: 52px;
-  }
-
-  .nav-list {
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .nav-item {
-    width: 80px;
-    min-height: 58px;
-  }
-
-  .header-title {
-    max-width: 100%;
-    font-size: clamp(0.92rem, 2.8vw, 1.12rem);
-  }
-}
-
-@media (max-width: 768px) {
-  .top-controls {
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .mobile-login-icon-btn {
-    display: inline-flex;
-  }
-
-  .header-title-full {
-    display: none;
-  }
-
-  .header-title-short {
-    display: inline;
-  }
-
-  .search-input {
-    min-height: 36px;
-    font-size: 0.88rem;
-  }
-}
-</style>
+<style scoped src="../styles/DataList.css"></style>
