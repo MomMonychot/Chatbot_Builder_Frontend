@@ -355,6 +355,31 @@
 .question-item textarea,
 .answer-item textarea {
   resize: vertical;
+}
+
+.question-item textarea {
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  resize: none;
+  overflow-y: hidden;
+  line-height: 1.4;
+  scrollbar-width: none;
+}
+
+.question-item textarea::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.key-item input {
+  height: 44px;
+  min-height: 44px;
+  line-height: 1.4;
+}
+
+.answer-item textarea {
   min-height: 75px;
 }
 
@@ -463,6 +488,16 @@
 .key-item {
   align-items: center;
   /* Vertically align key input and button */
+}
+
+.question-item {
+  align-items: center;
+}
+
+.question-item .delete-item-btn,
+.key-item .delete-item-btn {
+  margin-top: 0;
+  align-self: center;
 }
 
 .delete-item-btn {

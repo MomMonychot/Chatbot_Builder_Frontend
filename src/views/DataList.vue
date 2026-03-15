@@ -570,18 +570,11 @@ const buildIntentSearchSuggestions = () => {
     .map((tag) => String(tag ?? "").trim())
     .filter(Boolean);
 
-  if (mode === "intent") {
-    if (!query) {
-      return intentTags.slice(0, 20).map((tag) => ({
-        kind: "intent",
-        tag,
-        primary: tag,
-        secondary: `Dataset: ${dbName}`,
-        rank: 0,
-        position: 0,
-      }));
-    }
+  if (!query) {
+    return [];
+  }
 
+  if (mode === "intent") {
     const suggestions = [];
     for (const tag of intentTags) {
       const normalizedTag = normalizeSearchText(tag);
@@ -749,6 +742,16 @@ const selectIntentSearchSuggestion = (item) => {
   if (!item || !item.tag) {
     return;
   }
+
+  if (item.kind === "pattern") {
+    openTagModal(dbName, item.tag, {
+      jumpPattern: String(item.pattern ?? tagSearchQuery.value ?? "").trim(),
+      searchText: String(item.pattern ?? tagSearchQuery.value ?? "").trim(),
+    });
+    closeIntentSearchSuggestions();
+    return;
+  }
+
   void focusIntentTagInTable(item.tag);
 };
 
@@ -801,37 +804,23 @@ const handleIntentSearchEnter = () => {
 
   for (const tag of rawData.value) {
     const patterns = intentPatternsByTag.value.get(String(tag ?? "").trim()) || [];
-    const hasPatternMatch = patterns.some((pattern) =>
+    const matchedPattern = patterns.find((pattern) =>
       normalizeSearchText(pattern).includes(normalizedQuery)
     );
-    if (hasPatternMatch) {
-      void focusIntentTagInTable(tag);
+    if (matchedPattern) {
+      openTagModal(dbName, tag, {
+        jumpPattern: String(matchedPattern ?? "").trim(),
+        searchText: String(matchedPattern ?? tagSearchQuery.value ?? "").trim(),
+      });
+      closeIntentSearchSuggestions();
       return;
     }
   }
 };
 
-//filter tags based on search query
 const filteredTags = computed(() => {
-  const normalizedQuery = normalizeSearchText(tagSearchQuery.value);
-  if (!normalizedQuery) {
-    return rawData.value;
-  }
-
-  if (intentSearchMode.value === "intent") {
-    return rawData.value.filter((tag) =>
-      normalizeSearchText(String(tag ?? "")).includes(normalizedQuery)
-    );
-  }
-
-  const searchData = rawData.value.filter((tag) => {
-    const tagText = String(tag ?? "").trim();
-    const patterns = intentPatternsByTag.value.get(tagText) || [];
-    return patterns.some((pattern) =>
-      normalizeSearchText(pattern).includes(normalizedQuery)
-    );
-  });
-  return searchData;
+  // Keep table list stable: search is used for jump/suggestions only.
+  return rawData.value;
 });
 
 const totalPages = computed(() =>
@@ -1002,14 +991,28 @@ useClickOutside([], (event) => {
 
 // Functions to handle tag actions
 
-function openTagModal(dbName, tagName = null) {
+function openTagModal(dbName, tagName = null, options = {}) {
+  const jumpPattern = String(options?.jumpPattern ?? "").trim();
+  const searchText = String(options?.searchText ?? "").trim();
+  const query = {
+    ...buildListQuery(),
+  };
+
+  if (searchText) {
+    query.search = searchText;
+  }
+
+  if (jumpPattern) {
+    query.jumpPattern = jumpPattern;
+  }
+
   router.push({
     name: "dataForm",
     params: {
       dbName,
       tag: tagName ?? undefined,
     },
-    query: buildListQuery(),
+    query,
   });
 }
 async function handleDeleteTag(tagName) {
