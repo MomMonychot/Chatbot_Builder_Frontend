@@ -40,6 +40,7 @@ const ICON_CLASS_MAP = {
   data: "mdi-database-outline",
   training: "mdi-tune-variant",
   search: "mdi-magnify",
+  "sort-filter": "mdi-tune-variant",
   settings: "mdi-cog-outline",
 };
 

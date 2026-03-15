@@ -82,7 +82,7 @@
 }
 
 .table-controls .header-search {
-  width: min(100%, 460px);
+  width: min(100%, 660px);
   --search-height: clamp(34px, calc(30px + 0.8vw), 44px);
   --search-icon-size: clamp(15px, calc(13px + 0.35vw), 18px);
   --search-icon-pad-start: clamp(9px, calc(8px + 0.35vw), 12px);
@@ -93,6 +93,158 @@
 
 .datalist-search-box {
   position: relative;
+  z-index: 210;
+}
+
+.datalist-search-controls {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  min-height: var(--search-height);
+  border: none;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 2px 0 rgba(148, 163, 184, 0.15);
+  padding: 2px 3px;
+  overflow: visible;
+  position: relative;
+}
+
+.datalist-search-controls::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #c4cfdf;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.datalist-search-controls :deep(.header-search-field) {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  min-height: calc(var(--search-height) - 6px);
+  background: transparent;
+  box-shadow: none;
+  padding: 0 4px 0 10px;
+  gap: 8px;
+}
+
+.datalist-search-controls :deep(.header-search-input) {
+  font-size: var(--search-font-size);
+}
+
+.datalist-search-controls :deep(.header-search-action) {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: transparent;
+  color: #166534;
+}
+
+.datalist-search-controls :deep(.header-search-action:hover),
+.datalist-search-controls :deep(.header-search-action:focus-visible) {
+  background: #ecfdf3;
+  color: #15803d;
+}
+
+.datalist-search-mode-menu {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: 3px;
+  margin-right: 8px;
+  padding-right: 10px;
+  z-index: 2;
+}
+
+.datalist-search-mode-menu::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  width: 1px;
+  background: #d1d5db;
+}
+
+.datalist-search-mode-trigger {
+  height: calc(var(--search-height) - 8px);
+  min-height: calc(var(--search-height) - 8px);
+  border: none;
+  border-radius: 11px;
+  background: #f8fafc;
+  color: #1f2937;
+  padding: 0 10px;
+  font-size: var(--search-font-size);
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 112px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.datalist-search-mode-trigger:hover,
+.datalist-search-mode-trigger:focus-visible {
+  background: #f1f5f9;
+  color: #1f2937;
+  outline: none;
+}
+
+.datalist-search-mode-menu.menu-open .datalist-search-mode-trigger {
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.datalist-search-mode-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 260;
+  width: 100%;
+  min-width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+  padding: 6px;
+}
+
+.datalist-search-mode-option {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1f2937;
+  padding: 9px 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.datalist-search-mode-option i {
+  opacity: 0;
+}
+
+.datalist-search-mode-option i.visible {
+  opacity: 1;
+  color: #15803d;
+}
+
+.datalist-search-mode-option:hover,
+.datalist-search-mode-option:focus-visible,
+.datalist-search-mode-option.active {
+  background: #f8fafc;
+  outline: none;
 }
 
 .datalist-search-popup {
@@ -148,6 +300,41 @@
   padding: 10px 12px;
   font-size: 0.84rem;
   color: #64748b;
+}
+
+@media (max-width: 720px) {
+  .datalist-search-controls {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: 14px;
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .datalist-search-mode-trigger {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .datalist-search-mode-options {
+    width: 100%;
+  }
+
+  .datalist-search-mode-menu {
+    margin-right: 0;
+    padding-right: 0;
+    width: 100%;
+  }
+
+  .datalist-search-mode-menu::after {
+    display: none;
+  }
+
+  .datalist-search-controls :deep(.header-search-field) {
+    width: 100%;
+    min-height: 40px;
+    padding-left: 4px;
+  }
 }
 
 /* Table */
@@ -212,6 +399,18 @@
 
 .data-table tbody tr:hover {
   background-color: #f9fafb;
+}
+
+.data-table tbody tr.intent-row-focus td {
+  background-color: #ecfdf3;
+}
+
+.data-table tbody tr.intent-row-focus:hover td {
+  background-color: #dcfce7;
+}
+
+.data-table tbody tr.intent-row-focus td:first-child {
+  box-shadow: inset 3px 0 0 #15803d;
 }
 
 .table-actions {

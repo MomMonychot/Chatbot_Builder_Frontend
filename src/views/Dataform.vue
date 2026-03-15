@@ -57,30 +57,71 @@
                     </span>
                   </div>
                   <div class="section-content">
-                    <div class="pattern-search-wrapper mb-4">
-                      <div class="header-search">
-                        <label class="header-search-field" aria-label="Search patterns">
-                          <span class="header-search-icon" aria-hidden="true">
-                            <AppIcon name="search" />
-                          </span>
-                          <input v-model.trim="patternSearchQuery" type="search" class="header-search-input"
-                            placeholder="Search patterns..." />
-                        </label>
+                    <div ref="patternSearchBoxRef" class="pattern-search-wrapper mb-4">
+                      <div class="dataform-pattern-search-row">
+                        <div class="dataform-pattern-search-controls">
+                          <HeaderSearchField v-model="patternSearchQuery" aria-label="Search patterns"
+                            placeholder="Search patterns" :show-leading-icon="false"
+                            :show-trailing-search-button="true" trailing-button-aria-label="Search patterns"
+                            @search-click="handlePatternSearchEnter" @enter="handlePatternSearchEnter"
+                            @focus="openPatternSearchSuggestions" @blur="handlePatternSearchBlur"
+                            @escape="closePatternSearchSuggestions" @arrow-down="movePatternSuggestion(1)"
+                            @arrow-up="movePatternSuggestion(-1)" />
+                        </div>
+                        <div ref="questionPresetMenuRef" class="question-preset-sort-menu" @click.stop>
+                          <button type="button" class="question-preset-sort-btn"
+                            :class="{ open: isQuestionPresetMenuOpen }"
+                            :aria-label="`Sort patterns by preset: ${selectedQuestionPresetLabel}`"
+                            @click.stop="toggleQuestionPresetMenu">
+                            <AppIcon name="sort-filter" />
+                          </button>
+
+                          <div v-if="isQuestionPresetMenuOpen" class="question-preset-sort-options">
+                            <button type="button" class="question-preset-sort-option"
+                              :class="{ active: !selectedQuestionPresetId }"
+                              @click.stop="selectQuestionPreset('')">
+                              <span>Default order</span>
+                              <i class="mdi mdi-check" :class="{ visible: !selectedQuestionPresetId }"
+                                aria-hidden="true" />
+                            </button>
+                            <button v-for="preset in keyPresets" :key="`question-sort-${preset.id}`" type="button"
+                              class="question-preset-sort-option" :class="{ active: preset.id === selectedQuestionPresetId }"
+                              @click.stop="selectQuestionPreset(preset.id)">
+                              <span>{{ preset.label }}</span>
+                              <i class="mdi mdi-check" :class="{ visible: preset.id === selectedQuestionPresetId }"
+                                aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div v-if="showPatternSearchPopup" class="dataform-pattern-search-popup">
+                        <button v-for="(item, index) in patternSearchSuggestions"
+                          :key="`pattern-search-suggestion-${item.index}-${index}`" type="button"
+                          class="dataform-pattern-search-popup-item"
+                          :class="{ active: index === activePatternSearchSuggestionIndex }"
+                          @mousedown.prevent="selectPatternSearchSuggestion(item)">
+                          <span class="dataform-pattern-search-popup-primary">{{ item.primary }}</span>
+                          <span class="dataform-pattern-search-popup-secondary">{{ item.secondary }}</span>
+                        </button>
+                        <div v-if="patternSearchSuggestions.length === 0 && patternSearchQuery.trim()"
+                          class="dataform-pattern-search-popup-state">
+                          No patterns match your search.
+                        </div>
                       </div>
                     </div>
                     <div id="questions-list">
-                      <div v-for="item in filteredQuestions" :key="item.index">
-                        <h4>Question {{ item.index + 1 }}</h4>
-                        <div class="question-item">
-                          <textarea class="form-input" v-model="currentTag.questions[item.index]"
-                            placeholder="Enter a user question or phrase" required></textarea>
-                          <button type="button" class="delete-item-btn" @click="removeQuestion(item.index)">
-                            &times;
-                          </button>
+                      <div v-for="item in allQuestions" :key="item.index">
+                        <div :ref="(el) => setQuestionItemRef(item.index, el)">
+                          <h4>Question {{ item.index + 1 }}</h4>
+                          <div class="question-item">
+                            <textarea class="form-input" v-model="currentTag.questions[item.index]"
+                              placeholder="Enter a user question or phrase" required></textarea>
+                            <button type="button" class="delete-item-btn" @click="removeQuestion(item.index)">
+                              &times;
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                      <div v-if="filteredQuestions.length === 0 && patternSearchQuery" class="empty-search-notice">
-                        No patterns match your search.
                       </div>
                     </div>
                     <button class="add-more-btn mt-4" @click="addQuestion" type="button">
@@ -237,12 +278,13 @@
   </AppShell>
 </template>
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { QuillEditor } from "@vueup/vue-quill";
 import "@vueup/vue-quill/dist/vue-quill.snow.css";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import {
   createDatasetIntentsApi,
@@ -282,15 +324,325 @@ const dbName = String(
 );
 
 const patternSearchQuery = ref("");
-const filteredQuestions = computed(() => {
-  const query = patternSearchQuery.value.toLowerCase().trim();
-  if (!query) {
-    return currentTag.value.questions.map((q, index) => ({ q, index }));
+const patternSearchBoxRef = ref(null);
+const showPatternSearchSuggestions = ref(false);
+const patternSearchSuggestions = ref([]);
+const activePatternSearchSuggestionIndex = ref(-1);
+const isPatternSearchFocused = ref(false);
+const questionPresetMenuRef = ref(null);
+const isQuestionPresetMenuOpen = ref(false);
+const selectedQuestionPresetId = ref("");
+const questionItemRefs = ref({});
+
+const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
+
+const truncateText = (value, maxLength = 90) => {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength - 3)}...`;
+};
+
+const selectedQuestionPreset = computed(() =>
+  keyPresets.value.find((preset) => preset.id === selectedQuestionPresetId.value) || null
+);
+
+const selectedQuestionPresetLabel = computed(
+  () => selectedQuestionPreset.value?.label || "Default order"
+);
+
+const allQuestions = computed(() => {
+  const questions = currentTag.value.questions.map((q, index) => ({ q, index }));
+  const selectedPreset = selectedQuestionPreset.value;
+  if (!selectedPreset || !Array.isArray(selectedPreset.values) || selectedPreset.values.length === 0) {
+    return questions;
   }
-  return currentTag.value.questions
-    .map((q, index) => ({ q, index }))
-    .filter((item) => String(item.q ?? "").toLowerCase().includes(query));
+
+  const presetTokens = selectedPreset.values
+    .map((value) => normalizeSearchText(value))
+    .filter(Boolean);
+  if (presetTokens.length === 0) {
+    return questions;
+  }
+
+  const scoredQuestions = questions.map((item) => {
+    const normalizedQuestion = normalizeSearchText(item.q);
+    const matchedTokenIndex = presetTokens.findIndex((token) =>
+      normalizedQuestion.includes(token)
+    );
+
+    return {
+      ...item,
+      sortRank: matchedTokenIndex >= 0 ? 0 : 1,
+      sortTokenPosition:
+        matchedTokenIndex >= 0 ? normalizedQuestion.indexOf(presetTokens[matchedTokenIndex]) : 9999,
+    };
+  });
+
+  scoredQuestions.sort((a, b) => {
+    if (a.sortRank !== b.sortRank) {
+      return a.sortRank - b.sortRank;
+    }
+    if (a.sortTokenPosition !== b.sortTokenPosition) {
+      return a.sortTokenPosition - b.sortTokenPosition;
+    }
+    return a.index - b.index;
+  });
+
+  return scoredQuestions.map(({ q, index }) => ({ q, index }));
 });
+
+const showPatternSearchPopup = computed(() => {
+  if (!showPatternSearchSuggestions.value) {
+    return false;
+  }
+  if (patternSearchSuggestions.value.length > 0) {
+    return true;
+  }
+  return Boolean(String(patternSearchQuery.value || "").trim());
+});
+
+const buildPatternSearchSuggestions = () => {
+  const query = normalizeSearchText(patternSearchQuery.value);
+  const suggestions = [];
+
+  for (let index = 0; index < currentTag.value.questions.length; index += 1) {
+    const pattern = String(currentTag.value.questions[index] ?? "").trim();
+    if (!pattern) continue;
+
+    const normalizedPattern = normalizeSearchText(pattern);
+    const matchIndex = query ? normalizedPattern.indexOf(query) : 0;
+    if (query && matchIndex < 0) {
+      continue;
+    }
+
+    suggestions.push({
+      index,
+      pattern,
+      primary: truncateText(pattern, 100),
+      secondary: `Question ${index + 1}`,
+      rank: matchIndex === 0 ? 0 : 1,
+      position: matchIndex >= 0 ? matchIndex : 9999,
+    });
+  }
+
+  suggestions.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    if (a.position !== b.position) return a.position - b.position;
+    return a.index - b.index;
+  });
+
+  return suggestions.slice(0, 80);
+};
+
+const refreshPatternSearchSuggestions = () => {
+  patternSearchSuggestions.value = buildPatternSearchSuggestions();
+  activePatternSearchSuggestionIndex.value =
+    patternSearchSuggestions.value.length > 0 ? 0 : -1;
+};
+
+const closePatternSearchSuggestions = () => {
+  showPatternSearchSuggestions.value = false;
+  activePatternSearchSuggestionIndex.value = -1;
+};
+
+const openPatternSearchSuggestions = () => {
+  isPatternSearchFocused.value = true;
+  isQuestionPresetMenuOpen.value = false;
+  showPatternSearchSuggestions.value = true;
+  refreshPatternSearchSuggestions();
+};
+
+const handlePatternSearchBlur = () => {
+  isPatternSearchFocused.value = false;
+  window.setTimeout(() => {
+    const searchBox = patternSearchBoxRef.value;
+    if (searchBox && searchBox.contains(document.activeElement)) {
+      return;
+    }
+    closePatternSearchSuggestions();
+  }, 110);
+};
+
+const movePatternSuggestion = (direction) => {
+  if (!showPatternSearchSuggestions.value) {
+    showPatternSearchSuggestions.value = true;
+  }
+  const total = patternSearchSuggestions.value.length;
+  if (total === 0) {
+    return;
+  }
+
+  const currentIndex = activePatternSearchSuggestionIndex.value;
+  if (direction > 0) {
+    activePatternSearchSuggestionIndex.value =
+      currentIndex < 0 ? 0 : (currentIndex + 1) % total;
+    return;
+  }
+
+  activePatternSearchSuggestionIndex.value =
+    currentIndex < 0 ? total - 1 : (currentIndex - 1 + total) % total;
+};
+
+const setQuestionItemRef = (index, element) => {
+  if (element) {
+    questionItemRefs.value[index] = element;
+    return;
+  }
+  delete questionItemRefs.value[index];
+};
+
+const focusQuestionAtIndex = async (targetIndex, { clearSearch = false } = {}) => {
+  if (!Number.isInteger(targetIndex) || targetIndex < 0) {
+    return;
+  }
+
+  if (clearSearch) {
+    patternSearchQuery.value = "";
+  }
+
+  collapsedSections.value.questions = false;
+
+  await nextTick();
+  window.setTimeout(() => {
+    const target = questionItemRefs.value[targetIndex];
+    if (!target || typeof target.scrollIntoView !== "function") {
+      return;
+    }
+
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const textarea = target.querySelector("textarea");
+    if (!(textarea instanceof HTMLTextAreaElement)) {
+      return;
+    }
+
+    window.setTimeout(() => {
+      textarea.focus({ preventScroll: true });
+      const valueLength = String(textarea.value ?? "").length;
+      textarea.setSelectionRange(valueLength, valueLength);
+    }, 240);
+  }, 50);
+};
+
+const selectPatternSearchSuggestion = (item) => {
+  if (!item || !Number.isInteger(item.index)) {
+    return;
+  }
+  patternSearchQuery.value = String(item.pattern ?? "").trim();
+  closePatternSearchSuggestions();
+  void focusQuestionAtIndex(item.index);
+};
+
+const toggleQuestionPresetMenu = () => {
+  isQuestionPresetMenuOpen.value = !isQuestionPresetMenuOpen.value;
+  if (isQuestionPresetMenuOpen.value) {
+    closePatternSearchSuggestions();
+  }
+};
+
+const selectQuestionPreset = (presetId) => {
+  const normalizedPresetId = String(presetId || "").trim();
+  if (
+    normalizedPresetId &&
+    !keyPresets.value.some((preset) => preset.id === normalizedPresetId)
+  ) {
+    return;
+  }
+  selectedQuestionPresetId.value = normalizedPresetId;
+  isQuestionPresetMenuOpen.value = false;
+};
+
+const handlePatternSearchEnter = () => {
+  if (
+    showPatternSearchSuggestions.value &&
+    patternSearchSuggestions.value.length > 0
+  ) {
+    const selectedIndex =
+      activePatternSearchSuggestionIndex.value >= 0
+        ? activePatternSearchSuggestionIndex.value
+        : 0;
+    const selectedItem = patternSearchSuggestions.value[selectedIndex];
+    if (selectedItem) {
+      selectPatternSearchSuggestion(selectedItem);
+      return;
+    }
+  }
+
+  const query = normalizeSearchText(patternSearchQuery.value);
+  if (!query) {
+    closePatternSearchSuggestions();
+    return;
+  }
+
+  const matchedIndex = currentTag.value.questions.findIndex((question) =>
+    normalizeSearchText(question).includes(query)
+  );
+  if (matchedIndex >= 0) {
+    closePatternSearchSuggestions();
+    void focusQuestionAtIndex(matchedIndex);
+  }
+};
+
+const handleGlobalPointerDown = (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  if (
+    isQuestionPresetMenuOpen.value &&
+    !questionPresetMenuRef.value?.contains(target)
+  ) {
+    isQuestionPresetMenuOpen.value = false;
+  }
+
+  if (
+    showPatternSearchPopup.value &&
+    !patternSearchBoxRef.value?.contains(target)
+  ) {
+    closePatternSearchSuggestions();
+  }
+};
+
+const scrollToMatchedPatternFromRoute = async () => {
+  const jumpPattern = normalizeSearchText(route.query.jumpPattern ?? "");
+  if (!jumpPattern || !Array.isArray(currentTag.value.questions)) {
+    return;
+  }
+
+  const matchedIndex = currentTag.value.questions.findIndex((question) =>
+    normalizeSearchText(question).includes(jumpPattern)
+  );
+  if (matchedIndex < 0) {
+    return;
+  }
+
+  await focusQuestionAtIndex(matchedIndex, { clearSearch: true });
+};
+
+watch(
+  () => patternSearchQuery.value,
+  () => {
+    if (isPatternSearchFocused.value) {
+      showPatternSearchSuggestions.value = true;
+      refreshPatternSearchSuggestions();
+      return;
+    }
+    if (!String(patternSearchQuery.value || "").trim()) {
+      closePatternSearchSuggestions();
+    }
+  }
+);
+
+watch(
+  () => currentTag.value.questions,
+  () => {
+    if (showPatternSearchSuggestions.value) {
+      refreshPatternSearchSuggestions();
+    }
+  },
+  { deep: true }
+);
 
 const buildDataListReturnQuery = () => {
   const query = {};
@@ -475,6 +827,7 @@ function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
 }
 
 onMounted(async () => {
+  window.addEventListener("pointerdown", handleGlobalPointerDown);
   fetchKeyPresets();
 
   //read data when in edit mode
@@ -527,6 +880,8 @@ onMounted(async () => {
         context_set: contextSet,
         context_filter: contextFilter,
       };
+
+      await scrollToMatchedPatternFromRoute();
     } catch (error) {
       await showIntentNotice(
         getApiErrorMessage(error, "Failed to load the selected intent."),
@@ -535,6 +890,10 @@ onMounted(async () => {
       navigateBackToDataList();
     }
   }
+});
+
+onUnmounted(() => {
+  window.removeEventListener("pointerdown", handleGlobalPointerDown);
 });
 // Cancel
 function cancelEdit() {

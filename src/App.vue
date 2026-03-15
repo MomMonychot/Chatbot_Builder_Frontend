@@ -1,6 +1,5 @@
 <script setup>
 import { RouterView } from "vue-router";
-import AppDialogHost from "./components/AppDialogHost.vue";
 
 /*
 Legacy shell logic is intentionally disabled.
@@ -39,5 +38,4 @@ function handleSidebarToggle(isSidebarNowOpen) {
     </div>
   </div>
   -->
-  <AppDialogHost />
 </template>

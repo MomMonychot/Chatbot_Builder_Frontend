@@ -22,7 +22,20 @@
                 <h1 class="top-title" v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</h1>
 
                 <div class="detail-card">
-                  <h3>Model Details:</h3>
+                  <div class="model-details-header">
+                    <h3>Model Details:</h3>
+                    <div class="model-header-actions">
+                      <button class="model-action-button action icon-only-button" aria-label="Use in chat"
+                        data-tooltip="Chat" @click="goToChatWithModel">
+                        <AppIcon name="chat" />
+                      </button>
+
+                      <button class="model-action-button delete icon-only-button" aria-label="Delete model"
+                        data-tooltip="Delete Model" @click="deleteModel">
+                        <AppIcon name="delete" />
+                      </button>
+                    </div>
+                  </div>
                   <div class="model-detail-grid">
                     <p class="model-detail-item">
                       <strong>Model Type:</strong>
@@ -76,19 +89,6 @@
                         <p class="config-card-title">oversampler_config</p>
                         <pre class="config-json">{{ formatJson(fullTrainingConfiguration.oversampler_config) }}</pre>
                       </div>
-                    </div>
-                  </div>
-                  <div class="page-header">
-                    <div class="model-header-actions">
-                      <button class="model-action-button action icon-only-button" aria-label="Use in chat"
-                        data-tooltip="Chat" @click="goToChatWithModel">
-                        <AppIcon name="chat" />
-                      </button>
-
-                      <button class="model-action-button delete icon-only-button" aria-label="Delete model"
-                        data-tooltip="Delete Model" @click="deleteModel">
-                        <AppIcon name="delete" />
-                      </button>
                     </div>
                   </div>
                 </div>

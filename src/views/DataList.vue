@@ -34,13 +34,41 @@
             <!-- Search -->
             <div class="table-controls">
               <div ref="intentSearchBoxRef" class="header-search datalist-search-box">
-                <HeaderSearchField v-model="tagSearchQuery" aria-label="Search intents"
-                  placeholder="Search intent tag or pattern..." @focus="openIntentSearchSuggestions"
-                  @blur="handleIntentSearchBlur" @escape="closeIntentSearchSuggestions"
-                  @arrow-down="moveIntentSuggestion(1)" @arrow-up="moveIntentSuggestion(-1)"
-                  @enter="handleIntentSearchEnter" />
-                <div v-if="showIntentSearchSuggestions" class="datalist-search-popup">
-                  <button v-for="(item, index) in intentSearchSuggestions" :key="`intent-search-${item.tag}-${index}`"
+                <div class="datalist-search-controls">
+                  <div
+                    ref="intentSearchModeMenuRef"
+                    class="datalist-search-mode-menu"
+                    :class="{ 'menu-open': isIntentSearchModeMenuOpen }"
+                    @click.stop
+                  >
+                    <button type="button" class="datalist-search-mode-trigger" @click.stop="toggleIntentSearchModeMenu">
+                      <span>{{ selectedIntentSearchMode.label }}</span>
+                      <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                    </button>
+
+                    <div v-if="isIntentSearchModeMenuOpen" class="datalist-search-mode-options">
+                      <button v-for="option in intentSearchModeOptions" :key="`intent-search-mode-${option.value}`"
+                        type="button" class="datalist-search-mode-option"
+                        :class="{ active: option.value === intentSearchMode }"
+                        @click.stop="selectIntentSearchMode(option.value)">
+                        <span>{{ option.label }}</span>
+                        <i class="mdi mdi-check" :class="{ visible: option.value === intentSearchMode }"
+                          aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <HeaderSearchField v-model="tagSearchQuery" :aria-label="intentSearchAriaLabel"
+                    :placeholder="intentSearchPlaceholder" :show-leading-icon="false"
+                    :show-trailing-search-button="true" trailing-button-aria-label="Search intents"
+                    @search-click="handleIntentSearchEnter" @focus="openIntentSearchSuggestions"
+                    @blur="handleIntentSearchBlur" @escape="closeIntentSearchSuggestions"
+                    @arrow-down="moveIntentSuggestion(1)" @arrow-up="moveIntentSuggestion(-1)"
+                    @enter="handleIntentSearchEnter" />
+                </div>
+
+                <div v-if="showIntentSearchPopup" class="datalist-search-popup">
+                  <button v-for="(item, index) in intentSearchSuggestions" :key="`intent-search-${item.kind}-${item.tag}-${index}`"
                     type="button" class="datalist-search-popup-item"
                     :class="{ active: index === activeIntentSuggestionIndex }"
                     @mousedown.prevent="selectIntentSearchSuggestion(item)">
@@ -64,7 +92,12 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(tag, index) in paginatedTags" :key="index">
+                  <tr
+                    v-for="(tag, index) in paginatedTags"
+                    :key="index"
+                    :class="{ 'intent-row-focus': isFocusedIntentTag(tag) }"
+                    :ref="(el) => setIntentRowRef(tag, el)"
+                  >
                     <td @click="openTagModal(dbName, tag)" class="intent-cell">{{ tag }}</td>
                     <td class="table-actions">
                       <button class="model-action-button" @click="openTagModal(dbName, tag)"
@@ -116,7 +149,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
@@ -142,10 +175,27 @@ const intentPatternsByTag = ref(new Map());
 const isHydratingIntentPatterns = ref(false);
 const requestedPatternTags = new Set();
 const intentSearchBoxRef = ref(null);
+const intentSearchModeMenuRef = ref(null);
 const showIntentSearchSuggestions = ref(false);
 const intentSearchSuggestions = ref([]);
 const activeIntentSuggestionIndex = ref(-1);
 const isIntentSearchFocused = ref(false);
+const isIntentSearchModeMenuOpen = ref(false);
+
+const intentSearchModeOptions = [
+  {
+    value: "intent",
+    label: "Intent",
+    placeholder: "Search intent tags",
+    ariaLabel: "Search intent tags",
+  },
+  {
+    value: "pattern",
+    label: "Pattern",
+    placeholder: "Search patterns",
+    ariaLabel: "Search patterns",
+  },
+];
 
 const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
 const truncateText = (value, maxLength = 72) => {
@@ -332,6 +382,101 @@ const storedListState = readStoredListState();
 const routePageQuery = parsePositiveInt(route.query.page);
 const routeSearchQuery =
   typeof route.query.search === "string" ? route.query.search : "";
+const routeSearchModeQuery =
+  typeof route.query.searchMode === "string" ? route.query.searchMode : "";
+const routeFocusTagQuery =
+  typeof route.query.focusTag === "string" ? route.query.focusTag : "";
+
+const getResolvedSearchMode = () => {
+  const routeMode = String(routeSearchModeQuery || "")
+    .trim()
+    .toLowerCase();
+  if (routeMode === "intent" || routeMode === "pattern") {
+    return routeMode;
+  }
+
+  const storedMode = String(storedListState.searchMode ?? "")
+    .trim()
+    .toLowerCase();
+  if (storedMode === "intent" || storedMode === "pattern") {
+    return storedMode;
+  }
+
+  return "intent";
+};
+
+const focusedIntentTag = ref(String(routeFocusTagQuery || "").trim());
+const isFocusedIntentActive = ref(Boolean(focusedIntentTag.value));
+const intentRowRefs = ref({});
+let focusedIntentHighlightTimer = null;
+
+const setIntentRowRef = (tag, element) => {
+  const key = normalizeSearchText(tag);
+  if (!key) {
+    return;
+  }
+
+  if (element) {
+    intentRowRefs.value[key] = element;
+    return;
+  }
+
+  delete intentRowRefs.value[key];
+};
+
+const isFocusedIntentTag = (tag) =>
+  isFocusedIntentActive.value &&
+  normalizeSearchText(tag) === normalizeSearchText(focusedIntentTag.value);
+
+const clearFocusedIntentTimer = () => {
+  if (!focusedIntentHighlightTimer) {
+    return;
+  }
+  clearTimeout(focusedIntentHighlightTimer);
+  focusedIntentHighlightTimer = null;
+};
+
+const startFocusedIntentTimer = () => {
+  if (!focusedIntentTag.value) {
+    isFocusedIntentActive.value = false;
+    return;
+  }
+
+  isFocusedIntentActive.value = true;
+  clearFocusedIntentTimer();
+  focusedIntentHighlightTimer = setTimeout(() => {
+    isFocusedIntentActive.value = false;
+    focusedIntentHighlightTimer = null;
+  }, 3000);
+};
+
+const alignFocusedIntentRow = async () => {
+  const normalizedFocusTag = normalizeSearchText(focusedIntentTag.value);
+  if (!normalizedFocusTag || rawData.value.length === 0) {
+    return;
+  }
+
+  const targetIndex = rawData.value.findIndex(
+    (tag) => normalizeSearchText(tag) === normalizedFocusTag
+  );
+  if (targetIndex < 0) {
+    return;
+  }
+
+  const targetPage = Math.floor(targetIndex / tagsPerPage) + 1;
+  if (tagCurrentPage.value !== targetPage) {
+    tagCurrentPage.value = targetPage;
+  }
+
+  await nextTick();
+  const targetRow = intentRowRefs.value[normalizedFocusTag];
+  if (targetRow && typeof targetRow.scrollIntoView === "function") {
+    targetRow.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }
+};
 
 // Fetch tags from the backend
 onMounted(async () => {
@@ -358,6 +503,8 @@ onMounted(async () => {
     rawData.value =
       tagList.length > 0 ? tagList : Array.from(intentPatternsByTag.value.keys());
     dbDetail.value = datasetPayload;
+    await alignFocusedIntentRow();
+    startFocusedIntentTimer();
     void hydrateMissingIntentPatterns();
   } catch (error) {
     rawData.value = [];
@@ -376,6 +523,10 @@ onMounted(async () => {
   }
 });
 
+onUnmounted(() => {
+  clearFocusedIntentTimer();
+});
+
 // handle search and paging
 const tagsPerPage = 10;
 const tagCurrentPage = ref(
@@ -385,48 +536,121 @@ const maxVisiblePages = 3;
 const tagSearchQuery = ref(
   routeSearchQuery || String(storedListState.search ?? "")
 );
+const intentSearchMode = ref(getResolvedSearchMode());
+
+const selectedIntentSearchMode = computed(() => {
+  const found = intentSearchModeOptions.find(
+    (option) => option.value === intentSearchMode.value
+  );
+  return found || intentSearchModeOptions[0];
+});
+
+const intentSearchPlaceholder = computed(
+  () => selectedIntentSearchMode.value.placeholder
+);
+
+const intentSearchAriaLabel = computed(
+  () => selectedIntentSearchMode.value.ariaLabel
+);
+
+const showIntentSearchPopup = computed(() => {
+  if (!showIntentSearchSuggestions.value) {
+    return false;
+  }
+  if (intentSearchSuggestions.value.length > 0) {
+    return true;
+  }
+  return Boolean(String(tagSearchQuery.value || "").trim());
+});
 
 const buildIntentSearchSuggestions = () => {
   const query = normalizeSearchText(tagSearchQuery.value);
+  const mode = intentSearchMode.value;
   const intentTags = rawData.value
     .map((tag) => String(tag ?? "").trim())
     .filter(Boolean);
 
-  if (!query) {
-    return intentTags.slice(0, 12).map((tag) => ({
-      tag,
-      primary: tag,
-      secondary: "Intent tag",
-      rank: 0,
-      position: 0,
-    }));
+  if (mode === "intent") {
+    if (!query) {
+      return intentTags.slice(0, 20).map((tag) => ({
+        kind: "intent",
+        tag,
+        primary: tag,
+        secondary: `Dataset: ${dbName}`,
+        rank: 0,
+        position: 0,
+      }));
+    }
+
+    const suggestions = [];
+    for (const tag of intentTags) {
+      const normalizedTag = normalizeSearchText(tag);
+      const tagMatchIndex = normalizedTag.indexOf(query);
+      if (tagMatchIndex < 0) {
+        continue;
+      }
+
+      suggestions.push({
+        kind: "intent",
+        tag,
+        primary: tag,
+        secondary: `Dataset: ${dbName}`,
+        rank: tagMatchIndex === 0 ? 0 : 1,
+        position: tagMatchIndex,
+      });
+    }
+
+    suggestions.sort((a, b) => {
+      if (a.rank !== b.rank) {
+        return a.rank - b.rank;
+      }
+      if (a.position !== b.position) {
+        return a.position - b.position;
+      }
+      return a.primary.localeCompare(b.primary, undefined, {
+        sensitivity: "base",
+        numeric: true,
+      });
+    });
+    return suggestions.slice(0, 80);
   }
 
   const suggestions = [];
+  const dedupe = new Set();
   for (const tag of intentTags) {
-    const normalizedTag = normalizeSearchText(tag);
-    const tagMatchIndex = normalizedTag.indexOf(query);
     const patterns = intentPatternsByTag.value.get(tag) || [];
-    const patternMatch = patterns.find((pattern) =>
-      normalizeSearchText(pattern).includes(query)
-    );
-
-    if (tagMatchIndex < 0 && !patternMatch) {
+    if (!Array.isArray(patterns) || patterns.length === 0) {
       continue;
     }
 
-    const rank = tagMatchIndex >= 0 ? 0 : 1;
-    const position = tagMatchIndex >= 0 ? tagMatchIndex : 9999;
-    suggestions.push({
-      tag,
-      primary: tag,
-      secondary:
-        rank === 0
-          ? "Intent tag"
-          : `Pattern: ${truncateText(patternMatch)}`,
-      rank,
-      position,
-    });
+    for (const pattern of patterns) {
+      const patternText = String(pattern ?? "").trim();
+      if (!patternText) {
+        continue;
+      }
+
+      const normalizedPattern = normalizeSearchText(patternText);
+      const patternMatchIndex = query ? normalizedPattern.indexOf(query) : 0;
+      if (query && patternMatchIndex < 0) {
+        continue;
+      }
+
+      const dedupeKey = `${tag}::${patternText}`;
+      if (dedupe.has(dedupeKey)) {
+        continue;
+      }
+      dedupe.add(dedupeKey);
+
+      suggestions.push({
+        kind: "pattern",
+        tag,
+        pattern: patternText,
+        primary: truncateText(patternText, 96),
+        secondary: `Dataset: ${dbName} | Intent: ${tag}`,
+        rank: patternMatchIndex === 0 ? 0 : 1,
+        position: patternMatchIndex >= 0 ? patternMatchIndex : 9999,
+      });
+    }
   }
 
   suggestions.sort((a, b) => {
@@ -445,6 +669,48 @@ const buildIntentSearchSuggestions = () => {
   return suggestions.slice(0, 80);
 };
 
+const focusIntentTagInTable = async (tag) => {
+  const normalizedTag = String(tag ?? "").trim();
+  if (!normalizedTag) {
+    return;
+  }
+
+  closeIntentSearchSuggestions();
+  tagSearchQuery.value = "";
+  focusedIntentTag.value = normalizedTag;
+  isFocusedIntentActive.value = true;
+  await alignFocusedIntentRow();
+  startFocusedIntentTimer();
+};
+
+const toggleIntentSearchModeMenu = () => {
+  isIntentSearchModeMenuOpen.value = !isIntentSearchModeMenuOpen.value;
+  if (isIntentSearchModeMenuOpen.value) {
+    closeIntentSearchSuggestions();
+  }
+};
+
+const selectIntentSearchMode = (nextMode) => {
+  const normalizedNextMode = String(nextMode || "")
+    .trim()
+    .toLowerCase();
+  if (normalizedNextMode !== "intent" && normalizedNextMode !== "pattern") {
+    return;
+  }
+
+  intentSearchMode.value = normalizedNextMode;
+  isIntentSearchModeMenuOpen.value = false;
+  if (normalizedNextMode === "pattern") {
+    void hydrateMissingIntentPatterns();
+  }
+  if (isIntentSearchFocused.value) {
+    showIntentSearchSuggestions.value = true;
+    refreshIntentSearchSuggestions();
+  } else {
+    closeIntentSearchSuggestions();
+  }
+};
+
 const refreshIntentSearchSuggestions = () => {
   intentSearchSuggestions.value = buildIntentSearchSuggestions();
   activeIntentSuggestionIndex.value =
@@ -458,6 +724,7 @@ const closeIntentSearchSuggestions = () => {
 
 const openIntentSearchSuggestions = () => {
   isIntentSearchFocused.value = true;
+  isIntentSearchModeMenuOpen.value = false;
   showIntentSearchSuggestions.value = true;
   refreshIntentSearchSuggestions();
   void hydrateMissingIntentPatterns();
@@ -467,7 +734,11 @@ const handleIntentSearchBlur = () => {
   isIntentSearchFocused.value = false;
   window.setTimeout(() => {
     const searchBox = intentSearchBoxRef.value;
+    const modeMenu = intentSearchModeMenuRef.value;
     if (searchBox && searchBox.contains(document.activeElement)) {
+      return;
+    }
+    if (modeMenu && modeMenu.contains(document.activeElement)) {
       return;
     }
     closeIntentSearchSuggestions();
@@ -478,9 +749,7 @@ const selectIntentSearchSuggestion = (item) => {
   if (!item || !item.tag) {
     return;
   }
-  tagSearchQuery.value = item.tag;
-  tagCurrentPage.value = 1;
-  closeIntentSearchSuggestions();
+  void focusIntentTagInTable(item.tag);
 };
 
 const moveIntentSuggestion = (direction) => {
@@ -504,14 +773,41 @@ const moveIntentSuggestion = (direction) => {
 };
 
 const handleIntentSearchEnter = () => {
-  if (!showIntentSearchSuggestions.value || intentSearchSuggestions.value.length === 0) {
+  if (showIntentSearchSuggestions.value && intentSearchSuggestions.value.length > 0) {
+    const targetIndex =
+      activeIntentSuggestionIndex.value >= 0 ? activeIntentSuggestionIndex.value : 0;
+    const selected = intentSearchSuggestions.value[targetIndex];
+    if (selected) {
+      selectIntentSearchSuggestion(selected);
+      return;
+    }
+  }
+
+  const normalizedQuery = normalizeSearchText(tagSearchQuery.value);
+  if (!normalizedQuery) {
+    closeIntentSearchSuggestions();
     return;
   }
-  const targetIndex =
-    activeIntentSuggestionIndex.value >= 0 ? activeIntentSuggestionIndex.value : 0;
-  const selected = intentSearchSuggestions.value[targetIndex];
-  if (selected) {
-    selectIntentSearchSuggestion(selected);
+
+  if (intentSearchMode.value === "intent") {
+    const matchedTag = rawData.value.find((tag) =>
+      normalizeSearchText(tag).includes(normalizedQuery)
+    );
+    if (matchedTag) {
+      void focusIntentTagInTable(matchedTag);
+    }
+    return;
+  }
+
+  for (const tag of rawData.value) {
+    const patterns = intentPatternsByTag.value.get(String(tag ?? "").trim()) || [];
+    const hasPatternMatch = patterns.some((pattern) =>
+      normalizeSearchText(pattern).includes(normalizedQuery)
+    );
+    if (hasPatternMatch) {
+      void focusIntentTagInTable(tag);
+      return;
+    }
   }
 };
 
@@ -522,12 +818,14 @@ const filteredTags = computed(() => {
     return rawData.value;
   }
 
-  const searchData = rawData.value.filter((tag) => {
-    const tagText = String(tag ?? "");
-    if (normalizeSearchText(tagText).includes(normalizedQuery)) {
-      return true;
-    }
+  if (intentSearchMode.value === "intent") {
+    return rawData.value.filter((tag) =>
+      normalizeSearchText(String(tag ?? "")).includes(normalizedQuery)
+    );
+  }
 
+  const searchData = rawData.value.filter((tag) => {
+    const tagText = String(tag ?? "").trim();
     const patterns = intentPatternsByTag.value.get(tagText) || [];
     return patterns.some((pattern) =>
       normalizeSearchText(pattern).includes(normalizedQuery)
@@ -605,6 +903,13 @@ const buildListQuery = () => {
     query.search = search;
   }
 
+  const mode = String(intentSearchMode.value || "intent")
+    .trim()
+    .toLowerCase();
+  if (mode === "pattern") {
+    query.searchMode = "pattern";
+  }
+
   return query;
 };
 
@@ -615,6 +920,7 @@ const persistListState = () => {
       JSON.stringify({
         page: tagCurrentPage.value,
         search: tagSearchQuery.value,
+        searchMode: intentSearchMode.value,
       })
     );
   } catch {
@@ -628,13 +934,18 @@ const syncListStateToRoute = () => {
     typeof route.query.page === "string" ? route.query.page : "";
   const currentSearchQuery =
     typeof route.query.search === "string" ? route.query.search : "";
+  const currentSearchModeQuery =
+    typeof route.query.searchMode === "string" ? route.query.searchMode : "";
   const nextPageQuery = typeof nextQuery.page === "string" ? nextQuery.page : "";
   const nextSearchQuery =
     typeof nextQuery.search === "string" ? nextQuery.search : "";
+  const nextSearchModeQuery =
+    typeof nextQuery.searchMode === "string" ? nextQuery.searchMode : "";
 
   if (
     currentPageQuery === nextPageQuery &&
-    currentSearchQuery === nextSearchQuery
+    currentSearchQuery === nextSearchQuery &&
+    currentSearchModeQuery === nextSearchModeQuery
   ) {
     return;
   }
@@ -658,7 +969,7 @@ watch(totalPages, (pages) => {
   }
 });
 
-watch([tagCurrentPage, tagSearchQuery], () => {
+watch([tagCurrentPage, tagSearchQuery, intentSearchMode], () => {
   persistListState();
   syncListStateToRoute();
   if (isIntentSearchFocused.value) {
@@ -674,6 +985,13 @@ watch([tagCurrentPage, tagSearchQuery], () => {
 useClickOutside([], (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
+
+  if (
+    isIntentSearchModeMenuOpen.value &&
+    !intentSearchModeMenuRef.value?.contains(target)
+  ) {
+    isIntentSearchModeMenuOpen.value = false;
+  }
 
   // 1. Intent Search Suggestions
   if (showIntentSearchSuggestions.value && !intentSearchBoxRef.value?.contains(target)) {

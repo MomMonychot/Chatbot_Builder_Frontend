@@ -6,14 +6,39 @@
           <div class="page-header dataset-page-header">
             <h1>Dataset</h1>
             <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
-              <HeaderSearchField v-model="datasetSearchQuery" aria-label="Search datasets" :placeholder="isDeepSearchingDatasets
-                ? 'Searching datasets...'
-                : 'Search datasets, intent tags, or patterns'
-                " :disabled="isDeepSearchingDatasets" @enter="handleDatasetSearchEnter"
-                @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur"
-                @escape="closeDatasetSearchSuggestions" @arrow-down="moveDatasetSuggestion(1)"
-                @arrow-up="moveDatasetSuggestion(-1)" />
-              <div v-if="showDatasetSearchSuggestions" class="dataset-search-popup">
+              <div class="dataset-search-controls">
+                <div
+                  ref="datasetSearchModeMenuRef"
+                  class="file-menu-wrapper dataset-search-mode-menu"
+                  :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
+                  @click.stop
+                >
+                  <button type="button" class="dataset-search-mode-trigger"
+                    :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
+                    <span>{{ selectedDatasetSearchMode.label }}</span>
+                    <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                  </button>
+
+                  <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
+                    <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
+                      type="button" class="file-menu-item dataset-search-mode-option"
+                      :class="{ active: option.value === datasetSearchMode }"
+                      @click.stop="selectDatasetSearchMode(option.value)">
+                      <span>{{ option.label }}</span>
+                      <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
+                        aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
+                  :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
+                  :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
+                  @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
+                  @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
+                  @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
+              </div>
+              <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
                 <div v-if="isDatasetSearchSuggestionLoading" class="dataset-search-popup-state">
                   Searching...
                 </div>
@@ -245,6 +270,7 @@ import {
   duplicateDatasetByNameApi,
   exportDatasetByNameApi,
   fetchDatasetByNameApi,
+  fetchDatasetIntentByTagApi,
   fetchDatasetIntentTagsApi,
   fetchDatasetsApi,
   importDatasetApi,
@@ -275,6 +301,10 @@ const isDatasetSearchSuggestionLoading = ref(false);
 const isDatasetSearchFocused = ref(false);
 const datasetSearchSuggestionRequestId = ref(0);
 const datasetTagCacheByName = ref(new Map());
+const datasetIntentRecordCacheByName = ref(new Map());
+const datasetSearchModeMenuRef = ref(null);
+const isDatasetSearchModeMenuOpen = ref(false);
+const datasetSearchMode = ref("dataset");
 const datasetFileInputRef = ref(null);
 const supportedFileFormats = ["json", "xlsx", "csv"];
 const selectedImportFormat = ref("json");
@@ -298,6 +328,58 @@ let operationStatusHideTimer = null;
 const currentOperationAbortController = ref(null);
 const operationCanceledByUser = ref(false);
 const OPERATION_CANCELED_CODE = "OPERATION_CANCELED_BY_USER";
+
+const datasetSearchModeOptions = [
+  {
+    value: "dataset",
+    label: "Dataset",
+    placeholder: "Search datasets",
+    ariaLabel: "Search datasets",
+  },
+  {
+    value: "intent",
+    label: "Intent",
+    placeholder: "Search intent tags",
+    ariaLabel: "Search intent tags",
+  },
+  {
+    value: "pattern",
+    label: "Pattern",
+    placeholder: "Search patterns",
+    ariaLabel: "Search patterns",
+  },
+];
+
+const selectedDatasetSearchMode = computed(() => {
+  const matchedOption = datasetSearchModeOptions.find(
+    (option) => option.value === datasetSearchMode.value
+  );
+  return matchedOption || datasetSearchModeOptions[0];
+});
+
+const datasetSearchPlaceholder = computed(() => {
+  if (isDeepSearchingDatasets.value) {
+    return `Searching ${selectedDatasetSearchMode.value.label.toLowerCase()}...`;
+  }
+  return selectedDatasetSearchMode.value.placeholder;
+});
+
+const datasetSearchAriaLabel = computed(
+  () => selectedDatasetSearchMode.value.ariaLabel
+);
+
+const showDatasetSearchPopup = computed(() => {
+  if (!showDatasetSearchSuggestions.value) {
+    return false;
+  }
+  if (isDatasetSearchSuggestionLoading.value) {
+    return true;
+  }
+  if (datasetSearchSuggestions.value.length > 0) {
+    return true;
+  }
+  return Boolean(String(datasetSearchQuery.value || "").trim());
+});
 
 const clearOperationStatusHideTimer = () => {
   if (!operationStatusHideTimer) {
@@ -477,8 +559,13 @@ const cancelCurrentOperation = () => {
 
 const filteredDatasets = computed(() => {
   const query = datasetSearchQuery.value.trim().toLowerCase();
+  const searchMode = datasetSearchMode.value;
 
   if (!query) {
+    return datasets.value;
+  }
+
+  if (searchMode !== "dataset") {
     return datasets.value;
   }
 
@@ -497,14 +584,21 @@ const filteredDatasets = computed(() => {
 });
 
 const datasetSearchEmptyMessage = computed(() => {
+  const searchMode = datasetSearchMode.value;
   const query = String(datasetSearchQuery.value || "").trim();
   if (!query) {
     return "No datasets match your search.";
   }
   if (isDeepSearchingDatasets.value) {
-    return "Searching datasets, intent tags, and patterns...";
+    return `Searching ${selectedDatasetSearchMode.value.label.toLowerCase()}...`;
   }
-  return 'No dataset names matched. Press Enter to search intent tags and patterns.';
+  if (searchMode === "dataset") {
+    return `No dataset matched "${query}".`;
+  }
+  if (searchMode === "intent") {
+    return `No intent tag matched "${query}".`;
+  }
+  return `No pattern matched "${query}".`;
 });
 
 const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
@@ -687,9 +781,19 @@ const buildIntentSuggestionItem = (datasetName, tagName) => ({
   kind: "intent",
   datasetName,
   tagName,
-  primary: `${datasetName}/${tagName}`,
-  secondary: "Intent tag",
+  primary: tagName,
+  secondary: `Dataset: ${datasetName}`,
   path: `${datasetName}/${tagName}`,
+});
+
+const buildPatternSuggestionItem = (datasetName, tagName, pattern) => ({
+  kind: "pattern",
+  datasetName,
+  tagName,
+  pattern,
+  primary: pattern,
+  secondary: `Dataset: ${datasetName} | Intent: ${tagName}`,
+  path: `${datasetName}/${tagName}#${normalizeSearchText(pattern).slice(0, 120)}`,
 });
 
 const dedupeAndSortTags = (tags) => {
@@ -934,7 +1038,128 @@ const fetchIntentTagNamesForDataset = async (datasetName) => {
   return tags;
 };
 
-const buildDatasetSearchSuggestions = (queryText) => {
+const extractIntentRecordFromIntentPayload = (payload, tagHint = "") => {
+  const root = payload && typeof payload === "object" ? payload : {};
+  const candidates = [
+    root,
+    root?.data,
+    root?.intent,
+    root?.intent_data,
+    root?.record,
+    root?.item,
+    root?.result,
+    root?.data?.intent,
+    root?.data?.record,
+    root?.data?.item,
+    root?.data?.result,
+  ];
+
+  for (const candidate of candidates) {
+    const normalized = normalizeIntentRecord(candidate, tagHint);
+    if (normalized && (normalized.tag || normalized.patterns.length > 0)) {
+      return {
+        tag: String(normalized.tag || tagHint || "").trim(),
+        patterns: Array.isArray(normalized.patterns) ? normalized.patterns : [],
+      };
+    }
+  }
+
+  const fallbackTag = String(tagHint || "").trim();
+  return fallbackTag ? { tag: fallbackTag, patterns: [] } : null;
+};
+
+const fetchIntentRecordsForDataset = async (datasetName) => {
+  const normalizedDatasetName = String(datasetName ?? "").trim();
+  if (!normalizedDatasetName) {
+    return [];
+  }
+
+  if (datasetIntentRecordCacheByName.value.has(normalizedDatasetName)) {
+    return datasetIntentRecordCacheByName.value.get(normalizedDatasetName) || [];
+  }
+
+  const datasetMeta = datasets.value.find(
+    (dataset) => String(dataset?.name ?? "").trim() === normalizedDatasetName
+  );
+  const expectedIntentCount = Number(datasetMeta?.intent_count ?? 0);
+
+  let records = [];
+  try {
+    const datasetResponse = await fetchDatasetByNameApi(normalizedDatasetName, { timeout: 12000 });
+    records = extractIntentRecordsFromDatasetPayload(datasetResponse?.data);
+  } catch {
+    return [];
+  }
+
+  if (records.length === 0 && expectedIntentCount > 0) {
+    const tagNames = await fetchIntentTagNamesForDataset(normalizedDatasetName);
+    if (tagNames.length > 0) {
+      const intentResponses = await Promise.allSettled(
+        tagNames.map((tagName) =>
+          fetchDatasetIntentByTagApi(normalizedDatasetName, tagName, { timeout: 12000 })
+        )
+      );
+
+      const rebuiltRecords = [];
+      for (let index = 0; index < tagNames.length; index += 1) {
+        const tagName = String(tagNames[index] || "").trim();
+        const settled = intentResponses[index];
+        if (!tagName || settled?.status !== "fulfilled") {
+          continue;
+        }
+
+        const record = extractIntentRecordFromIntentPayload(settled.value?.data, tagName);
+        if (!record) {
+          continue;
+        }
+        rebuiltRecords.push(record);
+      }
+
+      records = rebuiltRecords;
+    }
+  }
+
+  const shouldCacheEmpty =
+    Number.isFinite(expectedIntentCount) && expectedIntentCount <= 0;
+  if (records.length > 0 || shouldCacheEmpty) {
+    datasetIntentRecordCacheByName.value.set(normalizedDatasetName, records);
+  }
+
+  if (!datasetTagCacheByName.value.has(normalizedDatasetName)) {
+    const tags = dedupeAndSortTags(records.map((record) => String(record?.tag ?? "").trim()).filter(Boolean));
+    datasetTagCacheByName.value.set(normalizedDatasetName, tags);
+  }
+
+  return records;
+};
+
+const hasReadyIntentRecordCache = (dataset) => {
+  const datasetName = String(dataset?.name ?? "").trim();
+  if (!datasetName) {
+    return true;
+  }
+  if (!datasetIntentRecordCacheByName.value.has(datasetName)) {
+    return false;
+  }
+
+  const cachedRecords = datasetIntentRecordCacheByName.value.get(datasetName);
+  if (!Array.isArray(cachedRecords)) {
+    return false;
+  }
+
+  const intentCount = Number(dataset?.intent_count ?? 0);
+  if (Number.isFinite(intentCount) && intentCount > 0 && cachedRecords.length === 0) {
+    return false;
+  }
+
+  return true;
+};
+
+const buildDatasetSearchSuggestions = (queryText, searchMode = datasetSearchMode.value) => {
+  const mode = String(searchMode || "dataset").trim().toLowerCase();
+  const includeDatasets = mode === "dataset";
+  const includeIntents = mode === "intent";
+  const includePatterns = mode === "pattern";
   const rankedItems = [];
   const normalized = normalizeSearchText(queryText);
   const allDatasetNames = datasets.value
@@ -943,6 +1168,9 @@ const buildDatasetSearchSuggestions = (queryText) => {
   const uniquePaths = new Set();
 
   if (!normalized) {
+    if (!includeDatasets) {
+      return [];
+    }
     return allDatasetNames
       .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }))
       .slice(0, 12)
@@ -955,54 +1183,102 @@ const buildDatasetSearchSuggestions = (queryText) => {
     .map((part) => part.trim());
 
   for (const datasetName of allDatasetNames) {
-    const datasetNormalized = normalizeSearchText(datasetName);
-    const datasetScore = computeQueryTargetScore(queryText, datasetName);
-    if (datasetScore > 0 || datasetNormalized.includes(normalized)) {
-      const suggestion = buildDatasetSuggestionItem(datasetName);
-      if (!uniquePaths.has(suggestion.path)) {
-        uniquePaths.add(suggestion.path);
-        rankedItems.push({
-          ...suggestion,
-          score: datasetScore + 80,
-        });
+    if (includeDatasets) {
+      const datasetNormalized = normalizeSearchText(datasetName);
+      const datasetScore = computeQueryTargetScore(queryText, datasetName);
+      if (datasetScore > 0 || datasetNormalized.includes(normalized)) {
+        const suggestion = buildDatasetSuggestionItem(datasetName);
+        if (!uniquePaths.has(suggestion.path)) {
+          uniquePaths.add(suggestion.path);
+          rankedItems.push({
+            ...suggestion,
+            score: datasetScore + 80,
+          });
+        }
       }
     }
 
-    const datasetTags = datasetTagCacheByName.value.get(datasetName) || [];
-    for (const tagName of datasetTags) {
-      const tagNormalized = normalizeSearchText(tagName);
-      if (!tagNormalized) {
-        continue;
+    if (!includeIntents && !includePatterns) {
+      continue;
+    }
+
+    if (includeIntents) {
+      const datasetTags = datasetTagCacheByName.value.get(datasetName) || [];
+      for (const tagName of datasetTags) {
+        const tagNormalized = normalizeSearchText(tagName);
+        if (!tagNormalized) {
+          continue;
+        }
+
+        const tagScore = computeQueryTargetScore(queryText, tagName);
+        const pathScore = computeQueryTargetScore(queryText, `${datasetName}/${tagName}`);
+        const datasetComponentScore = computeQueryTargetScore(queryText, datasetName);
+        const combinedScore =
+          Math.max(tagScore * 1.18, pathScore, datasetComponentScore * 0.82) + 120;
+
+        let scopedBoost = 0;
+        if (hasDatasetAndTagQuery) {
+          const datasetPartScore = rawDatasetPart
+            ? computeQueryTargetScore(rawDatasetPart, datasetName)
+            : 0;
+          const tagPartScore = rawTagPart
+            ? computeQueryTargetScore(rawTagPart, tagName)
+            : 0;
+          scopedBoost = datasetPartScore > 0 && tagPartScore > 0 ? 220 : 0;
+        }
+
+        if (combinedScore <= 0 && scopedBoost <= 0) {
+          continue;
+        }
+
+        const suggestion = buildIntentSuggestionItem(datasetName, tagName);
+        if (!uniquePaths.has(suggestion.path)) {
+          uniquePaths.add(suggestion.path);
+          rankedItems.push({
+            ...suggestion,
+            score: combinedScore + scopedBoost,
+          });
+        }
       }
+    }
 
-      const tagScore = computeQueryTargetScore(queryText, tagName);
-      const pathScore = computeQueryTargetScore(queryText, `${datasetName}/${tagName}`);
-      const datasetComponentScore = computeQueryTargetScore(queryText, datasetName);
-      const combinedScore =
-        Math.max(tagScore * 1.18, pathScore, datasetComponentScore * 0.82) + 120;
+    if (includePatterns) {
+      const intentRecords = datasetIntentRecordCacheByName.value.get(datasetName) || [];
+      for (const record of intentRecords) {
+        const tagName = String(record?.tag ?? "").trim();
+        if (!tagName) {
+          continue;
+        }
 
-      let scopedBoost = 0;
-      if (hasDatasetAndTagQuery) {
-        const datasetPartScore = rawDatasetPart
-          ? computeQueryTargetScore(rawDatasetPart, datasetName)
-          : 0;
-        const tagPartScore = rawTagPart
-          ? computeQueryTargetScore(rawTagPart, tagName)
-          : 0;
-        scopedBoost = datasetPartScore > 0 && tagPartScore > 0 ? 220 : 0;
-      }
+        const patterns = Array.isArray(record?.patterns) ? record.patterns : [];
+        for (const pattern of patterns) {
+          const normalizedPattern = normalizeSearchText(pattern);
+          const comparablePattern = normalizeSearchComparableText(pattern);
+          const comparableQuery = normalizeSearchComparableText(queryText);
+          if (!normalizedPattern) {
+            continue;
+          }
 
-      if (combinedScore <= 0 && scopedBoost <= 0) {
-        continue;
-      }
+          const patternScore = computeQueryTargetScore(queryText, pattern);
+          const pathScore = computeQueryTargetScore(queryText, `${datasetName}/${tagName}`);
+          const baseScore = Math.max(patternScore * 1.25, pathScore * 0.76);
+          const directIncludes =
+            normalizedPattern.includes(normalized) ||
+            (comparableQuery && comparablePattern.includes(comparableQuery));
+          if (baseScore <= 0 && !directIncludes) {
+            continue;
+          }
 
-      const suggestion = buildIntentSuggestionItem(datasetName, tagName);
-      if (!uniquePaths.has(suggestion.path)) {
-        uniquePaths.add(suggestion.path);
-        rankedItems.push({
-          ...suggestion,
-          score: combinedScore + scopedBoost,
-        });
+          const startsWithBoost = normalizedPattern.startsWith(normalized) ? 220 : 0;
+          const suggestion = buildPatternSuggestionItem(datasetName, tagName, pattern);
+          if (!uniquePaths.has(suggestion.path)) {
+            uniquePaths.add(suggestion.path);
+            rankedItems.push({
+              ...suggestion,
+              score: baseScore + startsWithBoost + 150,
+            });
+          }
+        }
       }
     }
   }
@@ -1012,7 +1288,8 @@ const buildDatasetSearchSuggestions = (queryText) => {
       return b.score - a.score;
     }
     if (a.kind !== b.kind) {
-      return a.kind === "intent" ? -1 : 1;
+      const kindPriority = { pattern: 0, intent: 1, dataset: 2 };
+      return (kindPriority[a.kind] ?? 9) - (kindPriority[b.kind] ?? 9);
     }
     return a.primary.localeCompare(b.primary, undefined, {
       sensitivity: "base",
@@ -1020,7 +1297,10 @@ const buildDatasetSearchSuggestions = (queryText) => {
     });
   });
 
-  return rankedItems.slice(0, 80).map(({ score: _score, ...item }) => item);
+  const maxSuggestions = includePatterns ? 60 : includeDatasets ? 80 : 40;
+  return rankedItems
+    .slice(0, maxSuggestions)
+    .map(({ score: _score, ...item }) => item);
 };
 
 const loadMissingDatasetTagCaches = async () => {
@@ -1038,12 +1318,30 @@ const loadMissingDatasetTagCaches = async () => {
   );
 };
 
+const loadMissingDatasetIntentRecordCaches = async () => {
+  const missingDatasetNames = datasets.value
+    .filter((dataset) => !hasReadyIntentRecordCache(dataset))
+    .map((dataset) => String(dataset?.name ?? "").trim())
+    .filter(Boolean);
+
+  if (missingDatasetNames.length === 0) {
+    return;
+  }
+
+  await Promise.allSettled(
+    missingDatasetNames.map((datasetName) => fetchIntentRecordsForDataset(datasetName))
+  );
+};
+
 const refreshDatasetSearchSuggestions = async () => {
   const requestId = ++datasetSearchSuggestionRequestId.value;
   const queryText = String(datasetSearchQuery.value || "").trim();
   const normalizedQuery = normalizeSearchText(queryText);
+  const searchMode = String(datasetSearchMode.value || "dataset")
+    .trim()
+    .toLowerCase();
 
-  datasetSearchSuggestions.value = buildDatasetSearchSuggestions(queryText);
+  datasetSearchSuggestions.value = buildDatasetSearchSuggestions(queryText, searchMode);
   activeDatasetSearchSuggestionIndex.value =
     datasetSearchSuggestions.value.length > 0 ? 0 : -1;
 
@@ -1052,10 +1350,15 @@ const refreshDatasetSearchSuggestions = async () => {
     return;
   }
 
-  const hasMissingCache = datasets.value.some((dataset) => {
-    const datasetName = String(dataset?.name ?? "").trim();
-    return datasetName && !datasetTagCacheByName.value.has(datasetName);
-  });
+  let hasMissingCache = false;
+  if (searchMode === "intent") {
+    hasMissingCache = datasets.value.some((dataset) => {
+      const datasetName = String(dataset?.name ?? "").trim();
+      return datasetName && !datasetTagCacheByName.value.has(datasetName);
+    });
+  } else if (searchMode === "pattern") {
+    hasMissingCache = datasets.value.some((dataset) => !hasReadyIntentRecordCache(dataset));
+  }
 
   if (!hasMissingCache) {
     isDatasetSearchSuggestionLoading.value = false;
@@ -1063,36 +1366,111 @@ const refreshDatasetSearchSuggestions = async () => {
   }
 
   isDatasetSearchSuggestionLoading.value = true;
-  await loadMissingDatasetTagCaches();
+  if (searchMode === "intent") {
+    await loadMissingDatasetTagCaches();
+  } else if (searchMode === "pattern") {
+    await loadMissingDatasetIntentRecordCaches();
+  }
 
   if (requestId !== datasetSearchSuggestionRequestId.value) {
     return;
   }
 
-  datasetSearchSuggestions.value = buildDatasetSearchSuggestions(queryText);
+  datasetSearchSuggestions.value = buildDatasetSearchSuggestions(queryText, searchMode);
   activeDatasetSearchSuggestionIndex.value =
     datasetSearchSuggestions.value.length > 0 ? 0 : -1;
   isDatasetSearchSuggestionLoading.value = false;
 };
 
-const findMatchingTagByPattern = async (datasetName, normalizedQuery) => {
-  const response = await fetchDatasetByNameApi(datasetName, { timeout: 12000 });
-  const intentRecords = extractIntentRecordsFromDatasetPayload(response?.data);
-  const matchedIntent = intentRecords.find((record) =>
-    record.patterns.some((pattern) => normalizeSearchText(pattern).includes(normalizedQuery))
-  );
-  return String(matchedIntent?.tag ?? "").trim();
+const findMatchingPatternByQuery = async (datasetName, queryText) => {
+  const normalizedQuery = normalizeSearchText(queryText);
+  const normalizedComparableQuery = normalizeSearchComparableText(queryText);
+  const intentRecords = await fetchIntentRecordsForDataset(datasetName);
+  for (const record of intentRecords) {
+    const patterns = Array.isArray(record?.patterns) ? record.patterns : [];
+    const matchedPattern = patterns.find((pattern) => {
+      const normalizedPattern = normalizeSearchText(pattern);
+      const comparablePattern = normalizeSearchComparableText(pattern);
+      return (
+        normalizedPattern.includes(normalizedQuery) ||
+        (normalizedComparableQuery && comparablePattern.includes(normalizedComparableQuery))
+      );
+    });
+    if (matchedPattern) {
+      return {
+        tag: String(record?.tag ?? "").trim(),
+        pattern: String(matchedPattern ?? "").trim(),
+      };
+    }
+  }
+
+  return { tag: "", pattern: "" };
 };
 
-const goToIntentForm = (datasetName, tagName, queryText = "") => {
+const goToIntentForm = (datasetName, tagName, queryText = "", options = {}) => {
+  const jumpPattern = String(options?.jumpPattern ?? "").trim();
+  const query = {
+    ...getSearchQueryParams(queryText),
+    ...(jumpPattern ? { jumpPattern } : {}),
+  };
+
   router.push({
     name: "dataForm",
     params: {
       dbName: datasetName,
       tag: tagName,
     },
-    query: getSearchQueryParams(queryText),
+    query,
   });
+};
+
+const goToIntentInDataList = (datasetName, tagName) => {
+  const normalizedDatasetName = String(datasetName ?? "").trim();
+  const normalizedTagName = String(tagName ?? "").trim();
+  if (!normalizedDatasetName || !normalizedTagName) {
+    return;
+  }
+
+  router.push({
+    name: "dataList",
+    params: { name: normalizedDatasetName },
+    query: {
+      focusTag: normalizedTagName,
+    },
+  });
+};
+
+const toggleDatasetSearchModeMenu = () => {
+  if (isDeepSearchingDatasets.value) {
+    return;
+  }
+  isDatasetSearchModeMenuOpen.value = !isDatasetSearchModeMenuOpen.value;
+  if (isDatasetSearchModeMenuOpen.value) {
+    closeDatasetSearchSuggestions();
+    isTemplateMenuOpen.value = false;
+    isImportMenuOpen.value = false;
+    activeExportMenuKey.value = "";
+  }
+};
+
+const selectDatasetSearchMode = (nextMode) => {
+  const normalizedNextMode = String(nextMode || "")
+    .trim()
+    .toLowerCase();
+  const isSupported = datasetSearchModeOptions.some(
+    (option) => option.value === normalizedNextMode
+  );
+  if (!isSupported) {
+    return;
+  }
+  datasetSearchMode.value = normalizedNextMode;
+  isDatasetSearchModeMenuOpen.value = false;
+  if (isDatasetSearchFocused.value) {
+    showDatasetSearchSuggestions.value = true;
+    refreshDatasetSearchSuggestions();
+  } else {
+    closeDatasetSearchSuggestions();
+  }
 };
 
 const closeDatasetSearchSuggestions = () => {
@@ -1104,6 +1482,7 @@ const closeDatasetSearchSuggestions = () => {
 
 const openDatasetSearchSuggestions = () => {
   isDatasetSearchFocused.value = true;
+  isDatasetSearchModeMenuOpen.value = false;
   showDatasetSearchSuggestions.value = true;
   refreshDatasetSearchSuggestions();
 };
@@ -1128,7 +1507,19 @@ const selectDatasetSearchSuggestion = (item) => {
   if (item.kind === "intent" && item.datasetName && item.tagName) {
     datasetSearchQuery.value = `${item.datasetName}/${item.tagName}`;
     closeDatasetSearchSuggestions();
-    goToIntentForm(item.datasetName, item.tagName, queryText || item.tagName);
+    goToIntentInDataList(item.datasetName, item.tagName);
+    return;
+  }
+
+  if (item.kind === "pattern" && item.datasetName && item.tagName) {
+    datasetSearchQuery.value = item.pattern || queryText;
+    closeDatasetSearchSuggestions();
+    goToIntentForm(
+      item.datasetName,
+      item.tagName,
+      queryText || item.pattern || item.tagName,
+      { jumpPattern: item.pattern || queryText }
+    );
     return;
   }
 
@@ -1167,12 +1558,19 @@ const handleDatasetSearchEnter = async () => {
 
   const queryText = String(datasetSearchQuery.value || "").trim();
   const normalizedQuery = normalizeSearchText(queryText);
+  const searchMode = String(datasetSearchMode.value || "dataset")
+    .trim()
+    .toLowerCase();
   if (!normalizedQuery) {
     closeDatasetSearchSuggestions();
     return;
   }
 
-  if (showDatasetSearchSuggestions.value && datasetSearchSuggestions.value.length > 0) {
+  if (
+    searchMode !== "pattern" &&
+    showDatasetSearchSuggestions.value &&
+    datasetSearchSuggestions.value.length > 0
+  ) {
     const selectedIndex =
       activeDatasetSearchSuggestionIndex.value >= 0
         ? activeDatasetSearchSuggestionIndex.value
@@ -1184,66 +1582,106 @@ const handleDatasetSearchEnter = async () => {
     }
   }
 
-  const exactDataset = datasets.value.find(
-    (dataset) => normalizeSearchText(dataset?.name) === normalizedQuery
-  );
-  if (exactDataset?.name) {
-    goPageDetail(exactDataset.name, queryText);
-    return;
-  }
+  if (searchMode === "dataset") {
+    const exactDataset = datasets.value.find(
+      (dataset) => normalizeSearchText(dataset?.name) === normalizedQuery
+    );
+    if (exactDataset?.name) {
+      goPageDetail(exactDataset.name, queryText);
+      return;
+    }
 
-  const fuzzyDataset = datasets.value.find((dataset) =>
-    normalizeSearchText(dataset?.name).includes(normalizedQuery)
-  );
-  if (fuzzyDataset?.name) {
-    goPageDetail(fuzzyDataset.name, queryText);
+    const fuzzyDataset = datasets.value.find((dataset) =>
+      normalizeSearchText(dataset?.name).includes(normalizedQuery)
+    );
+    if (fuzzyDataset?.name) {
+      goPageDetail(fuzzyDataset.name, queryText);
+      return;
+    }
+
+    await alertDialog(`No dataset matched "${queryText}".`, {
+      title: "Search Dataset",
+      variant: "warning",
+    });
     return;
   }
 
   isDeepSearchingDatasets.value = true;
   try {
-    for (const dataset of datasets.value) {
-      const datasetName = String(dataset?.name ?? "").trim();
-      if (!datasetName) {
-        continue;
+    if (searchMode === "intent") {
+      for (const dataset of datasets.value) {
+        const datasetName = String(dataset?.name ?? "").trim();
+        if (!datasetName) {
+          continue;
+        }
+
+        let matchedTag = "";
+        try {
+          matchedTag = await findMatchingTagByName(datasetName, normalizedQuery);
+        } catch {
+          matchedTag = "";
+        }
+
+        if (matchedTag) {
+          goToIntentInDataList(datasetName, matchedTag);
+          return;
+        }
       }
 
-      let matchedTag = "";
-      try {
-        matchedTag = await findMatchingTagByName(datasetName, normalizedQuery);
-      } catch {
-        matchedTag = "";
+      for (const dataset of datasets.value) {
+        const datasetName = String(dataset?.name ?? "").trim();
+        if (!datasetName) {
+          continue;
+        }
+
+        let matched = { tag: "", pattern: "" };
+        try {
+          matched = await findMatchingPatternByQuery(datasetName, queryText);
+        } catch {
+          matched = { tag: "", pattern: "" };
+        }
+
+        if (matched.tag) {
+          goToIntentInDataList(datasetName, matched.tag);
+          return;
+        }
       }
 
-      if (matchedTag) {
-        goToIntentForm(datasetName, matchedTag, queryText);
-        return;
-      }
+      await alertDialog(`No intent tag or pattern matched "${queryText}".`, {
+        title: "Search Dataset",
+        variant: "warning",
+      });
+      return;
     }
 
-    for (const dataset of datasets.value) {
-      const datasetName = String(dataset?.name ?? "").trim();
-      if (!datasetName) {
-        continue;
+    if (searchMode === "pattern") {
+      for (const dataset of datasets.value) {
+        const datasetName = String(dataset?.name ?? "").trim();
+        if (!datasetName) {
+          continue;
+        }
+
+        let matched = { tag: "", pattern: "" };
+        try {
+          matched = await findMatchingPatternByQuery(datasetName, queryText);
+        } catch {
+          matched = { tag: "", pattern: "" };
+        }
+
+        if (matched.tag) {
+          goToIntentForm(datasetName, matched.tag, queryText, {
+            jumpPattern: matched.pattern || queryText,
+          });
+          return;
+        }
       }
 
-      let matchedTag = "";
-      try {
-        matchedTag = await findMatchingTagByPattern(datasetName, normalizedQuery);
-      } catch {
-        matchedTag = "";
-      }
-
-      if (matchedTag) {
-        goToIntentForm(datasetName, matchedTag, queryText);
-        return;
-      }
+      await alertDialog(`No pattern matched "${queryText}".`, {
+        title: "Search Dataset",
+        variant: "warning",
+      });
+      return;
     }
-
-    await alertDialog(`No dataset, intent tag, or pattern matched "${queryText}".`, {
-      title: "Search Dataset",
-      variant: "warning",
-    });
   } finally {
     isDeepSearchingDatasets.value = false;
     if (isDatasetSearchFocused.value) {
@@ -1382,6 +1820,11 @@ const fetchDatasets = async () => {
         datasetTagCacheByName.value.delete(cachedName);
       }
     }
+    for (const cachedName of datasetIntentRecordCacheByName.value.keys()) {
+      if (!validDatasetNames.has(cachedName)) {
+        datasetIntentRecordCacheByName.value.delete(cachedName);
+      }
+    }
     if (isDatasetSearchFocused.value && showDatasetSearchSuggestions.value) {
       refreshDatasetSearchSuggestions();
     }
@@ -1389,6 +1832,7 @@ const fetchDatasets = async () => {
     console.error("Error fetching datasets:", error);
     datasets.value = [];
     datasetTagCacheByName.value.clear();
+    datasetIntentRecordCacheByName.value.clear();
   } finally {
     isLoading.value = false;
   }
@@ -1398,6 +1842,19 @@ watch(
   () => datasetSearchQuery.value,
   () => {
     if (!isDatasetSearchFocused.value) {
+      return;
+    }
+    showDatasetSearchSuggestions.value = true;
+    refreshDatasetSearchSuggestions();
+  }
+);
+
+watch(
+  () => datasetSearchMode.value,
+  () => {
+    activeDatasetSearchSuggestionIndex.value = -1;
+    if (!isDatasetSearchFocused.value) {
+      closeDatasetSearchSuggestions();
       return;
     }
     showDatasetSearchSuggestions.value = true;
@@ -1416,6 +1873,12 @@ useClickOutside([], (event) => {
   }
   if (isImportMenuOpen.value && !importMenuRef.value?.contains(target)) {
     isImportMenuOpen.value = false;
+  }
+  if (
+    isDatasetSearchModeMenuOpen.value &&
+    !datasetSearchModeMenuRef.value?.contains(target)
+  ) {
+    isDatasetSearchModeMenuOpen.value = false;
   }
 
   // 2. Export Menus (Dataset Cards)
@@ -1453,6 +1916,7 @@ const toggleTemplateMenu = () => {
   if (isTemplateMenuOpen.value) {
     isImportMenuOpen.value = false;
     activeExportMenuKey.value = "";
+    isDatasetSearchModeMenuOpen.value = false;
   }
 };
 
@@ -1464,6 +1928,7 @@ const toggleImportMenu = () => {
   if (isImportMenuOpen.value) {
     isTemplateMenuOpen.value = false;
     activeExportMenuKey.value = "";
+    isDatasetSearchModeMenuOpen.value = false;
   }
 };
 
@@ -1476,6 +1941,7 @@ const toggleExportMenu = (menuKey) => {
   if (activeExportMenuKey.value) {
     isTemplateMenuOpen.value = false;
     isImportMenuOpen.value = false;
+    isDatasetSearchModeMenuOpen.value = false;
   }
 };
 function openModal() {

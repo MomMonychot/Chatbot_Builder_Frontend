@@ -243,26 +243,45 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1.5rem;
   margin-top: 0.75rem;
+  padding: 14px 14px 20px;
 }
 
 .trained-model-card {
+  position: relative;
+  z-index: 1;
   background-color: #f9fafb;
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
   padding: 1.5rem;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
     0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  transition: box-shadow 0.2s ease-in-out;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   display: flex;
   flex-direction: column;
   cursor: pointer;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 .trained-model-card:hover,
 .trained-model-card:focus-visible {
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07),
-    0 4px 6px -2px rgba(0, 0, 0, 0.04);
+  z-index: 8;
+  transform: translateY(-2px) scale(1.012);
+  border-color: #cbd5e1;
+  box-shadow: 0 14px 28px -18px rgba(15, 23, 42, 0.28),
+    0 8px 14px -12px rgba(15, 23, 42, 0.2);
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trained-model-card {
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .trained-model-card:hover,
+  .trained-model-card:focus-visible {
+    transform: none;
+  }
 }
 
 .trained-model-card h3 {
@@ -397,6 +416,7 @@
   max-width: 700px;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
+  color: #111827;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
     0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
@@ -406,11 +426,35 @@
 .modal-header h2 {
   margin: 0;
   font-size: 1.25rem;
+  color: #111827;
+  font-weight: 700;
 }
 .modal-body {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.modal-body .form-group label {
+  color: #1f2937;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.modal-body .form-input,
+.modal-body .form-select {
+  color: #111827;
+  background-color: #ffffff;
+}
+
+.modal-body .form-input::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
+.modal-body .form-select option {
+  color: #111827;
+  background-color: #ffffff;
 }
 
 .advanced-config-toggle-wrap {
@@ -567,6 +611,64 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
+}
+
+.modal-footer .primary-action-button {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.modal-footer .primary-action-button:hover {
+  background-color: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.modal-footer .secondary-action-button {
+  background-color: #ffffff;
+  border-color: #d1d5db;
+  color: #374151;
+}
+
+.modal-footer .secondary-action-button:hover {
+  background-color: #f3f4f6;
+  color: #1f2937;
+}
+
+.training-progress-actions .primary-action-button {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.training-progress-actions .primary-action-button:hover {
+  background-color: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.training-progress-actions .secondary-action-button:not(.danger-action-button) {
+  background-color: #ffffff;
+  border-color: #d1d5db;
+  color: #374151;
+}
+
+.training-progress-actions .secondary-action-button:not(.danger-action-button):hover {
+  background-color: #f3f4f6;
+  color: #1f2937;
+}
+
+.training-progress-actions .danger-action-button {
+  background-color: #991b1b;
+  border-color: #991b1b;
+  color: #ffffff;
+}
+
+.training-progress-actions .danger-action-button:hover {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
 }
 
 /* Page Header & General Button Styles */

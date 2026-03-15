@@ -1,6 +1,13 @@
 <template>
-  <label class="header-search-field" :aria-label="ariaLabel">
-    <span class="header-search-icon" aria-hidden="true">
+  <label
+    class="header-search-field"
+    :class="{
+      'has-leading-icon': showLeadingIcon,
+      'has-trailing-button': showTrailingSearchButton,
+    }"
+    :aria-label="ariaLabel"
+  >
+    <span v-if="showLeadingIcon" class="header-search-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
         <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
@@ -20,6 +27,19 @@
       @focus="$emit('focus')"
       @blur="$emit('blur')"
     />
+    <button
+      v-if="showTrailingSearchButton"
+      type="button"
+      class="header-search-action"
+      :aria-label="trailingButtonAriaLabel"
+      @mousedown.prevent
+      @click="$emit('search-click')"
+    >
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
+        <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+    </button>
   </label>
 </template>
 
@@ -46,6 +66,18 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  showLeadingIcon: {
+    type: Boolean,
+    default: true,
+  },
+  showTrailingSearchButton: {
+    type: Boolean,
+    default: false,
+  },
+  trailingButtonAriaLabel: {
+    type: String,
+    default: "Run search",
+  },
 });
 
 defineEmits([
@@ -56,6 +88,7 @@ defineEmits([
   "escape",
   "focus",
   "blur",
+  "search-click",
 ]);
 </script>
 
@@ -89,6 +122,10 @@ defineEmits([
   display: block;
 }
 
+.header-search-field:not(.has-leading-icon) .header-search-input {
+  padding-left: 0;
+}
+
 .header-search-input {
   flex: 1;
   min-width: 0;
@@ -108,5 +145,32 @@ defineEmits([
 
 .header-search-input::placeholder {
   color: #9ca3af;
+}
+
+.header-search-action {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: #6b7280;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.header-search-action:hover,
+.header-search-action:focus-visible {
+  background: #f3f4f6;
+  color: #374151;
+  outline: none;
+}
+
+.header-search-action svg {
+  width: 18px;
+  height: 18px;
 }
 </style>

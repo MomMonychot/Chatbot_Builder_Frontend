@@ -110,8 +110,9 @@
       <div class="conversation-column" :class="{ 'empty-state': messages.length === 0 }">
         <div ref="chatMessagesContainerRef" class="messages-area" :class="{ empty: messages.length === 0 }" role="log"
           aria-live="polite" @scroll.passive="handleMessagesScroll">
-          <ChatMessageList :messages="messages" :is-single-line-assistant-message="isSingleLineAssistantMessage"
-            :parse-message-parts="parseMessageParts" @map-frame-load="handleMapFrameLoad" />
+          <ChatMessageList :messages="messages" :is-sending="isSending"
+            :is-single-line-assistant-message="isSingleLineAssistantMessage" :parse-message-parts="parseMessageParts"
+            @map-frame-load="handleMapFrameLoad" />
         </div>
 
         <ChatPromptComposer ref="chatPromptComposerRef" v-model="newMessage" :is-sending="isSending"

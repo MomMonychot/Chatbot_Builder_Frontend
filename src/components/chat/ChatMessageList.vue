@@ -62,6 +62,24 @@
       </div>
     </div>
   </template>
+
+  <div v-if="isSending" class="row assistant assistant-thinking-row">
+    <div class="assistant-inline">
+      <span class="assistant-avatar">
+        <i class="mdi mdi-robot-outline" aria-hidden="true" />
+      </span>
+      <div class="assistant-content">
+        <p class="assistant-thinking-text" role="status" aria-live="polite">
+          Thinking
+          <span class="assistant-thinking-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </p>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -74,6 +92,10 @@ defineProps({
   messages: {
     type: Array,
     default: () => [],
+  },
+  isSending: {
+    type: Boolean,
+    default: false,
   },
   isSingleLineAssistantMessage: {
     type: Function,

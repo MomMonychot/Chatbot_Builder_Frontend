@@ -278,13 +278,11 @@ const onDraftInput = (event) => {
 }
 
 .history-item-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  word-break: break-word;
+  white-space: nowrap;
+  word-break: normal;
   font-size: 0.92rem;
   color: #111827;
   font-weight: 600;
