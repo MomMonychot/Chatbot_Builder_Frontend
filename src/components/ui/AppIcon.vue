@@ -45,6 +45,7 @@ const ICON_CLASS_MAP = {
   search: "mdi-magnify",
   "sort-filter": "mdi-tune-variant",
   settings: "mdi-cog-outline",
+  profile: "mdi-account-circle",
 };
 
 // resolvedIconClass: Computed value derived from reactive state.

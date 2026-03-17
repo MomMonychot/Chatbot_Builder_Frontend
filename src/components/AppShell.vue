@@ -11,11 +11,12 @@
           <span class="header-title-full">Fintech Center of the Secretariat General of FSA</span>
           <span class="header-title-short">FinTech of FSA</span>
         </p>
-        <button type="button" class="header-login-btn" aria-label="Log in">
-          Log In
+        <button type="button" class="header-login-btn clean-login-btn" aria-label="Log in">
+          <AppIcon name="profile" size="sm" />
+          <span>Log In</span>
         </button>
-        <button type="button" class="mobile-login-icon-btn" aria-label="Log in">
-          <i class="mdi mdi-account-circle-outline" aria-hidden="true" />
+        <button type="button" class="mobile-login-icon-btn clean-login-icon-btn" aria-label="Log in">
+          <AppIcon name="profile" size="md" />
         </button>
       </div>
     </header>
@@ -34,6 +35,7 @@
  * Created for: Avoid duplicating shell layout code in each page.
  */
 import AppSidebar from "./AppSidebar.vue";
+import AppIcon from "./ui/AppIcon.vue";
 </script>
 
 <style scoped>
@@ -91,7 +93,7 @@ import AppSidebar from "./AppSidebar.vue";
 
 .header-login-btn {
   min-height: 38px;
-  padding: 0 1.2rem;
+  padding: 0 1.05rem;
   border: 1px solid #ffffff;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.15);
@@ -102,9 +104,14 @@ import AppSidebar from "./AppSidebar.vue";
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.45rem;
   flex: 0 0 auto;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.header-login-btn :deep(.app-icon) {
+  font-size: 1.05rem;
 }
 
 .header-login-btn:hover {
@@ -113,7 +120,7 @@ import AppSidebar from "./AppSidebar.vue";
 }
 
 .mobile-login-icon-btn {
-  display: none;
+  display: none !important;
   width: 38px;
   height: 38px;
   border: 1px solid #ffffff;
@@ -126,9 +133,22 @@ import AppSidebar from "./AppSidebar.vue";
   cursor: pointer;
 }
 
-.mobile-login-icon-btn .mdi {
-  font-size: 1.2rem;
+.mobile-login-icon-btn :deep(.app-icon) {
+  font-size: 1.1rem;
   line-height: 1;
+}
+
+.clean-login-btn span {
+  line-height: 1;
+}
+
+.clean-login-icon-btn {
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.clean-login-icon-btn:hover {
+  background: rgba(0, 0, 0, 0.24);
 }
 
 .header-title {
@@ -171,7 +191,7 @@ import AppSidebar from "./AppSidebar.vue";
 
   .top-controls {
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .fsa-layout {
@@ -180,12 +200,12 @@ import AppSidebar from "./AppSidebar.vue";
     align-content: start;
   }
 
-  .mobile-login-icon-btn {
-    display: inline-flex;
-  }
-
   .header-login-btn {
-    display: none;
+    display: inline-flex;
+    min-height: 36px;
+    padding: 0 0.95rem;
+    font-size: 0.92rem;
+    gap: 0.38rem;
   }
 }
 
@@ -220,11 +240,11 @@ import AppSidebar from "./AppSidebar.vue";
     gap: 8px;
     min-width: 0;
     width: 100%;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .header-title {
-    max-width: 100%;
+    max-width: calc(100% - 112px);
     font-size: 1.01rem;
     flex: 1 1 auto;
     text-align: left;
@@ -243,8 +263,32 @@ import AppSidebar from "./AppSidebar.vue";
   }
 
   .mobile-login-icon-btn {
+    display: none !important;
+  }
+
+  .header-login-btn {
+    min-height: 36px;
+    padding: 0 0.85rem;
+    font-size: 0.92rem;
+    gap: 0.38rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .header-login-btn {
     display: inline-flex;
-    margin-left: 0;
+    min-height: 34px;
+    padding: 0 0.72rem;
+    font-size: 0.88rem;
+    gap: 0.34rem;
+  }
+
+  .header-login-btn :deep(.app-icon) {
+    font-size: 0.95rem;
+  }
+
+  .header-title {
+    max-width: calc(100% - 102px);
   }
 }
 </style>
