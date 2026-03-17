@@ -1,8 +1,9 @@
+<!-- File: src/views/Dataset.vue | Purpose: Dataset management page controller and UI template. -->
 <template>
   <AppShell>
     <main class="feature-stage">
-      <div class="main-container">
-        <div class="content-wrapper">
+      <div class="main-container" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
+        <div class="content-wrapper" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
           <div class="page-header dataset-page-header">
             <h1>Dataset</h1>
             <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
@@ -160,7 +161,7 @@
                 <div class="skeleton-line text"></div>
               </div>
             </div>
-            <div v-else class="dataset-grid-container">
+            <div v-else class="dataset-grid-container" :class="{ 'menu-open': Boolean(activeExportMenuKey) }">
               <div v-if="datasets.length === 0" class="empty-trained-models-message">
                 No dataset yet. Start create a new dataset to begin.
               </div>
@@ -171,7 +172,7 @@
               <a v-for="(data, index) in filteredDatasets" :key="index" @click="goPageDetail(data.name)"
                 class="dataset-card" :class="{ 'menu-open': activeExportMenuKey === getDatasetFormatKey(data) }"
                 role="article" :aria-labelledby="`dataset-name-${data.id}`">
-                <h3 :id="`dataset-name-${data.id}`">{{ data.name }}</h3>
+                <h3 :id="`dataset-name-${data.id}`" :title="data.name">{{ data.name }}</h3>
                 <p><strong>Number of Intent:</strong> {{ data.intent_count }}</p>
                 <p>
                   <strong>Date:</strong>
@@ -232,11 +233,9 @@
                     placeholder="Enter dataset name" />
                 </div>
                 <div class="form-group">
-                  <label for="datasetDescription">Description
-                    <RequiredMark />
-                  </label>
+                  <label for="datasetDescription">Description</label>
                   <textarea id="datasetDescription" v-model="newDatasetDescription" rows="4"
-                    placeholder="Enter a brief description" required></textarea>
+                    placeholder="Enter a brief description (optional)"></textarea>
                 </div>
                 <div class="modal-actions">
                   <button type="button" class="cancel-btn" @click="closeModal">
@@ -257,6 +256,11 @@
 </template>
 
 <script setup>
+/**
+ * Purpose: Dataset landing page (create/edit/delete/duplicate/import/export + deep search).
+ * Used by: Route `/dataset`.
+ * Created for: Manage dataset-level operations and navigation to intent-level editing.
+ */
 import { useRouter } from "vue-router";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
@@ -269,53 +273,102 @@ import {
   downloadDatasetTemplateApi,
   duplicateDatasetByNameApi,
   exportDatasetByNameApi,
-  fetchDatasetByNameApi,
-  fetchDatasetIntentByTagApi,
-  fetchDatasetIntentTagsApi,
+  fetchDatasetSearchSuggestionsApi,
   fetchDatasetsApi,
   importDatasetApi,
+  previewDatasetImportApi,
   updateDatasetByNameApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
+import {
+  buildImportRequestParams,
+  buildImportSuccessSummaryMessage,
+} from "../composables/importPreviewSummary";
+import {
+  buildImportConflictChoiceMessage,
+  extractImportedDatasetNameFromImportResponse,
+  getPreviewDatasetExists,
+  getPreviewTargetDatasetName,
+  previewDatasetImportPayload,
+} from "../composables/datasetImportFlow";
+import {
+  extractFileNameFromContentDisposition,
+  getDatasetFileMimeType,
+  sanitizeDownloadFileStem,
+  triggerBrowserDownload,
+} from "../composables/fileDownload";
 import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
 import { API_BASE_URL } from "../config/api";
 
+// router: Router instance used for navigation actions.
 const router = useRouter();
-const { alertDialog, confirmDialog } = useAppDialog();
+// Dialog actions: alert/confirm helpers from the dialog composable.
+const { alertDialog, confirmDialog, choiceDialog } = useAppDialog();
 
+// Core modal/form state for dataset create/edit.
 const isModalVisible = ref(false);
+// modalContentRef: Reactive state bound to template behavior.
 const modalContentRef = ref(null);
+// newDatasetName: Reactive state bound to template behavior.
 const newDatasetName = ref("");
+// newDatasetDescription: Reactive state bound to template behavior.
 const newDatasetDescription = ref("");
+// editingDataset: Reactive state bound to template behavior.
 const editingDataset = ref(null);
+// datasets: Reactive state bound to template behavior.
 const datasets = ref([]);
+// isSubmitting: Reactive state bound to template behavior.
 const isSubmitting = ref(false);
+// isLoading: Reactive state bound to template behavior.
 const isLoading = ref(true);
+
+// Search box state and async suggestion lifecycle.
 const datasetSearchQuery = ref("");
+// datasetSearchBoxRef: Reactive state bound to template behavior.
 const datasetSearchBoxRef = ref(null);
+// showDatasetSearchSuggestions: Reactive state bound to template behavior.
 const showDatasetSearchSuggestions = ref(false);
+// datasetSearchSuggestions: Reactive state bound to template behavior.
 const datasetSearchSuggestions = ref([]);
+// activeDatasetSearchSuggestionIndex: Reactive state bound to template behavior.
 const activeDatasetSearchSuggestionIndex = ref(-1);
+// isDatasetSearchSuggestionLoading: Reactive state bound to template behavior.
 const isDatasetSearchSuggestionLoading = ref(false);
+// isDatasetSearchFocused: Reactive state bound to template behavior.
 const isDatasetSearchFocused = ref(false);
+// datasetSearchSuggestionRequestId: Reactive state bound to template behavior.
 const datasetSearchSuggestionRequestId = ref(0);
-const datasetTagCacheByName = ref(new Map());
-const datasetIntentRecordCacheByName = ref(new Map());
+// datasetSearchModeMenuRef: Reactive state bound to template behavior.
 const datasetSearchModeMenuRef = ref(null);
+// isDatasetSearchModeMenuOpen: Reactive state bound to template behavior.
 const isDatasetSearchModeMenuOpen = ref(false);
+// datasetSearchMode: Reactive state bound to template behavior.
 const datasetSearchMode = ref("dataset");
+// datasetFileInputRef: Reactive state bound to template behavior.
 const datasetFileInputRef = ref(null);
+
+// Import/export menu state and in-flight operation guards.
 const supportedFileFormats = ["json", "xlsx", "csv"];
+// selectedImportFormat: Reactive state bound to template behavior.
 const selectedImportFormat = ref("json");
+// templateMenuRef: Reactive state bound to template behavior.
 const templateMenuRef = ref(null);
+// importMenuRef: Reactive state bound to template behavior.
 const importMenuRef = ref(null);
+// isTemplateMenuOpen: Reactive state bound to template behavior.
 const isTemplateMenuOpen = ref(false);
+// isImportMenuOpen: Reactive state bound to template behavior.
 const isImportMenuOpen = ref(false);
+// activeExportMenuKey: Reactive state bound to template behavior.
 const activeExportMenuKey = ref("");
+// isImporting: Reactive state bound to template behavior.
 const isImporting = ref(false);
+// isExporting: Reactive state bound to template behavior.
 const isExporting = ref(false);
+// isDeepSearchingDatasets: Reactive state bound to template behavior.
 const isDeepSearchingDatasets = ref(false);
+// operationStatus: Reactive state bound to template behavior.
 const operationStatus = ref({
   visible: false,
   title: "",
@@ -324,11 +377,20 @@ const operationStatus = ref({
   indeterminate: true,
   tone: "info",
 });
+// operationStatusHideTimer: Local state/helper used by this page.
 let operationStatusHideTimer = null;
+// currentOperationAbortController: Reactive state bound to template behavior.
 const currentOperationAbortController = ref(null);
+// operationCanceledByUser: Reactive state bound to template behavior.
 const operationCanceledByUser = ref(false);
+// OPERATION_CANCELED_CODE: Local value/helper used by this page.
 const OPERATION_CANCELED_CODE = "OPERATION_CANCELED_BY_USER";
+// DATASET_SEARCH_SUGGESTION_LIMIT: Local state/helper used by this page.
+const DATASET_SEARCH_SUGGESTION_LIMIT = 80;
+// datasetSearchDebounceTimer: Local state/helper used by this page.
+let datasetSearchDebounceTimer = null;
 
+// Search mode controls which backend suggestion domain is queried.
 const datasetSearchModeOptions = [
   {
     value: "dataset",
@@ -350,6 +412,7 @@ const datasetSearchModeOptions = [
   },
 ];
 
+// Derived UI labels/visibility for search and operation progress popup.
 const selectedDatasetSearchMode = computed(() => {
   const matchedOption = datasetSearchModeOptions.find(
     (option) => option.value === datasetSearchMode.value
@@ -357,6 +420,7 @@ const selectedDatasetSearchMode = computed(() => {
   return matchedOption || datasetSearchModeOptions[0];
 });
 
+// datasetSearchPlaceholder: Computed value derived from reactive state.
 const datasetSearchPlaceholder = computed(() => {
   if (isDeepSearchingDatasets.value) {
     return `Searching ${selectedDatasetSearchMode.value.label.toLowerCase()}...`;
@@ -364,10 +428,12 @@ const datasetSearchPlaceholder = computed(() => {
   return selectedDatasetSearchMode.value.placeholder;
 });
 
+// datasetSearchAriaLabel: Computed value derived from reactive state.
 const datasetSearchAriaLabel = computed(
   () => selectedDatasetSearchMode.value.ariaLabel
 );
 
+// showDatasetSearchPopup: Computed value derived from reactive state.
 const showDatasetSearchPopup = computed(() => {
   if (!showDatasetSearchSuggestions.value) {
     return false;
@@ -381,6 +447,7 @@ const showDatasetSearchPopup = computed(() => {
   return Boolean(String(datasetSearchQuery.value || "").trim());
 });
 
+// Timers/debouncers are explicitly cleared to avoid stale async updates.
 const clearOperationStatusHideTimer = () => {
   if (!operationStatusHideTimer) {
     return;
@@ -389,6 +456,25 @@ const clearOperationStatusHideTimer = () => {
   operationStatusHideTimer = null;
 };
 
+// clearDatasetSearchDebounce: Helper function used by this page.
+const clearDatasetSearchDebounce = () => {
+  if (!datasetSearchDebounceTimer) {
+    return;
+  }
+  clearTimeout(datasetSearchDebounceTimer);
+  datasetSearchDebounceTimer = null;
+};
+
+// scheduleDatasetSearchSuggestionsRefresh: Helper function used by this page.
+const scheduleDatasetSearchSuggestionsRefresh = (delayMs = 180) => {
+  clearDatasetSearchDebounce();
+  datasetSearchDebounceTimer = window.setTimeout(() => {
+    datasetSearchDebounceTimer = null;
+    void refreshDatasetSearchSuggestions();
+  }, Math.max(0, Number(delayMs) || 0));
+};
+
+// toProgressPercent: Helper function used by this page.
 const toProgressPercent = (rawValue) => {
   const asNumber = Number(rawValue);
   if (!Number.isFinite(asNumber)) {
@@ -397,6 +483,7 @@ const toProgressPercent = (rawValue) => {
   return Math.min(100, Math.max(0, Math.round(asNumber)));
 };
 
+// isRequestCanceledError: Helper function used by this page.
 const isRequestCanceledError = (error) => {
   const code = String(error?.code ?? "").trim();
   if (code === "ERR_CANCELED" || code === OPERATION_CANCELED_CODE) {
@@ -406,6 +493,7 @@ const isRequestCanceledError = (error) => {
   return message.includes("canceled") || message.includes("cancelled");
 };
 
+// showOperationStatus: Local value/helper used by this page.
 const showOperationStatus = ({
   title = "",
   stage = "",
@@ -425,11 +513,13 @@ const showOperationStatus = ({
   };
 };
 
+// dismissOperationStatus: Helper function used by this page.
 const dismissOperationStatus = () => {
   clearOperationStatusHideTimer();
   operationStatus.value.visible = false;
 };
 
+// hideOperationStatusSoon: Helper function used by this page.
 const hideOperationStatusSoon = (delayMs = 900) => {
   clearOperationStatusHideTimer();
   operationStatusHideTimer = setTimeout(() => {
@@ -438,6 +528,7 @@ const hideOperationStatusSoon = (delayMs = 900) => {
   }, delayMs);
 };
 
+// isOperationCancelable: Computed value derived from reactive state.
 const isOperationCancelable = computed(
   () =>
     (isImporting.value || isExporting.value) &&
@@ -445,10 +536,12 @@ const isOperationCancelable = computed(
     !!currentOperationAbortController.value
 );
 
+// isOperationInFlight: Computed value derived from reactive state.
 const isOperationInFlight = computed(
   () => isImporting.value || isExporting.value || isSubmitting.value
 );
 
+// operationStatusTone: Computed value derived from reactive state.
 const operationStatusTone = computed(() => {
   const explicitTone = String(operationStatus.value?.tone || "").toLowerCase().trim();
   if (explicitTone === "success" || explicitTone === "error" || explicitTone === "warning") {
@@ -468,8 +561,10 @@ const operationStatusTone = computed(() => {
   return "info";
 });
 
+// operationDisplayTitle: Computed value derived from reactive state.
 const operationDisplayTitle = computed(() => "Update Dataset");
 
+// operationDisplayStage: Computed value derived from reactive state.
 const operationDisplayStage = computed(() => {
   const stageValue = String(operationStatus.value.stage || "").trim();
   const stage = stageValue.toLowerCase();
@@ -509,6 +604,7 @@ const operationDisplayStage = computed(() => {
   return `${stageValue.slice(0, 49)}...`;
 });
 
+// operationProgressLabel: Computed value derived from reactive state.
 const operationProgressLabel = computed(() => {
   if (operationStatus.value.indeterminate) {
     return "Processing";
@@ -516,6 +612,7 @@ const operationProgressLabel = computed(() => {
   return `${operationStatus.value.percent ?? 0}%`;
 });
 
+// handleOperationStatusOverlayClick: Helper function used by this page.
 const handleOperationStatusOverlayClick = () => {
   if (isOperationCancelable.value || isOperationInFlight.value) {
     return;
@@ -523,6 +620,7 @@ const handleOperationStatusOverlayClick = () => {
   dismissOperationStatus();
 };
 
+// beginCancelableOperation: Helper function used by this page.
 const beginCancelableOperation = () => {
   clearOperationStatusHideTimer();
   operationCanceledByUser.value = false;
@@ -530,11 +628,13 @@ const beginCancelableOperation = () => {
   return currentOperationAbortController.value;
 };
 
+// endCancelableOperation: Helper function used by this page.
 const endCancelableOperation = () => {
   currentOperationAbortController.value = null;
   operationCanceledByUser.value = false;
 };
 
+// throwIfOperationCanceled: Helper function used by this page.
 const throwIfOperationCanceled = (signal) => {
   if (operationCanceledByUser.value || signal?.aborted) {
     const canceledError = new Error("Operation canceled by user.");
@@ -543,6 +643,7 @@ const throwIfOperationCanceled = (signal) => {
   }
 };
 
+// cancelCurrentOperation: Helper function used by this page.
 const cancelCurrentOperation = () => {
   if (!isOperationCancelable.value) {
     return;
@@ -557,6 +658,7 @@ const cancelCurrentOperation = () => {
   currentOperationAbortController.value?.abort();
 };
 
+// filteredDatasets: Computed value derived from reactive state.
 const filteredDatasets = computed(() => {
   const query = datasetSearchQuery.value.trim().toLowerCase();
   const searchMode = datasetSearchMode.value;
@@ -583,6 +685,7 @@ const filteredDatasets = computed(() => {
   });
 });
 
+// datasetSearchEmptyMessage: Computed value derived from reactive state.
 const datasetSearchEmptyMessage = computed(() => {
   const searchMode = datasetSearchMode.value;
   const query = String(datasetSearchQuery.value || "").trim();
@@ -601,173 +704,16 @@ const datasetSearchEmptyMessage = computed(() => {
   return `No pattern matched "${query}".`;
 });
 
+// normalizeSearchText: Helper function used by this page.
 const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
 
-const normalizeSearchComparableText = (value) =>
-  normalizeSearchText(value)
-    .replace(/[_/.-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-const tokenizeSearchText = (value) =>
-  normalizeSearchComparableText(value)
-    .split(" ")
-    .map((token) => token.trim())
-    .filter(Boolean);
-
-const computeSubsequenceMatchScore = (queryText, targetText) => {
-  const query = String(queryText || "");
-  const target = String(targetText || "");
-  if (!query || !target || query.length < 3 || target.length < query.length) {
-    return 0;
-  }
-
-  let queryIndex = 0;
-  let targetIndex = 0;
-  let gaps = 0;
-  while (queryIndex < query.length && targetIndex < target.length) {
-    if (query[queryIndex] === target[targetIndex]) {
-      queryIndex += 1;
-    } else if (queryIndex > 0) {
-      gaps += 1;
-    }
-    targetIndex += 1;
-  }
-
-  if (queryIndex < query.length) {
-    return 0;
-  }
-
-  const coverage = query.length / target.length;
-  const gapPenalty = Math.min(24, gaps);
-  return Math.max(0, 120 + coverage * 80 - gapPenalty * 4);
-};
-
-const boundedEditDistance = (sourceText, targetText, maxDistance = 2) => {
-  const source = String(sourceText || "");
-  const target = String(targetText || "");
-  const sourceLength = source.length;
-  const targetLength = target.length;
-
-  if (Math.abs(sourceLength - targetLength) > maxDistance) {
-    return maxDistance + 1;
-  }
-  if (source === target) {
-    return 0;
-  }
-
-  const previous = new Array(targetLength + 1);
-  const current = new Array(targetLength + 1);
-  for (let j = 0; j <= targetLength; j += 1) {
-    previous[j] = j;
-  }
-
-  for (let i = 1; i <= sourceLength; i += 1) {
-    current[0] = i;
-    let minInRow = current[0];
-
-    for (let j = 1; j <= targetLength; j += 1) {
-      const substitutionCost = source[i - 1] === target[j - 1] ? 0 : 1;
-      const value = Math.min(
-        previous[j] + 1,
-        current[j - 1] + 1,
-        previous[j - 1] + substitutionCost
-      );
-      current[j] = value;
-      if (value < minInRow) {
-        minInRow = value;
-      }
-    }
-
-    if (minInRow > maxDistance) {
-      return maxDistance + 1;
-    }
-
-    for (let j = 0; j <= targetLength; j += 1) {
-      previous[j] = current[j];
-    }
-  }
-
-  return previous[targetLength];
-};
-
-const computeQueryTargetScore = (queryText, targetText) => {
-  const queryComparable = normalizeSearchComparableText(queryText);
-  const targetComparable = normalizeSearchComparableText(targetText);
-
-  if (!queryComparable || !targetComparable) {
-    return 0;
-  }
-
-  const queryTokens = tokenizeSearchText(queryComparable);
-  const targetTokens = tokenizeSearchText(targetComparable);
-  const targetTokenSet = new Set(targetTokens);
-  const targetStartsWith = targetComparable.startsWith(queryComparable);
-
-  let score = 0;
-  if (targetComparable === queryComparable) {
-    score += 1400;
-  }
-  if (targetStartsWith) {
-    score += 1150;
-  } else if (targetTokens.some((token) => token.startsWith(queryComparable))) {
-    score += 980;
-  } else if (targetComparable.includes(queryComparable)) {
-    score += 860;
-  }
-
-  let matchedTokenCount = 0;
-  let prefixTokenCount = 0;
-  for (const token of queryTokens) {
-    if (!token) {
-      continue;
-    }
-    if (targetTokenSet.has(token)) {
-      matchedTokenCount += 1;
-      if (targetTokens.some((candidate) => candidate.startsWith(token))) {
-        prefixTokenCount += 1;
-      }
-      continue;
-    }
-    const prefixFound = targetTokens.some((candidate) => candidate.startsWith(token));
-    const includeFound = targetTokens.some((candidate) => candidate.includes(token));
-    if (prefixFound) {
-      matchedTokenCount += 1;
-      prefixTokenCount += 1;
-    } else if (includeFound) {
-      matchedTokenCount += 1;
-    }
-  }
-
-  if (queryTokens.length > 0) {
-    const coverage = matchedTokenCount / queryTokens.length;
-    score += coverage * 360;
-    score += prefixTokenCount * 70;
-    if (matchedTokenCount === queryTokens.length) {
-      score += 140;
-    }
-  }
-
-  score += computeSubsequenceMatchScore(queryComparable, targetComparable);
-
-  if (queryComparable.length >= 3 && queryComparable.length <= 36 && targetComparable.length <= 48) {
-    const distance = boundedEditDistance(queryComparable, targetComparable, 2);
-    if (distance <= 2) {
-      score += 250 - distance * 85;
-    }
-  }
-
-  const lengthPenalty = Math.max(0, targetComparable.length - queryComparable.length) * 0.6;
-  score -= lengthPenalty;
-
-  return Math.max(0, Math.round(score));
-};
-
+// getSearchQueryParams: Helper function used by this page.
 const getSearchQueryParams = (value) => {
   const normalized = String(value ?? "").trim();
   return normalized ? { search: normalized } : {};
 };
 
+// buildDatasetSuggestionItem: Helper function used by this page.
 const buildDatasetSuggestionItem = (datasetName) => ({
   kind: "dataset",
   datasetName,
@@ -777,6 +723,7 @@ const buildDatasetSuggestionItem = (datasetName) => ({
   path: datasetName,
 });
 
+// buildIntentSuggestionItem: Helper function used by this page.
 const buildIntentSuggestionItem = (datasetName, tagName) => ({
   kind: "intent",
   datasetName,
@@ -786,6 +733,7 @@ const buildIntentSuggestionItem = (datasetName, tagName) => ({
   path: `${datasetName}/${tagName}`,
 });
 
+// buildPatternSuggestionItem: Helper function used by this page.
 const buildPatternSuggestionItem = (datasetName, tagName, pattern) => ({
   kind: "pattern",
   datasetName,
@@ -796,617 +744,97 @@ const buildPatternSuggestionItem = (datasetName, tagName, pattern) => ({
   path: `${datasetName}/${tagName}#${normalizeSearchText(pattern).slice(0, 120)}`,
 });
 
-const dedupeAndSortTags = (tags) => {
-  const seen = new Set();
-  const normalizedTags = [];
-  for (const tag of tags) {
-    const normalized = String(tag ?? "").trim();
-    const normalizedKey = normalizeSearchText(normalized);
-    if (!normalized || !normalizedKey || seen.has(normalizedKey)) {
-      continue;
-    }
-    seen.add(normalizedKey);
-    normalizedTags.push(normalized);
-  }
-  return normalizedTags.sort((a, b) =>
-    a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })
-  );
-};
-
-const getStringArray = (value) =>
-  Array.isArray(value)
-    ? value
-      .map((item) => String(item ?? "").trim())
-      .filter(Boolean)
-    : [];
-
-const normalizeIntentRecord = (rawIntent, keyHint = "") => {
-  if (typeof rawIntent === "string" || typeof rawIntent === "number") {
-    const text = String(rawIntent).trim();
-    return text
-      ? {
-        tag: text,
-        patterns: [],
-      }
-      : null;
-  }
-
-  if (!rawIntent || typeof rawIntent !== "object") {
+// mapDatasetSearchSuggestionFromBackend: Helper function used by this page.
+const mapDatasetSearchSuggestionFromBackend = (rawItem) => {
+  if (!rawItem || typeof rawItem !== "object") {
     return null;
   }
 
-  const source =
-    rawIntent.data && typeof rawIntent.data === "object" ? rawIntent.data : rawIntent;
-
-  const tag = String(
-    source.tag ?? source.name ?? source.intent ?? keyHint ?? ""
+  const kind = String(rawItem.kind || "").trim().toLowerCase();
+  const datasetName = String(
+    rawItem.dataset_name ?? rawItem.datasetName ?? ""
   ).trim();
+  const tagName = String(rawItem.tag ?? rawItem.tag_name ?? "").trim();
+  const pattern = String(rawItem.pattern ?? "").trim();
 
-  const patterns = [
-    ...getStringArray(source.patterns),
-    ...getStringArray(source.questions),
-    ...getStringArray(source.utterances),
-    ...getStringArray(source.examples),
-    ...getStringArray(source.pattern),
-    ...getStringArray(source.question),
-    ...getStringArray(source.example),
-  ];
-
-  if (!tag && patterns.length === 0) {
-    return null;
-  }
-
-  return {
-    tag,
-    patterns,
-  };
-};
-
-const extractIntentRecordsFromDatasetPayload = (payload) => {
-  const root = payload && typeof payload === "object" ? payload : {};
-  const source = root?.data && typeof root.data === "object" ? root.data : root;
-
-  const candidates = [
-    source?.intents,
-    source?.dataset?.intents,
-    source?.data?.intents,
-  ];
-
-  const records = [];
-
-  for (const candidate of candidates) {
-    if (Array.isArray(candidate)) {
-      for (const item of candidate) {
-        const normalized = normalizeIntentRecord(item);
-        if (normalized) {
-          records.push(normalized);
-        }
-      }
-      if (records.length > 0) {
-        return records;
-      }
-    }
-
-    if (candidate && typeof candidate === "object") {
-      for (const [key, value] of Object.entries(candidate)) {
-        const normalized = normalizeIntentRecord(value, key);
-        if (normalized) {
-          records.push(normalized);
-        }
-      }
-      if (records.length > 0) {
-        return records;
-      }
-    }
-  }
-
-  return records;
-};
-
-const pushTagNameFromValue = (output, rawValue, keyHint = "") => {
-  if (typeof rawValue === "string" || typeof rawValue === "number") {
-    const text = String(rawValue).trim();
-    if (text) {
-      output.push(text);
-    }
-    return;
-  }
-
-  if (!rawValue || typeof rawValue !== "object") {
-    return;
-  }
-
-  const directTag = String(
-    rawValue.tag ??
-    rawValue.tag_name ??
-    rawValue.name ??
-    rawValue.intent ??
-    rawValue.label ??
-    rawValue.title ??
-    keyHint ??
-    ""
-  ).trim();
-  if (directTag) {
-    output.push(directTag);
-  }
-
-  if (rawValue.data && typeof rawValue.data === "object" && rawValue.data !== rawValue) {
-    pushTagNameFromValue(output, rawValue.data, keyHint);
-  }
-};
-
-const extractTagNamesFromAnyPayload = (payload) => {
-  const root = payload && typeof payload === "object" ? payload : {};
-  const visited = new Set();
-  const candidates = [
-    root,
-    root?.data,
-    root?.tags,
-    root?.data?.tags,
-    root?.intents,
-    root?.data?.intents,
-    root?.results,
-    root?.data?.results,
-  ];
-
-  const names = [];
-
-  for (const candidate of candidates) {
-    if (!candidate || visited.has(candidate)) {
-      continue;
-    }
-    visited.add(candidate);
-
-    if (Array.isArray(candidate)) {
-      for (const item of candidate) {
-        pushTagNameFromValue(names, item);
-      }
-      continue;
-    }
-
-    if (typeof candidate === "object") {
-      for (const [key, value] of Object.entries(candidate)) {
-        pushTagNameFromValue(names, value, key);
-      }
-    }
-  }
-
-  const unique = [];
-  const seen = new Set();
-  for (const name of names) {
-    const normalized = normalizeSearchText(name);
-    if (!normalized || seen.has(normalized)) {
-      continue;
-    }
-    seen.add(normalized);
-    unique.push(String(name).trim());
-  }
-
-  return unique;
-};
-
-const findMatchingTagByName = async (datasetName, normalizedQuery) => {
-  const response = await fetchDatasetIntentTagsApi(datasetName, { timeout: 12000 });
-  let tags = extractTagNamesFromAnyPayload(response?.data);
-
-  if (tags.length === 0) {
-    try {
-      const datasetResponse = await fetchDatasetByNameApi(datasetName, { timeout: 12000 });
-      const intentRecords = extractIntentRecordsFromDatasetPayload(datasetResponse?.data);
-      tags = intentRecords
-        .map((record) => String(record?.tag || "").trim())
-        .filter(Boolean);
-    } catch {
-      tags = [];
-    }
-  }
-
-  return tags.find((tag) => normalizeSearchText(tag).includes(normalizedQuery)) || "";
-};
-
-const fetchIntentTagNamesForDataset = async (datasetName) => {
-  const normalizedDatasetName = String(datasetName ?? "").trim();
-  if (!normalizedDatasetName) {
-    return [];
-  }
-
-  if (datasetTagCacheByName.value.has(normalizedDatasetName)) {
-    return datasetTagCacheByName.value.get(normalizedDatasetName) || [];
-  }
-
-  let tags = [];
-  try {
-    const response = await fetchDatasetIntentTagsApi(normalizedDatasetName, { timeout: 12000 });
-    tags = dedupeAndSortTags(extractTagNamesFromAnyPayload(response?.data));
-  } catch {
-    tags = [];
-  }
-
-  if (tags.length === 0) {
-    try {
-      const datasetResponse = await fetchDatasetByNameApi(normalizedDatasetName, { timeout: 12000 });
-      const intentRecords = extractIntentRecordsFromDatasetPayload(datasetResponse?.data);
-      tags = dedupeAndSortTags(
-        intentRecords.map((record) => String(record?.tag ?? "").trim()).filter(Boolean)
-      );
-    } catch {
-      tags = [];
-    }
-  }
-
-  datasetTagCacheByName.value.set(normalizedDatasetName, tags);
-  return tags;
-};
-
-const extractIntentRecordFromIntentPayload = (payload, tagHint = "") => {
-  const root = payload && typeof payload === "object" ? payload : {};
-  const candidates = [
-    root,
-    root?.data,
-    root?.intent,
-    root?.intent_data,
-    root?.record,
-    root?.item,
-    root?.result,
-    root?.data?.intent,
-    root?.data?.record,
-    root?.data?.item,
-    root?.data?.result,
-  ];
-
-  for (const candidate of candidates) {
-    const normalized = normalizeIntentRecord(candidate, tagHint);
-    if (normalized && (normalized.tag || normalized.patterns.length > 0)) {
-      return {
-        tag: String(normalized.tag || tagHint || "").trim(),
-        patterns: Array.isArray(normalized.patterns) ? normalized.patterns : [],
-      };
-    }
-  }
-
-  const fallbackTag = String(tagHint || "").trim();
-  return fallbackTag ? { tag: fallbackTag, patterns: [] } : null;
-};
-
-const fetchIntentRecordsForDataset = async (datasetName) => {
-  const normalizedDatasetName = String(datasetName ?? "").trim();
-  if (!normalizedDatasetName) {
-    return [];
-  }
-
-  if (datasetIntentRecordCacheByName.value.has(normalizedDatasetName)) {
-    return datasetIntentRecordCacheByName.value.get(normalizedDatasetName) || [];
-  }
-
-  const datasetMeta = datasets.value.find(
-    (dataset) => String(dataset?.name ?? "").trim() === normalizedDatasetName
-  );
-  const expectedIntentCount = Number(datasetMeta?.intent_count ?? 0);
-
-  let records = [];
-  try {
-    const datasetResponse = await fetchDatasetByNameApi(normalizedDatasetName, { timeout: 12000 });
-    records = extractIntentRecordsFromDatasetPayload(datasetResponse?.data);
-  } catch {
-    return [];
-  }
-
-  if (records.length === 0 && expectedIntentCount > 0) {
-    const tagNames = await fetchIntentTagNamesForDataset(normalizedDatasetName);
-    if (tagNames.length > 0) {
-      const intentResponses = await Promise.allSettled(
-        tagNames.map((tagName) =>
-          fetchDatasetIntentByTagApi(normalizedDatasetName, tagName, { timeout: 12000 })
-        )
-      );
-
-      const rebuiltRecords = [];
-      for (let index = 0; index < tagNames.length; index += 1) {
-        const tagName = String(tagNames[index] || "").trim();
-        const settled = intentResponses[index];
-        if (!tagName || settled?.status !== "fulfilled") {
-          continue;
-        }
-
-        const record = extractIntentRecordFromIntentPayload(settled.value?.data, tagName);
-        if (!record) {
-          continue;
-        }
-        rebuiltRecords.push(record);
-      }
-
-      records = rebuiltRecords;
-    }
-  }
-
-  const shouldCacheEmpty =
-    Number.isFinite(expectedIntentCount) && expectedIntentCount <= 0;
-  if (records.length > 0 || shouldCacheEmpty) {
-    datasetIntentRecordCacheByName.value.set(normalizedDatasetName, records);
-  }
-
-  if (!datasetTagCacheByName.value.has(normalizedDatasetName)) {
-    const tags = dedupeAndSortTags(records.map((record) => String(record?.tag ?? "").trim()).filter(Boolean));
-    datasetTagCacheByName.value.set(normalizedDatasetName, tags);
-  }
-
-  return records;
-};
-
-const hasReadyIntentRecordCache = (dataset) => {
-  const datasetName = String(dataset?.name ?? "").trim();
   if (!datasetName) {
-    return true;
-  }
-  if (!datasetIntentRecordCacheByName.value.has(datasetName)) {
-    return false;
+    return null;
   }
 
-  const cachedRecords = datasetIntentRecordCacheByName.value.get(datasetName);
-  if (!Array.isArray(cachedRecords)) {
-    return false;
+  if (kind === "intent" && tagName) {
+    return buildIntentSuggestionItem(datasetName, tagName);
   }
 
-  const intentCount = Number(dataset?.intent_count ?? 0);
-  if (Number.isFinite(intentCount) && intentCount > 0 && cachedRecords.length === 0) {
-    return false;
+  if (kind === "pattern" && tagName && pattern) {
+    return buildPatternSuggestionItem(datasetName, tagName, pattern);
   }
 
-  return true;
+  return buildDatasetSuggestionItem(datasetName);
 };
 
-const buildDatasetSearchSuggestions = (queryText, searchMode = datasetSearchMode.value) => {
-  const mode = String(searchMode || "dataset").trim().toLowerCase();
-  const includeDatasets = mode === "dataset";
-  const includeIntents = mode === "intent";
-  const includePatterns = mode === "pattern";
-  const rankedItems = [];
-  const normalized = normalizeSearchText(queryText);
-  const allDatasetNames = datasets.value
-    .map((dataset) => String(dataset?.name ?? "").trim())
-    .filter(Boolean);
-  const uniquePaths = new Set();
-
-  if (!normalized) {
-    if (!includeDatasets) {
-      return [];
-    }
-    return allDatasetNames
-      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }))
-      .slice(0, 12)
-      .map((datasetName) => buildDatasetSuggestionItem(datasetName));
-  }
-
-  const hasDatasetAndTagQuery = normalized.includes("/");
-  const [rawDatasetPart = "", rawTagPart = ""] = normalized
-    .split("/")
-    .map((part) => part.trim());
-
-  for (const datasetName of allDatasetNames) {
-    if (includeDatasets) {
-      const datasetNormalized = normalizeSearchText(datasetName);
-      const datasetScore = computeQueryTargetScore(queryText, datasetName);
-      if (datasetScore > 0 || datasetNormalized.includes(normalized)) {
-        const suggestion = buildDatasetSuggestionItem(datasetName);
-        if (!uniquePaths.has(suggestion.path)) {
-          uniquePaths.add(suggestion.path);
-          rankedItems.push({
-            ...suggestion,
-            score: datasetScore + 80,
-          });
-        }
-      }
-    }
-
-    if (!includeIntents && !includePatterns) {
-      continue;
-    }
-
-    if (includeIntents) {
-      const datasetTags = datasetTagCacheByName.value.get(datasetName) || [];
-      for (const tagName of datasetTags) {
-        const tagNormalized = normalizeSearchText(tagName);
-        if (!tagNormalized) {
-          continue;
-        }
-
-        const tagScore = computeQueryTargetScore(queryText, tagName);
-        const pathScore = computeQueryTargetScore(queryText, `${datasetName}/${tagName}`);
-        const datasetComponentScore = computeQueryTargetScore(queryText, datasetName);
-        const combinedScore =
-          Math.max(tagScore * 1.18, pathScore, datasetComponentScore * 0.82) + 120;
-
-        let scopedBoost = 0;
-        if (hasDatasetAndTagQuery) {
-          const datasetPartScore = rawDatasetPart
-            ? computeQueryTargetScore(rawDatasetPart, datasetName)
-            : 0;
-          const tagPartScore = rawTagPart
-            ? computeQueryTargetScore(rawTagPart, tagName)
-            : 0;
-          scopedBoost = datasetPartScore > 0 && tagPartScore > 0 ? 220 : 0;
-        }
-
-        if (combinedScore <= 0 && scopedBoost <= 0) {
-          continue;
-        }
-
-        const suggestion = buildIntentSuggestionItem(datasetName, tagName);
-        if (!uniquePaths.has(suggestion.path)) {
-          uniquePaths.add(suggestion.path);
-          rankedItems.push({
-            ...suggestion,
-            score: combinedScore + scopedBoost,
-          });
-        }
-      }
-    }
-
-    if (includePatterns) {
-      const intentRecords = datasetIntentRecordCacheByName.value.get(datasetName) || [];
-      for (const record of intentRecords) {
-        const tagName = String(record?.tag ?? "").trim();
-        if (!tagName) {
-          continue;
-        }
-
-        const patterns = Array.isArray(record?.patterns) ? record.patterns : [];
-        for (const pattern of patterns) {
-          const normalizedPattern = normalizeSearchText(pattern);
-          const comparablePattern = normalizeSearchComparableText(pattern);
-          const comparableQuery = normalizeSearchComparableText(queryText);
-          if (!normalizedPattern) {
-            continue;
-          }
-
-          const patternScore = computeQueryTargetScore(queryText, pattern);
-          const pathScore = computeQueryTargetScore(queryText, `${datasetName}/${tagName}`);
-          const baseScore = Math.max(patternScore * 1.25, pathScore * 0.76);
-          const directIncludes =
-            normalizedPattern.includes(normalized) ||
-            (comparableQuery && comparablePattern.includes(comparableQuery));
-          if (baseScore <= 0 && !directIncludes) {
-            continue;
-          }
-
-          const startsWithBoost = normalizedPattern.startsWith(normalized) ? 220 : 0;
-          const suggestion = buildPatternSuggestionItem(datasetName, tagName, pattern);
-          if (!uniquePaths.has(suggestion.path)) {
-            uniquePaths.add(suggestion.path);
-            rankedItems.push({
-              ...suggestion,
-              score: baseScore + startsWithBoost + 150,
-            });
-          }
-        }
-      }
-    }
-  }
-
-  rankedItems.sort((a, b) => {
-    if (b.score !== a.score) {
-      return b.score - a.score;
-    }
-    if (a.kind !== b.kind) {
-      const kindPriority = { pattern: 0, intent: 1, dataset: 2 };
-      return (kindPriority[a.kind] ?? 9) - (kindPriority[b.kind] ?? 9);
-    }
-    return a.primary.localeCompare(b.primary, undefined, {
-      sensitivity: "base",
-      numeric: true,
-    });
-  });
-
-  const maxSuggestions = includePatterns ? 60 : includeDatasets ? 80 : 40;
-  return rankedItems
-    .slice(0, maxSuggestions)
-    .map(({ score: _score, ...item }) => item);
-};
-
-const loadMissingDatasetTagCaches = async () => {
-  const missingDatasetNames = datasets.value
-    .map((dataset) => String(dataset?.name ?? "").trim())
-    .filter(Boolean)
-    .filter((datasetName) => !datasetTagCacheByName.value.has(datasetName));
-
-  if (missingDatasetNames.length === 0) {
-    return;
-  }
-
-  await Promise.allSettled(
-    missingDatasetNames.map((datasetName) => fetchIntentTagNamesForDataset(datasetName))
-  );
-};
-
-const loadMissingDatasetIntentRecordCaches = async () => {
-  const missingDatasetNames = datasets.value
-    .filter((dataset) => !hasReadyIntentRecordCache(dataset))
-    .map((dataset) => String(dataset?.name ?? "").trim())
-    .filter(Boolean);
-
-  if (missingDatasetNames.length === 0) {
-    return;
-  }
-
-  await Promise.allSettled(
-    missingDatasetNames.map((datasetName) => fetchIntentRecordsForDataset(datasetName))
-  );
-};
-
+// refreshDatasetSearchSuggestions: Async helper function used by this page.
 const refreshDatasetSearchSuggestions = async () => {
   const requestId = ++datasetSearchSuggestionRequestId.value;
   const queryText = String(datasetSearchQuery.value || "").trim();
-  const normalizedQuery = normalizeSearchText(queryText);
   const searchMode = String(datasetSearchMode.value || "dataset")
     .trim()
     .toLowerCase();
 
-  datasetSearchSuggestions.value = buildDatasetSearchSuggestions(queryText, searchMode);
-  activeDatasetSearchSuggestionIndex.value =
-    datasetSearchSuggestions.value.length > 0 ? 0 : -1;
-
-  if (!normalizedQuery) {
-    isDatasetSearchSuggestionLoading.value = false;
-    return;
-  }
-
-  let hasMissingCache = false;
-  if (searchMode === "intent") {
-    hasMissingCache = datasets.value.some((dataset) => {
-      const datasetName = String(dataset?.name ?? "").trim();
-      return datasetName && !datasetTagCacheByName.value.has(datasetName);
-    });
-  } else if (searchMode === "pattern") {
-    hasMissingCache = datasets.value.some((dataset) => !hasReadyIntentRecordCache(dataset));
-  }
-
-  if (!hasMissingCache) {
+  if (!queryText) {
+    if (searchMode === "dataset") {
+      datasetSearchSuggestions.value = datasets.value
+        .map((dataset) => String(dataset?.name ?? "").trim())
+        .filter(Boolean)
+        .sort((a, b) =>
+          a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })
+        )
+        .slice(0, 12)
+        .map((datasetName) => buildDatasetSuggestionItem(datasetName));
+      activeDatasetSearchSuggestionIndex.value =
+        datasetSearchSuggestions.value.length > 0 ? 0 : -1;
+    } else {
+      datasetSearchSuggestions.value = [];
+      activeDatasetSearchSuggestionIndex.value = -1;
+    }
     isDatasetSearchSuggestionLoading.value = false;
     return;
   }
 
   isDatasetSearchSuggestionLoading.value = true;
-  if (searchMode === "intent") {
-    await loadMissingDatasetTagCaches();
-  } else if (searchMode === "pattern") {
-    await loadMissingDatasetIntentRecordCaches();
-  }
-
-  if (requestId !== datasetSearchSuggestionRequestId.value) {
-    return;
-  }
-
-  datasetSearchSuggestions.value = buildDatasetSearchSuggestions(queryText, searchMode);
-  activeDatasetSearchSuggestionIndex.value =
-    datasetSearchSuggestions.value.length > 0 ? 0 : -1;
-  isDatasetSearchSuggestionLoading.value = false;
-};
-
-const findMatchingPatternByQuery = async (datasetName, queryText) => {
-  const normalizedQuery = normalizeSearchText(queryText);
-  const normalizedComparableQuery = normalizeSearchComparableText(queryText);
-  const intentRecords = await fetchIntentRecordsForDataset(datasetName);
-  for (const record of intentRecords) {
-    const patterns = Array.isArray(record?.patterns) ? record.patterns : [];
-    const matchedPattern = patterns.find((pattern) => {
-      const normalizedPattern = normalizeSearchText(pattern);
-      const comparablePattern = normalizeSearchComparableText(pattern);
-      return (
-        normalizedPattern.includes(normalizedQuery) ||
-        (normalizedComparableQuery && comparablePattern.includes(normalizedComparableQuery))
-      );
-    });
-    if (matchedPattern) {
-      return {
-        tag: String(record?.tag ?? "").trim(),
-        pattern: String(matchedPattern ?? "").trim(),
-      };
+  try {
+    const response = await fetchDatasetSearchSuggestionsApi(
+      queryText,
+      searchMode,
+      DATASET_SEARCH_SUGGESTION_LIMIT,
+      { timeout: 12000 }
+    );
+    if (requestId !== datasetSearchSuggestionRequestId.value) {
+      return;
     }
-  }
 
-  return { tag: "", pattern: "" };
+    const suggestions = Array.isArray(response?.data?.data)
+      ? response.data.data
+      : [];
+    datasetSearchSuggestions.value = suggestions
+      .map((item) => mapDatasetSearchSuggestionFromBackend(item))
+      .filter(Boolean);
+    activeDatasetSearchSuggestionIndex.value =
+      datasetSearchSuggestions.value.length > 0 ? 0 : -1;
+  } catch {
+    if (requestId !== datasetSearchSuggestionRequestId.value) {
+      return;
+    }
+    datasetSearchSuggestions.value = [];
+    activeDatasetSearchSuggestionIndex.value = -1;
+  } finally {
+    if (requestId !== datasetSearchSuggestionRequestId.value) {
+      return;
+    }
+    isDatasetSearchSuggestionLoading.value = false;
+  }
 };
 
+// goToIntentForm: Helper function used by this page.
 const goToIntentForm = (datasetName, tagName, queryText = "", options = {}) => {
   const jumpPattern = String(options?.jumpPattern ?? "").trim();
   const query = {
@@ -1424,6 +852,7 @@ const goToIntentForm = (datasetName, tagName, queryText = "", options = {}) => {
   });
 };
 
+// goToIntentInDataList: Helper function used by this page.
 const goToIntentInDataList = (datasetName, tagName) => {
   const normalizedDatasetName = String(datasetName ?? "").trim();
   const normalizedTagName = String(tagName ?? "").trim();
@@ -1440,6 +869,7 @@ const goToIntentInDataList = (datasetName, tagName) => {
   });
 };
 
+// toggleDatasetSearchModeMenu: Helper function used by this page.
 const toggleDatasetSearchModeMenu = () => {
   if (isDeepSearchingDatasets.value) {
     return;
@@ -1453,6 +883,7 @@ const toggleDatasetSearchModeMenu = () => {
   }
 };
 
+// selectDatasetSearchMode: Helper function used by this page.
 const selectDatasetSearchMode = (nextMode) => {
   const normalizedNextMode = String(nextMode || "")
     .trim()
@@ -1467,26 +898,30 @@ const selectDatasetSearchMode = (nextMode) => {
   isDatasetSearchModeMenuOpen.value = false;
   if (isDatasetSearchFocused.value) {
     showDatasetSearchSuggestions.value = true;
-    refreshDatasetSearchSuggestions();
+    scheduleDatasetSearchSuggestionsRefresh(0);
   } else {
     closeDatasetSearchSuggestions();
   }
 };
 
+// closeDatasetSearchSuggestions: Helper function used by this page.
 const closeDatasetSearchSuggestions = () => {
+  clearDatasetSearchDebounce();
   showDatasetSearchSuggestions.value = false;
   activeDatasetSearchSuggestionIndex.value = -1;
   isDatasetSearchSuggestionLoading.value = false;
   datasetSearchSuggestionRequestId.value += 1;
 };
 
+// openDatasetSearchSuggestions: Helper function used by this page.
 const openDatasetSearchSuggestions = () => {
   isDatasetSearchFocused.value = true;
   isDatasetSearchModeMenuOpen.value = false;
   showDatasetSearchSuggestions.value = true;
-  refreshDatasetSearchSuggestions();
+  scheduleDatasetSearchSuggestionsRefresh(0);
 };
 
+// handleDatasetSearchBlur: Helper function used by this page.
 const handleDatasetSearchBlur = () => {
   isDatasetSearchFocused.value = false;
   window.setTimeout(() => {
@@ -1498,6 +933,7 @@ const handleDatasetSearchBlur = () => {
   }, 110);
 };
 
+// selectDatasetSearchSuggestion: Helper function used by this page.
 const selectDatasetSearchSuggestion = (item) => {
   if (!item || typeof item !== "object") {
     return;
@@ -1530,6 +966,7 @@ const selectDatasetSearchSuggestion = (item) => {
   }
 };
 
+// moveDatasetSuggestion: Helper function used by this page.
 const moveDatasetSuggestion = (direction) => {
   if (!showDatasetSearchSuggestions.value) {
     showDatasetSearchSuggestions.value = true;
@@ -1551,6 +988,7 @@ const moveDatasetSuggestion = (direction) => {
     currentIndex < 0 ? total - 1 : (currentIndex - 1 + total) % total;
 };
 
+// handleDatasetSearchEnter: Async helper function used by this page.
 const handleDatasetSearchEnter = async () => {
   if (isDeepSearchingDatasets.value || isLoading.value) {
     return;
@@ -1566,11 +1004,7 @@ const handleDatasetSearchEnter = async () => {
     return;
   }
 
-  if (
-    searchMode !== "pattern" &&
-    showDatasetSearchSuggestions.value &&
-    datasetSearchSuggestions.value.length > 0
-  ) {
+  if (showDatasetSearchSuggestions.value && datasetSearchSuggestions.value.length > 0) {
     const selectedIndex =
       activeDatasetSearchSuggestionIndex.value >= 0
         ? activeDatasetSearchSuggestionIndex.value
@@ -1582,130 +1016,50 @@ const handleDatasetSearchEnter = async () => {
     }
   }
 
-  if (searchMode === "dataset") {
-    const exactDataset = datasets.value.find(
-      (dataset) => normalizeSearchText(dataset?.name) === normalizedQuery
-    );
-    if (exactDataset?.name) {
-      goPageDetail(exactDataset.name, queryText);
+  isDeepSearchingDatasets.value = true;
+  try {
+    await refreshDatasetSearchSuggestions();
+    if (datasetSearchSuggestions.value.length > 0) {
+      selectDatasetSearchSuggestion(datasetSearchSuggestions.value[0]);
       return;
     }
 
-    const fuzzyDataset = datasets.value.find((dataset) =>
-      normalizeSearchText(dataset?.name).includes(normalizedQuery)
-    );
-    if (fuzzyDataset?.name) {
-      goPageDetail(fuzzyDataset.name, queryText);
-      return;
-    }
-
-    await alertDialog(`No dataset matched "${queryText}".`, {
+    const noMatchMessage =
+      searchMode === "intent"
+        ? `No intent tag matched "${queryText}".`
+        : searchMode === "pattern"
+          ? `No pattern matched "${queryText}".`
+          : `No dataset matched "${queryText}".`;
+    await alertDialog(noMatchMessage, {
       title: "Search Dataset",
       variant: "warning",
     });
-    return;
-  }
-
-  isDeepSearchingDatasets.value = true;
-  try {
-    if (searchMode === "intent") {
-      for (const dataset of datasets.value) {
-        const datasetName = String(dataset?.name ?? "").trim();
-        if (!datasetName) {
-          continue;
-        }
-
-        let matchedTag = "";
-        try {
-          matchedTag = await findMatchingTagByName(datasetName, normalizedQuery);
-        } catch {
-          matchedTag = "";
-        }
-
-        if (matchedTag) {
-          goToIntentInDataList(datasetName, matchedTag);
-          return;
-        }
-      }
-
-      for (const dataset of datasets.value) {
-        const datasetName = String(dataset?.name ?? "").trim();
-        if (!datasetName) {
-          continue;
-        }
-
-        let matched = { tag: "", pattern: "" };
-        try {
-          matched = await findMatchingPatternByQuery(datasetName, queryText);
-        } catch {
-          matched = { tag: "", pattern: "" };
-        }
-
-        if (matched.tag) {
-          goToIntentInDataList(datasetName, matched.tag);
-          return;
-        }
-      }
-
-      await alertDialog(`No intent tag or pattern matched "${queryText}".`, {
-        title: "Search Dataset",
-        variant: "warning",
-      });
-      return;
-    }
-
-    if (searchMode === "pattern") {
-      for (const dataset of datasets.value) {
-        const datasetName = String(dataset?.name ?? "").trim();
-        if (!datasetName) {
-          continue;
-        }
-
-        let matched = { tag: "", pattern: "" };
-        try {
-          matched = await findMatchingPatternByQuery(datasetName, queryText);
-        } catch {
-          matched = { tag: "", pattern: "" };
-        }
-
-        if (matched.tag) {
-          goToIntentForm(datasetName, matched.tag, queryText, {
-            jumpPattern: matched.pattern || queryText,
-          });
-          return;
-        }
-      }
-
-      await alertDialog(`No pattern matched "${queryText}".`, {
-        title: "Search Dataset",
-        variant: "warning",
-      });
-      return;
-    }
   } finally {
     isDeepSearchingDatasets.value = false;
-    if (isDatasetSearchFocused.value) {
-      showDatasetSearchSuggestions.value = true;
-      refreshDatasetSearchSuggestions();
-    }
+    closeDatasetSearchSuggestions();
   }
 };
 
+// getDatasetFormatKey: Helper function used by this page.
 const getDatasetFormatKey = (dataset) => String(dataset?.id ?? dataset?.name ?? "");
 
+// getFileExtension: Helper function used by this page.
 const getFileExtension = (fileName) =>
   String(fileName || "")
     .toLowerCase()
     .split(".")
     .pop();
 
+// getFileNameWithoutExtension: Helper function used by this page.
 const getFileNameWithoutExtension = (fileName) =>
   String(fileName || "")
     .replace(/\.[^/.]+$/, "")
     .trim();
 
+// normalizeDatasetNameInput: Helper function used by this page.
 const normalizeDatasetNameInput = (name) => String(name || "").trim();
 
+// checkDatasetNameConflict: Async helper function used by this page.
 const checkDatasetNameConflict = async (normalizedDatasetName, sourceNameKey = null) => {
   const hasNameConflict = datasets.value.some((dataset) => {
     const existingName = normalizeDatasetNameInput(dataset?.name);
@@ -1726,51 +1080,141 @@ const checkDatasetNameConflict = async (normalizedDatasetName, sourceNameKey = n
   return false;
 };
 
-const sanitizeDownloadFileStem = (name) => {
-  const normalized = String(name || "")
-    .trim()
-    .replace(/[^a-zA-Z0-9._-]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_+|_+$/g, "");
-
-  return normalized || "dataset";
-};
-
-const triggerBrowserDownload = (fileName, payload, mimeType) => {
-  const blob = new Blob([payload], { type: mimeType });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  window.URL.revokeObjectURL(url);
-};
-
-const extractFileNameFromContentDisposition = (headerValue) => {
-  const rawHeader = String(headerValue || "").trim();
-  if (!rawHeader) {
-    return "";
+// doesDatasetNameExist: Helper function used by this page.
+const doesDatasetNameExist = (datasetName, excludeName = "") => {
+  const normalizedCandidate = normalizeDatasetNameInput(datasetName);
+  const normalizedExclude = normalizeDatasetNameInput(excludeName);
+  if (!normalizedCandidate) {
+    return false;
   }
-
-  const utf8Match = rawHeader.match(/filename\*=UTF-8''([^;]+)/i);
-  if (utf8Match?.[1]) {
-    try {
-      return decodeURIComponent(utf8Match[1]).replace(/^\"|\"$/g, "");
-    } catch {
-      return utf8Match[1].replace(/^\"|\"$/g, "");
+  return datasets.value.some((dataset) => {
+    const existingName = normalizeDatasetNameInput(dataset?.name);
+    if (!existingName) {
+      return false;
     }
-  }
-
-  const basicMatch = rawHeader.match(/filename=([^;]+)/i);
-  if (basicMatch?.[1]) {
-    return basicMatch[1].trim().replace(/^\"|\"$/g, "");
-  }
-
-  return "";
+    if (normalizedExclude && existingName === normalizedExclude) {
+      return false;
+    }
+    return existingName === normalizedCandidate;
+  });
 };
 
+// resolveImportTargetDatasetName: Async helper function used by this page.
+const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => {
+  const normalizedDefaultName =
+    normalizeDatasetNameInput(defaultName) || "imported_dataset";
+  let targetDatasetName = normalizedDefaultName;
+  let datasetExists = doesDatasetNameExist(normalizedDefaultName);
+  let previewPayload = null;
+
+  try {
+    const preview = await previewDatasetImportPayload({
+      file,
+      datasetName: normalizedDefaultName,
+      format,
+      importMode: "update_existing",
+      previewApi: previewDatasetImportApi,
+    });
+    previewPayload = preview;
+    const previewTargetName = getPreviewTargetDatasetName(preview, normalizedDefaultName);
+    if (previewTargetName) {
+      targetDatasetName = previewTargetName;
+    }
+    datasetExists = getPreviewDatasetExists(preview, datasetExists);
+  } catch (error) {
+    if (error?.response) {
+      await alertDialog(
+        getApiErrorMessage(error, "Dataset import preview failed. Please check file structure."),
+        {
+          title: "Import Dataset",
+          variant: "error",
+        }
+      );
+      return null;
+    }
+    // Keep import usable if preview endpoint is unavailable.
+    console.warn("Dataset import preview failed; fallback to local conflict check.", error);
+  }
+
+  if (!datasetExists) {
+    const confirmedCreateNew = await confirmDialog(
+      `Are you sure you want to import as new dataset "${targetDatasetName}"?`,
+      {
+        title: "Import Dataset",
+        variant: "warning",
+        confirmText: "Import",
+        cancelText: "Cancel",
+      }
+    );
+    if (!confirmedCreateNew) {
+      return null;
+    }
+    return {
+      datasetName: targetDatasetName,
+      importMode: "create_copy",
+      previewPayload: null,
+    };
+  }
+
+  const conflictMessage = buildImportConflictChoiceMessage(
+    buildImportSuccessSummaryMessage(previewPayload)
+  );
+
+  const conflictChoice = await choiceDialog(
+    conflictMessage,
+    {
+      title: `Dataset "${targetDatasetName}" already exists`,
+      variant: "warning",
+      confirmText: "Update",
+      denyText: "Create new",
+      cancelText: "Cancel",
+    }
+  );
+
+  if (conflictChoice === "confirm") {
+    const confirmedUpdate = await confirmDialog(
+      `Are you sure you want to update dataset "${targetDatasetName}"?`,
+      {
+        title: "Import Dataset",
+        variant: "warning",
+        confirmText: "Update",
+        cancelText: "Cancel",
+      }
+    );
+    if (!confirmedUpdate) {
+      return null;
+    }
+    return {
+      datasetName: targetDatasetName,
+      importMode: "update_existing",
+      previewPayload,
+    };
+  }
+
+  if (conflictChoice === "deny") {
+    const confirmedCreate = await confirmDialog(
+      `Are you sure you want to create new dataset from "${targetDatasetName}"?`,
+      {
+        title: "Import Dataset",
+        variant: "warning",
+        confirmText: "Create new",
+        cancelText: "Cancel",
+      }
+    );
+    if (!confirmedCreate) {
+      return null;
+    }
+    return {
+      datasetName: targetDatasetName,
+      importMode: "create_copy",
+      previewPayload: null,
+    };
+  }
+
+  return null;
+};
+
+// uploadDatasetFile: Async helper function used by this page.
 const uploadDatasetFile = async (file, datasetName, options = {}) => {
   const normalizedDatasetName = normalizeDatasetNameInput(datasetName);
   const onUploadProgress =
@@ -1787,14 +1231,17 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const params = {};
   if (normalizedDatasetName) {
     formData.append("dataset_name", normalizedDatasetName);
-    params.dataset_name = normalizedDatasetName;
   }
-  if (normalizedFormat) {
-    params.format = normalizedFormat;
-  }
+  const importMode = String(options.importMode || "")
+    .trim()
+    .toLowerCase();
+  const params = buildImportRequestParams({
+    datasetName: normalizedDatasetName,
+    format: normalizedFormat,
+    importMode,
+  });
 
   return importDatasetApi(formData, {
     params,
@@ -1807,32 +1254,18 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
   });
 };
 
+// fetchDatasets: Async helper function used by this page.
 const fetchDatasets = async () => {
   isLoading.value = true;
   try {
     const response = await fetchDatasetsApi();
     datasets.value = response.data.data || [];
-    const validDatasetNames = new Set(
-      datasets.value.map((dataset) => String(dataset?.name ?? "").trim()).filter(Boolean)
-    );
-    for (const cachedName of datasetTagCacheByName.value.keys()) {
-      if (!validDatasetNames.has(cachedName)) {
-        datasetTagCacheByName.value.delete(cachedName);
-      }
-    }
-    for (const cachedName of datasetIntentRecordCacheByName.value.keys()) {
-      if (!validDatasetNames.has(cachedName)) {
-        datasetIntentRecordCacheByName.value.delete(cachedName);
-      }
-    }
     if (isDatasetSearchFocused.value && showDatasetSearchSuggestions.value) {
-      refreshDatasetSearchSuggestions();
+      scheduleDatasetSearchSuggestionsRefresh(0);
     }
   } catch (error) {
     console.error("Error fetching datasets:", error);
     datasets.value = [];
-    datasetTagCacheByName.value.clear();
-    datasetIntentRecordCacheByName.value.clear();
   } finally {
     isLoading.value = false;
   }
@@ -1845,7 +1278,7 @@ watch(
       return;
     }
     showDatasetSearchSuggestions.value = true;
-    refreshDatasetSearchSuggestions();
+    scheduleDatasetSearchSuggestionsRefresh();
   }
 );
 
@@ -1858,7 +1291,7 @@ watch(
       return;
     }
     showDatasetSearchSuggestions.value = true;
-    refreshDatasetSearchSuggestions();
+    scheduleDatasetSearchSuggestionsRefresh();
   }
 );
 
@@ -1903,11 +1336,13 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  clearDatasetSearchDebounce();
   currentOperationAbortController.value?.abort();
   endCancelableOperation();
   clearOperationStatusHideTimer();
 });
 
+// toggleTemplateMenu: Helper function used by this page.
 const toggleTemplateMenu = () => {
   if (isImporting.value || isExporting.value) {
     return;
@@ -1920,6 +1355,7 @@ const toggleTemplateMenu = () => {
   }
 };
 
+// toggleImportMenu: Helper function used by this page.
 const toggleImportMenu = () => {
   if (isImporting.value || isExporting.value) {
     return;
@@ -1932,6 +1368,7 @@ const toggleImportMenu = () => {
   }
 };
 
+// toggleExportMenu: Helper function used by this page.
 const toggleExportMenu = (menuKey) => {
   if (isImporting.value || isExporting.value) {
     return;
@@ -1944,14 +1381,17 @@ const toggleExportMenu = (menuKey) => {
     isDatasetSearchModeMenuOpen.value = false;
   }
 };
+// openModal: Function handling page workflow.
 function openModal() {
   isModalVisible.value = true;
 }
+// addnewDataset: Function handling page workflow.
 function addnewDataset() {
   editingDataset.value = null;
   openModal();
 }
 
+// closeModal: Function handling page workflow.
 function closeModal() {
   isModalVisible.value = false;
   // Reset form fields
@@ -1959,6 +1399,7 @@ function closeModal() {
   newDatasetDescription.value = "";
 }
 
+// updateDatasetMetadataByName: Async function handling page workflow.
 async function updateDatasetMetadataByName(datasetName, payload) {
   const requestBody = {
     name: payload.name,
@@ -1969,6 +1410,7 @@ async function updateDatasetMetadataByName(datasetName, payload) {
 }
 
 
+// handleDeleteDataset: Async function handling page workflow.
 async function handleDeleteDataset(dbName) {
   const confirmed = await confirmDialog(
     "Are you sure you want to delete this dataset?",
@@ -1999,6 +1441,7 @@ async function handleDeleteDataset(dbName) {
   }
 }
 
+// openEditModal: Function handling page workflow.
 function openEditModal(dataset) {
   // Set the item to be edited
   editingDataset.value = dataset;
@@ -2012,6 +1455,7 @@ function openEditModal(dataset) {
   openModal();
 }
 
+// handleSubmit: Async function handling page workflow.
 async function handleSubmit() {
   if (isSubmitting.value) return;
   if (!newDatasetName.value) {
@@ -2103,6 +1547,7 @@ async function handleSubmit() {
     isSubmitting.value = false;
   }
 }
+// goPageDetail: Function handling page workflow.
 function goPageDetail(name, queryText = "") {
   router.push({
     name: "dataList",
@@ -2110,6 +1555,7 @@ function goPageDetail(name, queryText = "") {
     query: getSearchQueryParams(queryText),
   });
 }
+// handleDuplicateDataset: Async function handling page workflow.
 async function handleDuplicateDataset(dbName) {
   const confirmed = await confirmDialog(
     "Are you sure you want to duplicate this dataset?",
@@ -2148,6 +1594,7 @@ async function handleDuplicateDataset(dbName) {
   }
 }
 
+// handleExportDataset: Async function handling page workflow.
 async function handleExportDataset(dbName, exportFormat = "json") {
   if (isImporting.value) {
     await alertDialog("Please wait for the current import to finish.", {
@@ -2225,13 +1672,9 @@ async function handleExportDataset(dbName, exportFormat = "json") {
     const fileName =
       extractFileNameFromContentDisposition(res?.headers?.["content-disposition"]) ||
       fallbackFileName;
-    const mimeType = String(res?.headers?.["content-type"] || "").trim() || (
-      normalizedFormat === "xlsx"
-        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        : normalizedFormat === "csv"
-          ? "text/csv;charset=utf-8"
-          : "application/json"
-    );
+    const mimeType =
+      String(res?.headers?.["content-type"] || "").trim() ||
+      getDatasetFileMimeType(normalizedFormat);
     triggerBrowserDownload(fileName, res.data, mimeType);
     showOperationStatus({
       title: exportTitle,
@@ -2271,11 +1714,13 @@ async function handleExportDataset(dbName, exportFormat = "json") {
   }
 }
 
+// chooseExportFormat: Async function handling page workflow.
 async function chooseExportFormat(dbName, format) {
   activeExportMenuKey.value = "";
   await handleExportDataset(dbName, format);
 }
 
+// downloadTemplateFile: Async function handling page workflow.
 async function downloadTemplateFile(format = "json") {
   if (isImporting.value || isExporting.value) {
     return;
@@ -2297,13 +1742,9 @@ async function downloadTemplateFile(format = "json") {
       extractFileNameFromContentDisposition(response?.headers?.["content-disposition"]) ||
       fallbackFileName;
 
-    const mimeType = String(response?.headers?.["content-type"] || "").trim() || (
-      selectedFormat === "xlsx"
-        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        : selectedFormat === "csv"
-          ? "text/csv;charset=utf-8"
-          : "application/json"
-    );
+    const mimeType =
+      String(response?.headers?.["content-type"] || "").trim() ||
+      getDatasetFileMimeType(selectedFormat);
 
     triggerBrowserDownload(fileName, response.data, mimeType);
   } catch (error) {
@@ -2315,6 +1756,7 @@ async function downloadTemplateFile(format = "json") {
   }
 }
 
+// getImportAcceptByFormat: Helper function used by this page.
 const getImportAcceptByFormat = (format) => {
   if (format === "json") {
     return ".json,application/json";
@@ -2325,6 +1767,7 @@ const getImportAcceptByFormat = (format) => {
   return ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 };
 
+// triggerImportDataset: Function handling page workflow.
 function triggerImportDataset(format = "json") {
   if (isImporting.value || isExporting.value) {
     return;
@@ -2341,6 +1784,7 @@ function triggerImportDataset(format = "json") {
   input.click();
 }
 
+// handleImportDataset: Async function handling page workflow.
 async function handleImportDataset(event) {
   const input = event?.target;
   const file = input?.files?.[0];
@@ -2358,12 +1802,6 @@ async function handleImportDataset(event) {
     getFileNameWithoutExtension(file.name)
   );
 
-  if (await checkDatasetNameConflict(fileNameWithoutExt)) {
-    if (input) {
-      input.value = "";
-    }
-    return;
-  }
   const extension = getFileExtension(file.name);
   const fallbackFormat = supportedFileFormats.includes(selectedImportFormat.value)
     ? selectedImportFormat.value
@@ -2383,6 +1821,19 @@ async function handleImportDataset(event) {
   }
 
   const defaultImportName = fileNameWithoutExt || "imported_dataset";
+  const importTarget = await resolveImportTargetDatasetName({
+    file,
+    defaultName: defaultImportName,
+    format: normalizedFormat,
+  });
+  if (!importTarget) {
+    if (input) {
+      input.value = "";
+    }
+    return;
+  }
+  const targetImportName = importTarget.datasetName;
+  const importSuccessSummary = buildImportSuccessSummaryMessage(importTarget.previewPayload);
   const importTitle = `Importing ${file.name || "dataset file"}`;
   const updateUploadProgress = (progressEvent) => {
     const total = Number(progressEvent?.total ?? 0);
@@ -2415,11 +1866,16 @@ async function handleImportDataset(event) {
   });
 
   try {
-    await uploadDatasetFile(file, defaultImportName, {
+    const importResponse = await uploadDatasetFile(file, targetImportName, {
       format: normalizedFormat,
+      importMode: importTarget.importMode,
       onUploadProgress: updateUploadProgress,
       signal: operationController.signal,
     });
+    const importedDatasetName = extractImportedDatasetNameFromImportResponse(
+      importResponse,
+      targetImportName
+    );
 
     showOperationStatus({
       title: importTitle,
@@ -2430,7 +1886,11 @@ async function handleImportDataset(event) {
     });
     await fetchDatasets();
     dismissOperationStatus();
-    await alertDialog("Dataset imported successfully!", {
+    const successMessageParts = [`Dataset "${importedDatasetName}" imported successfully!`];
+    if (importSuccessSummary) {
+      successMessageParts.push(importSuccessSummary);
+    }
+    await alertDialog(successMessageParts.join("\n\n"), {
       title: "Import Dataset",
       variant: "success",
     });

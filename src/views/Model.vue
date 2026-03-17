@@ -1,3 +1,4 @@
+<!-- File: src/views/Model.vue | Purpose: Model detail page controller and UI template. -->
 <template>
   <AppShell>
     <main class="feature-stage">
@@ -18,8 +19,10 @@
             </div>
             <div v-else>
               <div class="model-detail-container" v-if="model">
-                <h1 class="top-title" v-if="model.display_name">{{ model.display_name }}</h1>
-                <h1 class="top-title" v-else>{{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}</h1>
+                <h1 class="top-title" v-if="model.display_name" :title="model.display_name">{{ model.display_name }}</h1>
+                <h1 class="top-title" v-else :title="`${getModelTypeLabel(model.model_type)} ${model.model_id}`">
+                  {{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}
+                </h1>
 
                 <div class="detail-card">
                   <div class="model-details-header">
@@ -43,7 +46,9 @@
                     </p>
                     <p class="model-detail-item">
                       <strong>Source Dataset:</strong>
-                      {{ model.dataset_name }}
+                      <span class="model-detail-value-text" :title="model.dataset_name">
+                        {{ model.dataset_name }}
+                      </span>
                     </p>
                     <p class="model-detail-item">
                       <strong>Oversampler:</strong>
@@ -328,6 +333,11 @@
 </template>
 
 <script setup>
+/**
+ * Purpose: Model detail page (metadata, metrics dashboard, matrix, exports, and delete/chat actions).
+ * Used by: Route `/model/:id`.
+ * Created for: Give one complete inspection surface for trained model quality and configuration.
+ */
 import { computed, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
@@ -341,45 +351,92 @@ import {
   fetchTrainedModelsFullApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
+import { downloadBlob } from "../composables/fileDownload";
 import {
   MODEL_TYPE_SGD,
   getModelTypeLabel,
   normalizeModelType,
 } from "../composables/modelType";
+import {
+  buildMetricsOverview,
+  buildPerformanceRows,
+  buildTrainingConfiguration,
+  extractModelList,
+  filterPerformanceRows,
+  findModelById,
+  hasTrainingConfigurationSections,
+  normalizeModelId,
+  normalizePerformanceSearchQuery,
+  parseMetricsPayload,
+  resolveModelIdentifier,
+  resolveOversamplerLabel,
+  resolveTotalIntentCount,
+  sortPerformanceRows,
+  toFiniteNumber,
+} from "../composables/modelDetailUtils";
 import { useAppDialog } from "../composables/useAppDialog";
 import { purgeChatHistoryForModel } from "../composables/chatHistoryCleanup";
 import { useClickOutside } from "../composables/useClickOutside";
+import { createStoredZipBlob } from "../composables/zipBlob";
+import {
+  CHAT_MODEL_SELECTION_STORAGE_KEY,
+  MODEL_DETAIL_SNAPSHOT_STORAGE_KEY,
+} from "../composables/storageKeys";
+import {
+  readSessionStorageJson,
+  writeLocalStorageJson,
+  writeSessionStorageJson,
+} from "../composables/storageJson";
 
+// router: Router instance used for navigation actions.
 const router = useRouter();
+// route: Current route object (params/query/path info).
 const route = useRoute();
+// Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog } = useAppDialog();
-const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
-const MODEL_DETAIL_SNAPSHOT_STORAGE_KEY = "fsa:model:detail-snapshots";
 
-// Retrieve stored models from TrainingPage (mock persistence)
+// Core model payload + metric payload.
 const model = ref();
 
+// performance: Reactive state bound to template behavior.
 const performance = ref();
+// accuracy: Reactive state bound to template behavior.
 const accuracy = ref(null);
+// summary: Reactive state bound to template behavior.
 const summary = ref();
+// isLoading: Reactive state bound to template behavior.
 const isLoading = ref(true);
+// modelLoadError: Reactive state bound to template behavior.
 const modelLoadError = ref("");
+// collapsedPerformanceSections: Reactive state bound to template behavior.
 const collapsedPerformanceSections = ref({
   dashboard: false,
   matrix: false,
 });
+// performanceSearchQuery: Reactive state bound to template behavior.
 const performanceSearchQuery = ref("");
+// performanceSortKey: Reactive state bound to template behavior.
 const performanceSortKey = ref("classId");
+// performanceSortDirection: Reactive state bound to template behavior.
 const performanceSortDirection = ref("asc");
+// performanceSortKeyMenuRef: Reactive state bound to template behavior.
 const performanceSortKeyMenuRef = ref(null);
+// isPerformanceSortKeyMenuOpen: Reactive state bound to template behavior.
 const isPerformanceSortKeyMenuOpen = ref(false);
+// performanceExportMenuRef: Reactive state bound to template behavior.
 const performanceExportMenuRef = ref(null);
+// isPerformanceExportMenuOpen: Reactive state bound to template behavior.
 const isPerformanceExportMenuOpen = ref(false);
+// isExportingPerformanceSummaryPng: Reactive state bound to template behavior.
 const isExportingPerformanceSummaryPng = ref(false);
+// confusionMatrixValues: Reactive state bound to template behavior.
 const confusionMatrixValues = ref([]);
+// confusionMatrixLabels: Reactive state bound to template behavior.
 const confusionMatrixLabels = ref([]);
+// confusionTopK: Reactive state bound to template behavior.
 const confusionTopK = ref(10);
 
+// Sort controls for performance matrix table and chart export menus.
 const performanceSortOptions = [
   { value: "classId", label: "Class ID" },
   { value: "label", label: "Intent name" },
@@ -389,392 +446,80 @@ const performanceSortOptions = [
   { value: "support", label: "Support" },
 ];
 
+// confusionTopKOptions: Constant options/config data for this page.
 const confusionTopKOptions = [5, 10, 20, 30];
 
-const normalizeModelId = (value) => {
-  const normalized = String(value ?? "").trim();
-  if (!normalized) {
-    return "";
-  }
-  const lower = normalized.toLowerCase();
-  if (lower === "undefined" || lower === "null") {
-    return "";
-  }
-  return normalized;
-};
-
+// Canonical model id from route; guards empty/invalid ids.
 const routeModelId = computed(() => normalizeModelId(route.params.id));
 
-const resolveModelIdentifier = (value, fallback = "") =>
-  normalizeModelId(value?.model_id ?? value?.id ?? fallback ?? "");
-
-const isSameModelId = (left, right) => {
-  const a = normalizeModelId(left);
-  const b = normalizeModelId(right);
-  if (!a || !b) {
-    return false;
-  }
-
-  const aAsInt = Number.parseInt(a, 10);
-  const bAsInt = Number.parseInt(b, 10);
-  const isAIntegerString = String(aAsInt) === a;
-  const isBIntegerString = String(bAsInt) === b;
-
-  if (isAIntegerString && isBIntegerString) {
-    return aAsInt === bAsInt;
-  }
-
-  return a === b;
-};
-
-const toFiniteNumber = (value, fallback = 0) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
-
-const isPerformanceMetricObject = (value) => {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-  return ["precision", "recall", "f1-score", "support"].some((key) =>
-    Number.isFinite(Number(value[key]))
-  );
-};
-
-const RESERVED_METRIC_KEYS = new Set([
-  "accuracy",
-  "macro avg",
-  "weighted avg",
-  "micro avg",
-  "samples avg",
-]);
-
-const toNormalizedSquareMatrix = (candidate) => {
-  if (!Array.isArray(candidate) || candidate.length === 0) {
-    return [];
-  }
-
-  const numericRows = candidate
-    .filter((row) => Array.isArray(row))
-    .map((row) => row.map((cell) => Math.max(0, toFiniteNumber(cell, 0))));
-
-  if (numericRows.length === 0) {
-    return [];
-  }
-
-  const size = Math.max(numericRows.length, ...numericRows.map((row) => row.length));
-  return Array.from({ length: size }, (_, rowIndex) =>
-    Array.from({ length: size }, (_, colIndex) => {
-      const row = numericRows[rowIndex];
-      return Array.isArray(row) ? toFiniteNumber(row[colIndex], 0) : 0;
-    })
-  );
-};
-
-const buildFallbackConfusionLabels = (size, classLabels) => {
-  return Array.from({ length: size }, (_, index) => {
-    const classLabel = String(classLabels[index] || "").trim();
-    return classLabel || `Class ${index + 1}`;
-  });
-};
-
-const extractConfusionData = (metricsSource, classLabels = []) => {
-  if (!metricsSource || typeof metricsSource !== "object") {
-    return { labels: [], matrix: [] };
-  }
-
-  const rootConfusionLabels = Array.isArray(metricsSource.confusion_labels)
-    ? metricsSource.confusion_labels
-    : Array.isArray(metricsSource.confusionLabels)
-      ? metricsSource.confusionLabels
-      : [];
-
-  const candidates = [
-    metricsSource.confusion_matrix,
-    metricsSource.confusionMatrix,
-    metricsSource.confusion,
-  ];
-
-  let matrixCandidate = null;
-  let labelsCandidate = rootConfusionLabels.slice();
-
-  for (const candidate of candidates) {
-    if (!candidate) {
-      continue;
-    }
-
-    if (Array.isArray(candidate)) {
-      matrixCandidate = candidate;
-      break;
-    }
-
-    if (typeof candidate === "object") {
-      const nestedMatrix = Array.isArray(candidate.matrix)
-        ? candidate.matrix
-        : Array.isArray(candidate.values)
-          ? candidate.values
-          : Array.isArray(candidate.data)
-            ? candidate.data
-            : null;
-
-      if (nestedMatrix) {
-        matrixCandidate = nestedMatrix;
-      }
-
-      if (labelsCandidate.length === 0) {
-        labelsCandidate = Array.isArray(candidate.labels)
-          ? candidate.labels
-          : Array.isArray(candidate.class_labels)
-            ? candidate.class_labels
-            : Array.isArray(candidate.classes)
-              ? candidate.classes
-              : [];
-      }
-
-      if (matrixCandidate) {
-        break;
-      }
-    }
-  }
-
-  const matrix = toNormalizedSquareMatrix(matrixCandidate);
-  if (matrix.length === 0) {
-    return { labels: [], matrix: [] };
-  }
-
-  const labels =
-    Array.isArray(labelsCandidate) && labelsCandidate.length > 0
-      ? labelsCandidate.map((label) => String(label || "").trim())
-      : buildFallbackConfusionLabels(matrix.length, classLabels);
-
-  const normalizedLabels = Array.from({ length: matrix.length }, (_, index) => {
-    const label = String(labels[index] || "").trim();
-    if (label) {
-      return label;
-    }
-    return String(classLabels[index] || "").trim() || `Class ${index + 1}`;
-  });
-
-  return {
-    labels: normalizedLabels,
-    matrix,
-  };
-};
-
+// Apply/normalize metrics from backend into chart/table-ready state.
 const applyMetricsPayload = (rawMetrics) => {
-  const metricsSource =
-    rawMetrics && typeof rawMetrics === "object"
-      ? rawMetrics
-      : (() => {
-        try {
-          return typeof rawMetrics === "string" ? JSON.parse(rawMetrics) : null;
-        } catch {
-          return null;
-        }
-      })();
-
-  if (!metricsSource || typeof metricsSource !== "object") {
+  const parsedMetrics = parseMetricsPayload(rawMetrics);
+  if (!parsedMetrics) {
     return false;
   }
 
-  const nextAccuracy = Number(metricsSource.accuracy);
-  accuracy.value = Number.isFinite(nextAccuracy) ? nextAccuracy : null;
-
-  summary.value = {
-    "macro avg": metricsSource["macro avg"] || {},
-    "weighted avg": metricsSource["weighted avg"] || {},
-  };
-
-  const classEntries = Object.entries(metricsSource).filter(
-    ([key, value]) => !RESERVED_METRIC_KEYS.has(String(key)) && isPerformanceMetricObject(value)
-  );
-
-  performance.value = Object.fromEntries(classEntries);
-
-  const classLabels = classEntries.map(([label]) => String(label || "").trim());
-  const confusionPayload = extractConfusionData(metricsSource, classLabels);
-  confusionMatrixValues.value = confusionPayload.matrix;
-  confusionMatrixLabels.value = confusionPayload.labels;
+  accuracy.value = parsedMetrics.accuracy;
+  summary.value = parsedMetrics.summary;
+  performance.value = parsedMetrics.performance;
+  confusionMatrixValues.value = parsedMetrics.confusionMatrixValues;
+  confusionMatrixLabels.value = parsedMetrics.confusionMatrixLabels;
 
   return true;
 };
 
-const isObjectWithKeys = (value) =>
-  !!value &&
-  typeof value === "object" &&
-  !Array.isArray(value) &&
-  Object.keys(value).length > 0;
-
-const toObject = (value) =>
-  value && typeof value === "object" && !Array.isArray(value) ? value : {};
-
-const pickFirstObject = (...candidates) => {
-  for (const candidate of candidates) {
-    if (isObjectWithKeys(candidate)) {
-      return { ...candidate };
-    }
-  }
-  return {};
-};
-
-const fullTrainingConfiguration = computed(() => {
-  const modelValue = model.value || {};
-  const modelParameters = toObject(modelValue.parameters);
-
-  const normalizedModelType = normalizeModelType(modelValue.model_type);
-
-  const dataConfig = pickFirstObject(
-    modelValue.data_config,
-    modelParameters.data_config
-  );
-
-  const modelConfig = pickFirstObject(
-    modelValue.model_config,
-    modelParameters.model_config
-  );
-
-  const trainingConfig = pickFirstObject(
-    modelValue.training_config,
-    modelParameters.training_config
-  );
-
-  const oversamplerConfig = pickFirstObject(
-    modelValue.oversampler_config,
-    modelParameters.oversampler_config
-  );
-
-  const payload = {};
-
-  if (modelValue.dataset_name) {
-    payload.dataset_name = modelValue.dataset_name;
-  }
-  if (modelValue.display_name || modelValue.name) {
-    payload.display_name = modelValue.display_name || modelValue.name;
-  }
-  if (normalizedModelType) {
-    payload.model_type = normalizedModelType;
-  }
-
-  const framework = String(modelValue.framework || modelParameters.framework || "").trim();
-  if (framework) {
-    payload.framework = framework;
-  }
-
-  if (isObjectWithKeys(dataConfig)) {
-    payload.data_config = dataConfig;
-  }
-  if (isObjectWithKeys(modelConfig)) {
-    payload.model_config = modelConfig;
-  }
-  if (isObjectWithKeys(trainingConfig)) {
-    payload.training_config = trainingConfig;
-  }
-  if (isObjectWithKeys(oversamplerConfig)) {
-    payload.oversampler_config = oversamplerConfig;
-  }
-  if (modelValue.version) {
-    payload.version = modelValue.version;
-  }
-  if (modelValue.description) {
-    payload.description = modelValue.description;
-  }
-
-  return payload;
-});
-
-const hasTrainingConfiguration = computed(() => {
-  const config = fullTrainingConfiguration.value;
-  return (
-    isObjectWithKeys(config.data_config) ||
-    isObjectWithKeys(config.model_config) ||
-    isObjectWithKeys(config.training_config) ||
-    isObjectWithKeys(config.oversampler_config)
-  );
-});
-
-const resolvedOversamplerLabel = computed(() => {
-  const oversampler = String(
-    fullTrainingConfiguration.value?.data_config?.oversampler ??
-    model.value?.oversampler ??
-    ""
-  ).trim();
-  return oversampler || "N/A";
-});
-
-const totalIntentCount = computed(() => {
-  const fromModel = Number(model.value?.intent_count);
-  if (Number.isFinite(fromModel) && fromModel >= 0) {
-    return fromModel;
-  }
-
-  if (performance.value && typeof performance.value === "object") {
-    return Object.keys(performance.value).length;
-  }
-
-  return null;
-});
-
-const performanceRows = computed(() => {
-  if (!performance.value || typeof performance.value !== "object") {
-    return [];
-  }
-
-  return Object.entries(performance.value).map(([label, stats], index) => {
-    const parsed = stats && typeof stats === "object" ? stats : {};
-
-    return {
-      classId: index + 1,
-      label: String(label),
-      precision: toFiniteNumber(parsed.precision, 0),
-      recall: toFiniteNumber(parsed.recall, 0),
-      f1: toFiniteNumber(parsed["f1-score"], 0),
-      support: toFiniteNumber(parsed.support, 0),
-    };
-  });
-});
-
-const normalizedPerformanceSearchQuery = computed(() =>
-  String(performanceSearchQuery.value || "").trim().toLowerCase()
+// Derived model configuration and resolved labels used by detail cards.
+const fullTrainingConfiguration = computed(() =>
+  buildTrainingConfiguration(model.value || {})
 );
 
+// hasTrainingConfiguration: Computed value derived from reactive state.
+const hasTrainingConfiguration = computed(() => {
+  return hasTrainingConfigurationSections(fullTrainingConfiguration.value);
+});
+
+// resolvedOversamplerLabel: Computed value derived from reactive state.
+const resolvedOversamplerLabel = computed(() =>
+  resolveOversamplerLabel(fullTrainingConfiguration.value, model.value)
+);
+
+// totalIntentCount: Computed value derived from reactive state.
+const totalIntentCount = computed(() =>
+  resolveTotalIntentCount(model.value, performance.value)
+);
+
+// performanceRows: Computed value derived from reactive state.
+const performanceRows = computed(() => buildPerformanceRows(performance.value));
+
+// normalizedPerformanceSearchQuery: Computed value derived from reactive state.
+const normalizedPerformanceSearchQuery = computed(() =>
+  normalizePerformanceSearchQuery(performanceSearchQuery.value)
+);
+
+// filteredPerformanceRows: Computed value derived from reactive state.
 const filteredPerformanceRows = computed(() => {
-  const query = normalizedPerformanceSearchQuery.value;
-  const rows = performanceRows.value;
-  if (!query) {
-    return rows;
-  }
-
-  if (/^\d+$/.test(query)) {
-    return rows.filter((row) => String(row.classId).startsWith(query));
-  }
-
-  return rows.filter((row) => String(row.label || "").toLowerCase().includes(query));
+  return filterPerformanceRows(performanceRows.value, normalizedPerformanceSearchQuery.value);
 });
 
+// sortedPerformanceRows: Computed value derived from reactive state.
 const sortedPerformanceRows = computed(() => {
-  const rows = filteredPerformanceRows.value.slice();
-  const sortKey = performanceSortKey.value || "classId";
-  const directionFactor = performanceSortDirection.value === "desc" ? -1 : 1;
-
-  return rows.sort((a, b) => {
-    if (sortKey === "label") {
-      return String(a.label).localeCompare(String(b.label)) * directionFactor;
-    }
-
-    const left = toFiniteNumber(a[sortKey], 0);
-    const right = toFiniteNumber(b[sortKey], 0);
-    return (left - right) * directionFactor;
-  });
+  return sortPerformanceRows(
+    filteredPerformanceRows.value,
+    performanceSortKey.value || "classId",
+    performanceSortDirection.value
+  );
 });
 
+// selectedPerformanceSortOptionLabel: Computed value derived from reactive state.
 const selectedPerformanceSortOptionLabel = computed(() => {
   const matched = performanceSortOptions.find((option) => option.value === performanceSortKey.value);
   return matched?.label || "Class ID";
 });
 
+// canExportPerformance: Computed value derived from reactive state.
 const canExportPerformance = computed(() => performanceRows.value.length > 0);
 
-// Handle all "click outside" logic for all floating menus in the model page
+// Handle click-outside closing for floating menus.
 useClickOutside([], (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -790,6 +535,7 @@ useClickOutside([], (event) => {
   }
 });
 
+// hasConfusionMatrix: Computed value derived from reactive state.
 const hasConfusionMatrix = computed(
   () =>
     Array.isArray(confusionMatrixValues.value) &&
@@ -798,6 +544,7 @@ const hasConfusionMatrix = computed(
     confusionMatrixLabels.value.length > 0
 );
 
+// resolvedConfusionTopK: Computed value derived from reactive state.
 const resolvedConfusionTopK = computed(() => {
   const total = confusionMatrixLabels.value.length;
   if (total <= 0) {
@@ -810,6 +557,7 @@ const resolvedConfusionTopK = computed(() => {
   return Math.min(requested, total);
 });
 
+// confusionMetaRows: Computed value derived from reactive state.
 const confusionMetaRows = computed(() => {
   if (!hasConfusionMatrix.value) {
     return [];
@@ -827,6 +575,7 @@ const confusionMetaRows = computed(() => {
   });
 });
 
+// selectedConfusionMeta: Computed value derived from reactive state.
 const selectedConfusionMeta = computed(() => {
   if (!hasConfusionMatrix.value) {
     return [];
@@ -844,8 +593,10 @@ const selectedConfusionMeta = computed(() => {
     .slice(0, resolvedConfusionTopK.value);
 });
 
+// confusionColumnHeaders: Computed value derived from reactive state.
 const confusionColumnHeaders = computed(() => selectedConfusionMeta.value);
 
+// confusionDisplayRows: Computed value derived from reactive state.
 const confusionDisplayRows = computed(() => {
   if (!hasConfusionMatrix.value) {
     return [];
@@ -868,94 +619,57 @@ const confusionDisplayRows = computed(() => {
   });
 });
 
+// confusionMaxCellValue: Computed value derived from reactive state.
 const confusionMaxCellValue = computed(() => {
   const values = confusionDisplayRows.value.flatMap((row) => row.cells.map((cell) => cell.value));
   const max = Math.max(...values, 0);
   return max > 0 ? max : 1;
 });
 
+// metricsOverview: Computed value derived from reactive state.
 const metricsOverview = computed(() => {
-  const macroAvg = summary.value?.["macro avg"] || {};
-  const weightedAvg = summary.value?.["weighted avg"] || {};
-
-  const toNumber = (value) => {
-    const num = Number(value);
-    return Number.isFinite(num) ? num : null;
-  };
-
-  const supportValues = performanceRows.value.map((row) => Number(row.support) || 0);
-  const totalSupport = supportValues.reduce((acc, value) => acc + value, 0);
-
-  return {
-    accuracy: toNumber(accuracy.value),
-    macroPrecision: toNumber(macroAvg.precision),
-    macroRecall: toNumber(macroAvg.recall),
-    macroF1: toNumber(macroAvg["f1-score"]),
-    weightedPrecision: toNumber(weightedAvg.precision),
-    weightedRecall: toNumber(weightedAvg.recall),
-    weightedF1: toNumber(weightedAvg["f1-score"]),
-    totalIntents: totalIntentCount.value,
-    totalSamples: totalSupport,
-    lowF1Count: performanceRows.value.filter((row) => Number(row.f1) < 0.7).length,
-  };
+  return buildMetricsOverview({
+    summary: summary.value,
+    accuracy: accuracy.value,
+    performanceRows: performanceRows.value,
+    totalIntentCount: totalIntentCount.value,
+  });
 });
 
+// activeLoadSequence: Local state/helper used by this page.
 let activeLoadSequence = 0;
 
-const extractModelList = (payload) => {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
-  if (payload && Array.isArray(payload.data)) {
-    return payload.data;
-  }
-  return [];
-};
-
-const findModelById = (list, modelIdentifier) =>
-  list.find((item) => isSameModelId(item?.model_id ?? item?.id, modelIdentifier)) || null;
-
+// readModelSnapshot: Helper function used by this page.
 const readModelSnapshot = (modelIdentifier) => {
   const targetId = normalizeModelId(modelIdentifier);
   if (!targetId) {
     return null;
   }
 
-  try {
-    const raw = sessionStorage.getItem(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-    const parsed = JSON.parse(raw);
-    const entry = parsed && typeof parsed === "object" ? parsed[targetId] : null;
-    return entry && typeof entry === "object" ? entry : null;
-  } catch {
-    return null;
-  }
+  const parsed = readSessionStorageJson(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY, {});
+  const entry = parsed && typeof parsed === "object" ? parsed[targetId] : null;
+  return entry && typeof entry === "object" ? entry : null;
 };
 
+// writeModelSnapshot: Helper function used by this page.
 const writeModelSnapshot = (modelIdentifier, payload) => {
   const targetId = normalizeModelId(modelIdentifier);
   if (!targetId || !payload || typeof payload !== "object") {
     return;
   }
 
-  try {
-    const raw = sessionStorage.getItem(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY);
-    const existing = raw ? JSON.parse(raw) : {};
-    const next = {
-      ...(existing && typeof existing === "object" ? existing : {}),
-      [targetId]: {
-        ...payload,
-        __cached_at: Date.now(),
-      },
-    };
-    sessionStorage.setItem(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore storage issues and keep runtime data in memory.
-  }
+  const existing = readSessionStorageJson(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY, {});
+  const next = {
+    ...(existing && typeof existing === "object" ? existing : {}),
+    [targetId]: {
+      ...payload,
+      __cached_at: Date.now(),
+    },
+  };
+  writeSessionStorageJson(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY, next);
 };
 
+// loadModelData: Async helper function used by this page.
 const loadModelData = async () => {
   const requestModelId = routeModelId.value;
   const sequence = ++activeLoadSequence;
@@ -1072,10 +786,12 @@ watch(
   { immediate: true }
 );
 
+// format: Function handling page workflow.
 function format(val) {
   return val != null ? val.toFixed(3) : "N/A";
 }
 
+// formatJson: Function handling page workflow.
 function formatJson(value) {
   try {
     return JSON.stringify(value, null, 2);
@@ -1084,6 +800,7 @@ function formatJson(value) {
   }
 }
 
+// formatDateTime: Function handling page workflow.
 function formatDateTime(value) {
   if (!value) {
     return "N/A";
@@ -1097,6 +814,7 @@ function formatDateTime(value) {
   return asDate.toLocaleString();
 }
 
+// togglePerformanceSection: Function handling page workflow.
 function togglePerformanceSection(sectionName) {
   if (!(sectionName in collapsedPerformanceSections.value)) {
     return;
@@ -1105,6 +823,7 @@ function togglePerformanceSection(sectionName) {
     !collapsedPerformanceSections.value[sectionName];
 }
 
+// togglePerformanceSortKeyMenu: Function handling page workflow.
 function togglePerformanceSortKeyMenu() {
   isPerformanceSortKeyMenuOpen.value = !isPerformanceSortKeyMenuOpen.value;
   if (isPerformanceSortKeyMenuOpen.value) {
@@ -1112,16 +831,19 @@ function togglePerformanceSortKeyMenu() {
   }
 }
 
+// selectPerformanceSortKey: Function handling page workflow.
 function selectPerformanceSortKey(value) {
   performanceSortKey.value = String(value || "classId");
   isPerformanceSortKeyMenuOpen.value = false;
 }
 
+// togglePerformanceSortDirection: Function handling page workflow.
 function togglePerformanceSortDirection() {
   performanceSortDirection.value =
     performanceSortDirection.value === "asc" ? "desc" : "asc";
 }
 
+// getPerformanceExportRows: Function handling page workflow.
 function getPerformanceExportRows() {
   return sortedPerformanceRows.value.map((row) => ({
     classId: Math.round(toFiniteNumber(row.classId, 0)),
@@ -1133,6 +855,7 @@ function getPerformanceExportRows() {
   }));
 }
 
+// getPerformanceSummaryExportRows: Function handling page workflow.
 function getPerformanceSummaryExportRows() {
   if (!summary.value || typeof summary.value !== "object") {
     return [];
@@ -1164,10 +887,12 @@ function getPerformanceSummaryExportRows() {
     });
 }
 
+// canExportPerformanceSummary: Computed value derived from reactive state.
 const canExportPerformanceSummary = computed(
   () => getPerformanceSummaryExportRows().length > 0
 );
 
+// escapeCsvField: Function handling page workflow.
 function escapeCsvField(value) {
   const text = String(value ?? "");
   if (!/[",\n]/.test(text)) {
@@ -1176,6 +901,7 @@ function escapeCsvField(value) {
   return `"${text.replace(/"/g, "\"\"")}"`;
 }
 
+// exportPerformanceDetailsCsv: Function handling page workflow.
 function exportPerformanceDetailsCsv() {
   const rows = getPerformanceExportRows();
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -1205,137 +931,7 @@ function exportPerformanceDetailsCsv() {
   downloadBlob(blob, `${modelIdentifier}-performance-details.csv`);
 }
 
-const ZIP_LOCAL_FILE_SIGNATURE = 0x04034b50;
-const ZIP_CENTRAL_FILE_SIGNATURE = 0x02014b50;
-const ZIP_END_OF_CENTRAL_SIGNATURE = 0x06054b50;
-
-const CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let j = 0; j < 8; j += 1) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-function toUint16LE(value) {
-  const v = Number(value) >>> 0;
-  return new Uint8Array([v & 0xff, (v >>> 8) & 0xff]);
-}
-
-function toUint32LE(value) {
-  const v = Number(value) >>> 0;
-  return new Uint8Array([
-    v & 0xff,
-    (v >>> 8) & 0xff,
-    (v >>> 16) & 0xff,
-    (v >>> 24) & 0xff,
-  ]);
-}
-
-function concatenateBytes(parts) {
-  const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
-  const output = new Uint8Array(totalLength);
-  let offset = 0;
-  parts.forEach((part) => {
-    output.set(part, offset);
-    offset += part.length;
-  });
-  return output;
-}
-
-function computeCrc32(data) {
-  let crc = 0xffffffff;
-  for (let i = 0; i < data.length; i += 1) {
-    crc = CRC32_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-function createStoredZipBlob(entries, mimeType) {
-  const encoder = new TextEncoder();
-  const localFileParts = [];
-  const centralDirectoryParts = [];
-  let offset = 0;
-
-  entries.forEach((entry) => {
-    const nameBytes = encoder.encode(entry.name);
-    const dataBytes =
-      entry.data instanceof Uint8Array ? entry.data : encoder.encode(String(entry.data ?? ""));
-    const crc32 = computeCrc32(dataBytes);
-    const size = dataBytes.length;
-
-    const localHeader = concatenateBytes([
-      toUint32LE(ZIP_LOCAL_FILE_SIGNATURE),
-      toUint16LE(20),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint32LE(crc32),
-      toUint32LE(size),
-      toUint32LE(size),
-      toUint16LE(nameBytes.length),
-      toUint16LE(0),
-      nameBytes,
-    ]);
-
-    localFileParts.push(localHeader, dataBytes);
-
-    const centralHeader = concatenateBytes([
-      toUint32LE(ZIP_CENTRAL_FILE_SIGNATURE),
-      toUint16LE(20),
-      toUint16LE(20),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint32LE(crc32),
-      toUint32LE(size),
-      toUint32LE(size),
-      toUint16LE(nameBytes.length),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint32LE(0),
-      toUint32LE(offset),
-      nameBytes,
-    ]);
-
-    centralDirectoryParts.push(centralHeader);
-    offset += localHeader.length + dataBytes.length;
-  });
-
-  const centralDirectoryOffset = offset;
-  const centralDirectory = concatenateBytes(centralDirectoryParts);
-  const centralDirectorySize = centralDirectory.length;
-
-  const endOfCentralDirectory = concatenateBytes([
-    toUint32LE(ZIP_END_OF_CENTRAL_SIGNATURE),
-    toUint16LE(0),
-    toUint16LE(0),
-    toUint16LE(entries.length),
-    toUint16LE(entries.length),
-    toUint32LE(centralDirectorySize),
-    toUint32LE(centralDirectoryOffset),
-    toUint16LE(0),
-  ]);
-
-  const zipBytes = concatenateBytes([
-    ...localFileParts,
-    centralDirectory,
-    endOfCentralDirectory,
-  ]);
-
-  return new Blob([zipBytes], {
-    type: mimeType || "application/octet-stream",
-  });
-}
-
+// escapeXml: Function handling page workflow.
 function escapeXml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -1345,6 +941,7 @@ function escapeXml(value) {
     .replace(/'/g, "&apos;");
 }
 
+// columnIndexToName: Function handling page workflow.
 function columnIndexToName(index) {
   let n = Number(index);
   let name = "";
@@ -1356,6 +953,7 @@ function columnIndexToName(index) {
   return name || "A";
 }
 
+// buildXlsxSheetXml: Function handling page workflow.
 function buildXlsxSheetXml(headers, rows) {
   const allRows = [headers, ...rows];
   const rowXml = allRows
@@ -1380,6 +978,7 @@ function buildXlsxSheetXml(headers, rows) {
 </worksheet>`;
 }
 
+// buildXlsxBlob: Function handling page workflow.
 function buildXlsxBlob(headers, rows) {
   const sheetXml = buildXlsxSheetXml(headers, rows);
 
@@ -1433,17 +1032,7 @@ function buildXlsxBlob(headers, rows) {
   );
 }
 
-function downloadBlob(blob, fileName) {
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = objectUrl;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(objectUrl);
-}
-
+// exportPerformanceDetailsXlsx: Function handling page workflow.
 function exportPerformanceDetailsXlsx() {
   const rows = getPerformanceExportRows();
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -1465,6 +1054,7 @@ function exportPerformanceDetailsXlsx() {
   downloadBlob(blob, `${modelIdentifier}-performance-details.xlsx`);
 }
 
+// measureTruncatedText: Function handling page workflow.
 function measureTruncatedText(context, text, maxWidth) {
   const value = String(text ?? "");
   if (!value) {
@@ -1489,6 +1079,7 @@ function measureTruncatedText(context, text, maxWidth) {
   return `${output}${ellipsis}`;
 }
 
+// exportPerformanceDetailsPng: Async function handling page workflow.
 async function exportPerformanceDetailsPng() {
   const rows = getPerformanceExportRows();
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -1616,6 +1207,7 @@ async function exportPerformanceDetailsPng() {
   downloadBlob(blob, `${modelIdentifier}-performance-details.png`);
 }
 
+// exportPerformanceSummaryPng: Async function handling page workflow.
 async function exportPerformanceSummaryPng() {
   const rows = getPerformanceSummaryExportRows();
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -1744,6 +1336,7 @@ async function exportPerformanceSummaryPng() {
   downloadBlob(blob, `${modelIdentifier}-performance-summary.png`);
 }
 
+// handlePerformanceSummaryExportPng: Async function handling page workflow.
 async function handlePerformanceSummaryExportPng() {
   if (isExportingPerformanceSummaryPng.value) {
     return;
@@ -1762,6 +1355,7 @@ async function handlePerformanceSummaryExportPng() {
   }
 }
 
+// togglePerformanceExportMenu: Function handling page workflow.
 function togglePerformanceExportMenu() {
   if (!canExportPerformance.value) {
     return;
@@ -1770,11 +1364,13 @@ function togglePerformanceExportMenu() {
   isPerformanceExportMenuOpen.value = !isPerformanceExportMenuOpen.value;
 }
 
+// selectPerformanceExportFormat: Async function handling page workflow.
 async function selectPerformanceExportFormat(format) {
   isPerformanceExportMenuOpen.value = false;
   await handlePerformanceExport(format);
 }
 
+// handlePerformanceExport: Async function handling page workflow.
 async function handlePerformanceExport(formatInput = "xlsx") {
   const format = String(formatInput || "xlsx").toLowerCase();
   if (!canExportPerformance.value) {
@@ -1804,6 +1400,7 @@ async function handlePerformanceExport(formatInput = "xlsx") {
   }
 }
 
+// getConfusionCellStyle: Function handling page workflow.
 function getConfusionCellStyle(value) {
   const numericValue = Math.max(0, toFiniteNumber(value, 0));
   const ratio = Math.max(0, Math.min(1, numericValue / confusionMaxCellValue.value));
@@ -1815,6 +1412,7 @@ function getConfusionCellStyle(value) {
   };
 }
 
+// deleteModel: Async function handling page workflow.
 async function deleteModel() {
   const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value);
   const modelLabel =
@@ -1865,6 +1463,7 @@ async function deleteModel() {
   }
 }
 
+// goToChatWithModel: Function handling page workflow.
 function goToChatWithModel() {
   const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value);
   if (!modelIdentifier) {
@@ -1877,14 +1476,7 @@ function goToChatWithModel() {
     modelId: modelIdentifier,
   };
 
-  try {
-    localStorage.setItem(
-      CHAT_MODEL_SELECTION_STORAGE_KEY,
-      JSON.stringify(payload)
-    );
-  } catch {
-    // Keep navigation working if localStorage is blocked.
-  }
+  writeLocalStorageJson(CHAT_MODEL_SELECTION_STORAGE_KEY, payload);
 
   const query = {
     model_id: modelIdentifier,
@@ -1900,6 +1492,7 @@ function goToChatWithModel() {
   });
 }
 
+// goBack: Function handling page workflow.
 function goBack() {
   router.push("/training");
 }

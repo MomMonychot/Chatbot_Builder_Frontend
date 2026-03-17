@@ -1,3 +1,4 @@
+<!-- File: src/components/model/IntentMetricsCharts.vue | Purpose: IntentMetricsCharts reusable UI component. -->
 <template>
   <section class="metrics-dashboard" v-if="rows.length > 0">
     <header v-if="showHeader" class="dash-header">
@@ -301,7 +302,9 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { downloadBlob } from "../../composables/fileDownload";
 import { useClickOutside } from "../../composables/useClickOutside";
+import { createStoredZipBlob } from "../../composables/zipBlob";
 
 /*
  * Purpose: Render interactive performance dashboard charts and metric controls.
@@ -323,55 +326,87 @@ const props = defineProps({
   },
 });
 
+// intentSearchTerm: Reactive state bound to template behavior.
 const intentSearchTerm = ref("");
+// appliedIntentQuery: Reactive state bound to template behavior.
 const appliedIntentQuery = ref("");
+// intentSearchBoxRef: Reactive state bound to template behavior.
 const intentSearchBoxRef = ref(null);
+// primaryChartSvgRef: Reactive state bound to template behavior.
 const primaryChartSvgRef = ref(null);
+// bubbleChartSvgRef: Reactive state bound to template behavior.
 const bubbleChartSvgRef = ref(null);
+// qualityChartSvgRef: Reactive state bound to template behavior.
 const qualityChartSvgRef = ref(null);
+// metricDropdownRef: Reactive state bound to template behavior.
 const metricDropdownRef = ref(null);
+// sortDropdownRef: Reactive state bound to template behavior.
 const sortDropdownRef = ref(null);
+// focusDropdownRef: Reactive state bound to template behavior.
 const focusDropdownRef = ref(null);
+// showIntentSuggestions: Reactive state bound to template behavior.
 const showIntentSuggestions = ref(false);
+// isMetricMenuOpen: Reactive state bound to template behavior.
 const isMetricMenuOpen = ref(false);
+// isMetricMultiMode: Reactive state bound to template behavior.
 const isMetricMultiMode = ref(false);
+// isSortMenuOpen: Reactive state bound to template behavior.
 const isSortMenuOpen = ref(false);
+// isFocusMenuOpen: Reactive state bound to template behavior.
 const isFocusMenuOpen = ref(false);
+// activeIntentSuggestionIndex: Reactive state bound to template behavior.
 const activeIntentSuggestionIndex = ref(-1);
+// selectedMetrics: Reactive state bound to template behavior.
 const selectedMetrics = ref(["f1"]);
+// sortMode: Reactive state bound to template behavior.
 const sortMode = ref("class");
+// focusMode: Reactive state bound to template behavior.
 const focusMode = ref("all");
+// hoveredQualityInfo: Reactive state bound to template behavior.
 const hoveredQualityInfo = ref("");
+// hoveredQualityInfoX: Reactive state bound to template behavior.
 const hoveredQualityInfoX = ref(100);
+// hoveredQualityInfoY: Reactive state bound to template behavior.
 const hoveredQualityInfoY = ref(18);
+// hoveredBarInfo: Reactive state bound to template behavior.
 const hoveredBarInfo = ref("");
+// hoveredBarInfoX: Reactive state bound to template behavior.
 const hoveredBarInfoX = ref(120);
+// hoveredBarInfoY: Reactive state bound to template behavior.
 const hoveredBarInfoY = ref(30);
+// CHART_EXPORT_SCALE: Local value/helper used by this component.
 const CHART_EXPORT_SCALE = 3;
+// isExportingDashboardZip: Reactive state bound to template behavior.
 const isExportingDashboardZip = ref(false);
 
+// METRIC_OPTIONS: Constant options/config data for this component.
 const METRIC_OPTIONS = ["f1", "precision", "recall", "support"];
+// METRIC_LABELS: Constant options/config data for this component.
 const METRIC_LABELS = {
   f1: "F1-Score",
   precision: "Precision",
   recall: "Recall",
   support: "Support",
 };
+// metricOptions: Helper function used by this component.
 const metricOptions = METRIC_OPTIONS.map((value) => ({
   value,
   label: METRIC_LABELS[value],
 }));
+// sortOptions: Constant options/config data for this component.
 const sortOptions = [
   { value: "class", label: "Class ID" },
   { value: "value_desc", label: "High to low" },
   { value: "value_asc", label: "Low to high" },
 ];
+// focusOptions: Constant options/config data for this component.
 const focusOptions = [
   { value: "all", label: "All intents" },
   { value: "top_20", label: "Top 20" },
   { value: "bottom_20", label: "Bottom 20" },
 ];
 
+// INTENT_DISTRIBUTION_METRIC_COLORS: Constant options/config data for this component.
 const INTENT_DISTRIBUTION_METRIC_COLORS = {
   f1: "#166534",
   precision: "#2f9160",
@@ -379,9 +414,12 @@ const INTENT_DISTRIBUTION_METRIC_COLORS = {
   support: "#c7962b",
 };
 
+// getMetricLabel: Helper function used by this component.
 const getMetricLabel = (metricKey) => METRIC_LABELS[metricKey] || "F1-Score";
+// singleMetricLabel: Computed value derived from reactive state.
 const singleMetricLabel = computed(() => getMetricLabel(selectedMetrics.value[0] || "f1"));
 
+// normalizeSelectedMetrics: Helper function used by this component.
 const normalizeSelectedMetrics = () => {
   const sanitized = Array.isArray(selectedMetrics.value)
     ? selectedMetrics.value.filter((metricKey) => METRIC_OPTIONS.includes(metricKey))
@@ -391,14 +429,18 @@ const normalizeSelectedMetrics = () => {
 
 normalizeSelectedMetrics();
 
+// isMetricSelected: Helper function used by this component.
 const isMetricSelected = (metricKey) =>
   Array.isArray(selectedMetrics.value) && selectedMetrics.value.includes(metricKey);
 
+// isMetricOptionDisabled: Helper function used by this component.
 const isMetricOptionDisabled = (metricKey) =>
   Boolean(isMetricMultiMode.value && String(metricKey || "") === "support");
 
+// isSortControlDisabled: Computed value derived from reactive state.
 const isSortControlDisabled = computed(() => isMetricMultiMode.value);
 
+// isFocusControlDisabled: Computed value derived from reactive state.
 const isFocusControlDisabled = computed(() => {
   if (isMetricMultiMode.value) {
     return true;
@@ -407,6 +449,7 @@ const isFocusControlDisabled = computed(() => {
   return selected.length === 1 && selected[0] === "support";
 });
 
+// normalizeSortAndFocusModes: Helper function used by this component.
 const normalizeSortAndFocusModes = () => {
   if (isSortControlDisabled.value) {
     sortMode.value = "class";
@@ -418,6 +461,7 @@ const normalizeSortAndFocusModes = () => {
   }
 };
 
+// toggleMetricMenu: Helper function used by this component.
 const toggleMetricMenu = () => {
   isMetricMenuOpen.value = !isMetricMenuOpen.value;
   if (isMetricMenuOpen.value) {
@@ -427,10 +471,12 @@ const toggleMetricMenu = () => {
   }
 };
 
+// closeMetricMenu: Helper function used by this component.
 const closeMetricMenu = () => {
   isMetricMenuOpen.value = false;
 };
 
+// toggleMetricMultiMode: Helper function used by this component.
 const toggleMetricMultiMode = () => {
   isMetricMultiMode.value = !isMetricMultiMode.value;
   if (isMetricMultiMode.value && selectedMetrics.value.includes("support")) {
@@ -446,6 +492,7 @@ const toggleMetricMultiMode = () => {
   normalizeSortAndFocusModes();
 };
 
+// toggleMetricOption: Helper function used by this component.
 const toggleMetricOption = (metricKey) => {
   if (!METRIC_OPTIONS.includes(metricKey)) {
     return;
@@ -479,6 +526,7 @@ const toggleMetricOption = (metricKey) => {
   normalizeSortAndFocusModes();
 };
 
+// removeMetric: Helper function used by this component.
 const removeMetric = (metricKey) => {
   if (!isMetricMultiMode.value) {
     return;
@@ -494,11 +542,13 @@ const removeMetric = (metricKey) => {
   normalizeSortAndFocusModes();
 };
 
+// selectedSortLabel: Computed value derived from reactive state.
 const selectedSortLabel = computed(() => {
   const matched = sortOptions.find((option) => option.value === sortMode.value);
   return matched?.label || "Class ID";
 });
 
+// toggleSortMenu: Helper function used by this component.
 const toggleSortMenu = () => {
   if (isSortControlDisabled.value) {
     closeSortMenu();
@@ -512,10 +562,12 @@ const toggleSortMenu = () => {
   }
 };
 
+// closeSortMenu: Helper function used by this component.
 const closeSortMenu = () => {
   isSortMenuOpen.value = false;
 };
 
+// selectSortOption: Helper function used by this component.
 const selectSortOption = (value) => {
   if (isSortControlDisabled.value) {
     closeSortMenu();
@@ -525,11 +577,13 @@ const selectSortOption = (value) => {
   closeSortMenu();
 };
 
+// selectedFocusLabel: Computed value derived from reactive state.
 const selectedFocusLabel = computed(() => {
   const matched = focusOptions.find((option) => option.value === focusMode.value);
   return matched?.label || "All intents";
 });
 
+// toggleFocusMenu: Helper function used by this component.
 const toggleFocusMenu = () => {
   if (isFocusControlDisabled.value) {
     closeFocusMenu();
@@ -543,10 +597,12 @@ const toggleFocusMenu = () => {
   }
 };
 
+// closeFocusMenu: Helper function used by this component.
 const closeFocusMenu = () => {
   isFocusMenuOpen.value = false;
 };
 
+// selectFocusOption: Helper function used by this component.
 const selectFocusOption = (value) => {
   if (isFocusControlDisabled.value) {
     closeFocusMenu();
@@ -556,6 +612,7 @@ const selectFocusOption = (value) => {
   closeFocusMenu();
 };
 
+// getChartSvgElement: Helper function used by this component.
 const getChartSvgElement = (chartKey) => {
   if (chartKey === "primary") {
     return primaryChartSvgRef.value;
@@ -569,6 +626,7 @@ const getChartSvgElement = (chartKey) => {
   return null;
 };
 
+// getChartCardElement: Helper function used by this component.
 const getChartCardElement = (chartKey) => {
   const svgElement = getChartSvgElement(chartKey);
   if (!(svgElement instanceof SVGElement)) {
@@ -577,6 +635,7 @@ const getChartCardElement = (chartKey) => {
   return svgElement.closest(".chart-card");
 };
 
+// getChartFileBaseName: Helper function used by this component.
 const getChartFileBaseName = (chartKey) => {
   if (chartKey === "bubble") {
     return "support-vs-metric-chart";
@@ -587,6 +646,7 @@ const getChartFileBaseName = (chartKey) => {
   return "intent-distribution-chart";
 };
 
+// cloneElementWithInlineStyles: Helper function used by this component.
 const cloneElementWithInlineStyles = (sourceElement) => {
   if (!(sourceElement instanceof Element)) {
     return null;
@@ -615,6 +675,7 @@ const cloneElementWithInlineStyles = (sourceElement) => {
   return clonedRoot;
 };
 
+// SVG_EXPORT_STYLE_PROPERTIES: Constant options/config data for this component.
 const SVG_EXPORT_STYLE_PROPERTIES = [
   "fill",
   "fill-opacity",
@@ -632,6 +693,7 @@ const SVG_EXPORT_STYLE_PROPERTIES = [
   "dominant-baseline",
 ];
 
+// cloneSvgWithInlineStyles: Helper function used by this component.
 const cloneSvgWithInlineStyles = (sourceSvg) => {
   if (!(sourceSvg instanceof SVGElement)) {
     return null;
@@ -665,6 +727,7 @@ const cloneSvgWithInlineStyles = (sourceSvg) => {
   return cloneSvg;
 };
 
+// renderSvgUrlToPngBlob: Async helper function used by this component.
 const renderSvgUrlToPngBlob = async (svgUrl, width, height) => {
   const image = await new Promise((resolve, reject) => {
     const img = new Image();
@@ -695,6 +758,7 @@ const renderSvgUrlToPngBlob = async (svgUrl, width, height) => {
   return imageBlob;
 };
 
+// buildSvgBlobUrl: Helper function used by this component.
 const buildSvgBlobUrl = (svgElement, width, height) => {
   const serializer = new XMLSerializer();
   const svgText = serializer.serializeToString(svgElement);
@@ -703,10 +767,13 @@ const buildSvgBlobUrl = (svgElement, width, height) => {
   return { svgUrl, width, height };
 };
 
+// SVG_NS: Local state/helper used by this component.
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+// createSvgElement: Helper function used by this component.
 const createSvgElement = (name) => document.createElementNS(SVG_NS, name);
 
+// appendSvgText: Local value/helper used by this component.
 const appendSvgText = (
   parent,
   {
@@ -732,6 +799,7 @@ const appendSvgText = (
   return textNode;
 };
 
+// clampText: Helper function used by this component.
 const clampText = (value, maxLength = 56) => {
   const text = String(value || "");
   if (text.length <= maxLength) {
@@ -740,6 +808,7 @@ const clampText = (value, maxLength = 56) => {
   return `${text.slice(0, maxLength - 1)}…`;
 };
 
+// buildBubbleCardSnapshot: Helper function used by this component.
 const buildBubbleCardSnapshot = () => {
   const bubbleSvg = bubbleChartSvgRef.value;
   if (!(bubbleSvg instanceof SVGElement)) {
@@ -890,6 +959,7 @@ const buildBubbleCardSnapshot = () => {
   return buildSvgBlobUrl(root, width, height);
 };
 
+// buildPrimaryCardSnapshot: Helper function used by this component.
 const buildPrimaryCardSnapshot = () => {
   const primarySvg = primaryChartSvgRef.value;
   if (!(primarySvg instanceof SVGElement)) {
@@ -981,6 +1051,7 @@ const buildPrimaryCardSnapshot = () => {
   return buildSvgBlobUrl(root, width, height);
 };
 
+// buildQualityCardSnapshot: Helper function used by this component.
 const buildQualityCardSnapshot = () => {
   const qualitySvg = qualityChartSvgRef.value;
   if (!(qualitySvg instanceof SVGElement)) {
@@ -1129,6 +1200,7 @@ const buildQualityCardSnapshot = () => {
   return buildSvgBlobUrl(root, width, height);
 };
 
+// buildFullCardSnapshot: Helper function used by this component.
 const buildFullCardSnapshot = (chartKey) => {
   const cardElement = getChartCardElement(chartKey);
   if (!(cardElement instanceof Element)) {
@@ -1172,6 +1244,7 @@ const buildFullCardSnapshot = (chartKey) => {
   return buildSvgBlobUrl(snapshotSvg, width, height);
 };
 
+// buildSvgOnlySnapshot: Helper function used by this component.
 const buildSvgOnlySnapshot = (chartKey) => {
   const svgElement = getChartSvgElement(chartKey);
   if (!(svgElement instanceof SVGElement)) {
@@ -1246,152 +1319,7 @@ const buildSvgOnlySnapshot = (chartKey) => {
   return buildSvgBlobUrl(clonedSvg, width, height);
 };
 
-const ZIP_LOCAL_FILE_SIGNATURE = 0x04034b50;
-const ZIP_CENTRAL_FILE_SIGNATURE = 0x02014b50;
-const ZIP_END_OF_CENTRAL_SIGNATURE = 0x06054b50;
-
-const CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let j = 0; j < 8; j += 1) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-const toUint16LE = (value) => {
-  const v = Number(value) >>> 0;
-  return new Uint8Array([v & 0xff, (v >>> 8) & 0xff]);
-};
-
-const toUint32LE = (value) => {
-  const v = Number(value) >>> 0;
-  return new Uint8Array([
-    v & 0xff,
-    (v >>> 8) & 0xff,
-    (v >>> 16) & 0xff,
-    (v >>> 24) & 0xff,
-  ]);
-};
-
-const concatenateBytes = (parts) => {
-  const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
-  const output = new Uint8Array(totalLength);
-  let offset = 0;
-  parts.forEach((part) => {
-    output.set(part, offset);
-    offset += part.length;
-  });
-  return output;
-};
-
-const computeCrc32 = (data) => {
-  let crc = 0xffffffff;
-  for (let i = 0; i < data.length; i += 1) {
-    crc = CRC32_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-};
-
-const createStoredZipBlob = (entries, mimeType = "application/zip") => {
-  const encoder = new TextEncoder();
-  const localFileParts = [];
-  const centralDirectoryParts = [];
-  let offset = 0;
-
-  entries.forEach((entry) => {
-    const nameBytes = encoder.encode(String(entry?.name ?? "file.bin"));
-    const dataBytes =
-      entry?.data instanceof Uint8Array
-        ? entry.data
-        : encoder.encode(String(entry?.data ?? ""));
-
-    const crc32 = computeCrc32(dataBytes);
-    const size = dataBytes.length;
-
-    const localHeader = concatenateBytes([
-      toUint32LE(ZIP_LOCAL_FILE_SIGNATURE),
-      toUint16LE(20),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint32LE(crc32),
-      toUint32LE(size),
-      toUint32LE(size),
-      toUint16LE(nameBytes.length),
-      toUint16LE(0),
-      nameBytes,
-    ]);
-
-    localFileParts.push(localHeader, dataBytes);
-
-    const centralHeader = concatenateBytes([
-      toUint32LE(ZIP_CENTRAL_FILE_SIGNATURE),
-      toUint16LE(20),
-      toUint16LE(20),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint32LE(crc32),
-      toUint32LE(size),
-      toUint32LE(size),
-      toUint16LE(nameBytes.length),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint16LE(0),
-      toUint32LE(0),
-      toUint32LE(offset),
-      nameBytes,
-    ]);
-
-    centralDirectoryParts.push(centralHeader);
-    offset += localHeader.length + dataBytes.length;
-  });
-
-  const centralDirectoryOffset = offset;
-  const centralDirectory = concatenateBytes(centralDirectoryParts);
-  const centralDirectorySize = centralDirectory.length;
-
-  const endOfCentralDirectory = concatenateBytes([
-    toUint32LE(ZIP_END_OF_CENTRAL_SIGNATURE),
-    toUint16LE(0),
-    toUint16LE(0),
-    toUint16LE(entries.length),
-    toUint16LE(entries.length),
-    toUint32LE(centralDirectorySize),
-    toUint32LE(centralDirectoryOffset),
-    toUint16LE(0),
-  ]);
-
-  const zipBytes = concatenateBytes([
-    ...localFileParts,
-    centralDirectory,
-    endOfCentralDirectory,
-  ]);
-
-  return new Blob([zipBytes], { type: mimeType });
-};
-
-const downloadBlob = (blob, fileName) => {
-  if (!blob) {
-    return;
-  }
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-};
-
+// createChartImageBlob: Async helper function used by this component.
 const createChartImageBlob = async (chartKey) => {
   let fullCardSnapshot = null;
   let fallbackSnapshot = null;
@@ -1456,6 +1384,7 @@ const createChartImageBlob = async (chartKey) => {
   }
 };
 
+// exportChart: Async helper function used by this component.
 const exportChart = async (chartKey) => {
   const imageBlob = await createChartImageBlob(chartKey);
   if (!imageBlob) {
@@ -1464,6 +1393,7 @@ const exportChart = async (chartKey) => {
   downloadBlob(imageBlob, `${getChartFileBaseName(chartKey)}.png`);
 };
 
+// getExportableChartKeys: Helper function used by this component.
 const getExportableChartKeys = () => {
   const keys = ["primary"];
   if (showSecondaryCharts.value) {
@@ -1475,6 +1405,7 @@ const getExportableChartKeys = () => {
   return keys;
 };
 
+// exportDashboardChartsZip: Async helper function used by this component.
 const exportDashboardChartsZip = async () => {
   if (isExportingDashboardZip.value) {
     return;
@@ -1514,9 +1445,12 @@ const exportDashboardChartsZip = async () => {
   }
 };
 
+// primarySelectedMetricKey: Computed value derived from reactive state.
 const primarySelectedMetricKey = computed(() => selectedMetrics.value[0] || "f1");
+// isMultiMetricMode: Computed value derived from reactive state.
 const isMultiMetricMode = computed(() => selectedMetrics.value.length > 1);
 
+// chartSeries: Computed value derived from reactive state.
 const chartSeries = computed(() => {
   if (isMultiMetricMode.value) {
     return selectedMetrics.value.map((metricKey) => ({
@@ -1540,7 +1474,9 @@ const chartSeries = computed(() => {
   ];
 });
 
+// showMetricLegend: Computed value derived from reactive state.
 const showMetricLegend = computed(() => isMultiMetricMode.value);
+// metricLegendItems: Computed value derived from reactive state.
 const metricLegendItems = computed(() =>
   chartSeries.value.map((series) => ({
     key: series.metricKey,
@@ -1549,13 +1485,16 @@ const metricLegendItems = computed(() =>
   }))
 );
 
+// showQualityChart: Computed value derived from reactive state.
 const showQualityChart = computed(
   () => !isMultiMetricMode.value && primarySelectedMetricKey.value !== "support"
 );
+// showSecondaryCharts: Computed value derived from reactive state.
 const showSecondaryCharts = computed(
   () => !isMultiMetricMode.value && primarySelectedMetricKey.value !== "support"
 );
 
+// distributionTitle: Computed value derived from reactive state.
 const distributionTitle = computed(() => {
   if (isMultiMetricMode.value) {
     return "Intent Distribution";
@@ -1563,15 +1502,21 @@ const distributionTitle = computed(() => {
   return `Intent Distribution (${chartSeries.value[0]?.label || "F1-Score"})`;
 });
 
+// bubbleMetricKey: Computed value derived from reactive state.
 const bubbleMetricKey = computed(() =>
   primarySelectedMetricKey.value === "support" ? "f1" : primarySelectedMetricKey.value
 );
+// bubbleMetricLabel: Computed value derived from reactive state.
 const bubbleMetricLabel = computed(() => getMetricLabel(bubbleMetricKey.value));
+// bubbleTitle: Computed value derived from reactive state.
 const bubbleTitle = computed(() => `Support vs ${bubbleMetricLabel.value}`);
 
+// qualityMetricKey: Computed value derived from reactive state.
 const qualityMetricKey = computed(() => chartSeries.value[0]?.valueKey || "f1");
+// qualityTitle: Computed value derived from reactive state.
 const qualityTitle = computed(() => `${getMetricLabel(qualityMetricKey.value)} Quality Distribution`);
 
+// qualityBandColors: Computed value derived from reactive state.
 const qualityBandColors = computed(() => ({
   excellent: "#166534",
   good: "#47a86a",
@@ -1579,6 +1524,7 @@ const qualityBandColors = computed(() => ({
   low: "#f1c259",
 }));
 
+// resolveQualityBandKey: Helper function used by this component.
 const resolveQualityBandKey = (value) => {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) {
@@ -1596,10 +1542,12 @@ const resolveQualityBandKey = (value) => {
   return "low";
 };
 
+// dashboardMetricKey: Computed value derived from reactive state.
 const dashboardMetricKey = computed(() =>
   primarySelectedMetricKey.value === "support" ? "support" : primarySelectedMetricKey.value
 );
 
+// dashboardMetricLabel: Computed value derived from reactive state.
 const dashboardMetricLabel = computed(() => {
   if (dashboardMetricKey.value === "support") return "Support";
   if (dashboardMetricKey.value === "precision") return "Precision";
@@ -1607,6 +1555,7 @@ const dashboardMetricLabel = computed(() => {
   return "F1";
 });
 
+// lowMetricIntentLabel: Computed value derived from reactive state.
 const lowMetricIntentLabel = computed(() => {
   if (dashboardMetricKey.value === "support") return "Low-Support Intents";
   if (dashboardMetricKey.value === "precision") return "Low-Precision Intents";
@@ -1614,11 +1563,13 @@ const lowMetricIntentLabel = computed(() => {
   return "Low-F1 Intents";
 });
 
+// metricValue: Helper function used by this component.
 const metricValue = (row, metricKey) => {
   const value = Number(row?.[metricKey] ?? 0);
   return Number.isFinite(value) ? value : 0;
 };
 
+// formatPercent: Helper function used by this component.
 const formatPercent = (value) => {
   const num = Number(value);
   if (!Number.isFinite(num)) {
@@ -1627,6 +1578,7 @@ const formatPercent = (value) => {
   return `${(num * 100).toFixed(2)}%`;
 };
 
+// formatCount: Helper function used by this component.
 const formatCount = (value) => {
   const num = Number(value);
   if (!Number.isFinite(num)) {
@@ -1635,6 +1587,7 @@ const formatCount = (value) => {
   return num.toLocaleString();
 };
 
+// intentOptions: Computed value derived from reactive state.
 const intentOptions = computed(() =>
   props.rows
     .slice()
@@ -1645,8 +1598,10 @@ const intentOptions = computed(() =>
     }))
 );
 
+// normalizedIntentQuery: Computed value derived from reactive state.
 const normalizedIntentQuery = computed(() => intentSearchTerm.value.trim().toLowerCase());
 
+// suggestedIntentOptions: Computed value derived from reactive state.
 const suggestedIntentOptions = computed(() => {
   const query = normalizedIntentQuery.value;
   const options = intentOptions.value;
@@ -1686,16 +1641,19 @@ const suggestedIntentOptions = computed(() => {
   return [...exactClass, ...startsWithClass, ...startsWith, ...contains, ...others];
 });
 
+// openIntentSuggestions: Helper function used by this component.
 const openIntentSuggestions = () => {
   showIntentSuggestions.value = true;
   activeIntentSuggestionIndex.value = -1;
 };
 
+// closeIntentSuggestions: Helper function used by this component.
 const closeIntentSuggestions = () => {
   showIntentSuggestions.value = false;
   activeIntentSuggestionIndex.value = -1;
 };
 
+// clearIntentSearch: Helper function used by this component.
 const clearIntentSearch = () => {
   intentSearchTerm.value = "";
   appliedIntentQuery.value = "";
@@ -1703,11 +1661,13 @@ const clearIntentSearch = () => {
   activeIntentSuggestionIndex.value = -1;
 };
 
+// handleIntentInput: Helper function used by this component.
 const handleIntentInput = () => {
   showIntentSuggestions.value = true;
   activeIntentSuggestionIndex.value = -1;
 };
 
+// applyIntentSuggestion: Helper function used by this component.
 const applyIntentSuggestion = (label) => {
   const next = String(label || "");
   intentSearchTerm.value = next;
@@ -1715,6 +1675,7 @@ const applyIntentSuggestion = (label) => {
   closeIntentSuggestions();
 };
 
+// moveIntentSuggestion: Helper function used by this component.
 const moveIntentSuggestion = (step) => {
   if (!showIntentSuggestions.value) {
     showIntentSuggestions.value = true;
@@ -1734,6 +1695,7 @@ const moveIntentSuggestion = (step) => {
   activeIntentSuggestionIndex.value = nextIndex;
 };
 
+// handleIntentEnter: Helper function used by this component.
 const handleIntentEnter = () => {
   if (!showIntentSuggestions.value) {
     appliedIntentQuery.value = normalizedIntentQuery.value;
@@ -1790,6 +1752,7 @@ useClickOutside([], (event) => {
   }
 });
 
+// filteredRows: Computed value derived from reactive state.
 const filteredRows = computed(() => {
   let data = props.rows.slice();
 
@@ -1818,6 +1781,7 @@ const filteredRows = computed(() => {
   return data.filter((row) => String(row.label || "").toLowerCase().includes(query));
 });
 
+// focusedRows: Computed value derived from reactive state.
 const focusedRows = computed(() => {
   const rows = filteredRows.value.slice();
   if (focusMode.value === "all" || rows.length <= 20) {
@@ -1836,6 +1800,7 @@ const focusedRows = computed(() => {
   return sortedByMetric.slice(-20);
 });
 
+// sortedRows: Computed value derived from reactive state.
 const sortedRows = computed(() => {
   const data = focusedRows.value.slice();
   const sortMetricKey = primarySelectedMetricKey.value;
@@ -1850,6 +1815,7 @@ const sortedRows = computed(() => {
   }
 });
 
+// showDenseClassTicks: Computed value derived from reactive state.
 const showDenseClassTicks = computed(
   () =>
     isMultiMetricMode.value ||
@@ -1857,12 +1823,14 @@ const showDenseClassTicks = computed(
     sortMode.value === "value_asc"
 );
 
+// supportSummary: Computed value derived from reactive state.
 const supportSummary = computed(() => {
   const rows = props.rows || [];
   const totalSupport = rows.reduce((sum, row) => sum + metricValue(row, "support"), 0);
   return { totalSupport };
 });
 
+// lowMetricIntentCount: Computed value derived from reactive state.
 const lowMetricIntentCount = computed(() => {
   const rows = props.rows || [];
   if (!rows.length) {
@@ -1876,6 +1844,7 @@ const lowMetricIntentCount = computed(() => {
   return rows.filter((row) => metricValue(row, dashboardMetricKey.value) < 0.7).length;
 });
 
+// kpiCards: Computed value derived from reactive state.
 const kpiCards = computed(() => {
   const isSupportMetric = dashboardMetricKey.value === "support";
 
@@ -1932,6 +1901,7 @@ const kpiCards = computed(() => {
   ];
 });
 
+// qualityBands: Computed value derived from reactive state.
 const qualityBands = computed(() => {
   const rows = sortedRows.value;
   const total = rows.length || 1;
@@ -1959,8 +1929,10 @@ const qualityBands = computed(() => {
   }));
 });
 
+// qualityLegendBands: Computed value derived from reactive state.
 const qualityLegendBands = computed(() => qualityBands.value.filter((band) => band.count > 0));
 
+// updateHoveredPopupPosition: Helper function used by this component.
 const updateHoveredPopupPosition = (event, xRef, yRef) => {
   const x = Number(event?.clientX ?? 0);
   const y = Number(event?.clientY ?? 0);
@@ -1968,15 +1940,18 @@ const updateHoveredPopupPosition = (event, xRef, yRef) => {
   yRef.value = y;
 };
 
+// updateHoveredQualityInfoPosition: Helper function used by this component.
 const updateHoveredQualityInfoPosition = (event) => {
   updateHoveredPopupPosition(event, hoveredQualityInfoX, hoveredQualityInfoY);
 };
 
+// setHoveredQualityInfo: Helper function used by this component.
 const setHoveredQualityInfo = (text, event) => {
   hoveredQualityInfo.value = String(text || "");
   updateHoveredQualityInfoPosition(event);
 };
 
+// moveHoveredQualityInfo: Helper function used by this component.
 const moveHoveredQualityInfo = (event) => {
   if (!hoveredQualityInfo.value) {
     return;
@@ -1984,19 +1959,23 @@ const moveHoveredQualityInfo = (event) => {
   updateHoveredQualityInfoPosition(event);
 };
 
+// clearHoveredQualityInfo: Helper function used by this component.
 const clearHoveredQualityInfo = () => {
   hoveredQualityInfo.value = "";
 };
 
+// updateHoveredBarInfoPosition: Helper function used by this component.
 const updateHoveredBarInfoPosition = (event) => {
   updateHoveredPopupPosition(event, hoveredBarInfoX, hoveredBarInfoY);
 };
 
+// setHoveredBarInfo: Helper function used by this component.
 const setHoveredBarInfo = (text, event) => {
   hoveredBarInfo.value = String(text || "");
   updateHoveredBarInfoPosition(event);
 };
 
+// moveHoveredBarInfo: Helper function used by this component.
 const moveHoveredBarInfo = (event) => {
   if (!hoveredBarInfo.value) {
     return;
@@ -2004,10 +1983,12 @@ const moveHoveredBarInfo = (event) => {
   updateHoveredBarInfoPosition(event);
 };
 
+// clearHoveredBarInfo: Helper function used by this component.
 const clearHoveredBarInfo = () => {
   hoveredBarInfo.value = "";
 };
 
+// polarToCartesian: Helper function used by this component.
 const polarToCartesian = (cx, cy, radius, angleDeg) => {
   const radians = ((angleDeg - 90) * Math.PI) / 180;
   return {
@@ -2016,6 +1997,7 @@ const polarToCartesian = (cx, cy, radius, angleDeg) => {
   };
 };
 
+// qualityPieSegments: Computed value derived from reactive state.
 const qualityPieSegments = computed(() => {
   const bands = qualityLegendBands.value;
   if (!bands.length) {
@@ -2074,6 +2056,7 @@ const qualityPieSegments = computed(() => {
   });
 });
 
+// formatMetricValueForTooltip: Helper function used by this component.
 const formatMetricValueForTooltip = (metricKey, value) => {
   const num = Number(value);
   if (!Number.isFinite(num)) {
@@ -2085,6 +2068,7 @@ const formatMetricValueForTooltip = (metricKey, value) => {
   return num.toFixed(3);
 };
 
+// buildBarTooltip: Helper function used by this component.
 const buildBarTooltip = (row, metricKey, metricLabel, value) => {
   const detailMetricKeys = ["support", "precision", "recall", "f1"];
   const detailLines = detailMetricKeys
@@ -2099,6 +2083,7 @@ const buildBarTooltip = (row, metricKey, metricLabel, value) => {
   );
 };
 
+// buildChart: Helper function used by this component.
 const buildChart = (rows, seriesList, showDenseTicks = false) => {
   const total = rows.length;
   const series = Array.isArray(seriesList) && seriesList.length > 0 ? seriesList : [];
@@ -2198,6 +2183,7 @@ const buildChart = (rows, seriesList, showDenseTicks = false) => {
   };
 };
 
+// buildBubbleChart: Helper function used by this component.
 const buildBubbleChart = (rows, metricKey, metricLabel) => {
   const width = 560;
   const height = 280;
@@ -2277,15 +2263,19 @@ const buildBubbleChart = (rows, metricKey, metricLabel) => {
   };
 };
 
+// primaryChart: Computed value derived from reactive state.
 const primaryChart = computed(() => buildChart(sortedRows.value, chartSeries.value, showDenseClassTicks.value));
+// bubbleChart: Computed value derived from reactive state.
 const bubbleChart = computed(() =>
   buildBubbleChart(sortedRows.value, bubbleMetricKey.value, bubbleMetricLabel.value)
 );
+// primaryChartSvgStyle: Computed value derived from reactive state.
 const primaryChartSvgStyle = computed(() => ({
   width: `${Math.max(760, Number(primaryChart.value?.width || 760))}px`,
   minWidth: `${Math.max(760, Number(primaryChart.value?.width || 760))}px`,
   height: `${Math.max(300, Number(primaryChart.value?.height || 300))}px`,
 }));
+// bubbleChartSvgStyle: Computed value derived from reactive state.
 const bubbleChartSvgStyle = computed(() => ({
   width: `${Math.max(560, Number(bubbleChart.value?.width || 560))}px`,
   minWidth: `${Math.max(560, Number(bubbleChart.value?.width || 560))}px`,

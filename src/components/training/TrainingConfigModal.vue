@@ -1,3 +1,4 @@
+<!-- File: src/components/training/TrainingConfigModal.vue | Purpose: TrainingConfigModal reusable UI component. -->
 <template>
   <div v-if="visible" class="modal-overlay">
     <div ref="modalContentRef" class="modal-content">
@@ -226,6 +227,7 @@ const props = defineProps({
   showAdvancedTrainingConfig: { type: Boolean, default: false },
 });
 
+// emit: Event emitter for this component.
 const emit = defineEmits([
   'close',
   'start',
@@ -237,6 +239,7 @@ const emit = defineEmits([
   'update:showAdvancedTrainingConfig',
 ]);
 
+// modalContentRef: Reactive state bound to template behavior.
 const modalContentRef = ref(null);
 
 // Handle closing modal when clicking outside its content area
@@ -250,18 +253,21 @@ useClickOutside([], (event) => {
   }
 });
 
+// onModelNameInput: Helper function used by this component.
 const onModelNameInput = (event) => {
   const value = event?.target?.value ?? '';
   emit('update:modelName', value);
   emit('model-name-input');
 };
 
+// onModelTypeChange: Helper function used by this component.
 const onModelTypeChange = (event) => {
   const value = event?.target?.value ?? '';
   emit('update:selectedTrainingModel', value);
   emit('model-change');
 };
 
+// toggleAdvanced: Helper function used by this component.
 const toggleAdvanced = () => {
   emit('update:showAdvancedTrainingConfig', !Boolean(props.showAdvancedTrainingConfig));
 };

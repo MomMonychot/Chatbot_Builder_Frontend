@@ -1,3 +1,4 @@
+<!-- File: src/components/training/TrainingProgressPopup.vue | Purpose: TrainingProgressPopup reusable UI component. -->
 <template>
   <div v-if="visible" class="training-progress-overlay">
     <section ref="popupRef" class="training-progress-popup" role="status" aria-live="polite">
@@ -72,8 +73,10 @@ const props = defineProps({
   state: { type: String, default: 'idle' },
 });
 
+// emit: Event emitter for this component.
 const emit = defineEmits(['overlay-click', 'cancel', 'hide', 'close']);
 
+// popupRef: Reactive state bound to template behavior.
 const popupRef = ref(null);
 // Handle closing popup when clicking outside its content area
 useClickOutside([], (event) => {

@@ -1,3 +1,4 @@
+<!-- File: src/components/sidebar.vue | Purpose: sidebar reusable UI component. -->
 <template>
   <!-- Legacy sidebar component kept for reference. Active layout uses AppShell + AppSidebar. -->
   <!-- The root element no longer needs an ID if not used elsewhere -->
@@ -63,9 +64,13 @@ import { useNavStore } from '@/stores/navigation'
 
 // --- STATE ---
 const router = useRouter();
+// route: Current route object (params/query/path info).
 const route = useRoute();
+// emit: Event emitter for this component.
 const emit = defineEmits(['toggled']);
+// isSidebarOpen: Reactive state bound to template behavior.
 const isSidebarOpen = ref(true); // Sidebar is open by default
+// navStore: Local value/helper used by this component.
 const navStore = useNavStore();
 // Legacy component: avoid direct window usage even in deprecated code.
 const currentSelectedItemId = ref(route.path.split('/')[1] || 'data');
@@ -85,7 +90,9 @@ const sidebarItemsData = [
   { id: 'chat', label: 'Chat', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="icon-svg" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z" stroke-width="1.5"stroke-linecap="round" stroke-linejoin="round"></path></svg>` },
 ];
 
+// collapseIcon: Local state/helper used by this component.
 const collapseIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" /></svg>`;
+// expandIcon: Local state/helper used by this component.
 const expandIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 4.5l7.5 7.5-7.5 7.5m6-15l7.5 7.5-7.5 7.5" /></svg>`;
 
 
@@ -124,6 +131,7 @@ function handleSelectItem(itemId) {
   }
 }
 
+// toggleSidebar: Function handling component workflow.
 function toggleSidebar() {
   isSidebarOpen.value = !isSidebarOpen.value;
   // Emit the 'toggled' event and pass the new state as the payload

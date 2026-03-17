@@ -43,6 +43,7 @@
 }
 
 .swal2-container .fsa-swal-confirm,
+.swal2-container .fsa-swal-deny,
 .swal2-container .fsa-swal-cancel {
   min-height: 40px;
   min-width: 98px;
@@ -72,6 +73,20 @@
   background: #ffffff;
   border-color: #cbd5e1;
   color: #334155;
+}
+
+.swal2-container .fsa-swal-deny {
+  background: #ffffff;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.swal2-container .fsa-swal-deny:hover,
+.swal2-container .fsa-swal-deny:focus-visible {
+  background: #ecfdf3;
+  border-color: #15803d;
+  color: #14532d;
+  outline: none;
 }
 
 .swal2-container .fsa-swal-cancel:hover,

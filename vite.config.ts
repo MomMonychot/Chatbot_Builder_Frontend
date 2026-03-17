@@ -8,6 +8,7 @@ export default defineConfig(async () => {
   const plugins = [vue()]
 
   try {
+    // @ts-ignore Optional dev dependency.
     const { default: vueDevTools } = await import('vite-plugin-vue-devtools')
     plugins.push(vueDevTools())
   } catch {

@@ -1,3 +1,4 @@
+<!-- File: src/components/AppDialogHost.vue | Purpose: AppDialogHost reusable UI component. -->
 <template>
   <Teleport to="body">
     <Transition name="app-dialog-fade">
@@ -38,9 +39,12 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useAppDialog } from "../composables/useAppDialog";
 import { useClickOutside } from "../composables/useClickOutside";
 
+// Dialog helpers from the app dialog composable.
 const { dialogState, closeDialog } = useAppDialog();
+// cardRef: Reactive state bound to template behavior.
 const cardRef = ref(null);
 
+// tone: Computed value derived from reactive state.
 const tone = computed(() => {
   const normalized = String(dialogState?.variant || "").toLowerCase().trim();
   if (["success", "warning", "error", "info"].includes(normalized)) {
@@ -52,6 +56,7 @@ const tone = computed(() => {
   return "info";
 });
 
+// iconClass: Computed value derived from reactive state.
 const iconClass = computed(() => {
   if (tone.value === "success") {
     return "mdi mdi-check-circle-outline";
@@ -65,6 +70,7 @@ const iconClass = computed(() => {
   return "mdi mdi-information-outline";
 });
 
+// handleOverlayClick: Helper function used by this component.
 const handleOverlayClick = () => {
   if (!dialogState.showCancel) {
     closeDialog(false);
@@ -81,6 +87,7 @@ useClickOutside([], (event) => {
   }
 });
 
+// handleWindowKeydown: Helper function used by this component.
 const handleWindowKeydown = (event) => {
   if (!dialogState.visible) {
     return;

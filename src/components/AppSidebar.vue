@@ -1,3 +1,4 @@
+<!-- File: src/components/AppSidebar.vue | Purpose: AppSidebar reusable UI component. -->
 <template>
   <aside class="left-nav" aria-label="Primary Navigation">
     <div class="sidebar-top">
@@ -40,7 +41,9 @@ import { useRoute, useRouter } from "vue-router";
 import AppIcon from "./ui/AppIcon.vue";
 import { useNavStore } from "@/stores/navigation";
 
+// emit: Event emitter for this component.
 const emit = defineEmits(["navigate", "login"]);
+// props: Component props definition.
 const props = defineProps({
   showLogin: {
     type: Boolean,
@@ -56,10 +59,14 @@ const props = defineProps({
   },
 });
 
+// route: Current route object (params/query/path info).
 const route = useRoute();
+// router: Router instance used for navigation actions.
 const router = useRouter();
+// navStore: Local value/helper used by this component.
 const navStore = useNavStore();
 
+// defaultSidebarItems: Constant options/config data for this component.
 const defaultSidebarItems = [
   {
     id: "data",
@@ -78,6 +85,7 @@ const defaultSidebarItems = [
   },
 ];
 
+// resolveIconName: Helper function used by this component.
 const resolveIconName = (item) => {
   const rawValue = String(item?.iconName ?? item?.icon ?? "").trim();
   if (!rawValue || rawValue.includes("<")) {
@@ -86,12 +94,14 @@ const resolveIconName = (item) => {
   return rawValue;
 };
 
+// sidebarItems: Computed value derived from reactive state.
 const sidebarItems = computed(() => {
   return Array.isArray(props.items) && props.items.length > 0
     ? props.items
     : defaultSidebarItems;
 });
 
+// currentSelectedItemId: Computed value derived from reactive state.
 const currentSelectedItemId = computed(() => {
   const segment = String(route.path ?? "").split("/")[1] ?? "";
   if (segment === "" || segment === "data-list" || segment === "data-form") {
@@ -103,6 +113,7 @@ const currentSelectedItemId = computed(() => {
   return segment;
 });
 
+// handleSelectItem: Helper function used by this component.
 const handleSelectItem = (itemId) => {
   emit("navigate", itemId);
 

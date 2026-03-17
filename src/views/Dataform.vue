@@ -1,3 +1,4 @@
+<!-- File: src/views/Dataform.vue | Purpose: Intent editor page controller and UI template. -->
 <template>
   <AppShell>
     <main class="feature-stage">
@@ -278,6 +279,11 @@
   </AppShell>
 </template>
 <script setup>
+/**
+ * Purpose: Intent editor page for one dataset tag (patterns + static/dynamic responses + contexts).
+ * Used by: Route `/dataform/...` for create/update intent.
+ * Created for: Centralize intent authoring workflow with validation and quick presets.
+ */
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { QuillEditor } from "@vueup/vue-quill";
@@ -296,20 +302,27 @@ import { getApiErrorMessage } from "../composables/apiError";
 import { parsePositiveInt } from "../composables/numberParsing";
 import { useAppDialog } from "../composables/useAppDialog";
 
+// router: Router instance used for navigation actions.
 const router = useRouter(); // for go to other page
+// route: Current route object (params/query/path info).
 const route = useRoute(); // for accessing route parameters
+// Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog } = useAppDialog();
 
+// Standardized alert wrapper for intent-level actions.
 const showIntentNotice = (message, variant = "info") =>
   alertDialog(message, { title: "Intent", variant });
 
-// Determine if we are in edit mode based on route params
+// Route-derived mode and saved snapshot for change detection.
 const tagName = route.params.tag ?? "";
+// isEditMode: Local value/helper used by this page.
 const isEditMode = !!tagName;
+// originalData: Reactive state bound to template behavior.
 const originalData = ref({});
+// isSaving: Reactive state bound to template behavior.
 const isSaving = ref(false);
 
-// Reactive state
+// Core intent payload bound to the form.
 const currentTag = ref({
   name: "",
   responseType: "normal",
@@ -319,23 +332,36 @@ const currentTag = ref({
   context_set: "",
   context_filter: "",
 });
+// dbName: Local value/helper used by this page.
 const dbName = String(
   route.params.dbName ?? window.location.pathname.split("/")[2] ?? ""
 );
 
+// Pattern search + suggestion state.
 const patternSearchQuery = ref("");
+// patternSearchBoxRef: Reactive state bound to template behavior.
 const patternSearchBoxRef = ref(null);
+// showPatternSearchSuggestions: Reactive state bound to template behavior.
 const showPatternSearchSuggestions = ref(false);
+// patternSearchSuggestions: Reactive state bound to template behavior.
 const patternSearchSuggestions = ref([]);
+// activePatternSearchSuggestionIndex: Reactive state bound to template behavior.
 const activePatternSearchSuggestionIndex = ref(-1);
+// isPatternSearchFocused: Reactive state bound to template behavior.
 const isPatternSearchFocused = ref(false);
+// questionPresetMenuRef: Reactive state bound to template behavior.
 const questionPresetMenuRef = ref(null);
+// isQuestionPresetMenuOpen: Reactive state bound to template behavior.
 const isQuestionPresetMenuOpen = ref(false);
+// selectedQuestionPresetId: Reactive state bound to template behavior.
 const selectedQuestionPresetId = ref("");
+// questionItemRefs: Reactive state bound to template behavior.
 const questionItemRefs = ref({});
 
+// Normalization utilities used by search/preset ranking.
 const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
 
+// truncateText: Helper function used by this page.
 const truncateText = (value, maxLength = 90) => {
   const text = String(value ?? "").trim();
   if (!text) return "";
@@ -343,14 +369,17 @@ const truncateText = (value, maxLength = 90) => {
   return `${text.slice(0, maxLength - 3)}...`;
 };
 
+// selectedQuestionPreset: Computed value derived from reactive state.
 const selectedQuestionPreset = computed(() =>
   keyPresets.value.find((preset) => preset.id === selectedQuestionPresetId.value) || null
 );
 
+// selectedQuestionPresetLabel: Computed value derived from reactive state.
 const selectedQuestionPresetLabel = computed(
   () => selectedQuestionPreset.value?.label || "Default order"
 );
 
+// Rendered pattern list; optionally reordered by selected quick preset.
 const allQuestions = computed(() => {
   const questions = currentTag.value.questions.map((q, index) => ({ q, index }));
   const selectedPreset = selectedQuestionPreset.value;
@@ -392,6 +421,7 @@ const allQuestions = computed(() => {
   return scoredQuestions.map(({ q, index }) => ({ q, index }));
 });
 
+// showPatternSearchPopup: Computed value derived from reactive state.
 const showPatternSearchPopup = computed(() => {
   if (!showPatternSearchSuggestions.value) {
     return false;
@@ -402,6 +432,7 @@ const showPatternSearchPopup = computed(() => {
   return Boolean(String(patternSearchQuery.value || "").trim());
 });
 
+// Builds ranked pattern suggestions from current question list.
 const buildPatternSearchSuggestions = () => {
   const query = normalizeSearchText(patternSearchQuery.value);
   const suggestions = [];
@@ -435,17 +466,20 @@ const buildPatternSearchSuggestions = () => {
   return suggestions.slice(0, 80);
 };
 
+// refreshPatternSearchSuggestions: Helper function used by this page.
 const refreshPatternSearchSuggestions = () => {
   patternSearchSuggestions.value = buildPatternSearchSuggestions();
   activePatternSearchSuggestionIndex.value =
     patternSearchSuggestions.value.length > 0 ? 0 : -1;
 };
 
+// closePatternSearchSuggestions: Helper function used by this page.
 const closePatternSearchSuggestions = () => {
   showPatternSearchSuggestions.value = false;
   activePatternSearchSuggestionIndex.value = -1;
 };
 
+// openPatternSearchSuggestions: Helper function used by this page.
 const openPatternSearchSuggestions = () => {
   isPatternSearchFocused.value = true;
   isQuestionPresetMenuOpen.value = false;
@@ -453,6 +487,7 @@ const openPatternSearchSuggestions = () => {
   refreshPatternSearchSuggestions();
 };
 
+// handlePatternSearchBlur: Helper function used by this page.
 const handlePatternSearchBlur = () => {
   isPatternSearchFocused.value = false;
   window.setTimeout(() => {
@@ -464,6 +499,7 @@ const handlePatternSearchBlur = () => {
   }, 110);
 };
 
+// movePatternSuggestion: Helper function used by this page.
 const movePatternSuggestion = (direction) => {
   if (!showPatternSearchSuggestions.value) {
     showPatternSearchSuggestions.value = true;
@@ -484,6 +520,7 @@ const movePatternSuggestion = (direction) => {
     currentIndex < 0 ? total - 1 : (currentIndex - 1 + total) % total;
 };
 
+// setQuestionItemRef: Helper function used by this page.
 const setQuestionItemRef = (index, element) => {
   if (element) {
     questionItemRefs.value[index] = element;
@@ -492,6 +529,7 @@ const setQuestionItemRef = (index, element) => {
   delete questionItemRefs.value[index];
 };
 
+// focusQuestionAtIndex: Async helper function used by this page.
 const focusQuestionAtIndex = async (targetIndex, { clearSearch = false } = {}) => {
   if (!Number.isInteger(targetIndex) || targetIndex < 0) {
     return;
@@ -524,6 +562,7 @@ const focusQuestionAtIndex = async (targetIndex, { clearSearch = false } = {}) =
   }, 50);
 };
 
+// selectPatternSearchSuggestion: Helper function used by this page.
 const selectPatternSearchSuggestion = (item) => {
   if (!item || !Number.isInteger(item.index)) {
     return;
@@ -533,6 +572,7 @@ const selectPatternSearchSuggestion = (item) => {
   void focusQuestionAtIndex(item.index);
 };
 
+// toggleQuestionPresetMenu: Helper function used by this page.
 const toggleQuestionPresetMenu = () => {
   isQuestionPresetMenuOpen.value = !isQuestionPresetMenuOpen.value;
   if (isQuestionPresetMenuOpen.value) {
@@ -540,6 +580,7 @@ const toggleQuestionPresetMenu = () => {
   }
 };
 
+// selectQuestionPreset: Helper function used by this page.
 const selectQuestionPreset = (presetId) => {
   const normalizedPresetId = String(presetId || "").trim();
   if (
@@ -552,6 +593,7 @@ const selectQuestionPreset = (presetId) => {
   isQuestionPresetMenuOpen.value = false;
 };
 
+// handlePatternSearchEnter: Helper function used by this page.
 const handlePatternSearchEnter = () => {
   if (
     showPatternSearchSuggestions.value &&
@@ -583,6 +625,7 @@ const handlePatternSearchEnter = () => {
   }
 };
 
+// handleGlobalPointerDown: Helper function used by this page.
 const handleGlobalPointerDown = (event) => {
   const target = event.target;
   if (!(target instanceof Element)) {
@@ -604,6 +647,7 @@ const handleGlobalPointerDown = (event) => {
   }
 };
 
+// scrollToMatchedPatternFromRoute: Async helper function used by this page.
 const scrollToMatchedPatternFromRoute = async () => {
   const jumpPattern = normalizeSearchText(route.query.jumpPattern ?? "");
   if (!jumpPattern || !Array.isArray(currentTag.value.questions)) {
@@ -644,6 +688,7 @@ watch(
   { deep: true }
 );
 
+// buildDataListReturnQuery: Helper function used by this page.
 const buildDataListReturnQuery = () => {
   const query = {};
   const page = parsePositiveInt(route.query.page);
@@ -659,6 +704,7 @@ const buildDataListReturnQuery = () => {
   return query;
 };
 
+// navigateBackToDataList: Helper function used by this page.
 const navigateBackToDataList = () => {
   router.push({
     name: "dataList",
@@ -666,17 +712,23 @@ const navigateBackToDataList = () => {
     query: buildDataListReturnQuery(),
   });
 };
+// allowMultiPresetAdd: Reactive state bound to template behavior.
 const allowMultiPresetAdd = ref(false);
+// groupPresetSelections: Reactive state bound to template behavior.
 const groupPresetSelections = ref({});
+// defaultKeyPresets: Constant options/config data for this page.
 const defaultKeyPresets = [];
+// keyPresets: Reactive state bound to template behavior.
 const keyPresets = ref(defaultKeyPresets);
 
+// normalizePresetValue: Helper function used by this page.
 const normalizePresetValue = (value) =>
   String(value ?? "")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ");
 
+// normalizePresetId: Helper function used by this page.
 const normalizePresetId = (value) =>
   String(value ?? "")
     .trim()
@@ -685,6 +737,7 @@ const normalizePresetId = (value) =>
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+// normalizePresetListFromPayload: Helper function used by this page.
 const normalizePresetListFromPayload = (payload) => {
   const rawSource = payload?.data ?? payload;
   const rawItems = Array.isArray(rawSource)
@@ -732,6 +785,7 @@ const normalizePresetListFromPayload = (payload) => {
   return normalized;
 };
 
+// fetchKeyPresets: Async helper function used by this page.
 const fetchKeyPresets = async () => {
   try {
     const response = await fetchQuickPresetKeysApi();
@@ -748,10 +802,12 @@ const fetchKeyPresets = async () => {
   keyPresets.value = defaultKeyPresets;
 };
 
+// getSelectedPresetIds: Function handling page workflow.
 function getSelectedPresetIds(groupIndex) {
   return groupPresetSelections.value[groupIndex] || [];
 }
 
+// setSelectedPresetIds: Function handling page workflow.
 function setSelectedPresetIds(groupIndex, ids) {
   groupPresetSelections.value = {
     ...groupPresetSelections.value,
@@ -759,12 +815,14 @@ function setSelectedPresetIds(groupIndex, ids) {
   };
 }
 
+// clearPresetSelection: Function handling page workflow.
 function clearPresetSelection(groupIndex) {
   const next = { ...groupPresetSelections.value };
   delete next[groupIndex];
   groupPresetSelections.value = next;
 }
 
+// syncGroupKeysFromPresets: Function handling page workflow.
 function syncGroupKeysFromPresets(groupIndex) {
   const group = currentTag.value.answerGroups[groupIndex];
   if (!group) return;
@@ -793,6 +851,7 @@ function syncGroupKeysFromPresets(groupIndex) {
   group.key = mergedKeys.length ? mergedKeys : [""];
 }
 
+// toggleKeyPreset: Function handling page workflow.
 function toggleKeyPreset(groupIndex, presetId) {
   const selected = [...getSelectedPresetIds(groupIndex)];
 
@@ -811,10 +870,12 @@ function toggleKeyPreset(groupIndex, presetId) {
   syncGroupKeysFromPresets(groupIndex);
 }
 
+// isPresetSelected: Function handling page workflow.
 function isPresetSelected(groupIndex, presetId) {
   return getSelectedPresetIds(groupIndex).includes(presetId);
 }
 
+// shiftPresetSelectionsAfterGroupRemoval: Function handling page workflow.
 function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
   const next = {};
   for (const [rawIndex, selected] of Object.entries(groupPresetSelections.value)) {
@@ -900,6 +961,7 @@ function cancelEdit() {
   router.push("/data-list/" + dbName);
 }
 
+// isDynamic: Computed value derived from reactive state.
 const isDynamic = computed({
   //returns true if responseType is "dynamic"
   get: () => currentTag.value.responseType === "dynamic",
@@ -926,6 +988,7 @@ const cleanText = (text) => {
     .trim();
 };
 
+// validateTag: Function handling page workflow.
 function validateTag() {
   if (isDynamic.value) {
     if (!Array.isArray(currentTag.value.answerGroups) || currentTag.value.answerGroups.length === 0) {
@@ -1040,6 +1103,7 @@ async function saveTag() {
 
 // Collapsible sections
 const collapsedSections = ref({ questions: false });
+// collapsedGroups: Reactive state bound to template behavior.
 const collapsedGroups = ref([]);
 
 // --- Methods ---
@@ -1047,6 +1111,7 @@ function toggleSection(section) {
   collapsedSections.value[section] = !collapsedSections.value[section];
 }
 
+// toggleGroup: Function handling page workflow.
 function toggleGroup(groupId) {
   const idx = collapsedGroups.value.indexOf(groupId);
   if (idx === -1) collapsedGroups.value.push(groupId);
@@ -1057,6 +1122,7 @@ function toggleGroup(groupId) {
 function addQuestion() {
   currentTag.value.questions.push("");
 }
+// removeQuestion: Function handling page workflow.
 function removeQuestion(index) {
   currentTag.value.questions.splice(index, 1);
   if (currentTag.value.questions.length === 0) addQuestion();
@@ -1066,6 +1132,7 @@ function removeQuestion(index) {
 function addAnswer() {
   currentTag.value.answers.push("");
 }
+// removeAnswer: Function handling page workflow.
 function removeAnswer(index) {
   currentTag.value.answers.splice(index, 1);
   if (currentTag.value.answers.length === 0) addAnswer();
@@ -1078,24 +1145,29 @@ function addGroup() {
     values: [""],
   });
 }
+// removeGroup: Function handling page workflow.
 function removeGroup(index) {
   currentTag.value.answerGroups.splice(index, 1);
   shiftPresetSelectionsAfterGroupRemoval(index);
   if (currentTag.value.answerGroups.length === 0) addGroup();
 }
+// addKey: Function handling page workflow.
 function addKey(groupIndex) {
   clearPresetSelection(groupIndex);
   currentTag.value.answerGroups[groupIndex].key.push("");
 }
+// removeKey: Function handling page workflow.
 function removeKey(groupIndex, keyIndex) {
   clearPresetSelection(groupIndex);
   currentTag.value.answerGroups[groupIndex].key.splice(keyIndex, 1);
   if (currentTag.value.answerGroups[groupIndex].key.length === 0)
     addKey(groupIndex);
 }
+// addGroupAnswer: Function handling page workflow.
 function addGroupAnswer(groupIndex) {
   currentTag.value.answerGroups[groupIndex].values.push("");
 }
+// removeGroupAnswer: Function handling page workflow.
 function removeGroupAnswer(groupIndex, answerIndex) {
   currentTag.value.answerGroups[groupIndex].values.splice(answerIndex, 1);
   if (currentTag.value.answerGroups[groupIndex].values.length === 0)

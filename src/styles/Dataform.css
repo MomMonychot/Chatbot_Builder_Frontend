@@ -31,7 +31,7 @@
   border: none;
   border-radius: 18px;
   background: #ffffff;
-  box-shadow: 0 2px 0 rgba(148, 163, 184, 0.15);
+  box-shadow: none;
   padding: 2px 3px;
   overflow: visible;
   position: relative;
@@ -274,36 +274,16 @@
   box-shadow: none;
   border-radius: 0;
   padding: 0;
-  padding-right: 10px;
-  width: calc(100% + 10px);
-  margin-right: -10px;
   min-height: 0;
   height: 100%;
   overflow-y: auto;
   box-sizing: border-box;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: #9ca3af #e5e7eb;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .content-wrapper::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.content-wrapper::-webkit-scrollbar-track {
-  background: #e5e7eb;
-  border-radius: 999px;
-}
-
-.content-wrapper::-webkit-scrollbar-thumb {
-  background: #9ca3af;
-  border-radius: 999px;
-  border: 2px solid #e5e7eb;
-}
-
-.content-wrapper::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+  display: none;
 }
 
 .data-form-page {

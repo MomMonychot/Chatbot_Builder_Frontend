@@ -1,3 +1,4 @@
+<!-- File: src/components/chat/ChatPromptComposer.vue | Purpose: ChatPromptComposer reusable UI component. -->
 <template>
   <form class="prompt-card" @submit.prevent="$emit('submit')">
     <label for="chat-input-field" class="sr-only">Ask me anything</label>
@@ -43,6 +44,7 @@
  */
 import { computed, ref } from "vue";
 
+// props: Component props definition.
 const props = defineProps({
   modelValue: {
     type: String,
@@ -62,14 +64,18 @@ const props = defineProps({
   },
 });
 
+// emit: Event emitter for this component.
 const emit = defineEmits(["update:modelValue", "input", "keydown", "submit", "cancel"]);
 
+// textareaRef: Reactive state bound to template behavior.
 const textareaRef = ref(null);
 
+// canSend: Computed value derived from reactive state.
 const canSend = computed(
   () => String(props.modelValue || "").trim().length > 0 && props.hasSelectedModel
 );
 
+// onInput: Helper function used by this component.
 const onInput = (event) => {
   const value = event?.target?.value ?? "";
   emit("update:modelValue", value);

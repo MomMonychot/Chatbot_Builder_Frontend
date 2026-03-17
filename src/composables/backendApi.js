@@ -129,6 +129,9 @@ export const duplicateDatasetByNameApi = (datasetName, config = {}) =>
 export const importDatasetApi = (formData, config = {}) =>
   post("/datasets/import", formData, config);
 
+export const previewDatasetImportApi = (formData, config = {}) =>
+  post("/datasets/import/preview", formData, config);
+
 export const exportDatasetByNameApi = (datasetName, format = "json", config = {}) =>
   get(`/datasets/${encodeURIComponent(String(datasetName || "").trim())}/export`, {
     ...config,
@@ -153,44 +156,47 @@ export const fetchDatasetIntentTagsApi = (datasetName, config = {}) =>
 export const fetchDatasetByNameApi = (datasetName, config = {}) =>
   get(`/datasets/${encodeSegment(datasetName)}`, config);
 
+export const fetchDatasetSearchSuggestionsApi = (
+  search,
+  mode = "dataset",
+  limit = 80,
+  config = {}
+) =>
+  get("/datasets/search/suggestions", {
+    ...config,
+    params: {
+      ...(config.params || {}),
+      search,
+      mode,
+      limit,
+    },
+  });
+
 export const deleteDatasetIntentByTagApi = (datasetName, tagName, config = {}) =>
   del(`/datasets/${encodeSegment(datasetName)}/intents/${encodeSegment(tagName)}`, config);
+
+export const fetchDataListSearchSuggestionsApi = (
+  datasetName,
+  search,
+  mode = "intent",
+  limit = 80,
+  config = {}
+) =>
+  get(`/datasets/${encodeSegment(datasetName)}/intents/search/suggestions`, {
+    ...config,
+    params: {
+      ...(config.params || {}),
+      search,
+      mode,
+      limit,
+    },
+  });
 
 export const fetchQuickPresetKeysApi = (config = {}) =>
   get("/datasets/quick-presets/keys", config);
 
 export const fetchDatasetIntentByTagApi = (datasetName, tagName, config = {}) =>
   get(`/datasets/${encodeSegment(datasetName)}/intents/${encodeSegment(tagName)}`, config);
-
-export const patchDatasetIntentTagApi = (datasetName, tagName, payload, config = {}) =>
-  patch(`/datasets/${encodeSegment(datasetName)}/intents/${encodeSegment(tagName)}/tag`, payload, config);
-
-export const patchDatasetIntentPatternsApi = (datasetName, tagName, payload, config = {}) =>
-  patch(`/datasets/${encodeSegment(datasetName)}/intents/${encodeSegment(tagName)}/patterns`, payload, config);
-
-export const patchDatasetIntentStaticResponsesApi = (
-  datasetName,
-  tagName,
-  payload,
-  config = {}
-) =>
-  patch(
-    `/datasets/${encodeSegment(datasetName)}/intents/${encodeSegment(tagName)}/responses/static`,
-    payload,
-    config
-  );
-
-export const patchDatasetIntentDynamicResponsesApi = (
-  datasetName,
-  tagName,
-  payload,
-  config = {}
-) =>
-  patch(
-    `/datasets/${encodeSegment(datasetName)}/intents/${encodeSegment(tagName)}/responses/dynamic`,
-    payload,
-    config
-  );
 
 export const updateDatasetIntentByTagApi = (
   datasetName,

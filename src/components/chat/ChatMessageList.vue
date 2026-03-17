@@ -1,3 +1,4 @@
+<!-- File: src/components/chat/ChatMessageList.vue | Purpose: ChatMessageList reusable UI component. -->
 <template>
   <h2 v-if="messages.length === 0" class="welcome-text">
       Welcome to FSA Chatbot, How can I help you?
@@ -11,7 +12,10 @@
     <div v-else class="row assistant">
       <div
         class="assistant-inline"
-        :class="{ 'single-line': isSingleLineAssistantMessage(message) }"
+        :class="{
+          'single-line': isSingleLineAssistantMessage(message),
+          'text-only': !message.map,
+        }"
       >
         <span class="assistant-avatar">
           <i class="mdi mdi-robot-outline" aria-hidden="true" />

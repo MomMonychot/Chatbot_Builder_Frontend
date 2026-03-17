@@ -34,6 +34,11 @@
   overflow: hidden;
 }
 
+.main-container.export-menu-open,
+.content-wrapper.export-menu-open {
+  overflow: visible;
+}
+
 .dataset-page-header {
   position: relative;
   z-index: 8;
@@ -342,7 +347,7 @@
   border: none;
   border-radius: 18px;
   background: #ffffff;
-  box-shadow: 0 2px 0 rgba(148, 163, 184, 0.15);
+  box-shadow: none;
   padding: 2px 3px;
   overflow: visible;
   position: relative;
@@ -418,7 +423,7 @@
   min-height: calc(var(--search-height) - 8px);
   border: none;
   border-radius: 11px;
-  background: #f8fafc;
+  background: transparent;
   box-shadow: none;
   color: #1f2937;
   font-size: var(--search-font-size);
@@ -441,7 +446,7 @@
 }
 
 .dataset-search-mode-menu.menu-open .dataset-search-mode-trigger {
-  background: #ffffff;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -601,18 +606,22 @@
 }
 
 .export-menu .file-menu {
-  position: static;
-  left: auto;
-  right: auto;
-  top: auto;
+  position: absolute;
+  top: calc(100% + 8px);
   bottom: auto;
-  margin-top: 8px;
+  right: 0;
+  left: auto;
+  min-width: calc(var(--dataset-card-action-size) * 2 + var(--dataset-card-action-gap));
+  width: calc(var(--dataset-card-action-size) * 2 + var(--dataset-card-action-gap));
+  margin-top: 0;
+  z-index: 320;
 }
 
 .export-menu {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  position: relative;
+  overflow: visible;
 }
 
 .model-action-button.action.export-trigger:hover,
@@ -655,6 +664,10 @@
   gap: 1.5rem;
 }
 
+.dataset-grid-container.menu-open {
+  overflow: visible;
+}
+
 .dataset-card {
   position: relative;
   z-index: 1;
@@ -676,6 +689,7 @@
 
 .dataset-card.menu-open {
   z-index: 40;
+  overflow: visible;
 }
 
 .dataset-card:hover {
@@ -712,6 +726,9 @@
   color: #166534;
   margin-top: 0;
   margin-bottom: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dataset-card p {
@@ -803,13 +820,15 @@
 }
 
 .card-actions {
+  --dataset-card-action-size: 38px;
+  --dataset-card-action-gap: 0.5rem;
   margin-top: auto;
   /* Pushes the buttons to the bottom of the card */
   padding-top: 1rem;
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: var(--dataset-card-action-gap);
 }
 
 .green-700:disabled {

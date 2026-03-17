@@ -1,3 +1,4 @@
+<!-- File: src/components/AppShell.vue | Purpose: AppShell reusable UI component. -->
 <template>
   <section class="fsa-shell">
     <header class="shell-page-header">
@@ -10,6 +11,9 @@
           <span class="header-title-full">Fintech Center of the Secretariat General of FSA</span>
           <span class="header-title-short">FinTech of FSA</span>
         </p>
+        <button type="button" class="header-login-btn" aria-label="Log in">
+          Log In
+        </button>
         <button type="button" class="mobile-login-icon-btn" aria-label="Log in">
           <i class="mdi mdi-account-circle-outline" aria-hidden="true" />
         </button>
@@ -17,7 +21,7 @@
     </header>
 
     <div class="fsa-layout">
-      <AppSidebar />
+      <AppSidebar :show-login="false" />
       <slot />
     </div>
   </section>
@@ -83,6 +87,29 @@ import AppSidebar from "./AppSidebar.vue";
   min-width: 0;
   position: relative;
   z-index: 20;
+}
+
+.header-login-btn {
+  min-height: 38px;
+  padding: 0 1.2rem;
+  border: 1px solid #ffffff;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.header-login-btn:hover {
+  background: rgba(0, 0, 0, 0.24);
+  border-color: #f0fdf4;
 }
 
 .mobile-login-icon-btn {
@@ -156,6 +183,10 @@ import AppSidebar from "./AppSidebar.vue";
   .mobile-login-icon-btn {
     display: inline-flex;
   }
+
+  .header-login-btn {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
@@ -165,13 +196,14 @@ import AppSidebar from "./AppSidebar.vue";
   }
 
   .shell-page-header {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 52px minmax(0, 1fr);
     margin-bottom: 4px;
     gap: 8px;
+    align-items: center;
   }
 
   .header-brand {
-    width: auto;
+    width: 52px;
     justify-content: flex-start;
     padding: 0;
   }
@@ -184,15 +216,18 @@ import AppSidebar from "./AppSidebar.vue";
   .top-controls {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 8px;
     min-width: 0;
+    width: 100%;
     overflow: hidden;
   }
 
   .header-title {
     max-width: 100%;
     font-size: 1.01rem;
+    flex: 1 1 auto;
+    text-align: left;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -209,7 +244,7 @@ import AppSidebar from "./AppSidebar.vue";
 
   .mobile-login-icon-btn {
     display: inline-flex;
-    margin-left: auto;
+    margin-left: 0;
   }
 }
 </style>

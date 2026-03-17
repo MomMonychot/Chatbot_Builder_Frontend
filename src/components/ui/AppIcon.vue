@@ -1,3 +1,4 @@
+<!-- File: src/components/ui/AppIcon.vue | Purpose: AppIcon reusable UI component. -->
 <template>
   <i class="mdi app-icon" :class="[resolvedIconClass, sizeClass]" :aria-hidden="decorative ? 'true' : undefined" />
 </template>
@@ -10,6 +11,7 @@
  */
 import { computed } from "vue";
 
+// props: Component props definition.
 const props = defineProps({
   name: {
     type: String,
@@ -25,6 +27,7 @@ const props = defineProps({
   },
 });
 
+// ICON_CLASS_MAP: Constant options/config data for this component.
 const ICON_CLASS_MAP = {
   back: "mdi-chevron-left",
   "chevron-left": "mdi-chevron-left",
@@ -44,11 +47,13 @@ const ICON_CLASS_MAP = {
   settings: "mdi-cog-outline",
 };
 
+// resolvedIconClass: Computed value derived from reactive state.
 const resolvedIconClass = computed(() => {
   const normalizedName = String(props.name ?? "").trim();
   return ICON_CLASS_MAP[normalizedName] || normalizedName || "mdi-help-circle-outline";
 });
 
+// sizeClass: Computed value derived from reactive state.
 const sizeClass = computed(() => {
   const normalizedSize = String(props.size ?? "md").trim().toLowerCase();
   if (normalizedSize === "sm") return "app-icon--sm";

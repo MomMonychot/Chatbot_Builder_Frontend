@@ -1,3 +1,4 @@
+<!-- File: src/components/chat/HistoryItemCard.vue | Purpose: HistoryItemCard reusable UI component. -->
 <template>
   <article class="history-item-card">
     <div class="history-item-row">
@@ -105,6 +106,7 @@ const props = defineProps({
   },
 });
 
+// emit: Event emitter for this component.
 const emit = defineEmits([
   "select",
   "toggle-menu",
@@ -115,6 +117,7 @@ const emit = defineEmits([
   "update:renameDraft",
 ]);
 
+// onDraftInput: Helper function used by this component.
 const onDraftInput = (event) => {
   emit("update:renameDraft", event?.target?.value ?? "");
 };

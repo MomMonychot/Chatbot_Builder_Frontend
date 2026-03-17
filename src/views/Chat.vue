@@ -1,3 +1,4 @@
+<!-- File: src/views/Chat.vue | Purpose: Chat page controller and UI template. -->
 <template>
   <AppShell>
     <main class="chat-stage">
@@ -124,6 +125,12 @@
 </template>
 
 <script setup>
+/**
+ * Purpose: Chat page controller for model selection, message flow, and history management.
+ * Used by: Route `/chat`.
+ * Created for: Keep chat UX/state orchestration in one page-level script while delegating UI
+ * rendering to child components.
+ */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
@@ -146,50 +153,101 @@ import {
   getModelTypeLabel,
   normalizeModelTypeLoose,
 } from "../composables/modelType";
+import {
+  normalizeSender,
+  normalizeAssistantMessageText,
+  parseMessageParts,
+  extractMapDataFromText,
+  extractMapDataFromPayload,
+} from "../composables/chatMessageParser";
+import {
+  buildHistoryMessageStableId,
+  formatHistoryTimestamp,
+  looksLikeConversationId,
+  sanitizeHistoryTitle,
+  sortHistoryItems,
+} from "../composables/chatHistoryUtils";
 import { useChatSession } from "../composables/useChatSession";
 import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
+import {
+  CHAT_MODEL_SELECTION_STORAGE_KEY,
+} from "../composables/storageKeys";
+import {
+  readLocalStorageJson,
+  writeLocalStorageJson,
+} from "../composables/storageJson";
 
+// Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog } = useAppDialog();
+// route: Current route object (params/query/path info).
 const route = useRoute();
+// router: Router instance used for navigation actions.
 const router = useRouter();
 
+// Template refs and UI dropdown/panel toggles.
 const chatPromptComposerRef = ref(null);
+// chatMessagesContainerRef: Reactive state bound to template behavior.
 const chatMessagesContainerRef = ref(null);
+// modelDropdownRef: Reactive state bound to template behavior.
 const modelDropdownRef = ref(null);
+// versionDropdownRef: Reactive state bound to template behavior.
 const versionDropdownRef = ref(null);
+// historyTriggerRef: Reactive state bound to template behavior.
 const historyTriggerRef = ref(null);
+// historyPanelRef: Reactive state bound to template behavior.
 const historyPanelRef = ref(null);
+// isModelMenuOpen: Reactive state bound to template behavior.
 const isModelMenuOpen = ref(false);
+// isVersionMenuOpen: Reactive state bound to template behavior.
 const isVersionMenuOpen = ref(false);
+// isHistoryPanelOpen: Reactive state bound to template behavior.
 const isHistoryPanelOpen = ref(false);
+// isHistoryLoading: Reactive state bound to template behavior.
 const isHistoryLoading = ref(false);
+// isHistoryActionInProgress: Reactive state bound to template behavior.
 const isHistoryActionInProgress = ref(false);
+// historyLoadError: Reactive state bound to template behavior.
 const historyLoadError = ref("");
+// chatHistoryItems: Reactive state bound to template behavior.
 const chatHistoryItems = ref([]);
+// openHistoryActionMenuId: Reactive state bound to template behavior.
 const openHistoryActionMenuId = ref("");
+// editingHistoryId: Reactive state bound to template behavior.
 const editingHistoryId = ref("");
+// historyRenameDraft: Reactive state bound to template behavior.
 const historyRenameDraft = ref("");
+// historyActionMenuStyle: Reactive state bound to template behavior.
 const historyActionMenuStyle = ref({
   top: "0px",
   left: "0px",
 });
+// isMessageAreaNearBottom: Reactive state bound to template behavior.
 const isMessageAreaNearBottom = ref(true);
+// SCROLL_BOTTOM_THRESHOLD: Local value/helper used by this page.
 const SCROLL_BOTTOM_THRESHOLD = 56;
 
+// Backend-provided model options + currently selected family/version.
 const availableChatModels = ref([]);
+// hasLoadedChatModels: Reactive state bound to template behavior.
 const hasLoadedChatModels = ref(false);
+// selectedModelFamily: Reactive state bound to template behavior.
 const selectedModelFamily = ref("");
+// selectedChatModelId: Reactive state bound to template behavior.
 const selectedChatModelId = ref("");
-const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
+// CHAT_SESSION_STORAGE_KEY: Local value/helper used by this page.
 const CHAT_SESSION_STORAGE_KEY = "fsa:chat:active-session";
+// CHAT_SESSION_TTL_MS: Local state/helper used by this page.
 const CHAT_SESSION_TTL_MS = 60 * 60 * 1000;
 
+// Shared normalization helpers for model ids/families.
 const toModelIdString = (rawValue) => String(rawValue ?? "").trim();
 
+// normalizeModelFamilyValue: Helper function used by this page.
 const normalizeModelFamilyValue = (rawValue, defaultValue = "") =>
   normalizeModelTypeLoose(rawValue, { defaultValue });
 
+// modelFamilyOptions: Constant options/config data for this page.
 const modelFamilyOptions = [
   {
     value: MODEL_TYPE_SGD,
@@ -203,6 +261,7 @@ const modelFamilyOptions = [
   },
 ];
 
+// Current dropdown labels shown in the chat header controls.
 const selectedModelFamilyLabel = computed(() => {
   if (!selectedModelFamily.value) {
     return "Select model";
@@ -210,6 +269,7 @@ const selectedModelFamilyLabel = computed(() => {
   return getModelTypeLabel(selectedModelFamily.value, { loose: true });
 });
 
+// selectedVersionLabel: Computed value derived from reactive state.
 const selectedVersionLabel = computed(() => {
   const version = modelVersions.value.find(
     (option) => option.value === selectedChatModelId.value
@@ -220,12 +280,14 @@ const selectedVersionLabel = computed(() => {
   return "Select version";
 });
 
+// Version list is derived from selected model family.
 const formatVersionLabel = (label) =>
   `${label || ""}`
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
+// classifyModelFamily: Helper function used by this page.
 const classifyModelFamily = (model) => {
   const haystack = `${model.model_type || ""} ${model.display_name || ""} ${model.model_id || ""}`
     .toLowerCase()
@@ -234,6 +296,7 @@ const classifyModelFamily = (model) => {
   return normalizeModelFamilyValue(haystack, MODEL_TYPE_SGD);
 };
 
+// modelVersions: Computed value derived from reactive state.
 const modelVersions = computed(() =>
   availableChatModels.value
     .filter((model) => classifyModelFamily(model) === selectedModelFamily.value)
@@ -243,41 +306,28 @@ const modelVersions = computed(() =>
     }))
 );
 
+// Persisted model selection allows restoring exact model/version across navigation.
 const readStoredChatModelSelection = () => {
-  try {
-    const raw = localStorage.getItem(CHAT_MODEL_SELECTION_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") {
-      return null;
-    }
-
-    return {
-      family: normalizeModelFamilyValue(parsed.family),
-      modelId: toModelIdString(parsed.modelId ?? parsed.model_id),
-    };
-  } catch {
+  const parsed = readLocalStorageJson(CHAT_MODEL_SELECTION_STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") {
     return null;
   }
+
+  return {
+    family: normalizeModelFamilyValue(parsed.family),
+    modelId: toModelIdString(parsed.modelId ?? parsed.model_id),
+  };
 };
 
+// persistChatModelSelection: Helper function used by this page.
 const persistChatModelSelection = () => {
-  try {
-    localStorage.setItem(
-      CHAT_MODEL_SELECTION_STORAGE_KEY,
-      JSON.stringify({
-        family: normalizeModelFamilyValue(selectedModelFamily.value),
-        modelId: String(selectedChatModelId.value ?? ""),
-      })
-    );
-  } catch {
-    // Keep chat usable even if localStorage is blocked.
-  }
+  writeLocalStorageJson(CHAT_MODEL_SELECTION_STORAGE_KEY, {
+    family: normalizeModelFamilyValue(selectedModelFamily.value),
+    modelId: String(selectedChatModelId.value ?? ""),
+  });
 };
 
+// restoreChatModelSelection: Helper function used by this page.
 const restoreChatModelSelection = () => {
   const storedSelection = readStoredChatModelSelection();
   if (!storedSelection) {
@@ -315,9 +365,11 @@ const restoreChatModelSelection = () => {
   }
 };
 
+// readRouteQueryValue: Helper function used by this page.
 const readRouteQueryValue = (rawValue) =>
   Array.isArray(rawValue) ? rawValue[0] : rawValue;
 
+// isRouteQueryFlagEnabled: Helper function used by this page.
 const isRouteQueryFlagEnabled = (rawValue) => {
   const normalized = String(readRouteQueryValue(rawValue) ?? "")
     .trim()
@@ -331,6 +383,7 @@ const isRouteQueryFlagEnabled = (rawValue) => {
   );
 };
 
+// readChatLaunchSelection: Helper function used by this page.
 const readChatLaunchSelection = () => {
   const modelId = toModelIdString(
     readRouteQueryValue(route.query.model_id ?? route.query.modelId)
@@ -353,6 +406,7 @@ const readChatLaunchSelection = () => {
   };
 };
 
+// applyChatLaunchSelection: Helper function used by this page.
 const applyChatLaunchSelection = ({ modelId, family }) => {
   const requestedModelId = toModelIdString(modelId);
   const requestedFamily = normalizeModelFamilyValue(family);
@@ -377,6 +431,7 @@ const applyChatLaunchSelection = ({ modelId, family }) => {
   return false;
 };
 
+// clearChatLaunchQuery: Async helper function used by this page.
 const clearChatLaunchQuery = async () => {
   const nextQuery = { ...route.query };
   delete nextQuery.model_id;
@@ -402,691 +457,7 @@ const clearChatLaunchQuery = async () => {
     });
 };
 
-const normalizeSender = (rawSender) => {
-  const sender = String(rawSender || "").toLowerCase().trim();
-  if (
-    sender === "assistant" ||
-    sender === "bot" ||
-    sender === "model" ||
-    sender === "system" ||
-    sender === "ai"
-  ) {
-    return "assistant";
-  }
-  if (sender === "user" || sender === "human") {
-    return "user";
-  }
-  return "user";
-};
-
-const URL_MATCH_REGEX =
-  /(?:https?:\/\/|www\.)[^\s<>"'`]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"'`]*)?/gi;
-
-const trimTrailingUrlPunctuation = (rawUrl) => {
-  let candidate = rawUrl;
-  let trailing = "";
-
-  while (candidate && /[.,!?;:)\]]$/.test(candidate)) {
-    trailing = candidate.slice(-1) + trailing;
-    candidate = candidate.slice(0, -1);
-  }
-
-  return { candidate, trailing };
-};
-
-const toSafeHttpUrl = (rawUrl) => {
-  let normalized = String(rawUrl || "").trim();
-  if (!normalized) {
-    return "";
-  }
-
-  if (!/^https?:\/\//i.test(normalized)) {
-    normalized = `https://${normalized}`;
-  }
-
-  try {
-    const parsed = new URL(normalized);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return "";
-    }
-    return parsed.toString();
-  } catch {
-    return "";
-  }
-};
-
-const normalizeAssistantMessageText = (rawText) => {
-  const source = String(rawText ?? "").trim();
-  if (!source) {
-    return "";
-  }
-
-  const RAW_HTML_TAG_REGEX = /<\s*\/?\s*[a-z][^>]*>/i;
-  const ENCODED_HTML_TAG_REGEX = /&lt;\s*\/?\s*[a-z][\s\S]*?&gt;/i;
-
-  const hasRawHtml = RAW_HTML_TAG_REGEX.test(source);
-  const hasEncodedHtml = ENCODED_HTML_TAG_REGEX.test(source);
-
-  // Fast path for plain text responses.
-  if (!hasRawHtml && !hasEncodedHtml && !/&(?:[a-zA-Z]+|#\d+);/.test(source)) {
-    return source.replace(/\r\n/g, "\n");
-  }
-
-  try {
-    const decodeDoc = new DOMParser().parseFromString(source, "text/html");
-    const decodedText = String(decodeDoc.documentElement.textContent || "").trim();
-    const htmlSource =
-      !hasRawHtml && hasEncodedHtml && RAW_HTML_TAG_REGEX.test(decodedText)
-        ? decodedText
-        : source;
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(htmlSource, "text/html");
-
-    const anchors = Array.from(doc.querySelectorAll("a[href]"));
-    anchors.forEach((anchor) => {
-      const href = toSafeHttpUrl(anchor.getAttribute("href") || "");
-      const label = String(anchor.textContent || "").trim();
-      const replacement = href
-        ? label && label !== href
-          ? `${label} ${href}`
-          : href
-        : label;
-      anchor.replaceWith(doc.createTextNode(replacement));
-    });
-
-    doc.querySelectorAll("br").forEach((lineBreak) => {
-      lineBreak.replaceWith(doc.createTextNode(" "));
-    });
-
-    return String(doc.body.textContent || "")
-      .replace(/\u00a0/g, " ")
-      .replace(/\r\n/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  } catch {
-    return source
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/&amp;/gi, "&")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-};
-
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-const toFiniteNumber = (rawValue) => {
-  const parsed = Number.parseFloat(String(rawValue ?? ""));
-  return Number.isFinite(parsed) ? parsed : null;
-};
-
-const isValidCoordinatePair = (lat, lng) =>
-  Number.isFinite(lat) &&
-  Number.isFinite(lng) &&
-  lat >= -90 &&
-  lat <= 90 &&
-  lng >= -180 &&
-  lng <= 180;
-
-const isZeroCoordinatePair = (lat, lng) =>
-  Number.isFinite(lat) &&
-  Number.isFinite(lng) &&
-  Math.abs(lat) < 0.000001 &&
-  Math.abs(lng) < 0.000001;
-
-const isUsableCoordinatePair = (lat, lng) =>
-  isValidCoordinatePair(lat, lng) && !isZeroCoordinatePair(lat, lng);
-
-const MAP_HOST_HINTS = [
-  "google.",
-  "maps.app.goo.gl",
-  "openstreetmap.org",
-  "bing.com/maps",
-  "maps.apple.com",
-];
-
-const isMapLikeUrl = (rawUrl) => {
-  const href = toSafeHttpUrl(rawUrl);
-  if (!href) {
-    return false;
-  }
-
-  try {
-    const url = new URL(href);
-    const host = url.hostname.toLowerCase();
-    return MAP_HOST_HINTS.some((hint) => host.includes(hint));
-  } catch {
-    return false;
-  }
-};
-
-const asMapUrl = (rawUrl) => {
-  const safeUrl = toSafeHttpUrl(rawUrl);
-  return safeUrl && isMapLikeUrl(safeUrl) ? safeUrl : "";
-};
-
-const pickFirstMapUrl = (...candidates) => {
-  for (const candidate of candidates) {
-    const mapUrl = asMapUrl(candidate);
-    if (mapUrl) {
-      return mapUrl;
-    }
-  }
-  return "";
-};
-
-const findMapUrlInNode = (value, depth = 0) => {
-  if (depth > 2 || value == null) {
-    return "";
-  }
-
-  if (typeof value === "string") {
-    return asMapUrl(value);
-  }
-
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const fromItem = findMapUrlInNode(item, depth + 1);
-      if (fromItem) {
-        return fromItem;
-      }
-    }
-    return "";
-  }
-
-  if (typeof value === "object") {
-    const keyPriority = [
-      "map_url",
-      "mapUrl",
-      "map_link",
-      "mapLink",
-      "maps_url",
-      "mapsUrl",
-      "location_url",
-      "locationUrl",
-      "google_map_url",
-      "googleMapUrl",
-      "open_url",
-      "openUrl",
-      "url",
-      "href",
-      "link",
-    ];
-
-    for (const key of keyPriority) {
-      if (key in value) {
-        const fromKey = findMapUrlInNode(value[key], depth + 1);
-        if (fromKey) {
-          return fromKey;
-        }
-      }
-    }
-
-    for (const nestedValue of Object.values(value)) {
-      const fromNested = findMapUrlInNode(nestedValue, depth + 1);
-      if (fromNested) {
-        return fromNested;
-      }
-    }
-  }
-
-  return "";
-};
-
-const buildMapCard = (lat, lng, sourceUrl = "") => {
-  if (!isUsableCoordinatePair(lat, lng)) {
-    return null;
-  }
-
-  const safeLat = clamp(lat, -90, 90);
-  const safeLng = clamp(lng, -180, 180);
-  const deltaLat = 0.008;
-  const deltaLng = 0.008;
-  const minLat = clamp(safeLat - deltaLat, -90, 90);
-  const maxLat = clamp(safeLat + deltaLat, -90, 90);
-  const minLng = clamp(safeLng - deltaLng, -180, 180);
-  const maxLng = clamp(safeLng + deltaLng, -180, 180);
-  const bbox = `${minLng},${minLat},${maxLng},${maxLat}`;
-  const marker = `${safeLat},${safeLng}`;
-
-  return {
-    lat: safeLat,
-    lng: safeLng,
-    label: "",
-    embedUrl:
-      `https://www.openstreetmap.org/export/embed.html` +
-      `?bbox=${encodeURIComponent(bbox)}` +
-      `&layer=mapnik` +
-      `&marker=${encodeURIComponent(marker)}`,
-    openUrl:
-      sourceUrl ||
-      `https://www.openstreetmap.org/?mlat=${safeLat}&mlon=${safeLng}#map=15/${safeLat}/${safeLng}`,
-  };
-};
-
-const buildMapLinkCard = (openUrl, label = "Map link") => {
-  const safeUrl = toSafeHttpUrl(openUrl);
-  if (!safeUrl) {
-    return null;
-  }
-
-  return {
-    lat: null,
-    lng: null,
-    label,
-    embedUrl: "",
-    openUrl: safeUrl,
-  };
-};
-
-const buildAddressMapCard = (address, sourceUrl = "") => {
-  const normalizedAddress = String(address ?? "").trim().replace(/\s+/g, " ");
-  if (!normalizedAddress) {
-    return null;
-  }
-
-  const openUrl =
-    toSafeHttpUrl(sourceUrl) ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(normalizedAddress)}`;
-
-  return {
-    lat: null,
-    lng: null,
-    label: normalizedAddress,
-    embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(normalizedAddress)}&output=embed`,
-    openUrl,
-  };
-};
-
-const deriveMapLabelFromUrl = (rawUrl) => {
-  const href = toSafeHttpUrl(rawUrl);
-  if (!href) {
-    return "Map link";
-  }
-
-  try {
-    const url = new URL(href);
-    const hostname = url.hostname.toLowerCase();
-    const queryLabel =
-      url.searchParams.get("q") ??
-      url.searchParams.get("query") ??
-      url.searchParams.get("destination") ??
-      url.searchParams.get("address") ??
-      "";
-    if (queryLabel) {
-      return decodeURIComponent(queryLabel).trim();
-    }
-
-    const pathLabel = decodeURIComponent(url.pathname || "")
-      .replace(/^\/+/, "")
-      .replace(/^maps\/(place|search)\//, "")
-      .replace(/[+_]/g, " ")
-      .replace(/\/+/g, " ")
-      .trim();
-    if (pathLabel) {
-      return pathLabel;
-    }
-
-    if (hostname.includes("maps.app.goo.gl") || hostname.includes("google.")) {
-      return "Google Maps link";
-    }
-    if (hostname.includes("openstreetmap.org")) {
-      return "OpenStreetMap link";
-    }
-    if (hostname.includes("bing.com")) {
-      return "Bing Maps link";
-    }
-    if (hostname.includes("maps.apple.com")) {
-      return "Apple Maps link";
-    }
-
-    return "Map link";
-  } catch {
-    return "Map link";
-  }
-};
-
-const extractAddressHintFromText = (rawText) => {
-  const text = String(rawText ?? "").trim();
-  if (!text) {
-    return "";
-  }
-
-  const plainText = parseMessageParts(text)
-    .filter((part) => part.type === "text")
-    .map((part) => part.value)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!plainText) {
-    return "";
-  }
-
-  const matchers = [
-    /address\s+is\s+(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
-    /located\s+at\s+(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
-    /location\s*(?:is|:)\s*(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
-    /(?:address|location)\s*[:\-]\s*(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
-    /(?:អាសយដ្ឋាន|ទីតាំង)\s*(?:គឺ|នៅ|:)?\s*(.+?)(?:\s+(?:តាម|via)\s+(?:google\s*map|map).*)?$/i,
-    /ស្ថិតនៅ\s+(.+?)(?:\s+(?:តាម|via)\s+(?:google\s*map|map).*)?$/i,
-  ];
-
-  for (const matcher of matchers) {
-    const match = plainText.match(matcher);
-    if (match?.[1]) {
-      return match[1].replace(/\s+/g, " ").trim();
-    }
-  }
-
-  const genericLocationKeywords = [
-    /\bstreet\b/i,
-    /\broad\b/i,
-    /\bsangkat\b/i,
-    /\bkhan\b/i,
-    /\bphnom penh\b/i,
-    /\bcambodia\b/i,
-    /អាសយដ្ឋាន/i,
-    /សង្កាត់/i,
-    /ខណ្ឌ/i,
-    /រាជធានី/i,
-    /ខេត្ត/i,
-  ];
-
-  const hasKeyword = genericLocationKeywords.some((pattern) =>
-    pattern.test(plainText)
-  );
-  const hasDelimiter = plainText.includes(",");
-
-  if (hasKeyword && hasDelimiter && plainText.length <= 220) {
-    return plainText;
-  }
-
-  return "";
-};
-
-const extractCoordinatePairFromText = (rawText) => {
-  const text = String(rawText ?? "");
-  const match = text.match(/([+-]?\d{1,2}(?:\.\d+)?)\s*,\s*([+-]?\d{1,3}(?:\.\d+)?)/);
-  if (!match) {
-    return null;
-  }
-
-  const lat = toFiniteNumber(match[1]);
-  const lng = toFiniteNumber(match[2]);
-  if (!isUsableCoordinatePair(lat, lng)) {
-    return null;
-  }
-
-  return { lat, lng };
-};
-
-const extractCoordinatePairFromMapUrl = (rawUrl) => {
-  const href = toSafeHttpUrl(rawUrl);
-  if (!href) {
-    return null;
-  }
-
-  try {
-    const url = new URL(href);
-    const hostname = url.hostname.toLowerCase();
-
-    const fromLatLngParams = () => {
-      const lat =
-        toFiniteNumber(url.searchParams.get("lat")) ??
-        toFiniteNumber(url.searchParams.get("latitude")) ??
-        toFiniteNumber(url.searchParams.get("mlat"));
-      const lng =
-        toFiniteNumber(url.searchParams.get("lng")) ??
-        toFiniteNumber(url.searchParams.get("lon")) ??
-        toFiniteNumber(url.searchParams.get("longitude")) ??
-        toFiniteNumber(url.searchParams.get("mlon"));
-      if (isUsableCoordinatePair(lat, lng)) {
-        return { lat, lng };
-      }
-      return null;
-    };
-
-    const fromQueryParams = () => {
-      const q =
-        url.searchParams.get("q") ??
-        url.searchParams.get("query") ??
-        url.searchParams.get("destination");
-      if (!q) {
-        return null;
-      }
-      return extractCoordinatePairFromText(decodeURIComponent(q));
-    };
-
-    const fromGooglePath = () => {
-      const atMatch = url.pathname.match(
-        /@([+-]?\d{1,2}(?:\.\d+)?),([+-]?\d{1,3}(?:\.\d+)?)/
-      );
-      if (!atMatch) {
-        return null;
-      }
-      const lat = toFiniteNumber(atMatch[1]);
-      const lng = toFiniteNumber(atMatch[2]);
-      return isUsableCoordinatePair(lat, lng) ? { lat, lng } : null;
-    };
-
-    const fromOsmHash = () => {
-      const hashMatch = url.hash.match(
-        /#map=\d+\/([+-]?\d{1,2}(?:\.\d+)?)\/([+-]?\d{1,3}(?:\.\d+)?)/
-      );
-      if (!hashMatch) {
-        return null;
-      }
-      const lat = toFiniteNumber(hashMatch[1]);
-      const lng = toFiniteNumber(hashMatch[2]);
-      return isUsableCoordinatePair(lat, lng) ? { lat, lng } : null;
-    };
-
-    if (hostname.includes("google.") || hostname.includes("maps.app.goo.gl")) {
-      return fromGooglePath() || fromQueryParams() || fromLatLngParams();
-    }
-
-    if (hostname.includes("openstreetmap.org")) {
-      return fromLatLngParams() || fromOsmHash() || fromQueryParams();
-    }
-
-    return fromLatLngParams() || fromQueryParams();
-  } catch {
-    return null;
-  }
-};
-
-const parseMessageParts = (rawText) => {
-  const text = String(rawText ?? "");
-  if (!text) {
-    return [];
-  }
-
-  URL_MATCH_REGEX.lastIndex = 0;
-  const parts = [];
-  let lastIndex = 0;
-
-  for (const match of text.matchAll(URL_MATCH_REGEX)) {
-    const matchedValue = match[0];
-    const start = match.index ?? 0;
-
-    if (start < lastIndex) {
-      continue;
-    }
-
-    const charBefore = start > 0 ? text[start - 1] : "";
-    if (charBefore === "@") {
-      continue;
-    }
-
-    if (start > lastIndex) {
-      parts.push({ type: "text", value: text.slice(lastIndex, start) });
-    }
-
-    const { candidate, trailing } = trimTrailingUrlPunctuation(matchedValue);
-    const href = toSafeHttpUrl(candidate);
-
-    if (href) {
-      parts.push({ type: "link", value: candidate, href });
-    } else {
-      parts.push({ type: "text", value: matchedValue });
-    }
-
-    if (trailing) {
-      parts.push({ type: "text", value: trailing });
-    }
-
-    lastIndex = start + matchedValue.length;
-  }
-
-  if (lastIndex < text.length) {
-    parts.push({ type: "text", value: text.slice(lastIndex) });
-  }
-
-  return parts.length > 0 ? parts : [{ type: "text", value: text }];
-};
-
-const extractMapDataFromText = (rawText) => {
-  const text = String(rawText ?? "");
-  if (!text) {
-    return null;
-  }
-
-  const addressHint = extractAddressHintFromText(text);
-
-  const urlParts = parseMessageParts(text).filter((part) => part.type === "link");
-  for (const urlPart of urlParts) {
-    const coordinatePair = extractCoordinatePairFromMapUrl(urlPart.href);
-    if (coordinatePair) {
-      return buildMapCard(coordinatePair.lat, coordinatePair.lng, urlPart.href);
-    }
-  }
-
-  const firstMapLink = urlParts.find((part) => isMapLikeUrl(part.href));
-  if (firstMapLink) {
-    if (addressHint) {
-      return buildAddressMapCard(addressHint, firstMapLink.href);
-    }
-
-    return buildMapLinkCard(firstMapLink.href, deriveMapLabelFromUrl(firstMapLink.href));
-  }
-
-  if (addressHint) {
-    return buildAddressMapCard(addressHint);
-  }
-
-  const coordinatePair = extractCoordinatePairFromText(text);
-  if (!coordinatePair) {
-    return null;
-  }
-
-  return buildMapCard(coordinatePair.lat, coordinatePair.lng);
-};
-
-const extractMapDataFromPayload = (rawPayload, fallbackText = "") => {
-  const payload = rawPayload && typeof rawPayload === "object" ? rawPayload : {};
-  const mapLike =
-    payload.map ??
-    payload.location ??
-    payload.coordinates ??
-    payload.geo ??
-    payload.position ??
-    payload;
-
-  if (typeof mapLike === "string") {
-    const rawMapUrl = asMapUrl(mapLike);
-    if (rawMapUrl) {
-      const fromUrl = extractCoordinatePairFromMapUrl(rawMapUrl);
-      const addressHint = extractAddressHintFromText(fallbackText);
-      return fromUrl
-        ? buildMapCard(fromUrl.lat, fromUrl.lng, rawMapUrl)
-        : addressHint
-          ? buildAddressMapCard(addressHint, rawMapUrl)
-          : buildMapLinkCard(rawMapUrl, deriveMapLabelFromUrl(rawMapUrl));
-    }
-  }
-
-  if (mapLike && typeof mapLike === "object") {
-    const lat =
-      toFiniteNumber(mapLike.lat) ??
-      toFiniteNumber(mapLike.latitude) ??
-      toFiniteNumber(mapLike.y);
-    const lng =
-      toFiniteNumber(mapLike.lng) ??
-      toFiniteNumber(mapLike.lon) ??
-      toFiniteNumber(mapLike.long) ??
-      toFiniteNumber(mapLike.longitude) ??
-      toFiniteNumber(mapLike.x);
-
-    if (isUsableCoordinatePair(lat, lng)) {
-      return buildMapCard(
-        lat,
-        lng,
-        toSafeHttpUrl(mapLike.url ?? mapLike.href ?? mapLike.map_url ?? "")
-      );
-    }
-
-    const mapUrl = pickFirstMapUrl(
-      mapLike.url,
-      mapLike.href,
-      mapLike.map_url,
-      mapLike.mapUrl,
-      mapLike.map_link,
-      mapLike.mapLink,
-      mapLike.maps_url,
-      mapLike.mapsUrl,
-      mapLike.location_url,
-      mapLike.locationUrl,
-      mapLike.google_map_url,
-      mapLike.googleMapUrl,
-      mapLike.open_url,
-      mapLike.openUrl,
-      mapLike.link,
-      payload.map_url,
-      payload.mapUrl,
-      payload.map_link,
-      payload.mapLink,
-      payload.maps_url,
-      payload.mapsUrl,
-      payload.location_url,
-      payload.locationUrl,
-      payload.google_map_url,
-      payload.googleMapUrl,
-      payload.open_url,
-      payload.openUrl,
-      payload.url,
-      payload.href,
-      payload.link
-    );
-    const fromUrl = extractCoordinatePairFromMapUrl(mapUrl);
-    if (fromUrl) {
-      return buildMapCard(fromUrl.lat, fromUrl.lng, mapUrl);
-    }
-
-    if (mapUrl) {
-      const addressHint = extractAddressHintFromText(fallbackText);
-      return addressHint
-        ? buildAddressMapCard(addressHint, mapUrl)
-        : buildMapLinkCard(mapUrl, deriveMapLabelFromUrl(mapUrl));
-    }
-  }
-
-  const discoveredMapUrl = findMapUrlInNode(payload);
-  if (discoveredMapUrl) {
-    const fromDiscovered = extractCoordinatePairFromMapUrl(discoveredMapUrl);
-    const addressHint = extractAddressHintFromText(fallbackText);
-    return fromDiscovered
-      ? buildMapCard(fromDiscovered.lat, fromDiscovered.lng, discoveredMapUrl)
-      : addressHint
-        ? buildAddressMapCard(addressHint, discoveredMapUrl)
-        : buildMapLinkCard(discoveredMapUrl, deriveMapLabelFromUrl(discoveredMapUrl));
-  }
-
-  return extractMapDataFromText(fallbackText);
-};
-
+// Destructured helpers/state imported from a composable or utility.
 const {
   messages,
   newMessage,
@@ -1117,14 +488,9 @@ const {
   },
 });
 
+// normalizeHistoryMessages: Helper function used by this page.
 const normalizeHistoryMessages = (rawMessages) => {
-  const sourceMessages = Array.isArray(rawMessages)
-    ? rawMessages
-    : Array.isArray(rawMessages?.results)
-      ? rawMessages.results
-      : Array.isArray(rawMessages?.items)
-        ? rawMessages.items
-        : [];
+  const sourceMessages = Array.isArray(rawMessages) ? rawMessages : [];
 
   if (!Array.isArray(sourceMessages) || sourceMessages.length === 0) {
     return [];
@@ -1154,59 +520,7 @@ const normalizeHistoryMessages = (rawMessages) => {
     .filter(Boolean);
 };
 
-const formatHistoryTimestamp = (rawTimestamp) => {
-  const parsed = new Date(rawTimestamp || "");
-  if (Number.isNaN(parsed.getTime())) {
-    return "Unknown time";
-  }
-
-  return parsed.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
-const UUID_LIKE_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-const looksLikeConversationId = (value, conversationId = "") => {
-  const normalized = String(value ?? "").trim();
-  const normalizedConversationId = String(conversationId ?? "").trim();
-  if (!normalized) {
-    return false;
-  }
-  if (normalizedConversationId && normalized === normalizedConversationId) {
-    return true;
-  }
-  if (UUID_LIKE_PATTERN.test(normalized)) {
-    return true;
-  }
-  if (/^conversation[-_\s]?\d+$/i.test(normalized)) {
-    return true;
-  }
-  if (/^conversation(?:\s+id)?[-_\s:]*[0-9a-f-]{6,}$/i.test(normalized)) {
-    return true;
-  }
-  if (/^conv[-_\s]?[0-9a-f-]{8,}$/i.test(normalized)) {
-    return true;
-  }
-  if (/^session(?:\s+id)?[-_\s:]*[0-9a-f-]{6,}$/i.test(normalized)) {
-    return true;
-  }
-  return false;
-};
-
-const sanitizeHistoryTitle = (rawTitle, conversationId = "") => {
-  const normalized = String(rawTitle ?? "").trim().replace(/\s+/g, " ");
-  if (!normalized || looksLikeConversationId(normalized, conversationId)) {
-    return "";
-  }
-  return normalized;
-};
-
+// getModelFamilyLabel: Helper function used by this page.
 const getModelFamilyLabel = (modelFamily) => {
   return getModelTypeLabel(normalizeModelFamilyValue(modelFamily), {
     loose: true,
@@ -1214,6 +528,7 @@ const getModelFamilyLabel = (modelFamily) => {
   });
 };
 
+// resolveModelLabelById: Helper function used by this page.
 const resolveModelLabelById = (modelId) => {
   const normalizedModelId = toModelIdString(modelId);
   if (!normalizedModelId) {
@@ -1228,6 +543,7 @@ const resolveModelLabelById = (modelId) => {
   return formatVersionLabel(matchedModel.display_name || matchedModel.model_id);
 };
 
+// attachHistoryModelMeta: Helper function used by this page.
 const attachHistoryModelMeta = (entry) => {
   const backendMeta = entry?.model && typeof entry.model === "object" ? entry.model : {};
   const modelId = toModelIdString(
@@ -1247,11 +563,8 @@ const attachHistoryModelMeta = (entry) => {
 
   const modelLabelRaw = String(
     entry?.modelLabelRaw ??
-    entry?.model_label ??
-    entry?.model_name ??
-    entry?.display_name ??
+    entry?.model_display_name ??
     backendMeta.model_display_name ??
-    backendMeta.model_label ??
     ""
   ).trim();
   const modelLabel = modelLabelRaw || resolveModelLabelById(modelId);
@@ -1267,46 +580,33 @@ const attachHistoryModelMeta = (entry) => {
   };
 };
 
+// normalizeHistoryItems: Helper function used by this page.
 const normalizeHistoryItems = (payload) => {
-  const rawList = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.data)
-      ? payload.data
-      : Array.isArray(payload?.history)
-        ? payload.history
-        : Array.isArray(payload?.conversations)
-          ? payload.conversations
-          : [];
+  const rawList = Array.isArray(payload?.history)
+    ? payload.history
+    : Array.isArray(payload)
+      ? payload
+      : [];
 
   return rawList.map((entry, index) => {
-    const messages = normalizeHistoryMessages(
-      entry?.messages ?? entry?.chat_history ?? entry?.chat ?? entry?.items
-    );
+    const messages = normalizeHistoryMessages(entry?.messages);
 
     const historyId = String(
-      entry?.id ?? entry?.conversation_id ?? entry?.session_id ?? `history-${index}`
+      entry?.conversation_id ?? entry?.id ?? `history-${index}`
     );
 
     const previewRaw = messages[0]?.text
-      || String(entry?.preview ?? entry?.last_message ?? "").trim();
+      || String(entry?.preview ?? "").trim();
     const preview = looksLikeConversationId(previewRaw, historyId)
       ? ""
       : String(previewRaw ?? "").trim();
 
     const timestamp =
       entry?.updated_at
-      ?? entry?.updatedAt
-      ?? entry?.timestamp
       ?? entry?.created_at
-      ?? entry?.createdAt
       ?? "";
 
-    const incomingTitle = String(
-      entry?.title
-      ?? entry?.name
-      ?? entry?.conversation_name
-      ?? ""
-    ).trim();
+    const incomingTitle = String(entry?.title ?? "").trim();
     const normalizedTitle =
       sanitizeHistoryTitle(incomingTitle, historyId) ||
       String(preview ?? "").trim() ||
@@ -1321,18 +621,14 @@ const normalizeHistoryItems = (payload) => {
       messages,
       model: entry?.model,
       modelIdRaw: toModelIdString(
-        entry?.model_id ?? entry?.modelId ?? entry?.model?.model_id
+        entry?.model_id ?? entry?.model?.model_id
       ),
       modelFamilyRaw: normalizeModelFamilyValue(
-        entry?.model_family ??
         entry?.model_type ??
-        entry?.classifier ??
         entry?.model?.model_type
       ),
       modelLabelRaw: String(
-        entry?.model_label ??
-        entry?.model_name ??
-        entry?.display_name ??
+        entry?.model_display_name ??
         entry?.model?.model_display_name ??
         ""
       ).trim(),
@@ -1340,70 +636,32 @@ const normalizeHistoryItems = (payload) => {
   });
 };
 
-const sortHistoryItems = (items) =>
-  [...items].sort((a, b) => {
-    const aTime = new Date(a.updatedAtRaw || "").getTime();
-    const bTime = new Date(b.updatedAtRaw || "").getTime();
-    const safeATime = Number.isNaN(aTime) ? 0 : aTime;
-    const safeBTime = Number.isNaN(bTime) ? 0 : bTime;
-    return safeBTime - safeATime;
-  });
-
+// extractHistoryModelMetaFromPayload: Helper function used by this page.
 const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
   attachHistoryModelMeta({
     id: String(
       historyId ||
-      payload?.id ||
       payload?.conversation_id ||
-      payload?.session_id ||
-      payload?.conversation?.id ||
+      payload?.id ||
       ""
     ).trim(),
-    model:
-      payload?.model ??
-      payload?.conversation?.model ??
-      payload?.data?.model ??
-      null,
+    model: payload?.model ?? null,
     modelIdRaw: toModelIdString(
       payload?.model_id ??
-      payload?.modelId ??
-      payload?.conversation?.model_id ??
-      payload?.conversation?.modelId ??
-      payload?.conversation?.model?.model_id ??
-      payload?.data?.model_id ??
-      payload?.data?.model?.model_id
+      payload?.model?.model_id
     ),
     modelFamilyRaw: normalizeModelFamilyValue(
-      payload?.model_family ??
       payload?.model_type ??
-      payload?.classifier ??
-      payload?.conversation?.model_family ??
-      payload?.conversation?.model_type ??
-      payload?.conversation?.classifier ??
-      payload?.conversation?.model?.model_type ??
-      payload?.data?.model_family ??
-      payload?.data?.model_type ??
-      payload?.data?.classifier ??
-      payload?.data?.model?.model_type
+      payload?.model?.model_type
     ),
     modelLabelRaw: String(
-      payload?.model_label ??
-      payload?.model_name ??
-      payload?.display_name ??
-      payload?.conversation?.model_label ??
-      payload?.conversation?.model_name ??
-      payload?.conversation?.display_name ??
-      payload?.conversation?.model?.model_display_name ??
-      payload?.conversation?.model?.model_label ??
-      payload?.data?.model_label ??
-      payload?.data?.model_name ??
-      payload?.data?.display_name ??
-      payload?.data?.model?.model_display_name ??
-      payload?.data?.model?.model_label ??
+      payload?.model_display_name ??
+      payload?.model?.model_display_name ??
       ""
     ).trim(),
   });
 
+// cleanupHistoryItemsForDeletedModels: Async helper function used by this page.
 const cleanupHistoryItemsForDeletedModels = async (items) => {
   if (!hasLoadedChatModels.value || !Array.isArray(items) || items.length === 0) {
     return items;
@@ -1443,11 +701,13 @@ const cleanupHistoryItemsForDeletedModels = async (items) => {
   return items.filter((item) => !staleIds.has(String(item.id ?? "").trim()));
 };
 
+// fetchHistoryList: Async helper function used by this page.
 const fetchHistoryList = async () => {
   const response = await fetchChatHistoryListApi();
   return normalizeHistoryItems(response.data);
 };
 
+// fetchHistoryDetailMessages: Async helper function used by this page.
 const fetchHistoryDetailMessages = async (historyId) => {
   const response = await fetchChatHistoryDetailApi(historyId, {
     params: {
@@ -1455,7 +715,7 @@ const fetchHistoryDetailMessages = async (historyId) => {
     },
   });
 
-  const normalized = normalizeHistoryItems(response.data);
+  const normalized = normalizeHistoryItems({ history: [response.data] });
   const detailModelMeta =
     normalized.length > 0
       ? normalized[0]
@@ -1469,18 +729,12 @@ const fetchHistoryDetailMessages = async (historyId) => {
   }
 
   return {
-    messages: normalizeHistoryMessages(
-      response?.data?.messages
-      ?? response?.data?.chat_history
-      ?? response?.data?.conversation?.messages
-      ?? response?.data?.data?.messages
-      ?? response?.data?.results
-      ?? response?.data?.data?.results
-    ),
+    messages: normalizeHistoryMessages(response?.data?.messages),
     modelMeta: detailModelMeta,
   };
 };
 
+// applyHistoryModelSelection: Helper function used by this page.
 const applyHistoryModelSelection = (entry) => {
   const modelId = toModelIdString(entry?.modelId);
   const modelFamily = normalizeModelFamilyValue(entry?.modelFamily);
@@ -1508,6 +762,7 @@ const applyHistoryModelSelection = (entry) => {
   selectedChatModelId.value = toModelIdString(matchedModel.model_id);
 };
 
+// deleteHistoryByIdRemote: Async helper function used by this page.
 const deleteHistoryByIdRemote = async (historyId) => {
   const normalizedHistoryId = String(historyId ?? "").trim();
   if (!normalizedHistoryId) {
@@ -1518,6 +773,7 @@ const deleteHistoryByIdRemote = async (historyId) => {
   return true;
 };
 
+// renameHistoryByIdRemote: Async helper function used by this page.
 const renameHistoryByIdRemote = async (historyId, nextTitle) => {
   const payload = {
     title: nextTitle,
@@ -1534,6 +790,7 @@ const renameHistoryByIdRemote = async (historyId, nextTitle) => {
   return true;
 };
 
+// clearAllHistoryRemote: Async helper function used by this page.
 const clearAllHistoryRemote = async () => {
   await clearChatHistoryApi();
   return true;
@@ -1564,6 +821,7 @@ watch(
   { deep: true }
 );
 
+// toggleModelMenu: Helper function used by this page.
 const toggleModelMenu = () => {
   isModelMenuOpen.value = !isModelMenuOpen.value;
   if (isModelMenuOpen.value) {
@@ -1571,6 +829,7 @@ const toggleModelMenu = () => {
   }
 };
 
+// toggleVersionMenu: Helper function used by this page.
 const toggleVersionMenu = () => {
   isVersionMenuOpen.value = !isVersionMenuOpen.value;
   if (isVersionMenuOpen.value) {
@@ -1578,17 +837,20 @@ const toggleVersionMenu = () => {
   }
 };
 
+// selectModelFamily: Helper function used by this page.
 const selectModelFamily = (family) => {
   selectedModelFamily.value = family;
   selectedChatModelId.value = "";
   isModelMenuOpen.value = false;
 };
 
+// selectVersion: Helper function used by this page.
 const selectVersion = (versionId) => {
   selectedChatModelId.value = versionId;
   isVersionMenuOpen.value = false;
 };
 
+// openHistoryPanel: Async helper function used by this page.
 const openHistoryPanel = async () => {
   isHistoryPanelOpen.value = true;
   openHistoryActionMenuId.value = "";
@@ -1610,6 +872,7 @@ const openHistoryPanel = async () => {
   }
 };
 
+// toggleHistoryPanel: Async helper function used by this page.
 const toggleHistoryPanel = async () => {
   if (isHistoryPanelOpen.value) {
     isHistoryPanelOpen.value = false;
@@ -1620,6 +883,7 @@ const toggleHistoryPanel = async () => {
   await openHistoryPanel();
 };
 
+// handleHistoryPanelScroll: Helper function used by this page.
 const handleHistoryPanelScroll = () => {
   if (openHistoryActionMenuId.value) {
     openHistoryActionMenuId.value = "";
@@ -1629,6 +893,7 @@ const handleHistoryPanelScroll = () => {
   }
 };
 
+// handleHistoryPanelBodyClick: Helper function used by this page.
 const handleHistoryPanelBodyClick = (event) => {
   const target = event?.target;
   if (!(target instanceof Element)) {
@@ -1652,11 +917,13 @@ const handleHistoryPanelBodyClick = (event) => {
   }
 };
 
+// cancelHistoryRename: Helper function used by this page.
 const cancelHistoryRename = () => {
   editingHistoryId.value = "";
   historyRenameDraft.value = "";
 };
 
+// toggleHistoryItemMenu: Helper function used by this page.
 const toggleHistoryItemMenu = (historyId, event) => {
   if (isHistoryActionInProgress.value) {
     return;
@@ -1689,6 +956,7 @@ const toggleHistoryItemMenu = (historyId, event) => {
   openHistoryActionMenuId.value = normalizedId;
 };
 
+// renameHistoryEntry: Async helper function used by this page.
 const renameHistoryEntry = async (entry) => {
   const historyId = String(entry?.id ?? "").trim();
   if (!historyId || isHistoryActionInProgress.value) {
@@ -1707,6 +975,7 @@ const renameHistoryEntry = async (entry) => {
   }
 };
 
+// saveHistoryRename: Async helper function used by this page.
 const saveHistoryRename = async (entry) => {
   const historyId = String(entry?.id ?? "").trim();
   if (!historyId || isHistoryActionInProgress.value) {
@@ -1755,6 +1024,7 @@ const saveHistoryRename = async (entry) => {
   }
 };
 
+// deleteHistoryEntry: Async helper function used by this page.
 const deleteHistoryEntry = async (entry) => {
   if (!entry?.id || isHistoryActionInProgress.value) {
     return;
@@ -1797,6 +1067,7 @@ const deleteHistoryEntry = async (entry) => {
   }
 };
 
+// clearAllHistory: Async helper function used by this page.
 const clearAllHistory = async () => {
   if (isHistoryActionInProgress.value || chatHistoryItems.value.length === 0) {
     return;
@@ -1840,6 +1111,7 @@ const clearAllHistory = async () => {
   }
 };
 
+// applyHistoryConversation: Async helper function used by this page.
 const applyHistoryConversation = async (entry) => {
   if (!entry) {
     return;
@@ -1891,7 +1163,7 @@ const applyHistoryConversation = async (entry) => {
   currentConversationId.value = resolvedConversationId;
 
   messages.value = historyMessages.map((message, index) => ({
-    id: `${resolvedConversationId || "history"}-${index}-${Math.random()}`,
+    id: buildHistoryMessageStableId(resolvedConversationId, message, index),
     sender: message.sender,
     text: message.text,
     map:
@@ -1932,8 +1204,10 @@ useClickOutside([], (event) => {
   }
 });
 
+// PROMPT_INPUT_MAX_HEIGHT: Local value/helper used by this page.
 const PROMPT_INPUT_MAX_HEIGHT = 132;
 
+// getDistanceFromBottom: Helper function used by this page.
 const getDistanceFromBottom = () => {
   const container = chatMessagesContainerRef.value;
   if (!container) {
@@ -1942,14 +1216,17 @@ const getDistanceFromBottom = () => {
   return container.scrollHeight - container.scrollTop - container.clientHeight;
 };
 
+// refreshMessageAreaBottomState: Helper function used by this page.
 const refreshMessageAreaBottomState = () => {
   isMessageAreaNearBottom.value = getDistanceFromBottom() <= SCROLL_BOTTOM_THRESHOLD;
 };
 
+// handleMessagesScroll: Helper function used by this page.
 const handleMessagesScroll = () => {
   refreshMessageAreaBottomState();
 };
 
+// autoResizePromptInput: Helper function used by this page.
 const autoResizePromptInput = () => {
   const textarea =
     chatPromptComposerRef.value?.textareaRef?.value ??
@@ -1965,10 +1242,12 @@ const autoResizePromptInput = () => {
     textarea.scrollHeight > PROMPT_INPUT_MAX_HEIGHT ? "auto" : "hidden";
 };
 
+// handlePromptInput: Helper function used by this page.
 const handlePromptInput = () => {
   autoResizePromptInput();
 };
 
+// handlePromptKeydown: Helper function used by this page.
 const handlePromptKeydown = (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
@@ -1976,6 +1255,7 @@ const handlePromptKeydown = (event) => {
   }
 };
 
+// scrollToBottom: Async helper function used by this page.
 const scrollToBottom = async ({ force = false, behavior = "smooth" } = {}) => {
   await nextTick();
   const container = chatMessagesContainerRef.value;
@@ -1994,6 +1274,7 @@ const scrollToBottom = async ({ force = false, behavior = "smooth" } = {}) => {
   isMessageAreaNearBottom.value = true;
 };
 
+// handleMapFrameLoad: Helper function used by this page.
 const handleMapFrameLoad = () => {
   if (!isMessageAreaNearBottom.value) {
     return;
@@ -2001,10 +1282,12 @@ const handleMapFrameLoad = () => {
   scrollToBottom({ behavior: "auto" });
 };
 
+// addMessage: Helper function used by this page.
 const addMessage = (sender, text, options = {}) => {
   return addSessionMessage(sender, text, options);
 };
 
+// isSingleLineAssistantMessage: Helper function used by this page.
 const isSingleLineAssistantMessage = (message) => {
   if (!message || message.sender !== "assistant" || message.map) {
     return false;
@@ -2018,6 +1301,7 @@ const isSingleLineAssistantMessage = (message) => {
   return text.length <= 90;
 };
 
+// startNewChat: Async helper function used by this page.
 const startNewChat = async () => {
   if (isSending.value) {
     return;
@@ -2032,10 +1316,12 @@ const startNewChat = async () => {
   refreshMessageAreaBottomState();
 };
 
+// cancelSendMessage: Helper function used by this page.
 const cancelSendMessage = () => {
   cancelSend();
 };
 
+// sendMessage: Async helper function used by this page.
 const sendMessage = async () => {
   if (!selectedChatModelId.value) {
     return;

@@ -1,3 +1,4 @@
+<!-- File: src/components/ui/HeaderSearchField.vue | Purpose: HeaderSearchField reusable UI component. -->
 <template>
   <label
     class="header-search-field"

@@ -1,3 +1,4 @@
+<!-- File: src/views/DataList.vue | Purpose: Intent list page controller and UI template. -->
 <template>
   <AppShell>
     <main class="feature-stage">
@@ -27,9 +28,94 @@
 
             <div class="page-header">
               <p class="description-top">Intents Management:</p>
-              <button @click="openTagModal(dbName)" class="primary-action-button">
-                Add New Intent
-              </button>
+              <div class="page-header-actions">
+                <div ref="datalistImportMenuRef" class="datalist-import-menu" @click.stop>
+                  <input
+                    ref="datalistFileInputRef"
+                    type="file"
+                    accept=".json,.csv,.xlsx"
+                    class="visually-hidden"
+                    @change="handleImportFileSelected"
+                  />
+                  <button
+                    type="button"
+                    class="secondary-action-button datalist-import-trigger"
+                    :disabled="isImporting || isExporting"
+                    @click.stop="toggleImportMenu"
+                  >
+                    {{ isImporting ? "Importing..." : "Import" }}
+                    <AppIcon name="import" />
+                  </button>
+                  <div v-if="isImportMenuOpen" class="datalist-import-options">
+                    <button
+                      type="button"
+                      class="datalist-import-option"
+                      :disabled="isImporting || isExporting"
+                      @click.stop="chooseImportFormat('json')"
+                    >
+                      JSON
+                    </button>
+                    <button
+                      type="button"
+                      class="datalist-import-option"
+                      :disabled="isImporting || isExporting"
+                      @click.stop="chooseImportFormat('xlsx')"
+                    >
+                      Excel
+                    </button>
+                    <button
+                      type="button"
+                      class="datalist-import-option"
+                      :disabled="isImporting || isExporting"
+                      @click.stop="chooseImportFormat('csv')"
+                    >
+                      CSV
+                    </button>
+                  </div>
+                </div>
+
+                <div ref="datalistExportMenuRef" class="datalist-export-menu" @click.stop>
+                  <button
+                    type="button"
+                    class="secondary-action-button datalist-export-trigger"
+                    :disabled="isExporting || isImporting"
+                    @click.stop="toggleExportMenu"
+                  >
+                    {{ isExporting ? "Exporting..." : "Export" }}
+                    <AppIcon name="export" />
+                  </button>
+                  <div v-if="isExportMenuOpen" class="datalist-export-options">
+                    <button
+                      type="button"
+                      class="datalist-export-option"
+                      :disabled="isExporting"
+                      @click.stop="chooseExportFormat('json')"
+                    >
+                      JSON
+                    </button>
+                    <button
+                      type="button"
+                      class="datalist-export-option"
+                      :disabled="isExporting"
+                      @click.stop="chooseExportFormat('xlsx')"
+                    >
+                      Excel
+                    </button>
+                    <button
+                      type="button"
+                      class="datalist-export-option"
+                      :disabled="isExporting"
+                      @click.stop="chooseExportFormat('csv')"
+                    >
+                      CSV
+                    </button>
+                  </div>
+                </div>
+
+                <button @click="openTagModal(dbName)" class="primary-action-button">
+                  Add New Intent
+                </button>
+              </div>
             </div>
             <!-- Search -->
             <div class="table-controls">
@@ -68,6 +154,9 @@
                 </div>
 
                 <div v-if="showIntentSearchPopup" class="datalist-search-popup">
+                  <div v-if="isIntentSearchSuggestionLoading" class="datalist-search-popup-state">
+                    Searching...
+                  </div>
                   <button v-for="(item, index) in intentSearchSuggestions" :key="`intent-search-${item.kind}-${item.tag}-${index}`"
                     type="button" class="datalist-search-popup-item"
                     :class="{ active: index === activeIntentSuggestionIndex }"
@@ -75,7 +164,8 @@
                     <span class="datalist-search-popup-primary">{{ item.primary }}</span>
                     <span class="datalist-search-popup-secondary">{{ item.secondary }}</span>
                   </button>
-                  <div v-if="intentSearchSuggestions.length === 0 && tagSearchQuery.trim()"
+                  <div
+                    v-if="!isIntentSearchSuggestionLoading && intentSearchSuggestions.length === 0 && tagSearchQuery.trim()"
                     class="datalist-search-popup-state">
                     No matches found.
                   </div>
@@ -149,6 +239,11 @@
 </template>
 
 <script setup>
+/**
+ * Purpose: Intent-tag list page for one dataset (search, pagination, import/export, tag delete).
+ * Used by: Route `/datasets/:name` (data list).
+ * Created for: Keep dataset-level intent navigation and bulk actions separate from Dataform.
+ */
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
@@ -156,32 +251,89 @@ import AppIcon from "../components/ui/AppIcon.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import {
   deleteDatasetIntentByTagApi,
+  exportDatasetByNameApi,
+  fetchDataListSearchSuggestionsApi,
   fetchDatasetByNameApi,
-  fetchDatasetIntentByTagApi,
+  importDatasetApi,
+  previewDatasetImportApi,
   fetchDatasetIntentTagsApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
+import {
+  buildImportRequestParams,
+  buildImportSuccessSummaryMessage,
+} from "../composables/importPreviewSummary";
+import { previewDatasetImportPayload } from "../composables/datasetImportFlow";
+import {
+  extractFileNameFromContentDisposition,
+  getDatasetFileMimeType,
+  sanitizeDownloadFileStem,
+  triggerBrowserDownload,
+} from "../composables/fileDownload";
 import { parsePositiveInt } from "../composables/numberParsing";
 import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
+import { getDataListStateStorageKey } from "../composables/storageKeys";
+import {
+  readSessionStorageJson,
+  writeSessionStorageJson,
+} from "../composables/storageJson";
+// router: Router instance used for navigation actions.
 const router = useRouter();
+// route: Current route object (params/query/path info).
 const route = useRoute();
+// Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog } = useAppDialog();
 
+// dbName: Local state/helper used by this page.
 const dbName = String(route.params.name ?? "");
-const dbDetail = ref({});
-const rawData = ref([]);
-const intentPatternsByTag = ref(new Map());
-const isHydratingIntentPatterns = ref(false);
-const requestedPatternTags = new Set();
-const intentSearchBoxRef = ref(null);
-const intentSearchModeMenuRef = ref(null);
-const showIntentSearchSuggestions = ref(false);
-const intentSearchSuggestions = ref([]);
-const activeIntentSuggestionIndex = ref(-1);
-const isIntentSearchFocused = ref(false);
-const isIntentSearchModeMenuOpen = ref(false);
 
+// Base dataset/tag state + UI refs for menus and search.
+const dbDetail = ref({});
+// rawData: Reactive state bound to template behavior.
+const rawData = ref([]);
+// intentSearchBoxRef: Reactive state bound to template behavior.
+const intentSearchBoxRef = ref(null);
+// intentSearchModeMenuRef: Reactive state bound to template behavior.
+const intentSearchModeMenuRef = ref(null);
+// datalistImportMenuRef: Reactive state bound to template behavior.
+const datalistImportMenuRef = ref(null);
+// datalistExportMenuRef: Reactive state bound to template behavior.
+const datalistExportMenuRef = ref(null);
+// datalistFileInputRef: Reactive state bound to template behavior.
+const datalistFileInputRef = ref(null);
+// showIntentSearchSuggestions: Reactive state bound to template behavior.
+const showIntentSearchSuggestions = ref(false);
+// intentSearchSuggestions: Reactive state bound to template behavior.
+const intentSearchSuggestions = ref([]);
+// activeIntentSuggestionIndex: Reactive state bound to template behavior.
+const activeIntentSuggestionIndex = ref(-1);
+// intentSearchSuggestionRequestId: Reactive state bound to template behavior.
+const intentSearchSuggestionRequestId = ref(0);
+// isIntentSearchSuggestionLoading: Reactive state bound to template behavior.
+const isIntentSearchSuggestionLoading = ref(false);
+// isIntentSearchFocused: Reactive state bound to template behavior.
+const isIntentSearchFocused = ref(false);
+// isIntentSearchModeMenuOpen: Reactive state bound to template behavior.
+const isIntentSearchModeMenuOpen = ref(false);
+// isImportMenuOpen: Reactive state bound to template behavior.
+const isImportMenuOpen = ref(false);
+// isExportMenuOpen: Reactive state bound to template behavior.
+const isExportMenuOpen = ref(false);
+// isImporting: Reactive state bound to template behavior.
+const isImporting = ref(false);
+// isExporting: Reactive state bound to template behavior.
+const isExporting = ref(false);
+// selectedImportFormat: Reactive state bound to template behavior.
+const selectedImportFormat = ref("json");
+// supportedImportFormats: Constant options/config data for this page.
+const supportedImportFormats = ["json", "xlsx", "csv"];
+// supportedExportFormats: Constant options/config data for this page.
+const supportedExportFormats = ["json", "xlsx", "csv"];
+// intentSearchDebounceTimer: Local state/helper used by this page.
+let intentSearchDebounceTimer = null;
+
+// Search mode: intent tag search or pattern search.
 const intentSearchModeOptions = [
   {
     value: "intent",
@@ -197,7 +349,10 @@ const intentSearchModeOptions = [
   },
 ];
 
+// Local string helpers used for search ranking and suggestion rendering.
 const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
+
+// truncateText: Helper function used by this page.
 const truncateText = (value, maxLength = 72) => {
   const text = String(value ?? "").trim();
   if (!text) {
@@ -209,184 +364,33 @@ const truncateText = (value, maxLength = 72) => {
   return `${text.slice(0, maxLength - 3)}...`;
 };
 
-const getStringArray = (value) =>
-  Array.isArray(value)
-    ? value
-      .map((item) => String(item ?? "").trim())
-      .filter(Boolean)
-    : [];
+// buildListStateStorageKey: Helper function used by this page.
+const buildListStateStorageKey = () => getDataListStateStorageKey(dbName);
 
-const normalizeIntentRecord = (rawIntent, keyHint = "") => {
-  if (typeof rawIntent === "string" || typeof rawIntent === "number") {
-    const tag = String(rawIntent ?? "").trim();
-    return tag ? { tag, patterns: [] } : null;
-  }
-
-  if (!rawIntent || typeof rawIntent !== "object") {
-    return null;
-  }
-
-  const source =
-    rawIntent.data && typeof rawIntent.data === "object" ? rawIntent.data : rawIntent;
-  const tag = String(
-    source.tag ?? source.name ?? source.intent ?? source.tag_name ?? keyHint ?? ""
-  ).trim();
-  const patterns = [
-    ...getStringArray(source.patterns),
-    ...getStringArray(source.questions),
-    ...getStringArray(source.utterances),
-    ...getStringArray(source.examples),
-    ...getStringArray(source.pattern),
-    ...getStringArray(source.question),
-    ...getStringArray(source.example),
-  ];
-
-  if (!tag && patterns.length === 0) {
-    return null;
-  }
-
-  return { tag, patterns };
-};
-
-const extractIntentRecordsFromDatasetPayload = (payload) => {
-  const root = payload && typeof payload === "object" ? payload : {};
-  const source = root?.data && typeof root.data === "object" ? root.data : root;
-  const candidates = [source?.intents, source?.dataset?.intents, source?.data?.intents];
-  const records = [];
-
-  for (const candidate of candidates) {
-    if (Array.isArray(candidate)) {
-      for (const item of candidate) {
-        const normalized = normalizeIntentRecord(item);
-        if (normalized) {
-          records.push(normalized);
-        }
-      }
-      if (records.length > 0) {
-        return records;
-      }
-    }
-
-    if (candidate && typeof candidate === "object") {
-      for (const [key, value] of Object.entries(candidate)) {
-        const normalized = normalizeIntentRecord(value, key);
-        if (normalized) {
-          records.push(normalized);
-        }
-      }
-      if (records.length > 0) {
-        return records;
-      }
-    }
-  }
-
-  return records;
-};
-
-const buildIntentPatternIndex = (payload) => {
-  const map = new Map();
-  const records = extractIntentRecordsFromDatasetPayload(payload);
-  for (const record of records) {
-    const tagName = String(record?.tag ?? "").trim();
-    if (!tagName) {
-      continue;
-    }
-    map.set(tagName, getStringArray(record.patterns));
-  }
-  return map;
-};
-
-const extractPatternsFromIntentByTagPayload = (payload) => {
-  const root = payload && typeof payload === "object" ? payload : {};
-  const source = root?.data && typeof root.data === "object" ? root.data : root;
-  const merged = [
-    ...getStringArray(source?.patterns),
-    ...getStringArray(source?.questions),
-    ...getStringArray(source?.utterances),
-    ...getStringArray(source?.examples),
-    ...getStringArray(source?.pattern),
-    ...getStringArray(source?.question),
-    ...getStringArray(source?.example),
-  ];
-  return Array.from(new Set(merged));
-};
-
-const hydrateMissingIntentPatterns = async () => {
-  if (isHydratingIntentPatterns.value) {
-    return;
-  }
-
-  const tags = rawData.value
-    .map((tag) => String(tag ?? "").trim())
-    .filter(Boolean);
-
-  const missingTags = tags.filter((tag) => {
-    if (requestedPatternTags.has(tag)) {
-      return false;
-    }
-    if (!intentPatternsByTag.value.has(tag)) {
-      return true;
-    }
-    const existingPatterns = intentPatternsByTag.value.get(tag);
-    return !Array.isArray(existingPatterns);
-  });
-
-  if (missingTags.length === 0) {
-    return;
-  }
-
-  isHydratingIntentPatterns.value = true;
-  for (const tag of missingTags) {
-    requestedPatternTags.add(tag);
-  }
-
-  try {
-    const responses = await Promise.allSettled(
-      missingTags.map((tag) =>
-        fetchDatasetIntentByTagApi(dbName, tag, { timeout: 12000 })
-      )
-    );
-
-    responses.forEach((result, index) => {
-      const tag = missingTags[index];
-      if (result.status !== "fulfilled") {
-        return;
-      }
-      const patterns = extractPatternsFromIntentByTagPayload(result.value?.data);
-      intentPatternsByTag.value.set(tag, patterns);
-    });
-  } finally {
-    isHydratingIntentPatterns.value = false;
-  }
-};
-
-const buildListStateStorageKey = () => `fsa:data-list:${dbName}:state`;
-
+// Persist/restore page state (query, page, mode, focused tag) across navigation.
 const readStoredListState = () => {
-  try {
-    const raw = sessionStorage.getItem(buildListStateStorageKey());
-    if (!raw) {
-      return {};
-    }
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") {
-      return {};
-    }
-    return parsed;
-  } catch {
+  const parsed = readSessionStorageJson(buildListStateStorageKey(), {});
+  if (!parsed || typeof parsed !== "object") {
     return {};
   }
+  return parsed;
 };
 
+// storedListState: Local value/helper used by this page.
 const storedListState = readStoredListState();
+// routePageQuery: Local value/helper used by this page.
 const routePageQuery = parsePositiveInt(route.query.page);
+// routeSearchQuery: Local value/helper used by this page.
 const routeSearchQuery =
   typeof route.query.search === "string" ? route.query.search : "";
+// routeSearchModeQuery: Local value/helper used by this page.
 const routeSearchModeQuery =
   typeof route.query.searchMode === "string" ? route.query.searchMode : "";
+// routeFocusTagQuery: Local value/helper used by this page.
 const routeFocusTagQuery =
   typeof route.query.focusTag === "string" ? route.query.focusTag : "";
 
+// getResolvedSearchMode: Helper function used by this page.
 const getResolvedSearchMode = () => {
   const routeMode = String(routeSearchModeQuery || "")
     .trim()
@@ -405,11 +409,16 @@ const getResolvedSearchMode = () => {
   return "intent";
 };
 
+// focusedIntentTag: Reactive state bound to template behavior.
 const focusedIntentTag = ref(String(routeFocusTagQuery || "").trim());
+// isFocusedIntentActive: Reactive state bound to template behavior.
 const isFocusedIntentActive = ref(Boolean(focusedIntentTag.value));
+// intentRowRefs: Reactive state bound to template behavior.
 const intentRowRefs = ref({});
+// focusedIntentHighlightTimer: Local state/helper used by this page.
 let focusedIntentHighlightTimer = null;
 
+// DOM ref registry allows scroll-to-intent behavior after search/enter.
 const setIntentRowRef = (tag, element) => {
   const key = normalizeSearchText(tag);
   if (!key) {
@@ -424,10 +433,12 @@ const setIntentRowRef = (tag, element) => {
   delete intentRowRefs.value[key];
 };
 
+// isFocusedIntentTag: Helper function used by this page.
 const isFocusedIntentTag = (tag) =>
   isFocusedIntentActive.value &&
   normalizeSearchText(tag) === normalizeSearchText(focusedIntentTag.value);
 
+// clearFocusedIntentTimer: Helper function used by this page.
 const clearFocusedIntentTimer = () => {
   if (!focusedIntentHighlightTimer) {
     return;
@@ -436,6 +447,7 @@ const clearFocusedIntentTimer = () => {
   focusedIntentHighlightTimer = null;
 };
 
+// startFocusedIntentTimer: Helper function used by this page.
 const startFocusedIntentTimer = () => {
   if (!focusedIntentTag.value) {
     isFocusedIntentActive.value = false;
@@ -450,6 +462,7 @@ const startFocusedIntentTimer = () => {
   }, 3000);
 };
 
+// alignFocusedIntentRow: Async helper function used by this page.
 const alignFocusedIntentRow = async () => {
   const normalizedFocusTag = normalizeSearchText(focusedIntentTag.value);
   if (!normalizedFocusTag || rawData.value.length === 0) {
@@ -478,14 +491,18 @@ const alignFocusedIntentRow = async () => {
   }
 };
 
-// Fetch tags from the backend
-onMounted(async () => {
+// Fetch dataset metadata + intent tag list from backend.
+const loadDataListData = async () => {
   try {
+// Destructured helpers/state imported from a composable or utility.
     const [tagResponse, datasetResponse] = await Promise.all([
       fetchDatasetIntentTagsApi(dbName),
       fetchDatasetByNameApi(dbName),
     ]);
-    const datasetPayload = datasetResponse?.data || {};
+    const datasetPayload = (() => {
+      const payload = datasetResponse?.data?.data ?? datasetResponse?.data ?? {};
+      return payload && typeof payload === "object" ? payload : {};
+    })();
     const rawTagList = Array.isArray(tagResponse?.data?.data) ? tagResponse.data.data : [];
     const tagList = rawTagList
       .map((item) => {
@@ -499,16 +516,12 @@ onMounted(async () => {
       })
       .filter(Boolean);
 
-    intentPatternsByTag.value = buildIntentPatternIndex(datasetPayload);
-    rawData.value =
-      tagList.length > 0 ? tagList : Array.from(intentPatternsByTag.value.keys());
+    rawData.value = tagList;
     dbDetail.value = datasetPayload;
     await alignFocusedIntentRow();
     startFocusedIntentTimer();
-    void hydrateMissingIntentPatterns();
   } catch (error) {
     rawData.value = [];
-    intentPatternsByTag.value = new Map();
     dbDetail.value = {
       name: dbName,
       description: "",
@@ -521,23 +534,33 @@ onMounted(async () => {
       }
     );
   }
+};
+
+onMounted(() => {
+  void loadDataListData();
 });
 
 onUnmounted(() => {
+  clearIntentSearchDebounce();
   clearFocusedIntentTimer();
 });
 
-// handle search and paging
+// Search + pagination state.
 const tagsPerPage = 10;
+// tagCurrentPage: Reactive state bound to template behavior.
 const tagCurrentPage = ref(
   routePageQuery ?? parsePositiveInt(storedListState.page) ?? 1
 );
+// maxVisiblePages: Local value/helper used by this page.
 const maxVisiblePages = 3;
+// tagSearchQuery: Reactive state bound to template behavior.
 const tagSearchQuery = ref(
   routeSearchQuery || String(storedListState.search ?? "")
 );
+// intentSearchMode: Reactive state bound to template behavior.
 const intentSearchMode = ref(getResolvedSearchMode());
 
+// selectedIntentSearchMode: Computed value derived from reactive state.
 const selectedIntentSearchMode = computed(() => {
   const found = intentSearchModeOptions.find(
     (option) => option.value === intentSearchMode.value
@@ -545,14 +568,17 @@ const selectedIntentSearchMode = computed(() => {
   return found || intentSearchModeOptions[0];
 });
 
+// intentSearchPlaceholder: Computed value derived from reactive state.
 const intentSearchPlaceholder = computed(
   () => selectedIntentSearchMode.value.placeholder
 );
 
+// intentSearchAriaLabel: Computed value derived from reactive state.
 const intentSearchAriaLabel = computed(
   () => selectedIntentSearchMode.value.ariaLabel
 );
 
+// showIntentSearchPopup: Computed value derived from reactive state.
 const showIntentSearchPopup = computed(() => {
   if (!showIntentSearchSuggestions.value) {
     return false;
@@ -563,105 +589,39 @@ const showIntentSearchPopup = computed(() => {
   return Boolean(String(tagSearchQuery.value || "").trim());
 });
 
-const buildIntentSearchSuggestions = () => {
-  const query = normalizeSearchText(tagSearchQuery.value);
-  const mode = intentSearchMode.value;
-  const intentTags = rawData.value
-    .map((tag) => String(tag ?? "").trim())
-    .filter(Boolean);
-
-  if (!query) {
-    return [];
+// mapDataListSearchSuggestionFromBackend: Helper function used by this page.
+const mapDataListSearchSuggestionFromBackend = (rawItem) => {
+  if (!rawItem || typeof rawItem !== "object") {
+    return null;
   }
 
-  if (mode === "intent") {
-    const suggestions = [];
-    for (const tag of intentTags) {
-      const normalizedTag = normalizeSearchText(tag);
-      const tagMatchIndex = normalizedTag.indexOf(query);
-      if (tagMatchIndex < 0) {
-        continue;
-      }
-
-      suggestions.push({
-        kind: "intent",
-        tag,
-        primary: tag,
-        secondary: `Dataset: ${dbName}`,
-        rank: tagMatchIndex === 0 ? 0 : 1,
-        position: tagMatchIndex,
-      });
-    }
-
-    suggestions.sort((a, b) => {
-      if (a.rank !== b.rank) {
-        return a.rank - b.rank;
-      }
-      if (a.position !== b.position) {
-        return a.position - b.position;
-      }
-      return a.primary.localeCompare(b.primary, undefined, {
-        sensitivity: "base",
-        numeric: true,
-      });
-    });
-    return suggestions.slice(0, 80);
+  const kind = String(rawItem.kind || "").trim().toLowerCase();
+  const tag = String(rawItem.tag ?? rawItem.tag_name ?? "").trim();
+  const pattern = String(rawItem.pattern ?? "").trim();
+  if (!tag) {
+    return null;
   }
 
-  const suggestions = [];
-  const dedupe = new Set();
-  for (const tag of intentTags) {
-    const patterns = intentPatternsByTag.value.get(tag) || [];
-    if (!Array.isArray(patterns) || patterns.length === 0) {
-      continue;
-    }
-
-    for (const pattern of patterns) {
-      const patternText = String(pattern ?? "").trim();
-      if (!patternText) {
-        continue;
-      }
-
-      const normalizedPattern = normalizeSearchText(patternText);
-      const patternMatchIndex = query ? normalizedPattern.indexOf(query) : 0;
-      if (query && patternMatchIndex < 0) {
-        continue;
-      }
-
-      const dedupeKey = `${tag}::${patternText}`;
-      if (dedupe.has(dedupeKey)) {
-        continue;
-      }
-      dedupe.add(dedupeKey);
-
-      suggestions.push({
-        kind: "pattern",
-        tag,
-        pattern: patternText,
-        primary: truncateText(patternText, 96),
-        secondary: `Dataset: ${dbName} | Intent: ${tag}`,
-        rank: patternMatchIndex === 0 ? 0 : 1,
-        position: patternMatchIndex >= 0 ? patternMatchIndex : 9999,
-      });
-    }
+  if (kind === "pattern" && pattern) {
+    return {
+      kind: "pattern",
+      tag,
+      pattern,
+      primary: truncateText(pattern, 96),
+      secondary: `Dataset: ${dbName} | Intent: ${tag}`,
+    };
   }
 
-  suggestions.sort((a, b) => {
-    if (a.rank !== b.rank) {
-      return a.rank - b.rank;
-    }
-    if (a.position !== b.position) {
-      return a.position - b.position;
-    }
-    return a.primary.localeCompare(b.primary, undefined, {
-      sensitivity: "base",
-      numeric: true,
-    });
-  });
-
-  return suggestions.slice(0, 80);
+  return {
+    kind: "intent",
+    tag,
+    pattern: "",
+    primary: tag,
+    secondary: `Dataset: ${dbName}`,
+  };
 };
 
+// focusIntentTagInTable: Async helper function used by this page.
 const focusIntentTagInTable = async (tag) => {
   const normalizedTag = String(tag ?? "").trim();
   if (!normalizedTag) {
@@ -676,13 +636,239 @@ const focusIntentTagInTable = async (tag) => {
   startFocusedIntentTimer();
 };
 
+// clearIntentSearchDebounce: Helper function used by this page.
+const clearIntentSearchDebounce = () => {
+  if (!intentSearchDebounceTimer) {
+    return;
+  }
+  clearTimeout(intentSearchDebounceTimer);
+  intentSearchDebounceTimer = null;
+};
+
+// scheduleIntentSearchSuggestionsRefresh: Helper function used by this page.
+const scheduleIntentSearchSuggestionsRefresh = (delayMs = 180) => {
+  clearIntentSearchDebounce();
+  intentSearchDebounceTimer = window.setTimeout(() => {
+    intentSearchDebounceTimer = null;
+    void refreshIntentSearchSuggestions();
+  }, Math.max(0, Number(delayMs) || 0));
+};
+
+// toggleIntentSearchModeMenu: Helper function used by this page.
 const toggleIntentSearchModeMenu = () => {
   isIntentSearchModeMenuOpen.value = !isIntentSearchModeMenuOpen.value;
   if (isIntentSearchModeMenuOpen.value) {
     closeIntentSearchSuggestions();
+    isImportMenuOpen.value = false;
+    isExportMenuOpen.value = false;
   }
 };
 
+// toggleImportMenu: Helper function used by this page.
+const toggleImportMenu = () => {
+  if (isImporting.value || isExporting.value) {
+    return;
+  }
+  isImportMenuOpen.value = !isImportMenuOpen.value;
+  if (isImportMenuOpen.value) {
+    isExportMenuOpen.value = false;
+    isIntentSearchModeMenuOpen.value = false;
+    closeIntentSearchSuggestions();
+  }
+};
+
+// toggleExportMenu: Helper function used by this page.
+const toggleExportMenu = () => {
+  if (isExporting.value || isImporting.value) {
+    return;
+  }
+  isExportMenuOpen.value = !isExportMenuOpen.value;
+  if (isExportMenuOpen.value) {
+    isImportMenuOpen.value = false;
+    isIntentSearchModeMenuOpen.value = false;
+    closeIntentSearchSuggestions();
+  }
+};
+
+// chooseImportFormat: Helper function used by this page.
+const chooseImportFormat = (format) => {
+  const normalizedFormat = String(format || "")
+    .trim()
+    .toLowerCase();
+  if (!supportedImportFormats.includes(normalizedFormat)) {
+    return;
+  }
+
+  selectedImportFormat.value = normalizedFormat;
+  isImportMenuOpen.value = false;
+  const input = datalistFileInputRef.value;
+  if (!input) {
+    return;
+  }
+  input.value = "";
+  input.click();
+};
+
+// handleImportFileSelected: Async helper function used by this page.
+const handleImportFileSelected = async (event) => {
+  const input = event?.target;
+  const file = input?.files?.[0];
+  if (!file) {
+    return;
+  }
+
+  const datasetName = String(dbDetail.value?.name || dbName || "").trim();
+  if (!datasetName) {
+    await alertDialog("Dataset name is missing. Please reload and try again.", {
+      title: "Import Dataset",
+      variant: "warning",
+    });
+    return;
+  }
+
+  const confirmedUpdate = await confirmDialog(
+    `Are you sure you want to update dataset "${datasetName}"?`,
+    {
+      title: "Import Dataset",
+      variant: "warning",
+      confirmText: "Update",
+      cancelText: "Cancel",
+    }
+  );
+  if (!confirmedUpdate) {
+    if (input) {
+      input.value = "";
+    }
+    return;
+  }
+  const targetDatasetName = datasetName;
+  let previewPayload = null;
+  try {
+    previewPayload = await previewDatasetImportPayload({
+      file,
+      datasetName: targetDatasetName,
+      format: selectedImportFormat.value,
+      importMode: "update_existing",
+      previewApi: previewDatasetImportApi,
+    });
+  } catch (error) {
+    if (error?.response) {
+      await alertDialog(
+        getApiErrorMessage(error, "Dataset import preview failed. Please check file structure."),
+        {
+          title: "Import Dataset",
+          variant: "error",
+        }
+      );
+      if (input) {
+        input.value = "";
+      }
+      return;
+    }
+    console.warn("Import preview failed on DataList; continue with direct update import.", error);
+  }
+
+  isImporting.value = true;
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("dataset_name", targetDatasetName);
+
+    const response = await importDatasetApi(formData, {
+      params: buildImportRequestParams({
+        datasetName: targetDatasetName,
+        format: selectedImportFormat.value,
+        importMode: "update_existing",
+      }),
+    });
+
+    await loadDataListData();
+    const successMessageParts = [
+      response?.data?.message || `Dataset "${targetDatasetName}" imported successfully.`,
+    ];
+    const successSummary = buildImportSuccessSummaryMessage(previewPayload);
+    if (successSummary) {
+      successMessageParts.push(successSummary);
+    }
+    await alertDialog(successMessageParts.join("\n\n"), {
+      title: "Import Dataset",
+      variant: "success",
+    });
+  } catch (error) {
+    await alertDialog(
+      getApiErrorMessage(error, "Dataset import failed. Please try again."),
+      {
+        title: "Import Dataset",
+        variant: "error",
+      }
+    );
+  } finally {
+    isImporting.value = false;
+    if (input) {
+      input.value = "";
+    }
+  }
+};
+
+// handleExportDataset: Async helper function used by this page.
+const handleExportDataset = async (format = "json") => {
+  if (isExporting.value) {
+    return;
+  }
+
+  const normalizedFormat = supportedExportFormats.includes(format) ? format : "json";
+  const datasetName = String(dbDetail.value?.name || dbName || "").trim();
+  if (!datasetName) {
+    await alertDialog("Dataset name is missing. Please reload and try again.", {
+      title: "Export Dataset",
+      variant: "warning",
+    });
+    return;
+  }
+
+  const exportLabel = normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
+  const confirmed = await confirmDialog(`Export "${datasetName}" as ${exportLabel}?`, {
+    title: "Export Dataset",
+    variant: "warning",
+    confirmText: "Export",
+    cancelText: "Cancel",
+  });
+  if (!confirmed) {
+    return;
+  }
+
+  isExporting.value = true;
+  try {
+    const response = await exportDatasetByNameApi(datasetName, normalizedFormat, {
+      responseType: "blob",
+    });
+
+    const fallbackFileName = `${sanitizeDownloadFileStem(datasetName)}.${normalizedFormat}`;
+    const fileName =
+      extractFileNameFromContentDisposition(response?.headers?.["content-disposition"]) ||
+      fallbackFileName;
+    const mimeType =
+      String(response?.headers?.["content-type"] || "").trim() ||
+      getDatasetFileMimeType(normalizedFormat);
+
+    triggerBrowserDownload(fileName, response.data, mimeType);
+  } catch (error) {
+    await alertDialog(getApiErrorMessage(error, "Dataset export failed. Please try again."), {
+      title: "Export Dataset",
+      variant: "error",
+    });
+  } finally {
+    isExporting.value = false;
+  }
+};
+
+// chooseExportFormat: Async helper function used by this page.
+const chooseExportFormat = async (format) => {
+  isExportMenuOpen.value = false;
+  await handleExportDataset(format);
+};
+
+// selectIntentSearchMode: Helper function used by this page.
 const selectIntentSearchMode = (nextMode) => {
   const normalizedNextMode = String(nextMode || "")
     .trim()
@@ -693,36 +879,77 @@ const selectIntentSearchMode = (nextMode) => {
 
   intentSearchMode.value = normalizedNextMode;
   isIntentSearchModeMenuOpen.value = false;
-  if (normalizedNextMode === "pattern") {
-    void hydrateMissingIntentPatterns();
-  }
   if (isIntentSearchFocused.value) {
     showIntentSearchSuggestions.value = true;
-    refreshIntentSearchSuggestions();
+    scheduleIntentSearchSuggestionsRefresh(0);
   } else {
     closeIntentSearchSuggestions();
   }
 };
 
-const refreshIntentSearchSuggestions = () => {
-  intentSearchSuggestions.value = buildIntentSearchSuggestions();
-  activeIntentSuggestionIndex.value =
-    intentSearchSuggestions.value.length > 0 ? 0 : -1;
+// refreshIntentSearchSuggestions: Async helper function used by this page.
+const refreshIntentSearchSuggestions = async () => {
+  const requestId = ++intentSearchSuggestionRequestId.value;
+  const queryText = String(tagSearchQuery.value || "").trim();
+  if (!queryText) {
+    intentSearchSuggestions.value = [];
+    activeIntentSuggestionIndex.value = -1;
+    isIntentSearchSuggestionLoading.value = false;
+    return;
+  }
+
+  isIntentSearchSuggestionLoading.value = true;
+  try {
+    const response = await fetchDataListSearchSuggestionsApi(
+      dbName,
+      queryText,
+      intentSearchMode.value,
+      80,
+      { timeout: 12000 }
+    );
+    if (requestId !== intentSearchSuggestionRequestId.value) {
+      return;
+    }
+    const suggestions = Array.isArray(response?.data?.data)
+      ? response.data.data
+      : [];
+    intentSearchSuggestions.value = suggestions
+      .map((item) => mapDataListSearchSuggestionFromBackend(item))
+      .filter(Boolean);
+    activeIntentSuggestionIndex.value =
+      intentSearchSuggestions.value.length > 0 ? 0 : -1;
+  } catch {
+    if (requestId !== intentSearchSuggestionRequestId.value) {
+      return;
+    }
+    intentSearchSuggestions.value = [];
+    activeIntentSuggestionIndex.value = -1;
+  } finally {
+    if (requestId !== intentSearchSuggestionRequestId.value) {
+      return;
+    }
+    isIntentSearchSuggestionLoading.value = false;
+  }
 };
 
+// closeIntentSearchSuggestions: Helper function used by this page.
 const closeIntentSearchSuggestions = () => {
+  clearIntentSearchDebounce();
   showIntentSearchSuggestions.value = false;
   activeIntentSuggestionIndex.value = -1;
+  isIntentSearchSuggestionLoading.value = false;
+  intentSearchSuggestionRequestId.value += 1;
 };
 
+// openIntentSearchSuggestions: Helper function used by this page.
 const openIntentSearchSuggestions = () => {
   isIntentSearchFocused.value = true;
   isIntentSearchModeMenuOpen.value = false;
   showIntentSearchSuggestions.value = true;
-  refreshIntentSearchSuggestions();
-  void hydrateMissingIntentPatterns();
+  scheduleIntentSearchSuggestionsRefresh(0);
 };
 
+// handleIntentSearchBlur: Helper function used by this page.
 const handleIntentSearchBlur = () => {
   isIntentSearchFocused.value = false;
   window.setTimeout(() => {
@@ -738,6 +965,7 @@ const handleIntentSearchBlur = () => {
   }, 110);
 };
 
+// selectIntentSearchSuggestion: Helper function used by this page.
 const selectIntentSearchSuggestion = (item) => {
   if (!item || !item.tag) {
     return;
@@ -755,6 +983,7 @@ const selectIntentSearchSuggestion = (item) => {
   void focusIntentTagInTable(item.tag);
 };
 
+// moveIntentSuggestion: Helper function used by this page.
 const moveIntentSuggestion = (direction) => {
   if (!showIntentSearchSuggestions.value) {
     showIntentSearchSuggestions.value = true;
@@ -775,7 +1004,8 @@ const moveIntentSuggestion = (direction) => {
     currentIndex < 0 ? total - 1 : (currentIndex - 1 + total) % total;
 };
 
-const handleIntentSearchEnter = () => {
+// handleIntentSearchEnter: Async helper function used by this page.
+const handleIntentSearchEnter = async () => {
   if (showIntentSearchSuggestions.value && intentSearchSuggestions.value.length > 0) {
     const targetIndex =
       activeIntentSuggestionIndex.value >= 0 ? activeIntentSuggestionIndex.value : 0;
@@ -786,60 +1016,50 @@ const handleIntentSearchEnter = () => {
     }
   }
 
-  const normalizedQuery = normalizeSearchText(tagSearchQuery.value);
-  if (!normalizedQuery) {
+  const queryText = String(tagSearchQuery.value || "").trim();
+  if (!queryText) {
     closeIntentSearchSuggestions();
     return;
   }
 
-  if (intentSearchMode.value === "intent") {
-    const matchedTag = rawData.value.find((tag) =>
-      normalizeSearchText(tag).includes(normalizedQuery)
-    );
-    if (matchedTag) {
-      void focusIntentTagInTable(matchedTag);
-    }
+  await refreshIntentSearchSuggestions();
+  if (intentSearchSuggestions.value.length > 0) {
+    selectIntentSearchSuggestion(intentSearchSuggestions.value[0]);
     return;
   }
 
-  for (const tag of rawData.value) {
-    const patterns = intentPatternsByTag.value.get(String(tag ?? "").trim()) || [];
-    const matchedPattern = patterns.find((pattern) =>
-      normalizeSearchText(pattern).includes(normalizedQuery)
-    );
-    if (matchedPattern) {
-      openTagModal(dbName, tag, {
-        jumpPattern: String(matchedPattern ?? "").trim(),
-        searchText: String(matchedPattern ?? tagSearchQuery.value ?? "").trim(),
-      });
-      closeIntentSearchSuggestions();
-      return;
-    }
-  }
+  closeIntentSearchSuggestions();
 };
 
+// filteredTags: Computed value derived from reactive state.
 const filteredTags = computed(() => {
   // Keep table list stable: search is used for jump/suggestions only.
   return rawData.value;
 });
 
+// totalPages: Computed value derived from reactive state.
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(filteredTags.value.length / tagsPerPage))
 );
 
+// startIndex: Computed value derived from reactive state.
 const startIndex = computed(() => {
   const currentPage = Math.min(tagCurrentPage.value, totalPages.value); // clamp
   return (currentPage - 1) * tagsPerPage;
 });
+// endIndex: Computed value derived from reactive state.
 const endIndex = computed(() => startIndex.value + tagsPerPage);
 
+// paginatedTags: Computed value derived from reactive state.
 const paginatedTags = computed(() =>
   filteredTags.value.slice(startIndex.value, endIndex.value)
 );
 
+// startItem: Computed value derived from reactive state.
 const startItem = computed(() =>
   filteredTags.value.length > 0 ? startIndex.value + 1 : 0
 );
+// endItem: Computed value derived from reactive state.
 const endItem = computed(() =>
   Math.min(endIndex.value, filteredTags.value.length)
 );
@@ -848,6 +1068,7 @@ const endItem = computed(() =>
 const visiblePages = computed(() => {
   const total = totalPages.value;
   const current = tagCurrentPage.value;
+// State/helper used by this page.
   let start, end;
 
   if (total <= maxVisiblePages) {
@@ -876,10 +1097,12 @@ const visiblePages = computed(() => {
 function goPrev() {
   if (tagCurrentPage.value > 1) tagCurrentPage.value--;
 }
+// goNext: Function handling page workflow.
 function goNext() {
   if (tagCurrentPage.value < totalPages.value) tagCurrentPage.value++;
 }
 
+// buildListQuery: Helper function used by this page.
 const buildListQuery = () => {
   const query = {};
   const page = Math.max(1, parsePositiveInt(tagCurrentPage.value) ?? 1);
@@ -902,21 +1125,16 @@ const buildListQuery = () => {
   return query;
 };
 
+// persistListState: Helper function used by this page.
 const persistListState = () => {
-  try {
-    sessionStorage.setItem(
-      buildListStateStorageKey(),
-      JSON.stringify({
-        page: tagCurrentPage.value,
-        search: tagSearchQuery.value,
-        searchMode: intentSearchMode.value,
-      })
-    );
-  } catch {
-    // Keep UI functional if storage is unavailable.
-  }
+  writeSessionStorageJson(buildListStateStorageKey(), {
+    page: tagCurrentPage.value,
+    search: tagSearchQuery.value,
+    searchMode: intentSearchMode.value,
+  });
 };
 
+// syncListStateToRoute: Helper function used by this page.
 const syncListStateToRoute = () => {
   const nextQuery = buildListQuery();
   const currentPageQuery =
@@ -963,10 +1181,7 @@ watch([tagCurrentPage, tagSearchQuery, intentSearchMode], () => {
   syncListStateToRoute();
   if (isIntentSearchFocused.value) {
     showIntentSearchSuggestions.value = true;
-    refreshIntentSearchSuggestions();
-  }
-  if (String(tagSearchQuery.value || "").trim()) {
-    void hydrateMissingIntentPatterns();
+    scheduleIntentSearchSuggestionsRefresh();
   }
 });
 
@@ -982,6 +1197,14 @@ useClickOutside([], (event) => {
     isIntentSearchModeMenuOpen.value = false;
   }
 
+  if (isImportMenuOpen.value && !datalistImportMenuRef.value?.contains(target)) {
+    isImportMenuOpen.value = false;
+  }
+
+  if (isExportMenuOpen.value && !datalistExportMenuRef.value?.contains(target)) {
+    isExportMenuOpen.value = false;
+  }
+
   // 1. Intent Search Suggestions
   if (showIntentSearchSuggestions.value && !intentSearchBoxRef.value?.contains(target)) {
     isIntentSearchFocused.value = false;
@@ -989,8 +1212,8 @@ useClickOutside([], (event) => {
   }
 });
 
-// Functions to handle tag actions
 
+// openTagModal: Function handling page workflow.
 function openTagModal(dbName, tagName = null, options = {}) {
   const jumpPattern = String(options?.jumpPattern ?? "").trim();
   const searchText = String(options?.searchText ?? "").trim();
@@ -1015,6 +1238,7 @@ function openTagModal(dbName, tagName = null, options = {}) {
     query,
   });
 }
+// handleDeleteTag: Async function handling page workflow.
 async function handleDeleteTag(tagName) {
   const confirmed = await confirmDialog(
     `Are you sure you want to delete the tag "${tagName}"?`,
@@ -1037,7 +1261,6 @@ async function handleDeleteTag(tagName) {
         variant: "success",
       });
       rawData.value = rawData.value.filter((d) => d !== tagName);
-      intentPatternsByTag.value.delete(tagName);
     } else {
       await alertDialog("Failed to delete tag. Please try again.", {
         title: "Delete Intent",
@@ -1051,7 +1274,6 @@ async function handleDeleteTag(tagName) {
         variant: "warning",
       });
       rawData.value = rawData.value.filter((d) => d !== tagName);
-      intentPatternsByTag.value.delete(tagName);
       return;
     }
     console.error("Failed to delete tag:", error);
@@ -1061,6 +1283,7 @@ async function handleDeleteTag(tagName) {
     });
   }
 }
+// goBack: Helper function used by this page.
 const goBack = () => {
   router.push("/");
 };

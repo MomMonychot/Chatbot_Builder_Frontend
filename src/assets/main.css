@@ -262,11 +262,17 @@ select {
 .danger-action-button {
     background-color: #991b1b;
     /* Red for destructive actions */
-    color: white;
+    color: #ffffff !important;
 }
 
 .danger-action-button:hover {
     background-color: #b91c1c;
+    color: #ffffff !important;
+}
+
+.danger-action-button:focus-visible,
+.danger-action-button:active {
+    color: #ffffff !important;
 }
 
 /* General Form Styles */

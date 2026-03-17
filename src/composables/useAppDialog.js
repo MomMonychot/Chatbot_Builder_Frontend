@@ -14,7 +14,9 @@ const defaultState = () => ({
   message: "",
   variant: "info",
   confirmText: "OK",
+  denyText: "",
   cancelText: "Cancel",
+  showDeny: false,
   showCancel: false,
 });
 
@@ -51,6 +53,7 @@ const swal = Swal.mixin({
     htmlContainer: "fsa-swal-text",
     actions: "fsa-swal-actions",
     confirmButton: "fsa-swal-confirm",
+    denyButton: "fsa-swal-deny",
     cancelButton: "fsa-swal-cancel",
   },
 });
@@ -60,14 +63,18 @@ const buildDialogOptions = ({
   message = "",
   variant = "info",
   confirmText = "OK",
+  denyText = "",
   cancelText = "Cancel",
+  showDeny = false,
   showCancel = false,
 } = {}) => ({
   title: normalizeText(title) || "Notice",
   text: normalizeText(message),
   icon: toSwalIcon(variant),
   confirmButtonText: normalizeText(confirmText) || "OK",
+  denyButtonText: normalizeText(denyText) || "Other option",
   cancelButtonText: normalizeText(cancelText) || "Cancel",
+  showDenyButton: Boolean(showDeny),
   showCancelButton: Boolean(showCancel),
 });
 
@@ -79,13 +86,14 @@ const openDialog = async (payload = {}) => {
     message: options.text,
     variant: normalizeVariant(payload.variant),
     confirmText: options.confirmButtonText,
+    denyText: options.denyButtonText,
     cancelText: options.cancelButtonText,
+    showDeny: options.showDenyButton,
     showCancel: options.showCancelButton,
   });
 
   try {
-    const result = await swal.fire(options);
-    return Boolean(result?.isConfirmed);
+    return await swal.fire(options);
   } finally {
     Object.assign(dialogState, defaultState());
   }
@@ -101,23 +109,46 @@ const alertDialog = async (message, options = {}) => {
     ...options,
     message,
     showCancel: false,
+    showDeny: false,
     confirmText: options.confirmText || "OK",
   });
 };
 
-const confirmDialog = (message, options = {}) =>
-  openDialog({
+const confirmDialog = async (message, options = {}) => {
+  const result = await openDialog({
     ...options,
     message,
     showCancel: true,
+    showDeny: false,
     confirmText: options.confirmText || "Confirm",
     cancelText: options.cancelText || "Cancel",
   });
+  return Boolean(result?.isConfirmed);
+};
+
+const choiceDialog = async (message, options = {}) => {
+  const result = await openDialog({
+    ...options,
+    message,
+    showCancel: true,
+    showDeny: true,
+    confirmText: options.confirmText || "Confirm",
+    denyText: options.denyText || "Other option",
+    cancelText: options.cancelText || "Cancel",
+  });
+  if (result?.isConfirmed) {
+    return "confirm";
+  }
+  if (result?.isDenied) {
+    return "deny";
+  }
+  return "cancel";
+};
 
 export const useAppDialog = () => ({
   dialogState: readonly(dialogState),
   alertDialog,
   confirmDialog,
+  choiceDialog,
   closeDialog,
 });
-

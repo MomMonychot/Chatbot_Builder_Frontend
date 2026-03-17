@@ -43,7 +43,10 @@ export function useClickOutside(targets, handler, options = {}) {
     }
 
     const elements = resolveElements(targets);
+    // When no explicit targets are provided, treat as global outside listener.
+    // Several views pass [] and run their own contains() checks inside handler.
     if (elements.length === 0) {
+      handler(event);
       return;
     }
 

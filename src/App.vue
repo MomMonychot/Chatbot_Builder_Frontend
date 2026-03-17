@@ -1,3 +1,4 @@
+<!-- File: src/App.vue | Purpose: App Vue component. -->
 <script setup>
 import { RouterView } from "vue-router";
 
@@ -8,8 +9,11 @@ Current pages render their own layout and sidebar.
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 
+// isContentCollapsed: Reactive state bound to template behavior.
 const isContentCollapsed = ref(false);
+// route: Current route object (params/query/path info).
 const route = useRoute();
+// isChatLayout: Computed value derived from reactive state.
 const isChatLayout = computed(
   () =>
     route.name === "chat" ||
@@ -20,6 +24,7 @@ const isChatLayout = computed(
     route.name === "model"
 );
 
+// handleSidebarToggle: Function handling component workflow.
 function handleSidebarToggle(isSidebarNowOpen) {
   isContentCollapsed.value = !isSidebarNowOpen;
 }
