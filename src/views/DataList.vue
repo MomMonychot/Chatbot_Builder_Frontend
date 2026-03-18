@@ -120,37 +120,58 @@
             <!-- Search -->
             <div class="table-controls">
               <div ref="intentSearchBoxRef" class="header-search datalist-search-box">
-                <div class="datalist-search-controls">
-                  <div
-                    ref="intentSearchModeMenuRef"
-                    class="datalist-search-mode-menu"
-                    :class="{ 'menu-open': isIntentSearchModeMenuOpen }"
-                    @click.stop
-                  >
-                    <button type="button" class="datalist-search-mode-trigger" @click.stop="toggleIntentSearchModeMenu">
-                      <span>{{ selectedIntentSearchMode.label }}</span>
-                      <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
-                    </button>
-
-                    <div v-if="isIntentSearchModeMenuOpen" class="datalist-search-mode-options">
-                      <button v-for="option in intentSearchModeOptions" :key="`intent-search-mode-${option.value}`"
-                        type="button" class="datalist-search-mode-option"
-                        :class="{ active: option.value === intentSearchMode }"
-                        @click.stop="selectIntentSearchMode(option.value)">
-                        <span>{{ option.label }}</span>
-                        <i class="mdi mdi-check" :class="{ visible: option.value === intentSearchMode }"
-                          aria-hidden="true"></i>
+                <div class="datalist-search-controls-wrap">
+                  <div class="datalist-search-controls">
+                    <div
+                      ref="intentSearchModeMenuRef"
+                      class="datalist-search-mode-menu"
+                      :class="{ 'menu-open': isIntentSearchModeMenuOpen }"
+                      @click.stop
+                    >
+                      <button type="button" class="datalist-search-mode-trigger" @click.stop="toggleIntentSearchModeMenu">
+                        <span>{{ selectedIntentSearchMode.label }}</span>
+                        <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
                       </button>
+
+                      <div v-if="isIntentSearchModeMenuOpen" class="datalist-search-mode-options">
+                        <button v-for="option in intentSearchModeOptions" :key="`intent-search-mode-${option.value}`"
+                          type="button" class="datalist-search-mode-option"
+                          :class="{ active: option.value === intentSearchMode }"
+                          @click.stop="selectIntentSearchMode(option.value)">
+                          <span>{{ option.label }}</span>
+                          <i class="mdi mdi-check" :class="{ visible: option.value === intentSearchMode }"
+                            aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <HeaderSearchField v-model="tagSearchQuery" :aria-label="intentSearchAriaLabel"
+                      :placeholder="intentSearchPlaceholder" :show-leading-icon="false"
+                      :show-trailing-search-button="true" trailing-button-aria-label="Search intents"
+                      @search-click="handleIntentSearchEnter" @focus="openIntentSearchSuggestions"
+                      @blur="handleIntentSearchBlur" @escape="closeIntentSearchSuggestions"
+                      @arrow-down="moveIntentSuggestion(1)" @arrow-up="moveIntentSuggestion(-1)"
+                      @enter="handleIntentSearchEnter" />
+                  </div>
+                  <div ref="dataListSearchHelpRef" class="datalist-search-help-wrap" @click.stop>
+                    <button
+                      type="button"
+                      class="datalist-search-help-btn"
+                      aria-label="Intent search help"
+                      @click.stop="toggleDataListSearchHelp"
+                    >
+                      <AppIcon name="info" />
+                    </button>
+                    <div v-if="isDataListSearchHelpOpen" class="search-help-popover search-help-popover--datalist">
+                      <p class="search-help-title">Search help</p>
+                      <ul>
+                        <li><strong>Intent:</strong> search intent tag names.</li>
+                        <li><strong>Pattern:</strong> search pattern text.</li>
+                        <li>Press <strong>Enter</strong> to jump to the first match.</li>
+                        <li>Click a suggestion to jump directly to that location.</li>
+                      </ul>
                     </div>
                   </div>
-
-                  <HeaderSearchField v-model="tagSearchQuery" :aria-label="intentSearchAriaLabel"
-                    :placeholder="intentSearchPlaceholder" :show-leading-icon="false"
-                    :show-trailing-search-button="true" trailing-button-aria-label="Search intents"
-                    @search-click="handleIntentSearchEnter" @focus="openIntentSearchSuggestions"
-                    @blur="handleIntentSearchBlur" @escape="closeIntentSearchSuggestions"
-                    @arrow-down="moveIntentSuggestion(1)" @arrow-up="moveIntentSuggestion(-1)"
-                    @enter="handleIntentSearchEnter" />
                 </div>
 
                 <div v-if="showIntentSearchPopup" class="datalist-search-popup">
@@ -296,6 +317,8 @@ const rawData = ref([]);
 const intentSearchBoxRef = ref(null);
 // intentSearchModeMenuRef: Reactive state bound to template behavior.
 const intentSearchModeMenuRef = ref(null);
+// dataListSearchHelpRef: Reactive state bound to template behavior.
+const dataListSearchHelpRef = ref(null);
 // datalistImportMenuRef: Reactive state bound to template behavior.
 const datalistImportMenuRef = ref(null);
 // datalistExportMenuRef: Reactive state bound to template behavior.
@@ -316,6 +339,8 @@ const isIntentSearchSuggestionLoading = ref(false);
 const isIntentSearchFocused = ref(false);
 // isIntentSearchModeMenuOpen: Reactive state bound to template behavior.
 const isIntentSearchModeMenuOpen = ref(false);
+// isDataListSearchHelpOpen: Reactive state bound to template behavior.
+const isDataListSearchHelpOpen = ref(false);
 // isImportMenuOpen: Reactive state bound to template behavior.
 const isImportMenuOpen = ref(false);
 // isExportMenuOpen: Reactive state bound to template behavior.
@@ -348,6 +373,14 @@ const intentSearchModeOptions = [
     ariaLabel: "Search patterns",
   },
 ];
+
+// toggleDataListSearchHelp: Helper function used by this page.
+const toggleDataListSearchHelp = () => {
+  isDataListSearchHelpOpen.value = !isDataListSearchHelpOpen.value;
+  if (isDataListSearchHelpOpen.value) {
+    isIntentSearchModeMenuOpen.value = false;
+  }
+};
 
 // Local string helpers used for search ranking and suggestion rendering.
 const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
@@ -658,6 +691,7 @@ const scheduleIntentSearchSuggestionsRefresh = (delayMs = 180) => {
 const toggleIntentSearchModeMenu = () => {
   isIntentSearchModeMenuOpen.value = !isIntentSearchModeMenuOpen.value;
   if (isIntentSearchModeMenuOpen.value) {
+    isDataListSearchHelpOpen.value = false;
     closeIntentSearchSuggestions();
     isImportMenuOpen.value = false;
     isExportMenuOpen.value = false;
@@ -671,6 +705,7 @@ const toggleImportMenu = () => {
   }
   isImportMenuOpen.value = !isImportMenuOpen.value;
   if (isImportMenuOpen.value) {
+    isDataListSearchHelpOpen.value = false;
     isExportMenuOpen.value = false;
     isIntentSearchModeMenuOpen.value = false;
     closeIntentSearchSuggestions();
@@ -684,6 +719,7 @@ const toggleExportMenu = () => {
   }
   isExportMenuOpen.value = !isExportMenuOpen.value;
   if (isExportMenuOpen.value) {
+    isDataListSearchHelpOpen.value = false;
     isImportMenuOpen.value = false;
     isIntentSearchModeMenuOpen.value = false;
     closeIntentSearchSuggestions();
@@ -945,6 +981,7 @@ const closeIntentSearchSuggestions = () => {
 const openIntentSearchSuggestions = () => {
   isIntentSearchFocused.value = true;
   isIntentSearchModeMenuOpen.value = false;
+  isDataListSearchHelpOpen.value = false;
   showIntentSearchSuggestions.value = true;
   scheduleIntentSearchSuggestionsRefresh(0);
 };
@@ -1195,6 +1232,12 @@ useClickOutside([], (event) => {
     !intentSearchModeMenuRef.value?.contains(target)
   ) {
     isIntentSearchModeMenuOpen.value = false;
+  }
+  if (
+    isDataListSearchHelpOpen.value &&
+    !dataListSearchHelpRef.value?.contains(target)
+  ) {
+    isDataListSearchHelpOpen.value = false;
   }
 
   if (isImportMenuOpen.value && !datalistImportMenuRef.value?.contains(target)) {

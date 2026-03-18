@@ -43,6 +43,7 @@ const ICON_CLASS_MAP = {
   data: "mdi-database-outline",
   training: "mdi-tune-variant",
   search: "mdi-magnify",
+  info: "mdi-information-outline",
   "sort-filter": "mdi-tune-variant",
   settings: "mdi-cog-outline",
   profile: "mdi-account-circle",

@@ -7,37 +7,58 @@
           <div class="page-header dataset-page-header">
             <h1>Dataset</h1>
             <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
-              <div class="dataset-search-controls">
-                <div
-                  ref="datasetSearchModeMenuRef"
-                  class="file-menu-wrapper dataset-search-mode-menu"
-                  :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
-                  @click.stop
-                >
-                  <button type="button" class="dataset-search-mode-trigger"
-                    :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
-                    <span>{{ selectedDatasetSearchMode.label }}</span>
-                    <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
-                  </button>
-
-                  <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
-                    <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
-                      type="button" class="file-menu-item dataset-search-mode-option"
-                      :class="{ active: option.value === datasetSearchMode }"
-                      @click.stop="selectDatasetSearchMode(option.value)">
-                      <span>{{ option.label }}</span>
-                      <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
-                        aria-hidden="true"></i>
+              <div class="dataset-search-controls-wrap">
+                <div class="dataset-search-controls">
+                  <div
+                    ref="datasetSearchModeMenuRef"
+                    class="file-menu-wrapper dataset-search-mode-menu"
+                    :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
+                    @click.stop
+                  >
+                    <button type="button" class="dataset-search-mode-trigger"
+                      :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
+                      <span>{{ selectedDatasetSearchMode.label }}</span>
+                      <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
                     </button>
+
+                    <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
+                      <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
+                        type="button" class="file-menu-item dataset-search-mode-option"
+                        :class="{ active: option.value === datasetSearchMode }"
+                        @click.stop="selectDatasetSearchMode(option.value)">
+                        <span>{{ option.label }}</span>
+                        <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
+                          aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
+                    :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
+                    :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
+                    @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
+                    @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
+                    @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
+                </div>
+                <div ref="datasetSearchHelpRef" class="dataset-search-help-wrap" @click.stop>
+                  <button
+                    type="button"
+                    class="dataset-search-help-btn"
+                    aria-label="Dataset search help"
+                    @click.stop="toggleDatasetSearchHelp"
+                  >
+                    <AppIcon name="info" />
+                  </button>
+                  <div v-if="isDatasetSearchHelpOpen" class="search-help-popover search-help-popover--dataset">
+                    <p class="search-help-title">Search help</p>
+                    <ul>
+                      <li><strong>Dataset:</strong> search dataset names.</li>
+                      <li><strong>Intent:</strong> search intent tags.</li>
+                      <li><strong>Pattern:</strong> search question patterns.</li>
+                      <li>Press <strong>Enter</strong> to jump to the first match.</li>
+                    </ul>
                   </div>
                 </div>
-
-                <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
-                  :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
-                  :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
-                  @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
-                  @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
-                  @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
               </div>
               <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
                 <div v-if="isDatasetSearchSuggestionLoading" class="dataset-search-popup-state">
@@ -341,8 +362,12 @@ const isDatasetSearchFocused = ref(false);
 const datasetSearchSuggestionRequestId = ref(0);
 // datasetSearchModeMenuRef: Reactive state bound to template behavior.
 const datasetSearchModeMenuRef = ref(null);
+// datasetSearchHelpRef: Reactive state bound to template behavior.
+const datasetSearchHelpRef = ref(null);
 // isDatasetSearchModeMenuOpen: Reactive state bound to template behavior.
 const isDatasetSearchModeMenuOpen = ref(false);
+// isDatasetSearchHelpOpen: Reactive state bound to template behavior.
+const isDatasetSearchHelpOpen = ref(false);
 // datasetSearchMode: Reactive state bound to template behavior.
 const datasetSearchMode = ref("dataset");
 // datasetFileInputRef: Reactive state bound to template behavior.
@@ -411,6 +436,14 @@ const datasetSearchModeOptions = [
     ariaLabel: "Search patterns",
   },
 ];
+
+// toggleDatasetSearchHelp: Helper function used by this page.
+const toggleDatasetSearchHelp = () => {
+  isDatasetSearchHelpOpen.value = !isDatasetSearchHelpOpen.value;
+  if (isDatasetSearchHelpOpen.value) {
+    isDatasetSearchModeMenuOpen.value = false;
+  }
+};
 
 // Derived UI labels/visibility for search and operation progress popup.
 const selectedDatasetSearchMode = computed(() => {
@@ -876,6 +909,7 @@ const toggleDatasetSearchModeMenu = () => {
   }
   isDatasetSearchModeMenuOpen.value = !isDatasetSearchModeMenuOpen.value;
   if (isDatasetSearchModeMenuOpen.value) {
+    isDatasetSearchHelpOpen.value = false;
     closeDatasetSearchSuggestions();
     isTemplateMenuOpen.value = false;
     isImportMenuOpen.value = false;
@@ -917,6 +951,7 @@ const closeDatasetSearchSuggestions = () => {
 const openDatasetSearchSuggestions = () => {
   isDatasetSearchFocused.value = true;
   isDatasetSearchModeMenuOpen.value = false;
+  isDatasetSearchHelpOpen.value = false;
   showDatasetSearchSuggestions.value = true;
   scheduleDatasetSearchSuggestionsRefresh(0);
 };
@@ -1312,6 +1347,9 @@ useClickOutside([], (event) => {
     !datasetSearchModeMenuRef.value?.contains(target)
   ) {
     isDatasetSearchModeMenuOpen.value = false;
+  }
+  if (isDatasetSearchHelpOpen.value && !datasetSearchHelpRef.value?.contains(target)) {
+    isDatasetSearchHelpOpen.value = false;
   }
 
   // 2. Export Menus (Dataset Cards)

@@ -94,6 +94,25 @@
                             </button>
                           </div>
                         </div>
+                        <div ref="patternToolsHelpRef" class="question-preset-help-wrap" @click.stop>
+                          <button
+                            type="button"
+                            class="question-preset-help-btn"
+                            aria-label="Pattern tools help"
+                            @click.stop="togglePatternToolsHelp"
+                          >
+                            <AppIcon name="info" />
+                          </button>
+                          <div v-if="isPatternToolsHelpOpen" class="search-help-popover search-help-popover--dataform">
+                            <p class="search-help-title">Pattern tools</p>
+                            <ul>
+                              <li>Search by keyword to find matching patterns.</li>
+                              <li>Press <strong>Enter</strong> to jump to first match.</li>
+                              <li>Use sort icon to reorder by quick preset.</li>
+                              <li>Default order restores normal sequence.</li>
+                            </ul>
+                          </div>
+                        </div>
                       </div>
 
                       <div v-if="showPatternSearchPopup" class="dataform-pattern-search-popup">
@@ -351,8 +370,12 @@ const activePatternSearchSuggestionIndex = ref(-1);
 const isPatternSearchFocused = ref(false);
 // questionPresetMenuRef: Reactive state bound to template behavior.
 const questionPresetMenuRef = ref(null);
+// patternToolsHelpRef: Reactive state bound to template behavior.
+const patternToolsHelpRef = ref(null);
 // isQuestionPresetMenuOpen: Reactive state bound to template behavior.
 const isQuestionPresetMenuOpen = ref(false);
+// isPatternToolsHelpOpen: Reactive state bound to template behavior.
+const isPatternToolsHelpOpen = ref(false);
 // selectedQuestionPresetId: Reactive state bound to template behavior.
 const selectedQuestionPresetId = ref("");
 // questionItemRefs: Reactive state bound to template behavior.
@@ -378,6 +401,14 @@ const selectedQuestionPreset = computed(() =>
 const selectedQuestionPresetLabel = computed(
   () => selectedQuestionPreset.value?.label || "Default order"
 );
+
+// togglePatternToolsHelp: Helper function used by this page.
+const togglePatternToolsHelp = () => {
+  isPatternToolsHelpOpen.value = !isPatternToolsHelpOpen.value;
+  if (isPatternToolsHelpOpen.value) {
+    isQuestionPresetMenuOpen.value = false;
+  }
+};
 
 // Rendered pattern list; optionally reordered by selected quick preset.
 const allQuestions = computed(() => {
@@ -483,6 +514,7 @@ const closePatternSearchSuggestions = () => {
 const openPatternSearchSuggestions = () => {
   isPatternSearchFocused.value = true;
   isQuestionPresetMenuOpen.value = false;
+  isPatternToolsHelpOpen.value = false;
   showPatternSearchSuggestions.value = true;
   refreshPatternSearchSuggestions();
 };
@@ -576,6 +608,7 @@ const selectPatternSearchSuggestion = (item) => {
 const toggleQuestionPresetMenu = () => {
   isQuestionPresetMenuOpen.value = !isQuestionPresetMenuOpen.value;
   if (isQuestionPresetMenuOpen.value) {
+    isPatternToolsHelpOpen.value = false;
     closePatternSearchSuggestions();
   }
 };
@@ -637,6 +670,13 @@ const handleGlobalPointerDown = (event) => {
     !questionPresetMenuRef.value?.contains(target)
   ) {
     isQuestionPresetMenuOpen.value = false;
+  }
+
+  if (
+    isPatternToolsHelpOpen.value &&
+    !patternToolsHelpRef.value?.contains(target)
+  ) {
+    isPatternToolsHelpOpen.value = false;
   }
 
   if (

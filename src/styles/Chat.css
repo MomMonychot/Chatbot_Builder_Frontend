@@ -296,6 +296,14 @@
   max-width: calc(100vw - 28px);
   overflow: auto;
   z-index: 120;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.model-dropdown .dropdown-menu::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .model-dropdown .dropdown-trigger {
@@ -327,6 +335,14 @@
   max-width: calc(100vw - 28px);
   max-height: 260px;
   overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.version-dropdown .dropdown-menu::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .version-dropdown .dropdown-trigger {
