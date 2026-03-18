@@ -3,122 +3,122 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
-        <div class="content-wrapper" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
-          <div class="page-header dataset-page-header">
-            <h1>Dataset</h1>
-            <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
-              <div class="dataset-search-controls-wrap">
-                <div class="dataset-search-controls">
-                  <div
-                    ref="datasetSearchModeMenuRef"
-                    class="file-menu-wrapper dataset-search-mode-menu"
-                    :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
-                    @click.stop
-                  >
-                    <button type="button" class="dataset-search-mode-trigger"
-                      :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
-                      <span>{{ selectedDatasetSearchMode.label }}</span>
-                      <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
-                    </button>
-
-                    <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
-                      <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
-                        type="button" class="file-menu-item dataset-search-mode-option"
-                        :class="{ active: option.value === datasetSearchMode }"
-                        @click.stop="selectDatasetSearchMode(option.value)">
-                        <span>{{ option.label }}</span>
-                        <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
-                          aria-hidden="true"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
-                    :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
-                    :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
-                    @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
-                    @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
-                    @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
-                </div>
-                <div ref="datasetSearchHelpRef" class="dataset-search-help-wrap" @click.stop>
-                  <button
-                    type="button"
-                    class="dataset-search-help-btn"
-                    aria-label="Dataset search help"
-                    @click.stop="toggleDatasetSearchHelp"
-                  >
-                    <AppIcon name="info" />
+        <div class="page-header dataset-page-header">
+          <h1>Dataset</h1>
+          <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
+            <div class="dataset-search-controls-wrap">
+              <div class="dataset-search-controls">
+                <div
+                  ref="datasetSearchModeMenuRef"
+                  class="file-menu-wrapper dataset-search-mode-menu"
+                  :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
+                  @click.stop
+                >
+                  <button type="button" class="dataset-search-mode-trigger"
+                    :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
+                    <span>{{ selectedDatasetSearchMode.label }}</span>
+                    <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
                   </button>
-                  <div v-if="isDatasetSearchHelpOpen" class="search-help-popover search-help-popover--dataset">
-                    <p class="search-help-title">Search help</p>
-                    <ul>
-                      <li><strong>Dataset:</strong> search dataset names.</li>
-                      <li><strong>Intent:</strong> search intent tags.</li>
-                      <li><strong>Pattern:</strong> search question patterns.</li>
-                      <li>Press <strong>Enter</strong> to jump to the first match.</li>
-                    </ul>
+
+                  <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
+                    <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
+                      type="button" class="file-menu-item dataset-search-mode-option"
+                      :class="{ active: option.value === datasetSearchMode }"
+                      @click.stop="selectDatasetSearchMode(option.value)">
+                      <span>{{ option.label }}</span>
+                      <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
+                        aria-hidden="true"></i>
+                    </button>
                   </div>
                 </div>
+
+                <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
+                  :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
+                  :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
+                  @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
+                  @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
+                  @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
               </div>
-              <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
-                <div v-if="isDatasetSearchSuggestionLoading" class="dataset-search-popup-state">
-                  Searching...
-                </div>
-                <button v-for="(item, index) in datasetSearchSuggestions"
-                  :key="`dataset-search-suggestion-${item.kind}-${item.path}`" type="button"
-                  class="dataset-search-popup-item" :class="{ active: index === activeDatasetSearchSuggestionIndex }"
-                  @mousedown.prevent="selectDatasetSearchSuggestion(item)">
-                  <span class="dataset-search-popup-primary">{{ item.primary }}</span>
-                  <span class="dataset-search-popup-secondary">{{ item.secondary }}</span>
+              <div ref="datasetSearchHelpRef" class="dataset-search-help-wrap" @click.stop>
+                <button
+                  type="button"
+                  class="dataset-search-help-btn"
+                  aria-label="Dataset search help"
+                  @click.stop="toggleDatasetSearchHelp"
+                >
+                  <AppIcon name="info" />
                 </button>
-                <div v-if="
-                  !isDatasetSearchSuggestionLoading &&
-                  datasetSearchSuggestions.length === 0 &&
-                  datasetSearchQuery.trim()
-                " class="dataset-search-popup-state">
-                  No matches found.
+                <div v-if="isDatasetSearchHelpOpen" class="search-help-popover search-help-popover--dataset">
+                  <p class="search-help-title">Search help</p>
+                  <ul>
+                    <li><strong>Dataset:</strong> search dataset names.</li>
+                    <li><strong>Intent:</strong> search intent tags.</li>
+                    <li><strong>Pattern:</strong> search question patterns.</li>
+                    <li>Press <strong>Enter</strong> to jump to the first match.</li>
+                  </ul>
                 </div>
               </div>
             </div>
-            <div class="btn-container">
-              <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
-                <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
-                  @click.stop="toggleTemplateMenu">
-                  Template
-                  <AppIcon name="export" />
-                </button>
-                <div v-if="isTemplateMenuOpen" class="file-menu">
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('json')">JSON</button>
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('xlsx')">Excel</button>
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('csv')">CSV</button>
-                </div>
+            <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
+              <div v-if="isDatasetSearchSuggestionLoading" class="dataset-search-popup-state">
+                Searching...
               </div>
-              <div ref="importMenuRef" class="file-menu-wrapper import-menu-wrapper" @click.stop>
-                <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
-                  @click.stop="toggleImportMenu">
-                  {{ isImporting ? "Importing..." : "Import" }}
-                  <AppIcon name="import" />
-                </button>
-                <div v-if="isImportMenuOpen" class="file-menu">
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="triggerImportDataset('json')">JSON</button>
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="triggerImportDataset('xlsx')">Excel</button>
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="triggerImportDataset('csv')">CSV</button>
-                </div>
-              </div>
-              <input ref="datasetFileInputRef" type="file" accept=".json,.csv,.xlsx" class="visually-hidden"
-                @change="handleImportDataset" />
-              <button id="add-new-dataset-btn" class="add-dataset-button green-700" aria-label="Add new dataset"
-                @click="addnewDataset">
-                Add New Dataset
+              <button v-for="(item, index) in datasetSearchSuggestions"
+                :key="`dataset-search-suggestion-${item.kind}-${item.path}`" type="button"
+                class="dataset-search-popup-item" :class="{ active: index === activeDatasetSearchSuggestionIndex }"
+                @mousedown.prevent="selectDatasetSearchSuggestion(item)">
+                <span class="dataset-search-popup-primary">{{ item.primary }}</span>
+                <span class="dataset-search-popup-secondary">{{ item.secondary }}</span>
               </button>
+              <div v-if="
+                !isDatasetSearchSuggestionLoading &&
+                datasetSearchSuggestions.length === 0 &&
+                datasetSearchQuery.trim()
+              " class="dataset-search-popup-state">
+                No matches found.
+              </div>
             </div>
           </div>
+          <div class="btn-container">
+            <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
+              <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
+                @click.stop="toggleTemplateMenu">
+                Template
+                <AppIcon name="export" />
+              </button>
+              <div v-if="isTemplateMenuOpen" class="file-menu">
+                <button class="file-menu-item" :disabled="isImporting || isExporting"
+                  @click.stop="downloadTemplateFile('json')">JSON</button>
+                <button class="file-menu-item" :disabled="isImporting || isExporting"
+                  @click.stop="downloadTemplateFile('xlsx')">Excel</button>
+                <button class="file-menu-item" :disabled="isImporting || isExporting"
+                  @click.stop="downloadTemplateFile('csv')">CSV</button>
+              </div>
+            </div>
+            <div ref="importMenuRef" class="file-menu-wrapper import-menu-wrapper" @click.stop>
+              <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
+                @click.stop="toggleImportMenu">
+                {{ isImporting ? "Importing..." : "Import" }}
+                <AppIcon name="import" />
+              </button>
+              <div v-if="isImportMenuOpen" class="file-menu">
+                <button class="file-menu-item" :disabled="isImporting || isExporting"
+                  @click.stop="triggerImportDataset('json')">JSON</button>
+                <button class="file-menu-item" :disabled="isImporting || isExporting"
+                  @click.stop="triggerImportDataset('xlsx')">Excel</button>
+                <button class="file-menu-item" :disabled="isImporting || isExporting"
+                  @click.stop="triggerImportDataset('csv')">CSV</button>
+              </div>
+            </div>
+            <input ref="datasetFileInputRef" type="file" accept=".json,.csv,.xlsx" class="visually-hidden"
+              @change="handleImportDataset" />
+            <button id="add-new-dataset-btn" class="add-dataset-button green-700" aria-label="Add new dataset"
+              @click="addnewDataset">
+              Add New Dataset
+            </button>
+          </div>
+        </div>
+        <div class="content-wrapper" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
           <div v-if="operationStatus.visible" class="transfer-progress-overlay"
             @click.self="handleOperationStatusOverlayClick">
             <section class="transfer-progress" :class="`tone-${operationStatusTone}`" role="status" aria-live="polite">
@@ -173,7 +173,7 @@
               </footer>
             </section>
           </div>
-          <div>
+          <div class="dataset-content-body">
             <div v-if="isLoading" class="dataset-grid-container">
               <div v-for="n in 3" :key="n" class="skeleton-card">
                 <div class="skeleton-line title"></div>
@@ -200,40 +200,38 @@
                   {{ new Date(data.last_update).toLocaleDateString() }}
                 </p>
                 <p><strong>Last Update:</strong> {{ data.last_update_human }}</p>
-                <div>
-                  <div class="card-actions">
-                    <!-- edit -->
-                    <button class="model-action-button icon-only-button" aria-label="Edit dataset" data-tooltip="Edit"
-                      @click.stop="openEditModal(data)">
-                      <AppIcon name="edit" />
+                <div class="card-actions">
+                  <!-- edit -->
+                  <button class="model-action-button icon-only-button" aria-label="Edit dataset" data-tooltip="Edit"
+                    @click.stop="openEditModal(data)">
+                    <AppIcon name="edit" />
+                  </button>
+                  <!-- delete -->
+                  <button class="model-action-button delete icon-only-button" aria-label="Delete dataset"
+                    data-tooltip="Delete" @click.stop="handleDeleteDataset(data.name)">
+                    <AppIcon name="delete" />
+                  </button>
+                  <button class="model-action-button action icon-only-button" aria-label="Duplicate dataset"
+                    data-tooltip="Duplicate" @click.stop="handleDuplicateDataset(data.name)">
+                    <AppIcon name="duplicate" />
+                  </button>
+                  <div class="file-menu-wrapper export-menu" @click.stop>
+                    <button :class="[
+                      'model-action-button action menu-toggle icon-only-button export-trigger',
+                      {
+                        'tooltip-hidden': activeExportMenuKey === getDatasetFormatKey(data),
+                      },
+                    ]" aria-label="Export dataset" data-tooltip="Export" :disabled="isImporting || isExporting"
+                      @click.stop="toggleExportMenu(getDatasetFormatKey(data))">
+                      <AppIcon name="export" />
                     </button>
-                    <!-- delete -->
-                    <button class="model-action-button delete icon-only-button" aria-label="Delete dataset"
-                      data-tooltip="Delete" @click.stop="handleDeleteDataset(data.name)">
-                      <AppIcon name="delete" />
-                    </button>
-                    <button class="model-action-button action icon-only-button" aria-label="Duplicate dataset"
-                      data-tooltip="Duplicate" @click.stop="handleDuplicateDataset(data.name)">
-                      <AppIcon name="duplicate" />
-                    </button>
-                    <div class="file-menu-wrapper export-menu" @click.stop>
-                      <button :class="[
-                        'model-action-button action menu-toggle icon-only-button export-trigger',
-                        {
-                          'tooltip-hidden': activeExportMenuKey === getDatasetFormatKey(data),
-                        },
-                      ]" aria-label="Export dataset" data-tooltip="Export" :disabled="isImporting || isExporting"
-                        @click.stop="toggleExportMenu(getDatasetFormatKey(data))">
-                        <AppIcon name="export" />
-                      </button>
-                      <div v-if="activeExportMenuKey === getDatasetFormatKey(data)" class="file-menu">
-                        <button class="file-menu-item" :disabled="isImporting || isExporting"
-                          @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
-                        <button class="file-menu-item" :disabled="isImporting || isExporting"
-                          @click.stop="chooseExportFormat(data.name, 'xlsx')">Excel</button>
-                        <button class="file-menu-item" :disabled="isImporting || isExporting"
-                          @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
-                      </div>
+                    <div v-if="activeExportMenuKey === getDatasetFormatKey(data)" class="file-menu">
+                      <button class="file-menu-item" :disabled="isImporting || isExporting"
+                        @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
+                      <button class="file-menu-item" :disabled="isImporting || isExporting"
+                        @click.stop="chooseExportFormat(data.name, 'xlsx')">Excel</button>
+                      <button class="file-menu-item" :disabled="isImporting || isExporting"
+                        @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
                     </div>
                   </div>
                 </div>
@@ -242,7 +240,7 @@
             </div>
           </div>
 
-          <div v-if="isModalVisible" class="modal-overlay">
+          <div v-if="isModalVisible" class="modal-overlay" @click.self="closeModal">
             <div ref="modalContentRef" class="modal-content">
               <h2>{{ editingDataset ? "Edit Dataset" : "Add New Dataset" }}</h2>
               <form @submit.prevent="handleSubmit">
@@ -1363,10 +1361,6 @@ useClickOutside([], (event) => {
     closeDatasetSearchSuggestions();
   }
 
-  // 4. Modals
-  if (isModalVisible.value && !modalContentRef.value?.contains(target)) {
-    closeModal();
-  }
 });
 
 onMounted(() => {

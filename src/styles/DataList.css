@@ -27,7 +27,9 @@
   background: transparent;
   box-shadow: none;
   border-radius: 0;
+  border-top: 0 !important;
   padding: 0;
+  padding-top: 0 !important;
   min-height: 0;
   height: 100%;
   overflow-y: auto;
@@ -44,6 +46,72 @@
   min-height: 100%;
 }
 
+.datalist-top-actions {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  padding: 4px 0 12px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid #e5e7eb;
+  overflow: visible;
+}
+
+.datalist-top-actions-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  position: relative;
+  z-index: 2;
+}
+
+.datalist-top-actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-self: end;
+  position: relative;
+  z-index: 220;
+}
+
+.datalist-inline-title {
+  margin: 0;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: clamp(2rem, 2.2vw, 2.75rem);
+  line-height: 1.1;
+  z-index: 1;
+  max-width: min(70vw, 1000px);
+}
+
+.datalist-top-actions .back-btn,
+.datalist-top-actions .primary-action-button,
+.datalist-top-actions .datalist-import-trigger,
+.datalist-top-actions .datalist-export-trigger {
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  margin: 0;
+}
+
+.datalist-top-actions .back-btn {
+  position: static;
+  top: auto;
+  left: auto;
+  z-index: auto;
+}
+
 /* Header */
 .page-header {
   display: flex;
@@ -58,6 +126,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.datalist-page-actions {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0;
 }
 
 .datalist-import-menu,
@@ -604,14 +677,14 @@
 }
 
 .description-top {
-  margin: 10px 0px 20px;
+  margin: 0 0 12px;
   color: black;
   font-size: 1.15rem;
   font-weight: 600;
 }
 
 .description-container {
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 0;
   margin-bottom: 20px;
 }
 
@@ -619,6 +692,28 @@
 }
 
 @media (max-width: 768px) {
+  .datalist-top-actions {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    gap: 0.5rem;
+    padding-left: 0;
+  }
+
+  .datalist-inline-title {
+    position: static;
+    transform: none;
+    width: 100%;
+    white-space: normal;
+    font-size: clamp(1.65rem, 6vw, 2.15rem);
+    pointer-events: auto;
+  }
+
+  .datalist-top-actions-right {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
   .page-header {
     gap: 0.75rem;
     align-items: flex-start;

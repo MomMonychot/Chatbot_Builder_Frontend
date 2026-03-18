@@ -3,40 +3,42 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
-        <div class="content-wrapper">
-          <div class="training-page">
-            <div class="page-header training-header">
-              <h1>Training Models</h1>
-              <div class="header-search">
-                <HeaderSearchField v-model="trainedModelSearchQuery" aria-label="Search training models"
-                  placeholder="Search trained models" />
-              </div>
-              <div class="header-action-slot">
-                <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
-                  <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
-                    aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
-                    @click="toggleTrainedModelFilterMenu">
-                    <span class="filter-trigger-text">
-                      {{ selectedTrainedModelFilterLabel }}
-                    </span>
-                    <i class="mdi mdi-chevron-down" aria-hidden="true" />
-                  </button>
+        <div class="page-header training-header">
+          <h1>Training Models</h1>
+          <div class="header-search">
+            <div class="training-search-controls">
+              <HeaderSearchField v-model="trainedModelSearchQuery" aria-label="Search training models"
+                placeholder="Search trained models" :show-leading-icon="false" :show-trailing-search-button="true"
+                trailing-button-aria-label="Search training models" />
+            </div>
+          </div>
+          <div class="header-action-slot">
+            <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
+              <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
+                aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
+                @click="toggleTrainedModelFilterMenu">
+                <span class="filter-trigger-text">
+                  {{ selectedTrainedModelFilterLabel }}
+                </span>
+                <i class="mdi mdi-chevron-down" aria-hidden="true" />
+              </button>
 
-                  <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
-                    <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
-                      class="filter-option" @click.stop="selectTrainedModelFilter(option.value)">
-                      <span class="filter-option-label">{{ option.label }}</span>
-                      <i class="mdi mdi-check filter-option-check"
-                        :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                <button class="primary-action-button" @click="openTrainingModal">
-                  Start New Training
+              <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
+                <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
+                  class="filter-option" @click.stop="selectTrainedModelFilter(option.value)">
+                  <span class="filter-option-label">{{ option.label }}</span>
+                  <i class="mdi mdi-check filter-option-check"
+                    :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
                 </button>
               </div>
             </div>
-
+            <button class="primary-action-button" @click="openTrainingModal">
+              Start New Training
+            </button>
+          </div>
+        </div>
+        <div class="content-wrapper">
+          <div class="training-page">
             <section class="trained-models-inline-section" aria-label="Trained models">
               <div v-if="isLoadingModels" class="skeleton-container skeleton-row-container">
                 <div v-for="n in 4" :key="n" class="skeleton-card skeleton-row-card">
@@ -62,9 +64,10 @@
                       <h2>Trained Models</h2>
                     </button>
                     <div class="trained-model-row-head-actions">
-                      <button type="button" class="row-sort-button" :title="`Sort by date: ${selectedTrainedModelSortLabel}`"
-                        :aria-label="`Sort by date (${selectedTrainedModelSortLabel}). Click to switch.`"
-                        @click.stop="toggleTrainedModelDateSort">
+                    <button type="button" class="row-sort-button" :title="`Sort by date: ${selectedTrainedModelSortLabel}`"
+                      v-if="!isTrainedModelsHidden"
+                      :aria-label="`Sort by date (${selectedTrainedModelSortLabel}). Click to switch.`"
+                      @click.stop="toggleTrainedModelDateSort">
                         <i class="mdi"
                           :class="trainedModelDateSort === 'newest'
                             ? 'mdi-sort-descending'
@@ -341,17 +344,20 @@
  * Used by: Route `/training`.
  * Created for: Manage end-to-end training lifecycle and persist training/recent-use state.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import TrainingConfigModal from "../components/training/TrainingConfigModal.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import {
+  clearTrainingJobsApi,
   cancelTrainingApi,
+  deleteTrainingJobApi,
   deleteModelApi,
   fetchDatasetsApi,
   fetchTrainingConfigDefaultsApi,
+  fetchTrainingJobsApi,
   fetchTrainingStatusApi,
   fetchTrainedModelsApi,
   startTrainingApi,
@@ -377,7 +383,6 @@ import { purgeChatHistoryForModel } from "../composables/chatHistoryCleanup";
 import {
   CHAT_MODEL_SELECTION_STORAGE_KEY,
   MODEL_DETAIL_SNAPSHOT_STORAGE_KEY,
-  TRAINING_JOBS_STORAGE_KEY,
   RECENTLY_USED_MODELS_STORAGE_KEY,
 } from "../composables/storageKeys";
 import {
@@ -840,6 +845,22 @@ const removeTrainingJob = async (localId) => {
     return;
   }
 
+  if (target.taskId) {
+    try {
+      await deleteTrainingJobApi(target.taskId);
+    } catch (error) {
+      console.error("Failed to delete training job from backend history:", error);
+      await alertDialog(
+        getApiErrorMessage(error, "Unable to delete this training row right now."),
+        {
+          title: "Training Information",
+          variant: "error",
+        }
+      );
+      return;
+    }
+  }
+
   stopJobPolling(localId);
   expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter(
     (id) => id !== localId
@@ -849,16 +870,19 @@ const removeTrainingJob = async (localId) => {
 
 // clearCompletedTrainingJobs: Async helper function used by this page.
 const clearCompletedTrainingJobs = async () => {
-  const removableIds = trainingJobs.value
+  const removableJobs = trainingJobs.value
     .filter((job) => TRAINING_TERMINAL_STATES.has(String(job?.state || "").toLowerCase()))
-    .map((job) => job.localId);
+    .map((job) => ({
+      localId: job.localId,
+      taskId: String(job.taskId || "").trim(),
+    }));
 
-  if (removableIds.length === 0) {
+  if (removableJobs.length === 0) {
     return;
   }
 
   const confirmed = await confirmDialog(
-    `Clear ${removableIds.length} completed training job${removableIds.length > 1 ? "s" : ""}?`,
+    `Clear ${removableJobs.length} completed training job${removableJobs.length > 1 ? "s" : ""}?`,
     {
       title: "Training Information",
       variant: "warning",
@@ -870,8 +894,22 @@ const clearCompletedTrainingJobs = async () => {
     return;
   }
 
-  removableIds.forEach((localId) => stopJobPolling(localId));
-  const removeIdSet = new Set(removableIds);
+  try {
+    await clearTrainingJobsApi(true);
+  } catch (error) {
+    console.error("Failed to clear completed training jobs from backend history:", error);
+    await alertDialog(
+      getApiErrorMessage(error, "Unable to clear completed training rows right now."),
+      {
+        title: "Training Information",
+        variant: "error",
+      }
+    );
+    return;
+  }
+
+  removableJobs.forEach((job) => stopJobPolling(job.localId));
+  const removeIdSet = new Set(removableJobs.map((job) => job.localId));
   expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter(
     (id) => !removeIdSet.has(id)
   );
@@ -894,6 +932,20 @@ const clearTrainingJobsHistory = async () => {
     return;
   }
 
+  try {
+    await clearTrainingJobsApi(false);
+  } catch (error) {
+    console.error("Failed to clear training job history from backend:", error);
+    await alertDialog(
+      getApiErrorMessage(error, "Unable to clear training history right now."),
+      {
+        title: "Training Information",
+        variant: "error",
+      }
+    );
+    return;
+  }
+
   stopAllJobPolling();
   expandedTrainingJobIds.value = [];
   trainingJobs.value = [];
@@ -903,64 +955,102 @@ const clearTrainingJobsHistory = async () => {
   }
 };
 
-// persistTrainingJobs: Helper function used by this page.
-const persistTrainingJobs = () => {
-  const safeJobs = trainingJobs.value.map((job) => ({
-    localId: String(job.localId || ""),
-    taskId: String(job.taskId || ""),
-    modelName: String(job.modelName || ""),
-    datasetName: String(job.datasetName || ""),
-    state: String(job.state || "idle"),
-    stage: String(job.stage || ""),
-    progress: Number.isFinite(Number(job.progress)) ? Number(job.progress) : null,
-    startedAt: Number(job.startedAt || 0),
-    elapsedSeconds: Number(job.elapsedSeconds || 0),
-    endedAt: Number(job.endedAt || 0),
-    error: String(job.error || ""),
-    history: Array.isArray(job.history)
-      ? job.history
-        .filter((entry) => entry && typeof entry === "object")
-        .map((entry) => ({
-          at: Number(entry.at || 0),
-          state: String(entry.state || ""),
-          stage: String(entry.stage || ""),
-        }))
-      : [],
-  }));
-  writeSessionStorageJson(TRAINING_JOBS_STORAGE_KEY, safeJobs);
+// normalizeTrainingJobHistory: Helper function used by this page.
+const normalizeTrainingJobHistory = (entries) =>
+  Array.isArray(entries)
+    ? entries
+      .filter((entry) => entry && typeof entry === "object")
+      .map((entry) => ({
+        at: Number(entry.at || 0),
+        state: String(entry.state || "").toLowerCase(),
+        stage: String(entry.stage || ""),
+      }))
+    : [];
+
+// calculateTrainingJobElapsedSeconds: Helper function used by this page.
+const calculateTrainingJobElapsedSeconds = ({ startedAt, endedAt, state, elapsedSeconds }) => {
+  const safeStartedAt = Number(startedAt || Date.now()) || Date.now();
+  const safeEndedAt = Number(endedAt || 0);
+  const persistedElapsed = Number(elapsedSeconds || 0);
+
+  if (safeEndedAt > 0) {
+    return Math.max(0, Math.floor((safeEndedAt - safeStartedAt) / 1000));
+  }
+
+  if (TRAINING_ACTIVE_STATES.has(String(state || "").toLowerCase())) {
+    return Math.max(0, Math.floor((Date.now() - safeStartedAt) / 1000));
+  }
+
+  return Math.max(0, persistedElapsed);
 };
 
-// restoreTrainingJobs: Helper function used by this page.
-const restoreTrainingJobs = () => {
-  const parsed = readSessionStorageJson(TRAINING_JOBS_STORAGE_KEY, []);
-  if (!Array.isArray(parsed)) {
-    trainingJobs.value = [];
+// normalizeTrainingJobRecord: Helper function used by this page.
+const normalizeTrainingJobRecord = (item) => {
+  const taskId = String(item?.task_id ?? item?.taskId ?? "").trim();
+  const startedAt = Number(item?.started_at ?? item?.startedAt ?? Date.now()) || Date.now();
+  const endedAt = Number(item?.ended_at ?? item?.endedAt ?? 0) || 0;
+  const state = String(item?.state ?? item?.status ?? "idle").toLowerCase() || "idle";
+  const progressValue =
+    item?.progress === null || item?.progress === undefined
+      ? null
+      : normalizeJobProgress(item.progress);
+
+  return {
+    localId: taskId || createJobLocalId(),
+    taskId,
+    modelName: String(item?.model_name ?? item?.modelName ?? "").trim(),
+    datasetName: String(item?.dataset_name ?? item?.datasetName ?? "").trim(),
+    state,
+    stage: String(item?.stage || "").trim(),
+    progress: progressValue,
+    startedAt,
+    elapsedSeconds: calculateTrainingJobElapsedSeconds({
+      startedAt,
+      endedAt,
+      state,
+      elapsedSeconds: item?.elapsed_seconds ?? item?.elapsedSeconds ?? 0,
+    }),
+    endedAt,
+    error: String(item?.error || "").trim(),
+    history: normalizeTrainingJobHistory(item?.history),
+  };
+};
+
+// applyBackendTrainingJobs: Helper function used by this page.
+const applyBackendTrainingJobs = (records) => {
+  const localOnlyJobs = trainingJobs.value.filter(
+    (job) => !String(job?.taskId || "").trim()
+  );
+  const normalizedJobs = Array.isArray(records)
+    ? records
+      .filter((item) => item && typeof item === "object")
+      .map(normalizeTrainingJobRecord)
+    : [];
+
+  trainingJobs.value = [...normalizedJobs, ...localOnlyJobs];
+  expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter((localId) =>
+    trainingJobs.value.some((job) => job.localId === localId)
+  );
+
+  if (trainingJobs.value.some((job) => TRAINING_ACTIVE_STATES.has(job.state))) {
+    ensureElapsedTicker();
     return;
   }
-  trainingJobs.value = parsed
-    .filter((item) => item && typeof item === "object")
-    .map((item) => ({
-      localId: String(item.localId || createJobLocalId()),
-      taskId: String(item.taskId || ""),
-      modelName: String(item.modelName || ""),
-      datasetName: String(item.datasetName || ""),
-      state: String(item.state || "idle"),
-      stage: String(item.stage || ""),
-      progress: Number.isFinite(Number(item.progress)) ? Number(item.progress) : null,
-      startedAt: Number(item.startedAt || Date.now()),
-      elapsedSeconds: Number(item.elapsedSeconds || 0),
-      endedAt: Number(item.endedAt || 0),
-      error: String(item.error || ""),
-      history: Array.isArray(item.history)
-        ? item.history
-          .filter((entry) => entry && typeof entry === "object")
-          .map((entry) => ({
-            at: Number(entry.at || 0),
-            state: String(entry.state || ""),
-            stage: String(entry.stage || ""),
-          }))
-        : [],
-    }));
+
+  if (trainingElapsedTickerId.value) {
+    clearInterval(trainingElapsedTickerId.value);
+    trainingElapsedTickerId.value = null;
+  }
+};
+
+// fetchTrainingJobs: Async helper function used by this page.
+const fetchTrainingJobs = async () => {
+  try {
+    const response = await fetchTrainingJobsApi({ timeout: 12000 });
+    applyBackendTrainingJobs(response?.data?.data);
+  } catch (error) {
+    console.error("Error fetching training jobs:", error);
+  }
 };
 
 // restoreRecentlyUsedModelIds: Helper function used by this page.
@@ -1146,9 +1236,9 @@ useClickOutside([], (event) => {
 
 });
 
-onMounted(() => {
+onMounted(async () => {
   restoreRecentlyUsedModelIds();
-  restoreTrainingJobs();
+  await fetchTrainingJobs();
   trainingJobs.value.forEach((job) => {
     if (TRAINING_ACTIVE_STATES.has(job.state) && job.taskId) {
       startPollingTrainingJob(job.localId);
@@ -1161,14 +1251,6 @@ onMounted(() => {
   fetchTrainedModels();
   fetchDatasets();
 });
-
-watch(
-  trainingJobs,
-  () => {
-    persistTrainingJobs();
-  },
-  { deep: true }
-);
 
 // applyTrainingModelPreset: Function handling page workflow.
 function applyTrainingModelPreset(modelFamily, shouldAutoName = true) {

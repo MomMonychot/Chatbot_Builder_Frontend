@@ -5,10 +5,18 @@
       <div class="main-container">
         <div class="content-wrapper">
           <div class="model-page">
-            <button class="back-btn" @click="goBack">
-              <AppIcon name="back" />
-              Back
-            </button>
+            <div class="model-top-actions">
+              <div class="model-top-actions-left">
+                <button class="back-btn" @click="goBack">
+                  <AppIcon name="back" />
+                  Back
+                </button>
+              </div>
+              <h1 class="top-title model-inline-title" :title="modelPageTitle">
+                {{ modelPageTitle }}
+              </h1>
+              <div class="model-top-actions-right"></div>
+            </div>
             <div v-if="isLoading">
               <div v-for="n in 1" :key="n" class="skeleton-card">
                 <div class="skeleton-line title"></div>
@@ -19,11 +27,6 @@
             </div>
             <div v-else>
               <div class="model-detail-container" v-if="model">
-                <h1 class="top-title" v-if="model.display_name" :title="model.display_name">{{ model.display_name }}</h1>
-                <h1 class="top-title" v-else :title="`${getModelTypeLabel(model.model_type)} ${model.model_id}`">
-                  {{ getModelTypeLabel(model.model_type) }} {{ model.model_id }}
-                </h1>
-
                 <div class="detail-card">
                   <div class="model-details-header">
                     <h3>Model Details:</h3>
@@ -451,6 +454,17 @@ const confusionTopKOptions = [5, 10, 20, 30];
 
 // Canonical model id from route; guards empty/invalid ids.
 const routeModelId = computed(() => normalizeModelId(route.params.id));
+
+// modelPageTitle: Computed value derived from reactive state.
+const modelPageTitle = computed(() => {
+  if (model.value?.display_name) {
+    return model.value.display_name;
+  }
+  if (model.value) {
+    return `${getModelTypeLabel(model.value.model_type)} ${model.value.model_id}`;
+  }
+  return "Model Details";
+});
 
 // Apply/normalize metrics from backend into chart/table-ready state.
 const applyMetricsPayload = (rawMetrics) => {

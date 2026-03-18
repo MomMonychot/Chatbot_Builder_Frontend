@@ -8,7 +8,10 @@
   border-radius: 14px;
   padding: 14px 16px 16px;
   box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
+  height: 100%;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
@@ -28,8 +31,11 @@
   box-shadow: none;
   border-radius: 0;
   padding: 0;
+  padding-top: 14px;
+  border-top: 0;
   min-height: 0;
   height: 100%;
+  position: relative;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
@@ -41,6 +47,9 @@
 }
 
 .training-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-height: 100%;
   overflow-x: hidden;
 }
@@ -571,7 +580,7 @@
 }
 
 .trained-models-inline-section {
-  margin: 0 0 1.25rem;
+  margin: 0 0 14px;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -1212,14 +1221,29 @@
 
 /* Page Header & General Button Styles */
 .training-header {
+  position: relative;
+  z-index: 8;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, clamp(260px, 30vw, 560px)) minmax(0, 1fr);
   align-items: center;
   gap: clamp(10px, 1.2vw, 16px);
-  margin-bottom: 16px;
-  border-bottom: 1px solid #e5e7eb; /* A light grey underline */
+  margin-bottom: 0;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
   padding-bottom: 14px;
 }
+
+/* .training-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: #d9e0e8;
+  pointer-events: none;
+} */
 
 .training-header h1 {
   margin: 0;
@@ -1230,15 +1254,65 @@
   flex-shrink: 0;
 }
 
-.header-search {
+.training-header .header-search {
   width: 100%;
   min-width: 0;
-  --search-height: clamp(34px, calc(30px + 0.8vw), 44px);
-  --search-icon-size: clamp(15px, calc(13px + 0.35vw), 18px);
-  --search-icon-pad-start: clamp(9px, calc(8px + 0.35vw), 12px);
-  --search-input-pad-start: clamp(8px, calc(7px + 0.3vw), 12px);
-  --search-input-pad-end: clamp(9px, calc(8px + 0.4vw), 14px);
-  --search-font-size: clamp(0.86rem, calc(0.78rem + 0.22vw), 0.96rem);
+}
+
+.training-search-controls {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  min-height: 42px;
+  border: none;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: none;
+  padding: 2px 3px;
+  overflow: visible;
+  position: relative;
+}
+
+.training-search-controls::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #c4cfdf;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.training-search-controls .header-search-field {
+  flex: 1;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  min-height: 34px;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 6px 0 12px;
+  gap: 8px;
+}
+
+.training-search-controls .header-search-input {
+  font-size: clamp(0.86rem, calc(0.78rem + 0.22vw), 0.96rem);
+}
+
+.training-search-controls .header-search-action {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: transparent;
+  color: #166534;
+}
+
+.training-search-controls .header-search-action:hover,
+.training-search-controls .header-search-action:focus-visible {
+  background: #ecfdf3;
+  color: #15803d;
 }
 
 
@@ -1459,7 +1533,7 @@
     align-items: flex-start;
   }
 
-  .header-search {
+  .training-header .header-search {
     order: 2;
     width: 100%;
   }
@@ -1507,12 +1581,13 @@
 }
 
 @media (max-width: 480px) {
-  .header-search {
-    --search-height: 36px;
-    --search-icon-size: 16px;
-    --search-icon-pad-start: 10px;
-    --search-input-pad-start: 8px;
-    --search-input-pad-end: 10px;
+  .training-search-controls {
+    min-height: 38px;
+  }
+
+  .training-search-controls .header-search-field {
+    min-height: 30px;
+    padding: 0 6px 0 10px;
   }
 
   .trained-model-row-head h2 {

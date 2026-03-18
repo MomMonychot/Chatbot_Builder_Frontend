@@ -5,30 +5,17 @@
       <div class="main-container">
         <div class="content-wrapper">
           <div class="data-list-page">
-            <!-- <button @click="goBack()" class="back-btn">
-              <span class="icon-svg" v-html="backIconSVG"></span>
-              Back
-            </button> -->
-            <button @click="goBack()" class="back-btn">
-              <AppIcon name="back" />
-              Back
-            </button>
-            <div>
-              <h1 class="text-center">
+            <div class="datalist-top-actions">
+              <div class="datalist-top-actions-left">
+                <button @click="goBack()" class="back-btn">
+                  <AppIcon name="back" />
+                  Back
+                </button>
+              </div>
+              <h1 class="top-title datalist-inline-title" :title="dbDetail.name">
                 {{ dbDetail.name }}
               </h1>
-              <div class="description-container">
-                <p class="description-top">Dataset Description:</p>
-                <p class="description text-center">
-                  &nbsp;&nbsp;
-                  {{ dbDetail.description }}
-                </p>
-              </div>
-            </div>
-
-            <div class="page-header">
-              <p class="description-top">Intents Management:</p>
-              <div class="page-header-actions">
+              <div class="datalist-top-actions-right">
                 <div ref="datalistImportMenuRef" class="datalist-import-menu" @click.stop>
                   <input
                     ref="datalistFileInputRef"
@@ -116,6 +103,18 @@
                   Add New Intent
                 </button>
               </div>
+            </div>
+
+            <div class="description-container">
+              <p class="description-top">Dataset Description:</p>
+              <p class="description text-center">
+                &nbsp;&nbsp;
+                {{ dbDetail.description }}
+              </p>
+            </div>
+
+            <div class="page-header datalist-page-actions">
+              <p class="description-top">Intents Management:</p>
             </div>
             <!-- Search -->
             <div class="table-controls">

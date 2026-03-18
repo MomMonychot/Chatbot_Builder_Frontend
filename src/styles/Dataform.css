@@ -106,17 +106,20 @@
 }
 
 .question-preset-help-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 999px;
   border: 1px solid #c4cfdf;
   background: #ffffff;
-  color: #334155;
+  color: #64748b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  position: relative;
+  z-index: 5;
 }
 
 .question-preset-help-btn:hover,
@@ -137,7 +140,7 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 290;
-  width: min(300px, calc(100vw - 40px));
+  width: min(320px, calc(100vw - 40px));
   background: #ffffff;
   border: 1px solid #d1d5db;
   border-radius: 10px;
@@ -334,6 +337,8 @@
   box-shadow: none;
   border-radius: 0;
   padding: 0;
+  padding-top: 0 !important;
+  border-top: 0 !important;
   min-height: 0;
   height: 100%;
   overflow-y: auto;
@@ -352,6 +357,127 @@
 
 .full-width-header {
   width: 100%;
+}
+
+.dataform-top-actions {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  padding: 4px 0 12px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid #e5e7eb;
+  overflow: visible;
+}
+
+.dataform-top-actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-self: end;
+  position: relative;
+  z-index: 2;
+}
+
+.dataform-top-actions-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  position: relative;
+  z-index: 2;
+}
+
+.dataform-search-jump-btn {
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  border-radius: 20px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #166534;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dataform-search-jump-btn:hover,
+.dataform-search-jump-btn:focus-visible {
+  background: #f9fafb;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  border-color: #10b981;
+  outline: none;
+}
+
+.dataform-inline-title {
+  margin: 0;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: clamp(2rem, 2.2vw, 2.75rem);
+  line-height: 1.1;
+  z-index: 1;
+}
+
+.dataform-top-actions .back-btn,
+.dataform-header-action-button {
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid #d1d5db;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: #ffffff;
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+  margin: 0;
+}
+
+.dataform-top-actions .back-btn {
+  position: static;
+  top: auto;
+  left: auto;
+  z-index: auto;
+}
+
+.dataform-top-actions .back-btn:hover,
+.dataform-header-action-button:hover {
+  background: #f9fafb;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  border-color: #10b981;
+}
+
+.dataform-header-action-button--primary {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.dataform-header-action-button--primary:hover {
+  background-color: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.dataform-header-action-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
 }
 
 /* --- General Page & Form Layout --- */
@@ -733,4 +859,27 @@ input:checked+.slider:before {
 
 @media (max-width: 980px) and (min-width: 769px) {}
 
-@media (max-width: 768px) {}
+@media (max-width: 768px) {
+  .dataform-top-actions {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    gap: 0.5rem;
+  }
+
+  .dataform-inline-title {
+    position: static;
+    transform: none;
+    width: 100%;
+    white-space: normal;
+    font-size: clamp(1.65rem, 6vw, 2.15rem);
+  }
+
+  .dataform-top-actions-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .dataform-top-actions-left {
+    width: 100%;
+  }
+}

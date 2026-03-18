@@ -3,20 +3,49 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
-        <div class="content-wrapper">
+        <div ref="contentWrapperRef" class="content-wrapper">
           <div class="data-form-page">
             <!-- Page Header -->
-
-            <button @click="cancelEdit()" class="back-btn">
-              <AppIcon name="back" />
-              Back
-            </button>
-            <div class="page-header text-center full-width-header">
-              <h1 class="top-title">{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</h1>
+            <div class="dataform-top-actions">
+              <div class="dataform-top-actions-left">
+                <button @click="cancelEdit()" class="back-btn">
+                  <AppIcon name="back" />
+                  Back
+                </button>
+                <button
+                  v-if="showPatternJumpButton"
+                  type="button"
+                  class="dataform-search-jump-btn"
+                  aria-label="Jump to pattern search"
+                  @click="jumpToPatternSearch"
+                >
+                  <AppIcon name="search" />
+                </button>
+              </div>
+              <h1 class="top-title dataform-inline-title">
+                {{ isEditMode ? "Edit Intent" : "Add New Intent" }}
+              </h1>
+              <div class="dataform-top-actions-right">
+                <button
+                  class="dataform-header-action-button dataform-header-action-button--secondary"
+                  @click="cancelEdit"
+                  type="button"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="intent-form"
+                  class="dataform-header-action-button dataform-header-action-button--primary"
+                  :disabled="isSaving"
+                >
+                  Save
+                </button>
+              </div>
             </div>
 
             <!-- Form -->
-            <form @submit.prevent="isEditMode ? updateTag() : saveTag()">
+            <form id="intent-form" @submit.prevent="isEditMode ? updateTag() : saveTag()">
               <div class="form-container">
                 <!-- Tag info -->
                 <div class="form-section section-container" :class="{ collapsed: collapsedSections.tags }">
@@ -281,15 +310,6 @@
                 </div>
               </div>
 
-              <!-- Footer Actions -->
-              <div class="page-footer-actions mt-6">
-                <button class="secondary-action-button" @click="cancelEdit" type="button">
-                  Cancel
-                </button>
-                <button type="submit" class="primary-action-button green-700" :disabled="isSaving">
-                  Save
-                </button>
-              </div>
             </form>
           </div>
         </div>
@@ -358,8 +378,12 @@ const dbName = String(
 
 // Pattern search + suggestion state.
 const patternSearchQuery = ref("");
+// contentWrapperRef: Reactive state bound to template behavior.
+const contentWrapperRef = ref(null);
 // patternSearchBoxRef: Reactive state bound to template behavior.
 const patternSearchBoxRef = ref(null);
+// showPatternJumpButton: Reactive state bound to template behavior.
+const showPatternJumpButton = ref(false);
 // showPatternSearchSuggestions: Reactive state bound to template behavior.
 const showPatternSearchSuggestions = ref(false);
 // patternSearchSuggestions: Reactive state bound to template behavior.
@@ -561,6 +585,53 @@ const setQuestionItemRef = (index, element) => {
   delete questionItemRefs.value[index];
 };
 
+// updatePatternJumpButtonVisibility: Helper function used by this page.
+const updatePatternJumpButtonVisibility = () => {
+  const scrollContainer = contentWrapperRef.value;
+  const searchBox = patternSearchBoxRef.value;
+  if (!scrollContainer || !searchBox) {
+    showPatternJumpButton.value = false;
+    return;
+  }
+
+  if (collapsedSections.value?.questions) {
+    showPatternJumpButton.value = false;
+    return;
+  }
+
+  const rootRect = scrollContainer.getBoundingClientRect();
+  const searchRect = searchBox.getBoundingClientRect();
+  const isSearchVisible =
+    searchRect.bottom > rootRect.top + 8 &&
+    searchRect.top < rootRect.bottom - 8;
+  const hasScrolledPastSearch =
+    scrollContainer.scrollTop > searchBox.offsetTop + searchBox.offsetHeight;
+
+  showPatternJumpButton.value = hasScrolledPastSearch && !isSearchVisible;
+};
+
+// jumpToPatternSearch: Async helper function used by this page.
+const jumpToPatternSearch = async () => {
+  collapsedSections.value.questions = false;
+  await nextTick();
+
+  const searchBox = patternSearchBoxRef.value;
+  if (!searchBox || typeof searchBox.scrollIntoView !== "function") {
+    return;
+  }
+
+  searchBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  window.setTimeout(() => {
+    const input = searchBox.querySelector("input");
+    if (input instanceof HTMLInputElement) {
+      input.focus({ preventScroll: true });
+      const valueLength = String(input.value ?? "").length;
+      input.setSelectionRange(valueLength, valueLength);
+    }
+    updatePatternJumpButtonVisibility();
+  }, 240);
+};
+
 // focusQuestionAtIndex: Async helper function used by this page.
 const focusQuestionAtIndex = async (targetIndex, { clearSearch = false } = {}) => {
   if (!Number.isInteger(targetIndex) || targetIndex < 0) {
@@ -724,6 +795,7 @@ watch(
     if (showPatternSearchSuggestions.value) {
       refreshPatternSearchSuggestions();
     }
+    void nextTick(() => updatePatternJumpButtonVisibility());
   },
   { deep: true }
 );
@@ -929,6 +1001,7 @@ function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
 
 onMounted(async () => {
   window.addEventListener("pointerdown", handleGlobalPointerDown);
+  window.addEventListener("resize", updatePatternJumpButtonVisibility);
   fetchKeyPresets();
 
   //read data when in edit mode
@@ -991,10 +1064,23 @@ onMounted(async () => {
       navigateBackToDataList();
     }
   }
+
+  await nextTick();
+  contentWrapperRef.value?.addEventListener(
+    "scroll",
+    updatePatternJumpButtonVisibility,
+    { passive: true }
+  );
+  updatePatternJumpButtonVisibility();
 });
 
 onUnmounted(() => {
   window.removeEventListener("pointerdown", handleGlobalPointerDown);
+  window.removeEventListener("resize", updatePatternJumpButtonVisibility);
+  contentWrapperRef.value?.removeEventListener(
+    "scroll",
+    updatePatternJumpButtonVisibility
+  );
 });
 // Cancel
 function cancelEdit() {
@@ -1145,6 +1231,14 @@ async function saveTag() {
 const collapsedSections = ref({ questions: false });
 // collapsedGroups: Reactive state bound to template behavior.
 const collapsedGroups = ref([]);
+
+watch(
+  () => collapsedSections.value.questions,
+  async () => {
+    await nextTick();
+    updatePatternJumpButtonVisibility();
+  }
+);
 
 // --- Methods ---
 function toggleSection(section) {

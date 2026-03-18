@@ -1,7 +1,7 @@
 <!-- File: src/components/training/TrainingConfigModal.vue | Purpose: TrainingConfigModal reusable UI component. -->
 <template>
-  <div v-if="visible" class="modal-overlay">
-    <div ref="modalContentRef" class="modal-content">
+  <div v-if="visible" class="modal-overlay" @click.self="$emit('close')">
+    <div class="modal-content">
       <div class="modal-header">
         <h2>Start New Training</h2>
       </div>
@@ -208,9 +208,6 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { useClickOutside } from "../../composables/useClickOutside";
-
 /**
  * Purpose: Render Start Training modal and advanced parameter form sections.
  * Used by: src/views/Training.vue
@@ -238,20 +235,6 @@ const emit = defineEmits([
   'update:selectedDataset',
   'update:showAdvancedTrainingConfig',
 ]);
-
-// modalContentRef: Reactive state bound to template behavior.
-const modalContentRef = ref(null);
-
-// Handle closing modal when clicking outside its content area
-useClickOutside([], (event) => {
-  const target = event.target;
-  if (!(target instanceof Element)) return;
-
-  // 1. Modal Content
-  if (props.visible && !modalContentRef.value?.contains(target)) {
-    emit("close");
-  }
-});
 
 // onModelNameInput: Helper function used by this component.
 const onModelNameInput = (event) => {

@@ -3,6 +3,7 @@
  * Used by: Chat history panel rendering + rename/title cleanup flow.
  * Created for: Keep history parsing/sorting logic out of Chat.vue.
  */
+// formatHistoryTimestamp: Convert backend timestamp to friendly local string for history list UI.
 export const formatHistoryTimestamp = (rawTimestamp) => {
   const parsed = new Date(rawTimestamp || "");
   if (Number.isNaN(parsed.getTime())) {
@@ -18,6 +19,7 @@ export const formatHistoryTimestamp = (rawTimestamp) => {
   });
 };
 
+// UUID_LIKE_PATTERN: Detect UUID-like ids so they are not shown as chat titles.
 const UUID_LIKE_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -49,6 +51,7 @@ export const looksLikeConversationId = (value, conversationId = "") => {
   return false;
 };
 
+// sanitizeHistoryTitle: Drop technical ids and keep only user-friendly titles.
 export const sanitizeHistoryTitle = (rawTitle, conversationId = "") => {
   const normalized = String(rawTitle ?? "").trim().replace(/\s+/g, " ");
   if (!normalized || looksLikeConversationId(normalized, conversationId)) {
@@ -68,6 +71,7 @@ export const sortHistoryItems = (items) =>
   });
 
 // Stable id generation prevents duplicate key warnings when history is reloaded.
+// buildHistoryMessageStableId: Generate deterministic keys for rendered history messages.
 export const buildHistoryMessageStableId = (conversationId, message, index) => {
   const baseConversation = String(conversationId || "history").trim() || "history";
   const sender = String(message?.sender || "unknown")

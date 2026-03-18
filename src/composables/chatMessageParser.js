@@ -3,9 +3,11 @@
  * Used by: Chat view + chat message renderer flow.
  * Created for: Keep Chat.vue focused on page state instead of text/map parsing internals.
  */
+// URL_MATCH_REGEX: Detect plain URLs/domains in assistant text for link parsing.
 const URL_MATCH_REGEX =
   /(?:https?:\/\/|www\.)[^\s<>"'`]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"'`]*)?/gi;
 
+// MAP_HOST_HINTS: Providers treated as map links for map-card extraction.
 const MAP_HOST_HINTS = [
   "google.",
   "maps.app.goo.gl",
@@ -14,13 +16,16 @@ const MAP_HOST_HINTS = [
   "maps.apple.com",
 ];
 
+// clamp: Keep numeric values inside a safe range.
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+// toFiniteNumber: Parse numeric-like input and reject NaN/infinite values.
 const toFiniteNumber = (rawValue) => {
   const parsed = Number.parseFloat(String(rawValue ?? ""));
   return Number.isFinite(parsed) ? parsed : null;
 };
 
+// trimTrailingUrlPunctuation: Remove punctuation around URL tokens without losing it in output text.
 const trimTrailingUrlPunctuation = (rawUrl) => {
   let candidate = rawUrl;
   let trailing = "";
@@ -33,6 +38,7 @@ const trimTrailingUrlPunctuation = (rawUrl) => {
   return { candidate, trailing };
 };
 
+// toSafeHttpUrl: Normalize URL strings and only allow http/https protocols.
 const toSafeHttpUrl = (rawUrl) => {
   let normalized = String(rawUrl || "").trim();
   if (!normalized) {
@@ -54,6 +60,7 @@ const toSafeHttpUrl = (rawUrl) => {
   }
 };
 
+// isValidCoordinatePair: Strict latitude/longitude bounds validation.
 const isValidCoordinatePair = (lat, lng) =>
   Number.isFinite(lat) &&
   Number.isFinite(lng) &&
@@ -62,15 +69,18 @@ const isValidCoordinatePair = (lat, lng) =>
   lng >= -180 &&
   lng <= 180;
 
+// isZeroCoordinatePair: Guard against placeholder 0,0 coordinates.
 const isZeroCoordinatePair = (lat, lng) =>
   Number.isFinite(lat) &&
   Number.isFinite(lng) &&
   Math.abs(lat) < 0.000001 &&
   Math.abs(lng) < 0.000001;
 
+// isUsableCoordinatePair: Accept only valid and non-zero coordinates.
 const isUsableCoordinatePair = (lat, lng) =>
   isValidCoordinatePair(lat, lng) && !isZeroCoordinatePair(lat, lng);
 
+// isMapLikeUrl: Identify URLs from supported map providers.
 const isMapLikeUrl = (rawUrl) => {
   const href = toSafeHttpUrl(rawUrl);
   if (!href) {
@@ -86,11 +96,13 @@ const isMapLikeUrl = (rawUrl) => {
   }
 };
 
+// asMapUrl: Return validated map URL or empty string when invalid/non-map.
 const asMapUrl = (rawUrl) => {
   const safeUrl = toSafeHttpUrl(rawUrl);
   return safeUrl && isMapLikeUrl(safeUrl) ? safeUrl : "";
 };
 
+// pickFirstMapUrl: Resolve first usable map link from ordered candidates.
 const pickFirstMapUrl = (...candidates) => {
   for (const candidate of candidates) {
     const mapUrl = asMapUrl(candidate);
@@ -101,6 +113,7 @@ const pickFirstMapUrl = (...candidates) => {
   return "";
 };
 
+// findMapUrlInNode: Shallow-recursive payload scan for nested map links.
 const findMapUrlInNode = (value, depth = 0) => {
   if (depth > 2 || value == null) {
     return "";
@@ -159,6 +172,7 @@ const findMapUrlInNode = (value, depth = 0) => {
   return "";
 };
 
+// buildMapCard: Create map card payload from coordinates.
 const buildMapCard = (lat, lng, sourceUrl = "") => {
   if (!isUsableCoordinatePair(lat, lng)) {
     return null;
@@ -190,6 +204,7 @@ const buildMapCard = (lat, lng, sourceUrl = "") => {
   };
 };
 
+// buildMapLinkCard: Create link-only map card when coordinates are unavailable.
 const buildMapLinkCard = (openUrl, label = "Map link") => {
   const safeUrl = toSafeHttpUrl(openUrl);
   if (!safeUrl) {
@@ -205,6 +220,7 @@ const buildMapLinkCard = (openUrl, label = "Map link") => {
   };
 };
 
+// buildAddressMapCard: Convert free-text address into embeddable/open map links.
 const buildAddressMapCard = (address, sourceUrl = "") => {
   const normalizedAddress = String(address ?? "").trim().replace(/\s+/g, " ");
   if (!normalizedAddress) {
@@ -224,6 +240,7 @@ const buildAddressMapCard = (address, sourceUrl = "") => {
   };
 };
 
+// deriveMapLabelFromUrl: Build readable label from provider URL/query/path.
 const deriveMapLabelFromUrl = (rawUrl) => {
   const href = toSafeHttpUrl(rawUrl);
   if (!href) {
@@ -272,6 +289,7 @@ const deriveMapLabelFromUrl = (rawUrl) => {
   }
 };
 
+// normalizeSender: Canonicalize sender values to `assistant` or `user`.
 export const normalizeSender = (rawSender) => {
   const sender = String(rawSender || "").toLowerCase().trim();
   if (
@@ -289,6 +307,7 @@ export const normalizeSender = (rawSender) => {
   return "user";
 };
 
+// normalizeAssistantMessageText: Decode/sanitize html-rich backend replies for plain display.
 export const normalizeAssistantMessageText = (rawText) => {
   const source = String(rawText ?? "").trim();
   if (!source) {
@@ -348,6 +367,7 @@ export const normalizeAssistantMessageText = (rawText) => {
   }
 };
 
+// parseMessageParts: Split text into renderable parts (plain text + safe links).
 export const parseMessageParts = (rawText) => {
   const text = String(rawText ?? "");
   if (!text) {
@@ -398,6 +418,7 @@ export const parseMessageParts = (rawText) => {
   return parts.length > 0 ? parts : [{ type: "text", value: text }];
 };
 
+// extractAddressHintFromText: Extract likely address fragments from multilingual response text.
 const extractAddressHintFromText = (rawText) => {
   const text = String(rawText ?? "").trim();
   if (!text) {
@@ -455,6 +476,7 @@ const extractAddressHintFromText = (rawText) => {
   return "";
 };
 
+// extractCoordinatePairFromText: Parse first `lat,lng` pair found in free text.
 const extractCoordinatePairFromText = (rawText) => {
   const text = String(rawText ?? "");
   const match = text.match(/([+-]?\d{1,2}(?:\.\d+)?)\s*,\s*([+-]?\d{1,3}(?:\.\d+)?)/);
@@ -471,6 +493,7 @@ const extractCoordinatePairFromText = (rawText) => {
   return { lat, lng };
 };
 
+// extractCoordinatePairFromMapUrl: Parse coordinates from map URLs/query/hash/path patterns.
 const extractCoordinatePairFromMapUrl = (rawUrl) => {
   const href = toSafeHttpUrl(rawUrl);
   if (!href) {
@@ -546,6 +569,7 @@ const extractCoordinatePairFromMapUrl = (rawUrl) => {
   }
 };
 
+// extractMapDataFromText: Build best map representation directly from message text.
 export const extractMapDataFromText = (rawText) => {
   const text = String(rawText ?? "");
   if (!text) {
@@ -583,6 +607,7 @@ export const extractMapDataFromText = (rawText) => {
   return buildMapCard(coordinatePair.lat, coordinatePair.lng);
 };
 
+// extractMapDataFromPayload: Build map card from structured payload, fallback to text analysis.
 export const extractMapDataFromPayload = (rawPayload, fallbackText = "") => {
   const payload = rawPayload && typeof rawPayload === "object" ? rawPayload : {};
   const mapLike =

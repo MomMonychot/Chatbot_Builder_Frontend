@@ -5,7 +5,6 @@
  */
 export const CHAT_MODEL_SELECTION_STORAGE_KEY = "fsa:chat:model-selection";
 export const MODEL_DETAIL_SNAPSHOT_STORAGE_KEY = "fsa:model:detail-snapshots";
-export const TRAINING_JOBS_STORAGE_KEY = "fsa:training:jobs";
 export const RECENTLY_USED_MODELS_STORAGE_KEY = "fsa:training:recent-model-ids";
 
 export const getDataListStateStorageKey = (datasetName) =>
