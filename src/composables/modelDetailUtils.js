@@ -206,13 +206,30 @@ const isObjectWithKeys = (value) =>
   !Array.isArray(value) &&
   Object.keys(value).length > 0;
 
-const toObject = (value) =>
-  value && typeof value === "object" && !Array.isArray(value) ? value : {};
+const parseObjectLike = (value) => {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value;
+  }
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    } catch {
+      // Ignore invalid JSON string and return empty object.
+    }
+  }
+  return {};
+};
+
+const toObject = (value) => parseObjectLike(value);
 
 const pickFirstObject = (...candidates) => {
   for (const candidate of candidates) {
-    if (isObjectWithKeys(candidate)) {
-      return { ...candidate };
+    const parsed = parseObjectLike(candidate);
+    if (isObjectWithKeys(parsed)) {
+      return { ...parsed };
     }
   }
   return {};
@@ -221,27 +238,51 @@ const pickFirstObject = (...candidates) => {
 export const buildTrainingConfiguration = (rawModelValue) => {
   const modelValue = rawModelValue || {};
   const modelParameters = toObject(modelValue.parameters);
+  const rootConfig = pickFirstObject(
+    modelValue.training_configuration,
+    modelValue.trainingConfiguration,
+    modelValue.config,
+    modelParameters.training_configuration,
+    modelParameters.trainingConfiguration,
+    modelParameters.config
+  );
 
   const normalizedModelType = normalizeModelType(modelValue.model_type);
 
   const dataConfig = pickFirstObject(
     modelValue.data_config,
-    modelParameters.data_config
+    modelValue.dataConfig,
+    modelParameters.data_config,
+    modelParameters.dataConfig,
+    rootConfig.data_config,
+    rootConfig.dataConfig
   );
 
   const modelConfig = pickFirstObject(
     modelValue.model_config,
-    modelParameters.model_config
+    modelValue.modelConfig,
+    modelParameters.model_config,
+    modelParameters.modelConfig,
+    rootConfig.model_config,
+    rootConfig.modelConfig
   );
 
   const trainingConfig = pickFirstObject(
     modelValue.training_config,
-    modelParameters.training_config
+    modelValue.trainingConfig,
+    modelParameters.training_config,
+    modelParameters.trainingConfig,
+    rootConfig.training_config,
+    rootConfig.trainingConfig
   );
 
   const oversamplerConfig = pickFirstObject(
     modelValue.oversampler_config,
-    modelParameters.oversampler_config
+    modelValue.oversamplerConfig,
+    modelParameters.oversampler_config,
+    modelParameters.oversamplerConfig,
+    rootConfig.oversampler_config,
+    rootConfig.oversamplerConfig
   );
 
   const payload = {};

@@ -1,0 +1,150 @@
+/* Project-scoped MDI subset to reduce CSS/font payload. */
+@font-face {
+  font-family: "Material Design Icons";
+  src: url("@mdi/font/fonts/materialdesignicons-webfont.woff2?v=7.4.47") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+}
+
+.mdi::before,
+.mdi-set {
+  display: inline-block;
+  font: normal normal normal 24px/1 "Material Design Icons";
+  font-size: inherit;
+  text-rendering: auto;
+  line-height: inherit;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.mdi-account-circle::before {
+  content: "\F0009";
+}
+
+.mdi-alert::before {
+  content: "\F0026";
+}
+
+.mdi-alert-circle-outline::before {
+  content: "\F05D6";
+}
+
+.mdi-arrow-right::before {
+  content: "\F0054";
+}
+
+.mdi-check::before {
+  content: "\F012C";
+}
+
+.mdi-check-circle-outline::before {
+  content: "\F05E1";
+}
+
+.mdi-chevron-down::before {
+  content: "\F0140";
+}
+
+.mdi-chevron-left::before {
+  content: "\F0141";
+}
+
+.mdi-chevron-right::before {
+  content: "\F0142";
+}
+
+.mdi-close::before {
+  content: "\F0156";
+}
+
+.mdi-cog-outline::before {
+  content: "\F08BB";
+}
+
+.mdi-content-copy::before {
+  content: "\F018F";
+}
+
+.mdi-database-outline::before {
+  content: "\F1632";
+}
+
+.mdi-delete-outline::before {
+  content: "\F09E7";
+}
+
+.mdi-dots-horizontal::before {
+  content: "\F01D8";
+}
+
+.mdi-export-variant::before {
+  content: "\F0B93";
+}
+
+.mdi-folder-zip-outline::before {
+  content: "\F07B9";
+}
+
+.mdi-help-circle-outline::before {
+  content: "\F0625";
+}
+
+.mdi-history::before {
+  content: "\F02DA";
+}
+
+.mdi-import::before {
+  content: "\F02FA";
+}
+
+.mdi-information-outline::before {
+  content: "\F02FD";
+}
+
+.mdi-magnify::before {
+  content: "\F0349";
+}
+
+.mdi-map-marker-radius-outline::before {
+  content: "\F12FC";
+}
+
+.mdi-menu::before {
+  content: "\F035C";
+}
+
+.mdi-menu-open::before {
+  content: "\F0BAB";
+}
+
+.mdi-message-outline::before {
+  content: "\F0365";
+}
+
+.mdi-pencil-outline::before {
+  content: "\F0CB6";
+}
+
+.mdi-robot-outline::before {
+  content: "\F167A";
+}
+
+.mdi-sort-ascending::before {
+  content: "\F04BC";
+}
+
+.mdi-sort-descending::before {
+  content: "\F04BD";
+}
+
+.mdi-square-edit-outline::before {
+  content: "\F090C";
+}
+
+.mdi-stop::before {
+  content: "\F04DB";
+}
+
+.mdi-tune-variant::before {
+  content: "\F1542";
+}

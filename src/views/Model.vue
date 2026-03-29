@@ -12,8 +12,17 @@
                   Back
                 </button>
               </div>
-              <h1 class="top-title model-inline-title" :title="modelPageTitle">
-                {{ modelPageTitle }}
+              <h1 class="top-title model-inline-title page-title-with-info">
+                <span class="page-title-text" :title="modelPageTitle">{{ modelPageTitle }}</span>
+                <PageTitleInfo
+                  aria-label="Model page information"
+                  title="Model"
+                  :lines="[
+                    'Inspect model details, configuration, and source dataset.',
+                    'Review performance dashboard and matrix data.',
+                    'Export report tables and chart images.'
+                  ]"
+                />
               </h1>
               <div class="model-top-actions-right"></div>
             </div>
@@ -73,33 +82,64 @@
                       <strong>Total Intents:</strong>
                       {{ totalIntentCount ?? "N/A" }}
                     </p>
-                    <p class="model-detail-item model-detail-full">
+                    <p class="model-detail-item">
                       <strong>Training Date:</strong>
                       {{ formatDateTime(model.updated_at) }}
                     </p>
-                  </div>
-                  <div v-if="hasTrainingConfiguration">
-                    <p class="config-description"><strong>Training Configuration:</strong></p>
-                    <div class="config-grid">
-                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.data_config)" class="config-card">
-                        <p class="config-card-title">data_config</p>
-                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.data_config) }}</pre>
-                      </div>
-                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.model_config)" class="config-card">
-                        <p class="config-card-title">model_config</p>
-                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.model_config) }}</pre>
-                      </div>
-                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.training_config)" class="config-card">
-                        <p class="config-card-title">training_config</p>
-                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.training_config) }}</pre>
-                      </div>
-                      <div v-if="isObjectWithKeys(fullTrainingConfiguration.oversampler_config)" class="config-card">
-                        <p class="config-card-title">oversampler_config</p>
-                        <pre class="config-json">{{ formatJson(fullTrainingConfiguration.oversampler_config) }}</pre>
-                      </div>
+                    <div class="model-detail-item model-detail-config-item">
+                      <strong>Training Configuration:</strong>
+                      <button type="button" class="metrics-toolbar-button config-detail-trigger"
+                        @click.stop="openConfigurationDetailsModal">
+                        Details
+                      </button>
                     </div>
                   </div>
                 </div>
+
+                <Teleport to="body">
+                  <div v-if="isConfigurationDetailsModalOpen" class="model-config-modal-overlay"
+                    role="dialog" aria-modal="true" aria-label="Training configuration details"
+                    @click.self="closeConfigurationDetailsModal">
+                    <div class="model-config-modal">
+                      <div class="model-config-modal-header">
+                        <h3>Training Configuration</h3>
+                        <button type="button" class="model-config-modal-close" aria-label="Close configuration details"
+                          @click="closeConfigurationDetailsModal">
+                          <i class="mdi mdi-close" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                      <p class="model-config-modal-subtitle">
+                        {{ configurationModalSubtitle }}
+                      </p>
+                      <div v-if="hasTrainingConfiguration" class="config-grid">
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.data_config)" class="config-card">
+                          <p class="config-card-title">data_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.data_config) }}</pre>
+                        </div>
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.model_config)" class="config-card">
+                          <p class="config-card-title">model_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.model_config) }}</pre>
+                        </div>
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.training_config)" class="config-card">
+                          <p class="config-card-title">training_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.training_config) }}</pre>
+                        </div>
+                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.oversampler_config)" class="config-card">
+                          <p class="config-card-title">oversampler_config</p>
+                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.oversampler_config) }}</pre>
+                        </div>
+                      </div>
+                      <p v-else class="config-empty-state">
+                        No training configuration details are available for this model.
+                      </p>
+                      <div class="model-config-modal-footer">
+                        <button type="button" class="metrics-toolbar-button"
+                          @click="closeConfigurationDetailsModal">Close</button>
+                      </div>
+                    </div>
+                  </div>
+                </Teleport>
+
                 <div v-if="performance" class="detail-card section-container"
                   :class="{ collapsed: collapsedPerformanceSections.dashboard }">
                   <div class="section-header performance-section-header" role="button" tabindex="0"
@@ -345,6 +385,7 @@ import { computed, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import IntentMetricsCharts from "../components/model/IntentMetricsCharts.vue";
 import {
   deleteModelApi,
@@ -409,6 +450,8 @@ const accuracy = ref(null);
 const summary = ref();
 // isLoading: Reactive state bound to template behavior.
 const isLoading = ref(true);
+// isConfigurationDetailsModalOpen: Reactive state bound to template behavior.
+const isConfigurationDetailsModalOpen = ref(false);
 // modelLoadError: Reactive state bound to template behavior.
 const modelLoadError = ref("");
 // collapsedPerformanceSections: Reactive state bound to template behavior.
@@ -490,6 +533,20 @@ const fullTrainingConfiguration = computed(() =>
 // hasTrainingConfiguration: Computed value derived from reactive state.
 const hasTrainingConfiguration = computed(() => {
   return hasTrainingConfigurationSections(fullTrainingConfiguration.value);
+});
+
+// configurationModalSubtitle: Computed value derived from reactive state.
+const configurationModalSubtitle = computed(() => {
+  const modelLabel =
+    model.value?.display_name ||
+    model.value?.model_id ||
+    resolveModelIdentifier(model.value, routeModelId.value) ||
+    "N/A";
+  const versionLabel =
+    fullTrainingConfiguration.value?.version ||
+    model.value?.version ||
+    "N/A";
+  return `Model: ${modelLabel} • Version: ${versionLabel}`;
 });
 
 // resolvedOversamplerLabel: Computed value derived from reactive state.
@@ -743,17 +800,21 @@ const loadModelData = async () => {
     }
   }
 
-  if (!resolvedModel) {
-    try {
-      const detailResponse = await fetchModelByIdApi(requestModelId, true, {
-        timeout: 12000,
-        withCredentials: false,
-      });
-      resolvedModel = detailResponse?.data || null;
-    } catch (error) {
-      detailFetchError = error;
-      console.error("There was an error fetching the model detail endpoint!", error);
+  try {
+    const detailResponse = await fetchModelByIdApi(requestModelId, true, {
+      timeout: 12000,
+      withCredentials: false,
+    });
+    const detailModel = detailResponse?.data || null;
+    if (detailModel && typeof detailModel === "object") {
+      resolvedModel =
+        resolvedModel && typeof resolvedModel === "object"
+          ? { ...resolvedModel, ...detailModel }
+          : detailModel;
     }
+  } catch (error) {
+    detailFetchError = error;
+    console.error("There was an error fetching the model detail endpoint!", error);
   }
 
   if (sequence !== activeLoadSequence) {
@@ -795,6 +856,7 @@ const loadModelData = async () => {
 watch(
   () => routeModelId.value,
   () => {
+    isConfigurationDetailsModalOpen.value = false;
     loadModelData();
   },
   { immediate: true }
@@ -803,6 +865,16 @@ watch(
 // format: Function handling page workflow.
 function format(val) {
   return val != null ? val.toFixed(3) : "N/A";
+}
+
+// isObjectWithKeys: Helper used by configuration modal section rendering.
+function isObjectWithKeys(value) {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.keys(value).length > 0
+  );
 }
 
 // formatJson: Function handling page workflow.
@@ -826,6 +898,16 @@ function formatDateTime(value) {
   }
 
   return asDate.toLocaleString();
+}
+
+// openConfigurationDetailsModal: Function handling page workflow.
+function openConfigurationDetailsModal() {
+  isConfigurationDetailsModalOpen.value = true;
+}
+
+// closeConfigurationDetailsModal: Function handling page workflow.
+function closeConfigurationDetailsModal() {
+  isConfigurationDetailsModalOpen.value = false;
 }
 
 // togglePerformanceSection: Function handling page workflow.

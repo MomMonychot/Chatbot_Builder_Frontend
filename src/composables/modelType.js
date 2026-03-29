@@ -4,12 +4,26 @@
  * Created for: Keep model naming/selection logic consistent across UI.
  */
 export const MODEL_TYPE_SGD = "sgdclassifier";
+export const MODEL_TYPE_SVM = "svm";
+export const MODEL_TYPE_MNB = "mnb";
 export const MODEL_TYPE_XLMR = "xlmr";
+export const MODEL_TYPE_DNN = "dnn";
 
 const TYPE_LABEL_MAP = {
   [MODEL_TYPE_SGD]: "SGDClassifier",
+  [MODEL_TYPE_SVM]: "SVM",
+  [MODEL_TYPE_MNB]: "MNB",
   [MODEL_TYPE_XLMR]: "XLM-R",
+  [MODEL_TYPE_DNN]: "DNN",
 };
+
+const MODEL_TYPE_VALUES = new Set([
+  MODEL_TYPE_SGD,
+  MODEL_TYPE_SVM,
+  MODEL_TYPE_MNB,
+  MODEL_TYPE_XLMR,
+  MODEL_TYPE_DNN,
+]);
 
 export const normalizeModelType = (rawType, options = {}) => {
   const defaultValue = Object.prototype.hasOwnProperty.call(options, "defaultValue")
@@ -17,13 +31,7 @@ export const normalizeModelType = (rawType, options = {}) => {
     : "";
 
   const normalized = String(rawType ?? "").trim().toLowerCase();
-  if (normalized === MODEL_TYPE_SGD) {
-    return MODEL_TYPE_SGD;
-  }
-  if (normalized === MODEL_TYPE_XLMR) {
-    return MODEL_TYPE_XLMR;
-  }
-  return defaultValue;
+  return MODEL_TYPE_VALUES.has(normalized) ? normalized : defaultValue;
 };
 
 export const normalizeModelTypeLoose = (rawType, options = {}) => {
@@ -45,13 +53,40 @@ export const normalizeModelTypeLoose = (rawType, options = {}) => {
   }
 
   if (
+    normalized === MODEL_TYPE_SVM ||
+    normalized === "svc" ||
+    normalized.includes("svm") ||
+    normalized.includes("support_vector")
+  ) {
+    return MODEL_TYPE_SVM;
+  }
+
+  if (
+    normalized === MODEL_TYPE_MNB ||
+    normalized === "multinomialnb" ||
+    normalized.includes("naive") ||
+    normalized.includes("multinomial")
+  ) {
+    return MODEL_TYPE_MNB;
+  }
+
+  if (
     normalized === MODEL_TYPE_XLMR ||
-    normalized === "deep_learning" ||
     normalized.includes("xlm") ||
     normalized.includes("roberta") ||
-    normalized.includes("deep")
+    normalized.includes("transformer")
   ) {
     return MODEL_TYPE_XLMR;
+  }
+
+  if (
+    normalized === MODEL_TYPE_DNN ||
+    normalized.includes("dnn") ||
+    normalized.includes("mlp") ||
+    normalized.includes("deep") ||
+    normalized.includes("neural")
+  ) {
+    return MODEL_TYPE_DNN;
   }
 
   return defaultValue;

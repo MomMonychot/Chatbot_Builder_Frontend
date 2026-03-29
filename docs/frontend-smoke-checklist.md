@@ -19,6 +19,7 @@ Run this after UI or API-contract changes.
    - Send a message.
    - Confirm assistant reply renders.
    - Send another message and click cancel while loading.
+   - Try sending with missing dataset/model/version and confirm reminder popup appears.
 2. Chat history restore
    - Create at least two chats.
    - Open history panel and load an older chat.
@@ -28,6 +29,7 @@ Run this after UI or API-contract changes.
    - Import valid `json`, `csv`, `xlsx`.
    - Export one dataset as `json`, `csv`, `xlsx`.
    - Confirm exported `xlsx` opens in Excel.
+   - Confirm import preview/success summary includes context set/filter counts when backend returns them.
 4. Dataset edit/update
    - Rename a dataset and save.
    - Verify success modal appears and new name persists after reload.
@@ -36,10 +38,12 @@ Run this after UI or API-contract changes.
    - Start training with default config.
    - Verify training popup stepper updates.
    - If supported by backend, test cancel action.
+   - Verify training list/status payload fields map consistently (`task_id`, `status`, `stage`, `progress_percent`).
 6. Model page
    - Open model details from Training page.
    - Confirm performance/summary blocks load.
    - Click `Go to Chat` and verify model/version preselection.
+   - Confirm model metrics payload includes numeric `accuracy`, `macro_f1`, `weighted_f1`.
 7. Responsive shell
    - Resize to tablet and phone widths.
    - Verify header, sidebar tabs, and page controls remain usable.

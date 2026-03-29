@@ -3,7 +3,18 @@
   <AppShell>
     <main class="chat-stage">
       <div class="page-header chat-page-header">
-        <h1>Chat</h1>
+        <div class="page-title-with-info">
+          <h1>Chat</h1>
+          <PageTitleInfo
+            aria-label="Chat page information"
+            title="Chat"
+            :lines="[
+              'Select dataset first, then model and version before sending a message.',
+              'Use New chat to start a clean conversation.',
+              'History panel supports rename, delete, and restore.'
+            ]"
+          />
+        </div>
         <div class="chat-header-controls">
           <button type="button" class="new-chat-trigger" :disabled="isSending" aria-label="Start new chat"
             @click="startNewChat">
@@ -18,22 +29,21 @@
             <span>History</span>
           </button>
 
-          <div ref="modelDropdownRef" class="dropdown model-dropdown">
-            <button type="button" class="dropdown-trigger" :class="{ open: isModelMenuOpen }" aria-haspopup="listbox"
-              :aria-expanded="isModelMenuOpen" @click="toggleModelMenu">
-              <span class="trigger-text">{{ selectedModelFamilyLabel }}</span>
+          <div ref="datasetDropdownRef" class="dropdown model-dropdown dataset-dropdown">
+            <button type="button" class="dropdown-trigger" :class="{ open: isDatasetMenuOpen }" aria-haspopup="listbox"
+              :aria-expanded="isDatasetMenuOpen" @click="toggleDatasetMenu">
+              <span class="trigger-text">{{ selectedDatasetLabel }}</span>
               <i class="mdi mdi-chevron-down" aria-hidden="true" />
             </button>
 
-            <div v-if="isModelMenuOpen" class="dropdown-menu dark-menu" role="listbox">
-              <button v-for="option in modelFamilyOptions" :key="option.value" type="button"
-                class="dropdown-option model-option" @mousedown.stop.prevent="selectModelFamily(option.value)"
-                @click.stop="selectModelFamily(option.value)">
-                <span class="option-copy">
-                  <span class="option-title">{{ option.label }}</span>
-                  <span class="option-subtitle">{{ option.subtitle }}</span>
-                </span>
-                <i class="mdi mdi-check option-check" :class="{ visible: option.value === selectedModelFamily }"
+            <div v-if="isDatasetMenuOpen" class="dropdown-menu dark-menu bootstrap-dropdown-menu" role="listbox">
+              <button v-if="datasetOptions.length === 0" type="button" class="dropdown-option dropdown-item" disabled>
+                No dataset available
+              </button>
+              <button v-for="option in datasetOptions" :key="option.value" type="button"
+                class="dropdown-option dropdown-item dataset-option" @click.stop="selectDataset(option.value)">
+                <span class="option-title">{{ option.label }}</span>
+                <i class="mdi mdi-check option-check" :class="{ visible: option.value === selectedDatasetName }"
                   aria-hidden="true" />
               </button>
             </div>
@@ -84,26 +94,65 @@
       </div>
 
       <div class="version-controls">
-        <div ref="versionDropdownRef" class="dropdown version-dropdown">
-          <button type="button" class="dropdown-trigger" :class="{ open: isVersionMenuOpen }" aria-haspopup="listbox"
-            :aria-expanded="isVersionMenuOpen" @click="toggleVersionMenu">
-            <span class="trigger-text">{{ selectedVersionLabel }}</span>
+        <div ref="modelDropdownRef" class="dropdown version-dropdown model-version-dropdown btn-group">
+          <button type="button" class="dropdown-trigger btn btn-secondary dropdown-toggle" :class="{ open: isModelMenuOpen }" aria-haspopup="listbox"
+            :aria-expanded="isModelMenuOpen" @click="toggleModelMenu">
+            <span class="trigger-text">{{ selectedModelLabel }}</span>
             <i class="mdi mdi-chevron-down" aria-hidden="true" />
           </button>
 
-          <div v-if="isVersionMenuOpen" class="dropdown-menu dark-menu version-menu" role="listbox">
-            <button v-if="!selectedModelFamily" type="button" class="dropdown-option" disabled>
-              Select model first
+          <div v-if="isModelMenuOpen" class="dropdown-menu dropdown-menu-right dark-menu version-menu model-version-menu bootstrap-dropdown-menu" role="listbox">
+            <button v-if="!selectedDatasetName" type="button" class="dropdown-option dropdown-item" disabled>
+              Select dataset first
             </button>
-            <button v-else-if="modelVersions.length === 0" type="button" class="dropdown-option" disabled>
-              No version available
+            <button v-else-if="modelFamilyMenus.length === 0" type="button" class="dropdown-option dropdown-item" disabled>
+              No model available
             </button>
-            <button v-for="version in modelVersions" :key="version.value" type="button" class="dropdown-option"
-              @click.stop="selectVersion(version.value)">
-              <span class="version-option-label">{{ version.label }}</span>
-              <i class="mdi mdi-check option-check" :class="{ visible: version.value === selectedChatModelId }"
-                aria-hidden="true" />
-            </button>
+            <div v-for="family in modelFamilyMenus" :key="family.value" class="model-family-row-wrap"
+              @mouseenter="setActiveModelSubmenu(family.value)" @mousemove="setActiveModelSubmenu(family.value)"
+              @click.stop="setActiveModelSubmenu(family.value)">
+              <div
+                class="dropdown-option dropdown-item model-family-option"
+                :class="{ active: activeModelSubmenuFamily === family.value }"
+                role="presentation"
+                aria-disabled="true"
+              >
+                <span class="option-copy">
+                  <span class="option-title">{{ family.label }}</span>
+                </span>
+              </div>
+            </div>
+            <div
+              v-if="activeModelFamilyMenu"
+              class="dropdown-menu model-version-submenu dark-menu bootstrap-dropdown-menu"
+              role="listbox"
+            >
+              <button
+                v-if="activeModelFamilyMenu.versions.length === 0"
+                type="button"
+                class="dropdown-option dropdown-item"
+                disabled
+              >
+                No version available
+              </button>
+              <button
+                v-for="version in activeModelFamilyMenu.versions"
+                :key="version.value"
+                type="button"
+                class="dropdown-option dropdown-item version-submenu-option"
+                @click.stop="selectModelVersion(activeModelFamilyMenu.value, version.value)"
+              >
+                <span class="version-option-copy">
+                  <span class="version-option-model">{{ version.modelNameLabel }}</span>
+                  <span class="version-option-accuracy">{{ version.accuracyLabel }}</span>
+                </span>
+                <i
+                  class="mdi mdi-check option-check"
+                  :class="{ visible: version.value === selectedChatModelId }"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -137,7 +186,9 @@ import AppShell from "../components/AppShell.vue";
 import ChatMessageList from "../components/chat/ChatMessageList.vue";
 import ChatPromptComposer from "../components/chat/ChatPromptComposer.vue";
 import HistoryItemCard from "../components/chat/HistoryItemCard.vue";
+import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import {
+  fetchDatasetsApi,
   clearChatHistoryApi,
   deleteChatHistoryByIdApi,
   fetchChatHistoryDetailApi,
@@ -149,7 +200,10 @@ import {
 import { getApiErrorMessage } from "../composables/apiError";
 import {
   MODEL_TYPE_SGD,
+  MODEL_TYPE_SVM,
+  MODEL_TYPE_MNB,
   MODEL_TYPE_XLMR,
+  MODEL_TYPE_DNN,
   getModelTypeLabel,
   normalizeModelTypeLoose,
 } from "../composables/modelType";
@@ -172,6 +226,7 @@ import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
 import {
   CHAT_MODEL_SELECTION_STORAGE_KEY,
+  RECENTLY_USED_MODELS_STORAGE_KEY,
 } from "../composables/storageKeys";
 import {
   readLocalStorageJson,
@@ -189,18 +244,18 @@ const router = useRouter();
 const chatPromptComposerRef = ref(null);
 // chatMessagesContainerRef: Reactive state bound to template behavior.
 const chatMessagesContainerRef = ref(null);
+// datasetDropdownRef: Reactive state bound to template behavior.
+const datasetDropdownRef = ref(null);
 // modelDropdownRef: Reactive state bound to template behavior.
 const modelDropdownRef = ref(null);
-// versionDropdownRef: Reactive state bound to template behavior.
-const versionDropdownRef = ref(null);
 // historyTriggerRef: Reactive state bound to template behavior.
 const historyTriggerRef = ref(null);
 // historyPanelRef: Reactive state bound to template behavior.
 const historyPanelRef = ref(null);
+// isDatasetMenuOpen: Reactive state bound to template behavior.
+const isDatasetMenuOpen = ref(false);
 // isModelMenuOpen: Reactive state bound to template behavior.
 const isModelMenuOpen = ref(false);
-// isVersionMenuOpen: Reactive state bound to template behavior.
-const isVersionMenuOpen = ref(false);
 // isHistoryPanelOpen: Reactive state bound to template behavior.
 const isHistoryPanelOpen = ref(false);
 // isHistoryLoading: Reactive state bound to template behavior.
@@ -229,19 +284,30 @@ const SCROLL_BOTTOM_THRESHOLD = 56;
 
 // Backend-provided model options + currently selected family/version.
 const availableChatModels = ref([]);
+// availableDatasetNames: Backend dataset names used for dataset selector options.
+const availableDatasetNames = ref([]);
 // hasLoadedChatModels: Reactive state bound to template behavior.
 const hasLoadedChatModels = ref(false);
+// selectedDatasetName: Reactive state bound to template behavior.
+const selectedDatasetName = ref("");
 // selectedModelFamily: Reactive state bound to template behavior.
 const selectedModelFamily = ref("");
 // selectedChatModelId: Reactive state bound to template behavior.
 const selectedChatModelId = ref("");
+// activeModelSubmenuFamily: Reactive state bound to template behavior.
+const activeModelSubmenuFamily = ref("");
 // CHAT_SESSION_STORAGE_KEY: Local value/helper used by this page.
 const CHAT_SESSION_STORAGE_KEY = "fsa:chat:active-session";
 // CHAT_SESSION_TTL_MS: Local state/helper used by this page.
 const CHAT_SESSION_TTL_MS = 60 * 60 * 1000;
+// MAX_RECENTLY_USED_MODELS: Local state/helper used by this page.
+const MAX_RECENTLY_USED_MODELS = 20;
 
 // Shared normalization helpers for model ids/families.
 const toModelIdString = (rawValue) => String(rawValue ?? "").trim();
+const normalizeDatasetName = (rawValue) => String(rawValue ?? "").trim();
+const normalizeDatasetMatchKey = (rawValue) =>
+  normalizeDatasetName(rawValue).toLowerCase();
 
 // normalizeModelFamilyValue: Helper function used by this page.
 const normalizeModelFamilyValue = (rawValue, defaultValue = "") =>
@@ -255,30 +321,30 @@ const modelFamilyOptions = [
     subtitle: "Fast baseline for classic intent classification",
   },
   {
+    value: MODEL_TYPE_SVM,
+    label: "SVM",
+    subtitle: "Classical margin-based text intent classifier",
+  },
+  {
+    value: MODEL_TYPE_MNB,
+    label: "MNB",
+    subtitle: "Multinomial Naive Bayes baseline for sparse text features",
+  },
+  {
     value: MODEL_TYPE_XLMR,
     label: "XLM-R",
     subtitle: "Transformer model for multilingual language understanding",
   },
+  {
+    value: MODEL_TYPE_DNN,
+    label: "DNN",
+    subtitle: "Dense neural network on sentence embedding features",
+  },
 ];
 
-// Current dropdown labels shown in the chat header controls.
-const selectedModelFamilyLabel = computed(() => {
-  if (!selectedModelFamily.value) {
-    return "Select model";
-  }
-  return getModelTypeLabel(selectedModelFamily.value, { loose: true });
-});
-
-// selectedVersionLabel: Computed value derived from reactive state.
-const selectedVersionLabel = computed(() => {
-  const version = modelVersions.value.find(
-    (option) => option.value === selectedChatModelId.value
-  );
-  if (version) {
-    return version.label;
-  }
-  return "Select version";
-});
+const modelFamilyOptionMap = new Map(
+  modelFamilyOptions.map((option) => [option.value, option])
+);
 
 // Version list is derived from selected model family.
 const formatVersionLabel = (label) =>
@@ -296,15 +362,237 @@ const classifyModelFamily = (model) => {
   return normalizeModelFamilyValue(haystack, MODEL_TYPE_SGD);
 };
 
+const resolveDatasetNameFromModel = (model) =>
+  normalizeDatasetName(model?.dataset_name ?? model?.dataset ?? model?.datasetName);
+
+const resolveDatasetNameFromDatasetRecord = (dataset) =>
+  normalizeDatasetName(
+    dataset?.name ??
+      dataset?.dataset_name ??
+      dataset?.datasetName ??
+      dataset?.dataset
+  );
+
+const resolveDatasetMatchKeyFromModel = (model) =>
+  normalizeDatasetMatchKey(resolveDatasetNameFromModel(model));
+
+const extractDatasetRecords = (payload) => {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  if (!payload || typeof payload !== "object") {
+    return [];
+  }
+
+  const preferredKeys = ["data", "results", "items", "datasets"];
+  for (const key of preferredKeys) {
+    if (Array.isArray(payload[key])) {
+      return payload[key];
+    }
+  }
+
+  for (const value of Object.values(payload)) {
+    if (Array.isArray(value)) {
+      return value;
+    }
+  }
+
+  return [];
+};
+
+const extractModelRecords = (payload) => {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  if (!payload || typeof payload !== "object") {
+    return [];
+  }
+
+  const preferredKeys = ["data", "results", "items", "models"];
+  for (const key of preferredKeys) {
+    if (Array.isArray(payload[key])) {
+      return payload[key];
+    }
+  }
+
+  for (const value of Object.values(payload)) {
+    if (Array.isArray(value)) {
+      return value;
+    }
+  }
+
+  return [];
+};
+
+const getModelUpdatedTimestamp = (model) => {
+  const timestamp = new Date(
+    model?.updated_at ?? model?.updatedAt ?? model?.created_at ?? model?.createdAt ?? ""
+  ).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+};
+
+const normalizeAccuracyValue = (rawValue) => {
+  const numericValue = Number(rawValue);
+  if (!Number.isFinite(numericValue) || numericValue < 0) {
+    return null;
+  }
+  if (numericValue > 1) {
+    return Math.min(numericValue, 100) / 100;
+  }
+  return numericValue;
+};
+
+const resolveModelAccuracy = (model) => {
+  const candidates = [
+    model?.accuracy,
+    model?.metrics?.accuracy,
+    model?.performance?.accuracy,
+    model?.evaluation?.accuracy,
+    model?.scores?.accuracy,
+  ];
+
+  for (const candidate of candidates) {
+    const normalized = normalizeAccuracyValue(candidate);
+    if (normalized !== null) {
+      return normalized;
+    }
+  }
+
+  return null;
+};
+
+const formatAccuracyLabel = (accuracyValue) =>
+  accuracyValue === null ? "Accuracy N/A" : `Accuracy ${(accuracyValue * 100).toFixed(2)}%`;
+
+const resolveModelNameLabel = (model) =>
+  formatVersionLabel(
+    model?.display_name ?? model?.model_name ?? model?.name ?? model?.model_id
+  );
+
+const buildVersionOption = (model) => {
+  const accuracy = resolveModelAccuracy(model);
+  const modelNameLabel = resolveModelNameLabel(model);
+  return {
+    value: toModelIdString(model?.model_id),
+    label: formatVersionLabel(model?.version || model?.display_name || model?.model_id),
+    modelNameLabel,
+    accuracy,
+    accuracyLabel: formatAccuracyLabel(accuracy),
+    updatedAt: getModelUpdatedTimestamp(model),
+  };
+};
+
+// datasetOptions: Computed value derived from reactive state.
+const datasetOptions = computed(() => {
+  const optionsByKey = new Map();
+
+  const registerDatasetName = (rawName) => {
+    const datasetName = normalizeDatasetName(rawName);
+    const matchKey = normalizeDatasetMatchKey(datasetName);
+    if (!datasetName || !matchKey || optionsByKey.has(matchKey)) {
+      return;
+    }
+    optionsByKey.set(matchKey, {
+      value: datasetName,
+      label: datasetName,
+      matchKey,
+    });
+  };
+
+  availableDatasetNames.value.forEach((datasetName) => {
+    registerDatasetName(datasetName);
+  });
+
+  availableChatModels.value.forEach((model) => {
+    registerDatasetName(resolveDatasetNameFromModel(model));
+  });
+
+  return Array.from(optionsByKey.values())
+    .sort((left, right) => left.label.localeCompare(right.label))
+    .map((option) => ({
+      value: option.value,
+      label: option.label,
+      matchKey: option.matchKey,
+    }));
+});
+
+// selectedDatasetLabel: Computed value derived from reactive state.
+const selectedDatasetLabel = computed(() => {
+  if (!selectedDatasetName.value) {
+    return "Select dataset";
+  }
+  return selectedDatasetName.value;
+});
+
+const modelsForSelectedDataset = computed(() => {
+  const selectedDatasetKey = normalizeDatasetMatchKey(selectedDatasetName.value);
+  if (!selectedDatasetKey) {
+    return [];
+  }
+  return availableChatModels.value.filter(
+    (model) => resolveDatasetMatchKeyFromModel(model) === selectedDatasetKey
+  );
+});
+
+const modelFamilyMenus = computed(() => {
+  const groupedByFamily = new Map();
+  modelsForSelectedDataset.value.forEach((model) => {
+    const family = classifyModelFamily(model);
+    if (!groupedByFamily.has(family)) {
+      groupedByFamily.set(family, []);
+    }
+    groupedByFamily.get(family).push(model);
+  });
+
+  return Array.from(groupedByFamily.entries())
+    .map(([family, models]) => {
+      const optionMeta = modelFamilyOptionMap.get(family);
+      const versions = models
+        .map((model) => buildVersionOption(model))
+        .filter((entry) => Boolean(entry.value))
+        .sort((left, right) => right.updatedAt - left.updatedAt);
+
+      return {
+        value: family,
+        label: optionMeta?.label || getModelTypeLabel(family, { loose: true }),
+        subtitle: optionMeta?.subtitle || "Intent classifier",
+        versions,
+      };
+    })
+    .sort((left, right) => left.label.localeCompare(right.label));
+});
+
+// activeModelFamilyMenu: Computed value derived from reactive state.
+const activeModelFamilyMenu = computed(() =>
+  modelFamilyMenus.value.find((entry) => entry.value === activeModelSubmenuFamily.value) || null
+);
+
 // modelVersions: Computed value derived from reactive state.
 const modelVersions = computed(() =>
-  availableChatModels.value
+  modelsForSelectedDataset.value
     .filter((model) => classifyModelFamily(model) === selectedModelFamily.value)
-    .map((model) => ({
-      value: toModelIdString(model.model_id),
-      label: formatVersionLabel(model.display_name || model.model_id),
-    }))
+    .map((model) => buildVersionOption(model))
+    .filter((entry) => Boolean(entry.value))
 );
+
+// selectedModelLabel: Computed value derived from reactive state.
+const selectedModelLabel = computed(() => {
+  const matchedModel = availableChatModels.value.find(
+    (model) => toModelIdString(model?.model_id) === selectedChatModelId.value
+  );
+  if (!matchedModel) {
+    return selectedModelFamily.value
+      ? getModelTypeLabel(selectedModelFamily.value, { loose: true })
+      : "Select model";
+  }
+  const familyLabel = getModelTypeLabel(classifyModelFamily(matchedModel), { loose: true });
+  const versionLabel = formatVersionLabel(
+    matchedModel?.version || matchedModel?.display_name || matchedModel?.model_id
+  );
+  return [familyLabel, versionLabel].filter(Boolean).join(" - ");
+});
 
 // Persisted model selection allows restoring exact model/version across navigation.
 const readStoredChatModelSelection = () => {
@@ -314,6 +602,7 @@ const readStoredChatModelSelection = () => {
   }
 
   return {
+    dataset: normalizeDatasetName(parsed.dataset ?? parsed.dataset_name),
     family: normalizeModelFamilyValue(parsed.family),
     modelId: toModelIdString(parsed.modelId ?? parsed.model_id),
   };
@@ -322,9 +611,30 @@ const readStoredChatModelSelection = () => {
 // persistChatModelSelection: Helper function used by this page.
 const persistChatModelSelection = () => {
   writeLocalStorageJson(CHAT_MODEL_SELECTION_STORAGE_KEY, {
+    dataset: normalizeDatasetName(selectedDatasetName.value),
     family: normalizeModelFamilyValue(selectedModelFamily.value),
     modelId: String(selectedChatModelId.value ?? ""),
   });
+};
+
+// markModelAsRecentlyUsedForTraining: Helper function used by this page.
+const markModelAsRecentlyUsedForTraining = (modelId) => {
+  const safeModelId = toModelIdString(modelId);
+  if (!safeModelId) {
+    return;
+  }
+
+  const parsedIds = readLocalStorageJson(RECENTLY_USED_MODELS_STORAGE_KEY, []);
+  const existingIds = Array.isArray(parsedIds)
+    ? parsedIds.map((id) => toModelIdString(id)).filter(Boolean)
+    : [];
+
+  const nextIds = [
+    safeModelId,
+    ...existingIds.filter((id) => id !== safeModelId),
+  ].slice(0, MAX_RECENTLY_USED_MODELS);
+
+  writeLocalStorageJson(RECENTLY_USED_MODELS_STORAGE_KEY, nextIds);
 };
 
 // restoreChatModelSelection: Helper function used by this page.
@@ -332,6 +642,15 @@ const restoreChatModelSelection = () => {
   const storedSelection = readStoredChatModelSelection();
   if (!storedSelection) {
     return;
+  }
+
+  if (storedSelection.dataset) {
+    const datasetExists = datasetOptions.value.some(
+      (dataset) => dataset.value === storedSelection.dataset
+    );
+    if (datasetExists) {
+      selectedDatasetName.value = storedSelection.dataset;
+    }
   }
 
   if (storedSelection.family) {
@@ -347,6 +666,11 @@ const restoreChatModelSelection = () => {
   );
   if (!matchedModel) {
     return;
+  }
+
+  const matchedDataset = resolveDatasetNameFromModel(matchedModel);
+  if (matchedDataset) {
+    selectedDatasetName.value = matchedDataset;
   }
 
   const matchedFamily = classifyModelFamily(matchedModel);
@@ -385,6 +709,9 @@ const isRouteQueryFlagEnabled = (rawValue) => {
 
 // readChatLaunchSelection: Helper function used by this page.
 const readChatLaunchSelection = () => {
+  const dataset = normalizeDatasetName(
+    readRouteQueryValue(route.query.dataset ?? route.query.dataset_name ?? route.query.datasetName)
+  );
   const modelId = toModelIdString(
     readRouteQueryValue(route.query.model_id ?? route.query.modelId)
   );
@@ -396,9 +723,10 @@ const readChatLaunchSelection = () => {
   const forceNewChat = isRouteQueryFlagEnabled(
     route.query.new_chat ?? route.query.newChat ?? route.query.fresh
   );
-  const hasLaunchTarget = Boolean(modelId || family);
+  const hasLaunchTarget = Boolean(dataset || modelId || family);
 
   return {
+    dataset,
     modelId,
     family,
     forceNewChat,
@@ -407,15 +735,24 @@ const readChatLaunchSelection = () => {
 };
 
 // applyChatLaunchSelection: Helper function used by this page.
-const applyChatLaunchSelection = ({ modelId, family }) => {
+const applyChatLaunchSelection = ({ dataset, modelId, family }) => {
+  const requestedDataset = normalizeDatasetName(dataset);
   const requestedModelId = toModelIdString(modelId);
   const requestedFamily = normalizeModelFamilyValue(family);
+
+  if (requestedDataset) {
+    selectedDatasetName.value = requestedDataset;
+  }
 
   if (requestedModelId) {
     const matchedModel = availableChatModels.value.find(
       (model) => toModelIdString(model.model_id) === requestedModelId
     );
     if (matchedModel) {
+      const matchedDataset = resolveDatasetNameFromModel(matchedModel);
+      if (matchedDataset) {
+        selectedDatasetName.value = matchedDataset;
+      }
       selectedModelFamily.value = classifyModelFamily(matchedModel);
       selectedChatModelId.value = toModelIdString(matchedModel.model_id);
       return true;
@@ -423,8 +760,21 @@ const applyChatLaunchSelection = ({ modelId, family }) => {
   }
 
   if (requestedFamily) {
+    if (!selectedDatasetName.value) {
+      const matchedByFamily = availableChatModels.value.find(
+        (model) => classifyModelFamily(model) === requestedFamily
+      );
+      const matchedDataset = resolveDatasetNameFromModel(matchedByFamily);
+      if (matchedDataset) {
+        selectedDatasetName.value = matchedDataset;
+      }
+    }
     selectedModelFamily.value = requestedFamily;
     selectedChatModelId.value = "";
+    return true;
+  }
+
+  if (requestedDataset) {
     return true;
   }
 
@@ -436,6 +786,9 @@ const clearChatLaunchQuery = async () => {
   const nextQuery = { ...route.query };
   delete nextQuery.model_id;
   delete nextQuery.modelId;
+  delete nextQuery.dataset;
+  delete nextQuery.dataset_name;
+  delete nextQuery.datasetName;
   delete nextQuery.family;
   delete nextQuery.model_family;
   delete nextQuery.modelFamily;
@@ -758,8 +1111,13 @@ const applyHistoryModelSelection = (entry) => {
     return;
   }
 
+  const matchedDataset = resolveDatasetNameFromModel(matchedModel);
+  if (matchedDataset) {
+    selectedDatasetName.value = matchedDataset;
+  }
   selectedModelFamily.value = classifyModelFamily(matchedModel);
   selectedChatModelId.value = toModelIdString(matchedModel.model_id);
+  markModelAsRecentlyUsedForTraining(selectedChatModelId.value);
 };
 
 // deleteHistoryByIdRemote: Async helper function used by this page.
@@ -809,7 +1167,40 @@ watch(
   { immediate: true, deep: false }
 );
 
-watch([selectedModelFamily, selectedChatModelId], () => {
+watch(
+  selectedDatasetName,
+  () => {
+    activeModelSubmenuFamily.value = "";
+    const hasDataset = Boolean(selectedDatasetName.value);
+    if (!hasDataset) {
+      selectedModelFamily.value = "";
+      selectedChatModelId.value = "";
+      return;
+    }
+
+    const selectedDatasetKey = normalizeDatasetMatchKey(selectedDatasetName.value);
+    const datasetExists = datasetOptions.value.some(
+      (option) => option.matchKey === selectedDatasetKey
+    );
+    if (!datasetExists) {
+      selectedDatasetName.value = "";
+      selectedModelFamily.value = "";
+      selectedChatModelId.value = "";
+      return;
+    }
+
+    const familyExists = modelFamilyMenus.value.some(
+      (option) => option.value === selectedModelFamily.value
+    );
+    if (!familyExists) {
+      selectedModelFamily.value = "";
+      selectedChatModelId.value = "";
+    }
+  },
+  { immediate: true }
+);
+
+watch([selectedDatasetName, selectedModelFamily, selectedChatModelId], () => {
   persistChatModelSelection();
 });
 
@@ -822,32 +1213,69 @@ watch(
 );
 
 // toggleModelMenu: Helper function used by this page.
+const toggleDatasetMenu = () => {
+  isDatasetMenuOpen.value = !isDatasetMenuOpen.value;
+  if (isDatasetMenuOpen.value) {
+    isModelMenuOpen.value = false;
+    activeModelSubmenuFamily.value = "";
+  }
+};
+
+// toggleModelMenu: Helper function used by this page.
 const toggleModelMenu = () => {
+  if (!selectedDatasetName.value) {
+    isModelMenuOpen.value = false;
+    return;
+  }
   isModelMenuOpen.value = !isModelMenuOpen.value;
   if (isModelMenuOpen.value) {
-    isVersionMenuOpen.value = false;
+    isDatasetMenuOpen.value = false;
+    // Keep version submenu hidden by default; show only on row hover/click.
+    activeModelSubmenuFamily.value = "";
   }
 };
 
-// toggleVersionMenu: Helper function used by this page.
-const toggleVersionMenu = () => {
-  isVersionMenuOpen.value = !isVersionMenuOpen.value;
-  if (isVersionMenuOpen.value) {
-    isModelMenuOpen.value = false;
-  }
-};
-
-// selectModelFamily: Helper function used by this page.
-const selectModelFamily = (family) => {
-  selectedModelFamily.value = family;
+// selectDataset: Helper function used by this page.
+const selectDataset = (datasetName) => {
+  const nextDatasetKey = normalizeDatasetMatchKey(datasetName);
+  const matchedOption = datasetOptions.value.find(
+    (option) => option.matchKey === nextDatasetKey
+  );
+  selectedDatasetName.value = normalizeDatasetName(
+    matchedOption?.value ?? datasetName
+  );
+  selectedModelFamily.value = "";
   selectedChatModelId.value = "";
-  isModelMenuOpen.value = false;
+  activeModelSubmenuFamily.value = "";
+  isDatasetMenuOpen.value = false;
 };
 
-// selectVersion: Helper function used by this page.
-const selectVersion = (versionId) => {
-  selectedChatModelId.value = versionId;
-  isVersionMenuOpen.value = false;
+// setActiveModelSubmenu: Helper function used by this page.
+const setActiveModelSubmenu = (family) => {
+  if (!family) {
+    return;
+  }
+  activeModelSubmenuFamily.value = family;
+};
+
+// selectModelVersion: Helper function used by this page.
+const selectModelVersion = (family, versionId) => {
+  const normalizedVersionId = toModelIdString(versionId);
+  const matchedFamily = modelFamilyMenus.value.find(
+    (entry) => entry.value === family
+  );
+  const canSelectVersion = matchedFamily?.versions?.some(
+    (version) => version.value === normalizedVersionId
+  );
+  if (!canSelectVersion) {
+    return;
+  }
+
+  selectedModelFamily.value = family;
+  selectedChatModelId.value = normalizedVersionId;
+  markModelAsRecentlyUsedForTraining(selectedChatModelId.value);
+  isModelMenuOpen.value = false;
+  activeModelSubmenuFamily.value = "";
 };
 
 // openHistoryPanel: Async helper function used by this page.
@@ -855,8 +1283,9 @@ const openHistoryPanel = async () => {
   isHistoryPanelOpen.value = true;
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
+  isDatasetMenuOpen.value = false;
   isModelMenuOpen.value = false;
-  isVersionMenuOpen.value = false;
+  activeModelSubmenuFamily.value = "";
   isHistoryLoading.value = true;
   historyLoadError.value = "";
 
@@ -1181,14 +1610,15 @@ useClickOutside([], (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
 
-  // 1. Model Selection Menu
-  if (isModelMenuOpen.value && !modelDropdownRef.value?.contains(target)) {
-    isModelMenuOpen.value = false;
+  // 1. Dataset Selection Menu
+  if (isDatasetMenuOpen.value && !datasetDropdownRef.value?.contains(target)) {
+    isDatasetMenuOpen.value = false;
   }
 
-  // 2. Model Version Menu
-  if (isVersionMenuOpen.value && !versionDropdownRef.value?.contains(target)) {
-    isVersionMenuOpen.value = false;
+  // 2. Model/Version Selection Menu
+  if (isModelMenuOpen.value && !modelDropdownRef.value?.contains(target)) {
+    isModelMenuOpen.value = false;
+    activeModelSubmenuFamily.value = "";
   }
 
   // 3. History Panel
@@ -1204,8 +1634,8 @@ useClickOutside([], (event) => {
   }
 });
 
-// PROMPT_INPUT_MAX_HEIGHT: Local value/helper used by this page.
-const PROMPT_INPUT_MAX_HEIGHT = 132;
+// PROMPT_INPUT_MAX_LINES: Maximum visible lines for prompt textarea before scrolling.
+const PROMPT_INPUT_MAX_LINES = 5;
 
 // getDistanceFromBottom: Helper function used by this page.
 const getDistanceFromBottom = () => {
@@ -1235,11 +1665,28 @@ const autoResizePromptInput = () => {
     return;
   }
 
+  const computedStyle = window.getComputedStyle(textarea);
+  const lineHeight = Number.parseFloat(computedStyle.lineHeight) || 20;
+  const paddingTop = Number.parseFloat(computedStyle.paddingTop) || 0;
+  const paddingBottom = Number.parseFloat(computedStyle.paddingBottom) || 0;
+  const borderTop = Number.parseFloat(computedStyle.borderTopWidth) || 0;
+  const borderBottom = Number.parseFloat(computedStyle.borderBottomWidth) || 0;
+
+  const minHeight = Math.ceil(
+    lineHeight + paddingTop + paddingBottom + borderTop + borderBottom
+  );
+  const maxHeight = Math.ceil(
+    lineHeight * PROMPT_INPUT_MAX_LINES +
+      paddingTop +
+      paddingBottom +
+      borderTop +
+      borderBottom
+  );
+
   textarea.style.height = "0px";
-  const nextHeight = Math.max(24, Math.min(textarea.scrollHeight, PROMPT_INPUT_MAX_HEIGHT));
+  const nextHeight = Math.max(minHeight, Math.min(textarea.scrollHeight, maxHeight));
   textarea.style.height = `${nextHeight}px`;
-  textarea.style.overflowY =
-    textarea.scrollHeight > PROMPT_INPUT_MAX_HEIGHT ? "auto" : "hidden";
+  textarea.style.overflowY = textarea.scrollHeight > maxHeight ? "auto" : "hidden";
 };
 
 // handlePromptInput: Helper function used by this page.
@@ -1321,9 +1768,63 @@ const cancelSendMessage = () => {
   cancelSend();
 };
 
+// resolveMissingSelectionWarning: Helper function used by this page.
+const resolveMissingSelectionWarning = () => {
+  const hasDataset = Boolean(selectedDatasetName.value);
+  const hasModelFamily = Boolean(selectedModelFamily.value);
+  const hasModelVersion = Boolean(selectedChatModelId.value);
+
+  if (hasModelVersion) {
+    return null;
+  }
+
+  if (!hasDataset) {
+    return {
+      title: "Selection Required",
+      message:
+        "Please select dataset, model, and version before sending a message.",
+    };
+  }
+
+  if (modelsForSelectedDataset.value.length === 0) {
+    return {
+      title: "No Trained Model",
+      message:
+        `Dataset "${selectedDatasetName.value}" has no trained model yet. Please train a model first.`,
+    };
+  }
+
+  if (!hasModelFamily) {
+    return {
+      title: "Model Required",
+      message: "Please select a model before sending a message.",
+    };
+  }
+
+  return {
+    title: "Version Required",
+    message: "Please select a model version before sending a message.",
+  };
+};
+
 // sendMessage: Async helper function used by this page.
 const sendMessage = async () => {
-  if (!selectedChatModelId.value) {
+  if (isSending.value) {
+    return;
+  }
+
+  const normalizedPrompt = String(newMessage.value ?? "").trim();
+  if (!normalizedPrompt) {
+    return;
+  }
+
+  const missingSelectionWarning = resolveMissingSelectionWarning();
+  if (missingSelectionWarning) {
+    await alertDialog(missingSelectionWarning.message, {
+      title: missingSelectionWarning.title,
+      icon: "warning",
+      confirmButtonText: "OK",
+    });
     return;
   }
 
@@ -1344,13 +1845,28 @@ onMounted(async () => {
     restoreStoredChatSession();
   }
 
-  try {
-    const response = await fetchChatModelsApi();
-    availableChatModels.value = response.data || [];
+  const [modelsResult, datasetsResult] = await Promise.allSettled([
+    fetchChatModelsApi(),
+    fetchDatasetsApi(),
+  ]);
+
+  if (modelsResult.status === "fulfilled") {
+    availableChatModels.value = extractModelRecords(modelsResult.value?.data);
     hasLoadedChatModels.value = true;
-  } catch (error) {
-    console.error("Failed to load models:", error);
+  } else {
+    console.error("Failed to load models:", modelsResult.reason);
+    availableChatModels.value = [];
     hasLoadedChatModels.value = false;
+  }
+
+  if (datasetsResult.status === "fulfilled") {
+    const rawDatasets = extractDatasetRecords(datasetsResult.value?.data);
+    availableDatasetNames.value = rawDatasets
+      .map((dataset) => resolveDatasetNameFromDatasetRecord(dataset))
+      .filter(Boolean);
+  } else {
+    console.error("Failed to load datasets:", datasetsResult.reason);
+    availableDatasetNames.value = [];
   }
 
   if (!applyChatLaunchSelection(launchSelection)) {

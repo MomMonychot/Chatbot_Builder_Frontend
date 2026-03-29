@@ -1,8 +1,12 @@
 <!-- File: src/components/chat/ChatMessageList.vue | Purpose: ChatMessageList reusable UI component. -->
 <template>
-  <h2 v-if="messages.length === 0" class="welcome-text">
-      Welcome to FSA Chatbot, How can I help you?
-  </h2>
+  <div v-if="messages.length === 0" class="welcome-hero">
+    <img class="welcome-logo" src="/logo.png" alt="FSA organization logo" />
+    <h2 class="welcome-text">
+      Welcome to FSA Chatbot,<br />
+      How can I help you?
+    </h2>
+  </div>
 
   <template v-for="message in messages" :key="message.id">
     <div v-if="message.sender === 'user'" class="row user">
