@@ -9,6 +9,7 @@
   padding: 16px 16px 16px;
   box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
   height: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -683,6 +684,7 @@
   flex: 1;
   min-height: 0;
   box-sizing: border-box;
+  padding-bottom: 2px;
 }
 
 .conversation-column.empty-state {
@@ -834,6 +836,10 @@
   align-items: flex-start;
 }
 
+.assistant-inline.text-only {
+  align-items: flex-start;
+}
+
 .assistant-inline.single-line {
   align-items: center;
 }
@@ -861,6 +867,16 @@
 .assistant-inline:not(.text-only) .assistant-avatar {
   align-self: flex-start;
   margin-top: 2px;
+}
+
+.assistant-inline.text-only .assistant-avatar {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.assistant-inline.text-only.single-line .assistant-avatar {
+  align-self: center;
+  margin-top: 0;
 }
 
 .assistant-avatar i {
