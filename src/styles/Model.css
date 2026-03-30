@@ -6,7 +6,7 @@
 .feature-stage {
   background: var(--panel);
   border-radius: 14px;
-  padding: 14px 16px 16px;
+  padding: 17px 16px 16px;
   box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
   min-height: 0;
   overflow: hidden;
@@ -53,7 +53,7 @@
   position: sticky;
   top: 0;
   z-index: 1000;
-  padding: 4px 0 12px 14px;
+  padding: 4px 0 17px 14px;
   background: var(--panel);
   border-bottom: 1px solid #e5e7eb;
   overflow: visible;
@@ -755,13 +755,13 @@
 }
 
 .performance-filter-option.active {
-  background: #f0f8f3;
+  background: var(--dropdown-item-hover-bg);
 }
 
 .performance-filter-option .mdi-check {
   opacity: 0;
   font-size: 16px;
-  color: #166534;
+  color: var(--dropdown-check-color);
 }
 
 .performance-filter-option .mdi-check.visible {
@@ -778,31 +778,31 @@
   top: calc(100% + 8px);
   right: 0;
   min-width: 110px;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  padding: 6px;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
-  z-index: 160;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  padding: var(--dropdown-padding);
+  box-shadow: var(--dropdown-shadow);
+  z-index: var(--dropdown-z-index);
 }
 
 .file-menu-item {
   width: 100%;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--dropdown-item-radius);
   background: transparent;
-  color: #1f2937;
+  color: var(--dropdown-item-hover-text);
   text-align: left;
   font-size: 0.86rem;
   font-weight: 600;
   line-height: 1.2;
-  padding: 9px 10px;
+  padding: var(--dropdown-item-padding);
   cursor: pointer;
 }
 
 .file-menu-item:hover,
 .file-menu-item:focus-visible {
-  background: #f3f4f6;
+  background: var(--dropdown-item-hover-bg);
   outline: none;
 }
 

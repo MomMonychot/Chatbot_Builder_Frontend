@@ -55,7 +55,7 @@
   position: sticky;
   top: 0;
   z-index: 1000;
-  padding: 4px 0 12px 14px;
+  padding: 4px 0 14px 14px;
   background: var(--panel);
   border-bottom: 1px solid #e5e7eb;
   overflow: visible;
@@ -155,22 +155,22 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  z-index: 260;
+  z-index: var(--dropdown-z-index);
   min-width: 100%;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
-  padding: 6px;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  padding: var(--dropdown-padding);
 }
 
 .datalist-export-option {
   width: 100%;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--dropdown-item-radius);
   background: transparent;
-  color: #1f2937;
-  padding: 9px 10px;
+  color: var(--dropdown-item-hover-text);
+  padding: var(--dropdown-item-padding);
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.25;
@@ -182,7 +182,7 @@
 
 .datalist-export-option:hover,
 .datalist-export-option:focus-visible {
-  background: #eef6f0;
+  background: var(--dropdown-item-hover-bg);
   outline: none;
 }
 
@@ -408,23 +408,23 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  z-index: 260;
+  z-index: var(--dropdown-z-index);
   width: 100%;
   min-width: 100%;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
-  padding: 6px;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  padding: var(--dropdown-padding);
 }
 
 .datalist-search-mode-option {
   width: 100%;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--dropdown-item-radius);
   background: transparent;
-  color: #1f2937;
-  padding: 9px 10px;
+  color: var(--dropdown-item-hover-text);
+  padding: var(--dropdown-item-padding);
   font-size: 0.9rem;
   font-weight: 500;
   line-height: 1.25;
@@ -440,13 +440,13 @@
 
 .datalist-search-mode-option i.visible {
   opacity: 1;
-  color: #15803d;
+  color: var(--dropdown-check-color);
 }
 
 .datalist-search-mode-option:hover,
 .datalist-search-mode-option:focus-visible,
 .datalist-search-mode-option.active {
-  background: #f8fafc;
+  background: var(--dropdown-item-hover-bg);
   outline: none;
 }
 

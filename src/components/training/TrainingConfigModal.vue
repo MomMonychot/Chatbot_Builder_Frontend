@@ -40,16 +40,97 @@
         </div>
         <div class="form-group">
           <label>Select Model</label>
-          <select :value="selectedTrainingModel" class="form-select" @change="onModelTypeChange">
-            <option v-for="option in trainingModelOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
+          <div
+            ref="trainingModelDropdownRef"
+            class="training-modal-main-dropdown"
+            :class="{ open: isTrainingModelMenuOpen }"
+            @click.stop
+          >
+            <button
+              type="button"
+              class="training-modal-main-trigger"
+              :class="{ open: isTrainingModelMenuOpen }"
+              aria-haspopup="listbox"
+              :aria-expanded="isTrainingModelMenuOpen ? 'true' : 'false'"
+              aria-label="Select model"
+              @click.stop="toggleTrainingModelMenu"
+            >
+              <span class="training-modal-main-trigger-text">{{ selectedTrainingModelLabel }}</span>
+              <i class="mdi mdi-chevron-down" aria-hidden="true" />
+            </button>
+            <div v-if="isTrainingModelMenuOpen" class="training-modal-main-menu" role="listbox">
+              <button
+                v-for="option in trainingModelOptions"
+                :key="`training-model-option-${option.value}`"
+                type="button"
+                class="training-modal-main-option"
+                :class="{ active: String(option.value) === String(selectedTrainingModel) }"
+                :aria-selected="String(String(option.value) === String(selectedTrainingModel))"
+                @click.stop="selectTrainingModel(option.value)"
+              >
+                <span class="training-modal-main-option-label">{{ option.label }}</span>
+                <i
+                  class="mdi mdi-check training-modal-main-option-check"
+                  :class="{ visible: String(option.value) === String(selectedTrainingModel) }"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </div>
         </div>
         <div class="form-group">
           <label>Select Dataset</label>
-          <select :value="selectedDataset" class="form-select" @change="$emit('update:selectedDataset', $event.target.value)">
-            <option value="">-- Please select a dataset --</option>
-            <option v-for="d in datasets" :key="d.id" :value="d.id">{{ d.name }}</option>
-          </select>
+          <div
+            ref="trainingDatasetDropdownRef"
+            class="training-modal-main-dropdown"
+            :class="{ open: isTrainingDatasetMenuOpen }"
+            @click.stop
+          >
+            <button
+              type="button"
+              class="training-modal-main-trigger"
+              :class="{ open: isTrainingDatasetMenuOpen }"
+              aria-haspopup="listbox"
+              :aria-expanded="isTrainingDatasetMenuOpen ? 'true' : 'false'"
+              aria-label="Select dataset"
+              @click.stop="toggleTrainingDatasetMenu"
+            >
+              <span class="training-modal-main-trigger-text">{{ selectedTrainingDatasetLabel }}</span>
+              <i class="mdi mdi-chevron-down" aria-hidden="true" />
+            </button>
+            <div v-if="isTrainingDatasetMenuOpen" class="training-modal-main-menu" role="listbox">
+              <button
+                type="button"
+                class="training-modal-main-option"
+                :class="{ active: String(selectedDataset || '') === '' }"
+                :aria-selected="String(String(selectedDataset || '') === '')"
+                @click.stop="selectTrainingDataset('')"
+              >
+                <span class="training-modal-main-option-label">-- Please select a dataset --</span>
+                <i
+                  class="mdi mdi-check training-modal-main-option-check"
+                  :class="{ visible: String(selectedDataset || '') === '' }"
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                v-for="d in datasets"
+                :key="`training-dataset-option-${d.id}`"
+                type="button"
+                class="training-modal-main-option"
+                :class="{ active: String(d.id) === String(selectedDataset) }"
+                :aria-selected="String(String(d.id) === String(selectedDataset))"
+                @click.stop="selectTrainingDataset(d.id)"
+              >
+                <span class="training-modal-main-option-label">{{ d.name }}</span>
+                <i
+                  class="mdi mdi-check training-modal-main-option-check"
+                  :class="{ visible: String(d.id) === String(selectedDataset) }"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </div>
         </div>
         <div class="form-group">
           <label>Description</label>
@@ -100,15 +181,13 @@
             <template v-for="entry in sgdModelConfigEntries" :key="`sgd-model-${entry.key}`">
               <div class="form-group compact">
                 <label>{{ entry.label }}</label>
-                <select
+                <AppDropdownSelect
                   v-if="entry.controlType === 'boolean'"
-                  :value="readConfigField('model_config', entry.key)"
-                  class="form-select"
-                  @change="writeBooleanField('model_config', entry.key, $event.target.value)"
-                >
-                  <option :value="true">True</option>
-                  <option :value="false">False</option>
-                </select>
+                  :model-value="readConfigField('model_config', entry.key)"
+                  :options="booleanSelectOptions"
+                  :aria-label="entry.label"
+                  @update:model-value="writeBooleanField('model_config', entry.key, $event)"
+                />
                 <input
                   v-else-if="entry.controlType === 'number'"
                   :value="readConfigField('model_config', entry.key)"
@@ -131,15 +210,13 @@
             <template v-for="entry in sgdTrainingConfigEntries" :key="`sgd-training-${entry.key}`">
               <div class="form-group compact">
                 <label>{{ entry.label }}</label>
-                <select
+                <AppDropdownSelect
                   v-if="entry.controlType === 'boolean'"
-                  :value="readConfigField('training_config', entry.key)"
-                  class="form-select"
-                  @change="writeBooleanField('training_config', entry.key, $event.target.value)"
-                >
-                  <option :value="true">True</option>
-                  <option :value="false">False</option>
-                </select>
+                  :model-value="readConfigField('training_config', entry.key)"
+                  :options="booleanSelectOptions"
+                  :aria-label="entry.label"
+                  @update:model-value="writeBooleanField('training_config', entry.key, $event)"
+                />
                 <input
                   v-else-if="entry.controlType === 'number'"
                   :value="readConfigField('training_config', entry.key)"
@@ -159,7 +236,13 @@
             </template>
 
             <p
-              v-if="sgdModelConfigEntries.length === 0 && sgdTrainingConfigEntries.length === 0"
+              v-if="isConfigDefaultsLoading"
+              class="config-hint"
+            >
+              Loading SGD defaults...
+            </p>
+            <p
+              v-else-if="sgdModelConfigEntries.length === 0 && sgdTrainingConfigEntries.length === 0"
               class="config-hint"
             >
               No editable SGD fields were returned by backend defaults.
@@ -180,10 +263,11 @@
           <div v-else-if="selectedTrainingModel === 'dnn'" class="hyperparameter-grid">
             <div class="form-group compact">
               <label>Optimizer</label>
-              <select v-model="trainingConfig.training_config.optimizer" class="form-select">
-                <option value="adam">adam</option>
-                <option value="adamw">adamw</option>
-              </select>
+              <AppDropdownSelect
+                v-model="trainingConfig.training_config.optimizer"
+                :options="dnnOptimizerOptions"
+                aria-label="Optimizer"
+              />
             </div>
             <div class="form-group compact">
               <label>Learning Rate</label>
@@ -199,10 +283,11 @@
             </div>
             <div class="form-group compact">
               <label>Early Stopping</label>
-              <select v-model="trainingConfig.training_config.early_stopping" class="form-select">
-                <option :value="true">True</option>
-                <option :value="false">False</option>
-              </select>
+              <AppDropdownSelect
+                v-model="trainingConfig.training_config.early_stopping"
+                :options="booleanSelectOptions"
+                aria-label="Early Stopping"
+              />
             </div>
             <div class="form-group compact">
               <label>Early Stopping Patience</label>
@@ -237,17 +322,19 @@
             </div>
             <div class="form-group compact">
               <label>Optimizer</label>
-              <select v-model="trainingConfig.training_config.optimizer" class="form-select">
-                <option value="adamw">adamw</option>
-                <option value="adam">adam</option>
-              </select>
+              <AppDropdownSelect
+                v-model="trainingConfig.training_config.optimizer"
+                :options="xlmrOptimizerOptions"
+                aria-label="Optimizer"
+              />
             </div>
             <div class="form-group compact">
               <label>Scheduler</label>
-              <select v-model="trainingConfig.training_config.scheduler" class="form-select">
-                <option value="linear">linear</option>
-                <option value="cosine">cosine</option>
-              </select>
+              <AppDropdownSelect
+                v-model="trainingConfig.training_config.scheduler"
+                :options="schedulerOptions"
+                aria-label="Scheduler"
+              />
             </div>
             <div class="form-group compact">
               <label>Early Stopping Patience</label>
@@ -281,13 +368,18 @@
  * Used by: src/views/Training.vue
  * Created for: Extract training form UI from page-level logic.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import AppIcon from "../ui/AppIcon.vue";
+import AppDropdownSelect from "../ui/AppDropdownSelect.vue";
 
 const showTrainingConfigHint = ref(false);
 const showTrainingStartHint = ref(false);
 const trainingConfigInfoRef = ref(null);
 const trainingStartInfoRef = ref(null);
+const trainingModelDropdownRef = ref(null);
+const trainingDatasetDropdownRef = ref(null);
+const isTrainingModelMenuOpen = ref(false);
+const isTrainingDatasetMenuOpen = ref(false);
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -298,6 +390,7 @@ const props = defineProps({
   trainingConfig: { type: Object, required: true },
   trainingModelOptions: { type: Array, default: () => [] },
   showAdvancedTrainingConfig: { type: Boolean, default: false },
+  isConfigDefaultsLoading: { type: Boolean, default: false },
   isStarting: { type: Boolean, default: false },
 });
 
@@ -312,18 +405,91 @@ const emit = defineEmits([
   'update:showAdvancedTrainingConfig',
 ]);
 
+const booleanSelectOptions = [
+  { value: true, label: "True" },
+  { value: false, label: "False" },
+];
+
+const dnnOptimizerOptions = [
+  { value: "adam", label: "adam" },
+  { value: "adamw", label: "adamw" },
+];
+
+const xlmrOptimizerOptions = [
+  { value: "adamw", label: "adamw" },
+  { value: "adam", label: "adam" },
+];
+
+const schedulerOptions = [
+  { value: "linear", label: "linear" },
+  { value: "cosine", label: "cosine" },
+];
+
 const onModelNameInput = (event) => {
   const value = event?.target?.value ?? '';
   emit('update:modelName', value);
   emit('model-name-input');
 };
 
-const onModelTypeChange = (event) => {
-  const value = event?.target?.value ?? '';
+const selectedTrainingModelLabel = computed(() => {
+  const selectedValue = String(props.selectedTrainingModel ?? "");
+  const matched = props.trainingModelOptions.find(
+    (option) => String(option?.value ?? "") === selectedValue
+  );
+  return String(matched?.label ?? "Select model").trim() || "Select model";
+});
+
+const selectedTrainingDatasetLabel = computed(() => {
+  const selectedValue = String(props.selectedDataset ?? "").trim();
+  if (!selectedValue) {
+    return "-- Please select a dataset --";
+  }
+  const matched = props.datasets.find(
+    (dataset) => String(dataset?.id ?? "") === selectedValue
+  );
+  return String(matched?.name ?? "-- Please select a dataset --").trim() || "-- Please select a dataset --";
+});
+
+const closePrimaryDropdownMenus = () => {
+  isTrainingModelMenuOpen.value = false;
+  isTrainingDatasetMenuOpen.value = false;
+};
+
+const applyTrainingModelSelection = (rawValue) => {
+  const value = String(rawValue ?? "");
   showTrainingConfigHint.value = false;
   showTrainingStartHint.value = false;
+  if (value === String(props.selectedTrainingModel ?? "")) {
+    return;
+  }
   emit('update:selectedTrainingModel', value);
   emit('model-change');
+};
+
+const toggleTrainingModelMenu = () => {
+  const nextState = !isTrainingModelMenuOpen.value;
+  isTrainingModelMenuOpen.value = nextState;
+  if (nextState) {
+    isTrainingDatasetMenuOpen.value = false;
+  }
+};
+
+const toggleTrainingDatasetMenu = () => {
+  const nextState = !isTrainingDatasetMenuOpen.value;
+  isTrainingDatasetMenuOpen.value = nextState;
+  if (nextState) {
+    isTrainingModelMenuOpen.value = false;
+  }
+};
+
+const selectTrainingModel = (value) => {
+  applyTrainingModelSelection(value);
+  isTrainingModelMenuOpen.value = false;
+};
+
+const selectTrainingDataset = (value) => {
+  emit('update:selectedDataset', String(value ?? ""));
+  isTrainingDatasetMenuOpen.value = false;
 };
 
 const toggleAdvanced = () => {
@@ -474,11 +640,28 @@ const trainingConfigHelp = computed(() => {
 });
 
 const handleDocumentClick = (event) => {
-  if (!showTrainingConfigHint.value && !showTrainingStartHint.value) {
-    return;
-  }
   const target = event?.target;
   if (!(target instanceof Node)) {
+    return;
+  }
+
+  if (
+    isTrainingModelMenuOpen.value &&
+    trainingModelDropdownRef.value &&
+    !trainingModelDropdownRef.value.contains(target)
+  ) {
+    isTrainingModelMenuOpen.value = false;
+  }
+
+  if (
+    isTrainingDatasetMenuOpen.value &&
+    trainingDatasetDropdownRef.value &&
+    !trainingDatasetDropdownRef.value.contains(target)
+  ) {
+    isTrainingDatasetMenuOpen.value = false;
+  }
+
+  if (!showTrainingConfigHint.value && !showTrainingStartHint.value) {
     return;
   }
 
@@ -498,6 +681,17 @@ const handleDocumentClick = (event) => {
     showTrainingStartHint.value = false;
   }
 };
+
+watch(
+  () => props.visible,
+  (isVisible) => {
+    if (!isVisible) {
+      closePrimaryDropdownMenus();
+      showTrainingConfigHint.value = false;
+      showTrainingStartHint.value = false;
+    }
+  }
+);
 
 onMounted(() => {
   document.addEventListener("click", handleDocumentClick);

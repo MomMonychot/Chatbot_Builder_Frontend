@@ -6,7 +6,7 @@
 .feature-stage {
   background: var(--panel);
   border-radius: 14px;
-  padding: 14px 16px 16px;
+  padding: 8px 16px 16px;
   box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
   height: 100%;
   min-height: 0;
@@ -64,7 +64,8 @@
   margin-bottom: 0;
   background: #ffffff;
   border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 14px;
+  min-height: 58px;
+  padding-bottom: 8px;
 }
 
 .dataset-page-header.filters-hidden {
@@ -230,8 +231,12 @@
   right: auto;
   width: 100%;
   min-width: 100%;
-  border-radius: 10px;
-  z-index: 260;
+  border-radius: var(--dropdown-radius);
+  z-index: var(--dropdown-z-index);
+  border: 1px solid var(--dropdown-border);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  padding: var(--dropdown-padding);
 }
 
 .dataset-search-mode-option {
@@ -239,16 +244,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-radius: 8px;
-  padding: 9px 10px;
+  border-radius: var(--dropdown-item-radius);
+  padding: var(--dropdown-item-padding);
   font-size: 0.9rem;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--dropdown-item-hover-text);
 }
 
 .dataset-search-mode-option i {
   opacity: 0;
-  color: #15803d;
+  color: var(--dropdown-check-color);
 }
 
 .dataset-search-mode-option i.visible {
@@ -256,8 +261,8 @@
 }
 
 .dataset-search-mode-option.active {
-  background: #f8fafc;
-  color: #111827;
+  background: var(--dropdown-item-hover-bg);
+  color: var(--dropdown-item-hover-text);
 }
 
 .dataset-search-popup {
@@ -346,9 +351,15 @@
 .dataset-header-toggle-group {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  gap: 10px;
   margin-left: 0;
+  min-width: 42px;
   flex-shrink: 0;
+}
+
+.dataset-page-header.filters-hidden .dataset-header-toggle-group {
+  min-width: calc(42px + 10px + 20px);
 }
 
 .dataset-controls-toggle {
@@ -388,6 +399,9 @@
 .dataset-header-hidden-info {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 20px;
+  min-width: 20px;
   margin-right: 0;
 }
 
@@ -447,42 +461,42 @@
   top: calc(100% + 8px);
   left: 0;
   min-width: 120px;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  padding: 6px;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
-  z-index: 160;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  padding: var(--dropdown-padding);
+  box-shadow: var(--dropdown-shadow);
+  z-index: var(--dropdown-z-index);
 }
 
 .bootstrap5-dropdown-menu {
   min-width: 100%;
   width: 100%;
-  padding: 0.5rem 0;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  border-radius: 0.5rem;
-  background: #ffffff;
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.175);
+  padding: var(--dropdown-padding);
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
 }
 
 .bootstrap5-dropdown-menu .file-menu-item {
   width: 100%;
   border: none;
-  border-radius: 0;
+  border-radius: var(--dropdown-item-radius);
   background: transparent;
-  color: #212529;
+  color: var(--dropdown-item-hover-text);
   text-align: left;
   font-size: 0.95rem;
   font-weight: 500;
   line-height: 1.35;
-  padding: 0.45rem 1rem;
+  padding: var(--dropdown-item-padding);
   cursor: pointer;
 }
 
 .bootstrap5-dropdown-menu .file-menu-item:hover,
 .bootstrap5-dropdown-menu .file-menu-item:focus-visible {
-  background: #e9ecef;
-  color: #212529;
+  background: var(--dropdown-item-hover-bg);
+  color: var(--dropdown-item-hover-text);
   outline: none;
 }
 
@@ -501,20 +515,20 @@
 .file-menu-item {
   width: 100%;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--dropdown-item-radius);
   background: transparent;
-  color: #1f2937;
+  color: var(--dropdown-item-hover-text);
   text-align: left;
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.2;
-  padding: 9px 10px;
+  padding: var(--dropdown-item-padding);
   cursor: pointer;
 }
 
 .file-menu-item:hover,
 .file-menu-item:focus-visible {
-  background: #f3f4f6;
+  background: var(--dropdown-item-hover-bg);
   outline: none;
 }
 
@@ -822,6 +836,7 @@
     flex-wrap: wrap;
     gap: 10px;
     align-items: flex-start;
+    min-height: 0;
   }
 
   .dataset-search-controls {
@@ -864,6 +879,7 @@
   .dataset-header-toggle-group {
     margin-left: 0;
     margin-top: 2px;
+    min-width: 0;
   }
 
   .file-menu-wrapper {
