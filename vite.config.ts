@@ -45,7 +45,7 @@ export default defineConfig(async () => {
           },
         },
       },
-      sourcemap: true,
+      sourcemap: false,
     },
     server: {
       host: true, // allows access from network
