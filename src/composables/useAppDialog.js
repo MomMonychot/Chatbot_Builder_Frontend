@@ -145,10 +145,44 @@ const choiceDialog = async (message, options = {}) => {
   return "cancel";
 };
 
+const promptDialog = async (message, options = {}) => {
+  const swalOptions = buildDialogOptions({
+    ...options,
+    message,
+    showCancel: true,
+    confirmText: options.confirmText || "OK",
+    cancelText: options.cancelText || "Cancel",
+  });
+  
+  swalOptions.input = options.input || "text";
+  swalOptions.inputValue = options.inputValue || "";
+  swalOptions.inputPlaceholder = options.inputPlaceholder || "";
+
+  Object.assign(dialogState, {
+    visible: true,
+    title: swalOptions.title,
+    message: swalOptions.text,
+    variant: normalizeVariant(options.variant || "info"),
+    confirmText: swalOptions.confirmButtonText,
+    cancelText: swalOptions.cancelButtonText,
+    showCancel: true,
+    showDeny: false,
+    denyText: "",
+  });
+
+  try {
+    const result = await swal.fire(swalOptions);
+    return result.isConfirmed ? result.value : null;
+  } finally {
+    Object.assign(dialogState, defaultState());
+  }
+};
+
 export const useAppDialog = () => ({
   dialogState: readonly(dialogState),
   alertDialog,
   confirmDialog,
   choiceDialog,
+  promptDialog,
   closeDialog,
 });

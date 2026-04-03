@@ -207,9 +207,7 @@
                           <h4>Answer {{ index + 1 }}</h4>
                           <div class="answer-item">
                             <div class="textBox">
-                              <QuillEditor class="quill-editor-plain" theme="snow" toolbar=""
-                                v-model:content="currentTag.answers[index]" contentType="html"
-                                placeholder="Enter a bot answer"></QuillEditor>
+                              <TiptapEditor v-model="currentTag.answers[index]" placeholder="Enter a bot answer" />
                             </div>
                             <button type="button" class="delete-item-btn" @click="removeAnswer(index)">
                               &times;
@@ -285,9 +283,7 @@
                               <div class="answers-list">
                                 <div v-for="(ans, aIndex) in group.values" :key="aIndex" class="answer-item">
                                   <div class="textBox">
-                                    <QuillEditor class="quill-editor-plain" theme="snow" toolbar=""
-                                      v-model:content="currentTag.answerGroups[gIndex].values[aIndex]"
-                                      contentType="html" placeholder="Enter a bot answer"></QuillEditor>
+                                    <TiptapEditor v-model="currentTag.answerGroups[gIndex].values[aIndex]" placeholder="Enter a bot answer" />
                                   </div>
                                   <button type="button" class="delete-item-btn"
                                     @click="removeGroupAnswer(gIndex, aIndex)">
@@ -325,8 +321,7 @@
  */
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { QuillEditor } from "@vueup/vue-quill";
-import "@vueup/vue-quill/dist/vue-quill.snow.css";
+import TiptapEditor from "../components/ui/TiptapEditor.vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
