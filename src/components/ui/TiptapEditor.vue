@@ -184,6 +184,7 @@
 
 <script setup>
 import { useEditor, EditorContent } from "@tiptap/vue-3";
+import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
@@ -191,6 +192,51 @@ import TextAlign from "@tiptap/extension-text-align";
 import Link from "@tiptap/extension-link";
 import { watch, onBeforeUnmount, ref, computed, onMounted } from "vue";
 import { useAppDialog } from "../../composables/useAppDialog";
+
+// custom extension so that when user press backspace at the first of list item, 
+// it will delete the item from list
+const LiftListOnBackspace = Extension.create({
+  name: 'liftListOnBackspace',
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Backspace: () => {
+        const { state, commands } = this.editor;
+        const { selection } = state;
+        const { $from, empty } = selection;
+
+        if (!empty || $from.parentOffset !== 0) {
+          return false;
+        }
+
+        const depth = $from.depth;
+        let listItemDepth = 0;
+        for (let i = depth; i > 0; i--) {
+          if ($from.node(i).type.name === 'listItem') {
+            listItemDepth = i;
+            break;
+          }
+        }
+
+        if (listItemDepth > 0) {
+          let isFirstChild = true;
+          for (let i = listItemDepth; i < depth; i++) {
+            if ($from.index(i) > 0) {
+              isFirstChild = false;
+              break;
+            }
+          }
+
+          if (isFirstChild) {
+            return commands.liftListItem('listItem');
+          }
+        }
+
+        return false;
+      },
+    };
+  },
+});
 
 const props = defineProps({
   modelValue: {
@@ -244,6 +290,7 @@ const editor = useEditor({
     Placeholder.configure({
       placeholder: props.placeholder,
     }),
+    LiftListOnBackspace,
   ],
   onUpdate: ({ editor }) => {
     emit("update:modelValue", editor.getHTML());
@@ -288,15 +335,53 @@ const headingLabel = computed(() => {
   return "Paragraph";
 });
 
+// custom function for applying heading on text
+// instead of apply text on to all the text, it will apply on the selected text
 const applyHeading = (value) => {
+  if (!editor.value) return;
+
+  const { state } = editor.value;
+  const { selection } = state;
+  const { $from, $to } = selection;
+
+  const isPartialSelection =
+    $from.sameParent($to) &&
+    $from.parent.isTextblock &&
+    !selection.empty &&
+    ($from.parentOffset > 0 || $to.parentOffset < $from.parent.content.size);
+
   if (value === "paragraph") {
-    editor.value.chain().focus().setParagraph().run();
+    if (isPartialSelection) {
+      const contentJSON = selection.content().content.toJSON();
+      editor.value.chain().focus()
+        .deleteSelection()
+        .insertContent({
+           type: 'paragraph',
+           content: contentJSON
+        })
+        .run();
+    } else {
+      editor.value.chain().focus().setParagraph().run();
+    }
   } else {
-    editor.value
-      .chain()
-      .focus()
-      .toggleHeading({ level: parseInt(value, 10) })
-      .run();
+    const level = parseInt(value, 10);
+    if (isPartialSelection) {
+      const contentJSON = selection.content().content.toJSON();
+      editor.value.chain().focus()
+        .deleteSelection()
+        .insertContent({
+           type: 'heading',
+           attrs: { level },
+           content: contentJSON
+        })
+        .run();
+    } else {
+      editor.value
+        .chain()
+        .focus()
+        .toggleHeading({ level })
+        .run();
+    }
   }
   isHeadingMenuOpen.value = false;
 };
