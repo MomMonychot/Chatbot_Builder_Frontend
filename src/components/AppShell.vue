@@ -11,7 +11,7 @@
           <span class="header-title-full"
             >Fintech Center of the Secretariat General of FSA</span
           >
-          <span class="header-title-short">FinTech of FSA</span>
+          <span class="header-title-short">FinTech Center of FSA</span>
         </p>
         <div class="header-actions-group">
           <button
@@ -174,7 +174,7 @@ import AppIcon from "./ui/AppIcon.vue";
 
 .header-title {
   margin: 0;
-  color: #f1c259;
+  color: #d2a64f;
   font-size: clamp(1rem, 2vw, 1.35rem);
   font-weight: 700;
   font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
