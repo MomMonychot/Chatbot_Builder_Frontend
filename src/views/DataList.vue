@@ -13,14 +13,16 @@
                 </button>
               </div>
               <h1 class="top-title datalist-inline-title page-title-with-info">
-                <span class="page-title-text" :title="dbDetail.name">{{ dbDetail.name }}</span>
+                <span class="page-title-text" :title="dbDetail.name">{{
+                  dbDetail.name
+                }}</span>
                 <PageTitleInfo
                   aria-label="Data list page information"
                   title="Data List"
                   :lines="[
                     'Manage intent tags for the current dataset.',
                     'Search by intent or pattern and jump to matched location.',
-                    'Use import/export for dataset content updates.'
+                    'Use import/export for dataset content updates.',
                   ]"
                 />
               </h1>
@@ -45,7 +47,11 @@
                   </button>
                 </div>
 
-                <div ref="datalistExportMenuRef" class="datalist-export-menu" @click.stop>
+                <div
+                  ref="datalistExportMenuRef"
+                  class="datalist-export-menu"
+                  @click.stop
+                >
                   <button
                     type="button"
                     class="secondary-action-button datalist-export-trigger"
@@ -83,7 +89,10 @@
                   </div>
                 </div>
 
-                <button @click="openTagModal(dbName)" class="primary-action-button">
+                <button
+                  @click="openTagModal(dbName)"
+                  class="primary-action-button"
+                >
                   Add New Intent
                 </button>
               </div>
@@ -102,7 +111,10 @@
             </div>
             <!-- Search -->
             <div class="table-controls">
-              <div ref="intentSearchBoxRef" class="header-search datalist-search-box">
+              <div
+                ref="intentSearchBoxRef"
+                class="header-search datalist-search-box"
+              >
                 <div class="datalist-search-controls-wrap">
                   <div class="datalist-search-controls">
                     <div
@@ -111,32 +123,60 @@
                       :class="{ 'menu-open': isIntentSearchModeMenuOpen }"
                       @click.stop
                     >
-                      <button type="button" class="datalist-search-mode-trigger" @click.stop="toggleIntentSearchModeMenu">
+                      <button
+                        type="button"
+                        class="datalist-search-mode-trigger"
+                        @click.stop="toggleIntentSearchModeMenu"
+                      >
                         <span>{{ selectedIntentSearchMode.label }}</span>
                         <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
                       </button>
 
-                      <div v-if="isIntentSearchModeMenuOpen" class="datalist-search-mode-options">
-                        <button v-for="option in intentSearchModeOptions" :key="`intent-search-mode-${option.value}`"
-                          type="button" class="datalist-search-mode-option"
+                      <div
+                        v-if="isIntentSearchModeMenuOpen"
+                        class="datalist-search-mode-options"
+                      >
+                        <button
+                          v-for="option in intentSearchModeOptions"
+                          :key="`intent-search-mode-${option.value}`"
+                          type="button"
+                          class="datalist-search-mode-option"
                           :class="{ active: option.value === intentSearchMode }"
-                          @click.stop="selectIntentSearchMode(option.value)">
+                          @click.stop="selectIntentSearchMode(option.value)"
+                        >
                           <span>{{ option.label }}</span>
-                          <i class="mdi mdi-check" :class="{ visible: option.value === intentSearchMode }"
-                            aria-hidden="true"></i>
+                          <i
+                            class="mdi mdi-check"
+                            :class="{
+                              visible: option.value === intentSearchMode,
+                            }"
+                            aria-hidden="true"
+                          ></i>
                         </button>
                       </div>
                     </div>
 
-                    <HeaderSearchField v-model="tagSearchQuery" :aria-label="intentSearchAriaLabel"
-                      :placeholder="intentSearchPlaceholder" :show-leading-icon="false"
-                      :show-trailing-search-button="true" trailing-button-aria-label="Search intents"
-                      @search-click="handleIntentSearchEnter" @focus="openIntentSearchSuggestions"
-                      @blur="handleIntentSearchBlur" @escape="closeIntentSearchSuggestions"
-                      @arrow-down="moveIntentSuggestion(1)" @arrow-up="moveIntentSuggestion(-1)"
-                      @enter="handleIntentSearchEnter" />
+                    <HeaderSearchField
+                      v-model="tagSearchQuery"
+                      :aria-label="intentSearchAriaLabel"
+                      :placeholder="intentSearchPlaceholder"
+                      :show-leading-icon="false"
+                      :show-trailing-search-button="true"
+                      trailing-button-aria-label="Search intents"
+                      @search-click="handleIntentSearchEnter"
+                      @focus="openIntentSearchSuggestions"
+                      @blur="handleIntentSearchBlur"
+                      @escape="closeIntentSearchSuggestions"
+                      @arrow-down="moveIntentSuggestion(1)"
+                      @arrow-up="moveIntentSuggestion(-1)"
+                      @enter="handleIntentSearchEnter"
+                    />
                   </div>
-                  <div ref="dataListSearchHelpRef" class="datalist-search-help-wrap" @click.stop>
+                  <div
+                    ref="dataListSearchHelpRef"
+                    class="datalist-search-help-wrap"
+                    @click.stop
+                  >
                     <button
                       type="button"
                       class="datalist-search-help-btn"
@@ -145,32 +185,58 @@
                     >
                       <AppIcon name="info" />
                     </button>
-                    <div v-if="isDataListSearchHelpOpen" class="search-help-popover search-help-popover--datalist">
+                    <div
+                      v-if="isDataListSearchHelpOpen"
+                      class="search-help-popover search-help-popover--datalist"
+                    >
                       <p class="search-help-title">Search help</p>
                       <ul>
-                        <li><strong>Intent:</strong> search intent tag names.</li>
+                        <li>
+                          <strong>Intent:</strong> search intent tag names.
+                        </li>
                         <li><strong>Pattern:</strong> search pattern text.</li>
-                        <li>Press <strong>Enter</strong> to jump to the first match.</li>
-                        <li>Click a suggestion to jump directly to that location.</li>
+                        <li>
+                          Press <strong>Enter</strong> to jump to the first
+                          match.
+                        </li>
+                        <li>
+                          Click a suggestion to jump directly to that location.
+                        </li>
                       </ul>
                     </div>
                   </div>
                 </div>
 
                 <div v-if="showIntentSearchPopup" class="datalist-search-popup">
-                  <div v-if="isIntentSearchSuggestionLoading" class="datalist-search-popup-state">
+                  <div
+                    v-if="isIntentSearchSuggestionLoading"
+                    class="datalist-search-popup-state"
+                  >
                     Searching...
                   </div>
-                  <button v-for="(item, index) in intentSearchSuggestions" :key="`intent-search-${item.kind}-${item.tag}-${index}`"
-                    type="button" class="datalist-search-popup-item"
+                  <button
+                    v-for="(item, index) in intentSearchSuggestions"
+                    :key="`intent-search-${item.kind}-${item.tag}-${index}`"
+                    type="button"
+                    class="datalist-search-popup-item"
                     :class="{ active: index === activeIntentSuggestionIndex }"
-                    @mousedown.prevent="selectIntentSearchSuggestion(item)">
-                    <span class="datalist-search-popup-primary">{{ item.primary }}</span>
-                    <span class="datalist-search-popup-secondary">{{ item.secondary }}</span>
+                    @mousedown.prevent="selectIntentSearchSuggestion(item)"
+                  >
+                    <span class="datalist-search-popup-primary">{{
+                      item.primary
+                    }}</span>
+                    <span class="datalist-search-popup-secondary">{{
+                      item.secondary
+                    }}</span>
                   </button>
                   <div
-                    v-if="!isIntentSearchSuggestionLoading && intentSearchSuggestions.length === 0 && tagSearchQuery.trim()"
-                    class="datalist-search-popup-state">
+                    v-if="
+                      !isIntentSearchSuggestionLoading &&
+                      intentSearchSuggestions.length === 0 &&
+                      tagSearchQuery.trim()
+                    "
+                    class="datalist-search-popup-state"
+                  >
                     No matches found.
                   </div>
                 </div>
@@ -192,14 +258,22 @@
                     :class="{ 'intent-row-focus': isFocusedIntentTag(tag) }"
                     :ref="(el) => setIntentRowRef(tag, el)"
                   >
-                    <td @click="openTagModal(dbName, tag)" class="intent-cell">{{ tag }}</td>
+                    <td @click="openTagModal(dbName, tag)" class="intent-cell">
+                      {{ tag }}
+                    </td>
                     <td class="table-actions">
-                      <button class="model-action-button" @click="openTagModal(dbName, tag)"
-                        :aria-label="`Edit ${tag}`">
+                      <button
+                        class="model-action-button"
+                        @click="openTagModal(dbName, tag)"
+                        :aria-label="`Edit ${tag}`"
+                      >
                         <AppIcon name="edit" />
                       </button>
-                      <button class="model-action-button delete" @click="handleDeleteTag(tag)"
-                        :aria-label="`Delete ${tag}`">
+                      <button
+                        class="model-action-button delete"
+                        @click="handleDeleteTag(tag)"
+                        :aria-label="`Delete ${tag}`"
+                      >
                         <AppIcon name="delete" />
                       </button>
                     </td>
@@ -218,19 +292,33 @@
               </span>
 
               <div class="pagination-buttons" v-if="totalPages > 1">
-                <button class="pagination-btn" :disabled="tagCurrentPage === 1" @click="goPrev"
-                  aria-label="Previous page">
+                <button
+                  class="pagination-btn"
+                  :disabled="tagCurrentPage === 1"
+                  @click="goPrev"
+                  aria-label="Previous page"
+                >
                   &lt;
                 </button>
 
-                <button v-for="i in visiblePages" :key="i" class="pagination-btn"
-                  :class="{ active: i === tagCurrentPage }" @click="tagCurrentPage = i" :aria-label="`Go to page ${i}`"
-                  :aria-current="i === tagCurrentPage ? 'page' : 'false'">
+                <button
+                  v-for="i in visiblePages"
+                  :key="i"
+                  class="pagination-btn"
+                  :class="{ active: i === tagCurrentPage }"
+                  @click="tagCurrentPage = i"
+                  :aria-label="`Go to page ${i}`"
+                  :aria-current="i === tagCurrentPage ? 'page' : 'false'"
+                >
                   {{ i }}
                 </button>
 
-                <button class="pagination-btn" :disabled="tagCurrentPage === totalPages" @click="goNext"
-                  aria-label="Next page">
+                <button
+                  class="pagination-btn"
+                  :disabled="tagCurrentPage === totalPages"
+                  @click="goNext"
+                  aria-label="Next page"
+                >
                   &gt;
                 </button>
               </div>
@@ -365,7 +453,10 @@ const toggleDataListSearchHelp = () => {
 };
 
 // Local string helpers used for search ranking and suggestion rendering.
-const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
+const normalizeSearchText = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
 
 // getFileExtension: Helper function used by this page.
 const getFileExtension = (fileName) => {
@@ -374,7 +465,10 @@ const getFileExtension = (fileName) => {
   if (lastDotIndex < 0) {
     return "";
   }
-  return normalizedName.slice(lastDotIndex + 1).trim().toLowerCase();
+  return normalizedName
+    .slice(lastDotIndex + 1)
+    .trim()
+    .toLowerCase();
 };
 
 // getFileNameWithoutExtension: Helper function used by this page.
@@ -392,7 +486,9 @@ const getFileNameWithoutExtension = (fileName) => {
 
 // normalizeDatasetIdentifier: Helper function used by this page.
 const normalizeDatasetIdentifier = (value) =>
-  String(value ?? "").trim().toLowerCase();
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
 
 // truncateText: Helper function used by this page.
 const truncateText = (value, maxLength = 72) => {
@@ -512,7 +608,7 @@ const alignFocusedIntentRow = async () => {
   }
 
   const targetIndex = rawData.value.findIndex(
-    (tag) => normalizeSearchText(tag) === normalizedFocusTag
+    (tag) => normalizeSearchText(tag) === normalizedFocusTag,
   );
   if (targetIndex < 0) {
     return;
@@ -536,16 +632,19 @@ const alignFocusedIntentRow = async () => {
 // Fetch dataset metadata + intent tag list from backend.
 const loadDataListData = async () => {
   try {
-// Destructured helpers/state imported from a composable or utility.
+    // Destructured helpers/state imported from a composable or utility.
     const [tagResponse, datasetResponse] = await Promise.all([
       fetchDatasetIntentTagsApi(dbName),
       fetchDatasetByNameApi(dbName),
     ]);
     const datasetPayload = (() => {
-      const payload = datasetResponse?.data?.data ?? datasetResponse?.data ?? {};
+      const payload =
+        datasetResponse?.data?.data ?? datasetResponse?.data ?? {};
       return payload && typeof payload === "object" ? payload : {};
     })();
-    const rawTagList = Array.isArray(tagResponse?.data?.data) ? tagResponse.data.data : [];
+    const rawTagList = Array.isArray(tagResponse?.data?.data)
+      ? tagResponse.data.data
+      : [];
     const tagList = rawTagList
       .map((item) => {
         if (typeof item === "string" || typeof item === "number") {
@@ -569,11 +668,14 @@ const loadDataListData = async () => {
       description: "",
     };
     await alertDialog(
-      getApiErrorMessage(error, "Failed to load dataset details. Please try again."),
+      getApiErrorMessage(
+        error,
+        "Failed to load dataset details. Please try again.",
+      ),
       {
         title: "Dataset",
         variant: "error",
-      }
+      },
     );
   }
 };
@@ -591,13 +693,13 @@ onUnmounted(() => {
 const tagsPerPage = 10;
 // tagCurrentPage: Reactive state bound to template behavior.
 const tagCurrentPage = ref(
-  routePageQuery ?? parsePositiveInt(storedListState.page) ?? 1
+  routePageQuery ?? parsePositiveInt(storedListState.page) ?? 1,
 );
 // maxVisiblePages: Local value/helper used by this page.
 const maxVisiblePages = 3;
 // tagSearchQuery: Reactive state bound to template behavior.
 const tagSearchQuery = ref(
-  routeSearchQuery || String(storedListState.search ?? "")
+  routeSearchQuery || String(storedListState.search ?? ""),
 );
 // intentSearchMode: Reactive state bound to template behavior.
 const intentSearchMode = ref(getResolvedSearchMode());
@@ -605,19 +707,19 @@ const intentSearchMode = ref(getResolvedSearchMode());
 // selectedIntentSearchMode: Computed value derived from reactive state.
 const selectedIntentSearchMode = computed(() => {
   const found = intentSearchModeOptions.find(
-    (option) => option.value === intentSearchMode.value
+    (option) => option.value === intentSearchMode.value,
   );
   return found || intentSearchModeOptions[0];
 });
 
 // intentSearchPlaceholder: Computed value derived from reactive state.
 const intentSearchPlaceholder = computed(
-  () => selectedIntentSearchMode.value.placeholder
+  () => selectedIntentSearchMode.value.placeholder,
 );
 
 // intentSearchAriaLabel: Computed value derived from reactive state.
 const intentSearchAriaLabel = computed(
-  () => selectedIntentSearchMode.value.ariaLabel
+  () => selectedIntentSearchMode.value.ariaLabel,
 );
 
 // showIntentSearchPopup: Computed value derived from reactive state.
@@ -637,7 +739,9 @@ const mapDataListSearchSuggestionFromBackend = (rawItem) => {
     return null;
   }
 
-  const kind = String(rawItem.kind || "").trim().toLowerCase();
+  const kind = String(rawItem.kind || "")
+    .trim()
+    .toLowerCase();
   const tag = String(rawItem.tag ?? rawItem.tag_name ?? "").trim();
   const pattern = String(rawItem.pattern ?? "").trim();
   if (!tag) {
@@ -690,10 +794,13 @@ const clearIntentSearchDebounce = () => {
 // scheduleIntentSearchSuggestionsRefresh: Helper function used by this page.
 const scheduleIntentSearchSuggestionsRefresh = (delayMs = 180) => {
   clearIntentSearchDebounce();
-  intentSearchDebounceTimer = window.setTimeout(() => {
-    intentSearchDebounceTimer = null;
-    void refreshIntentSearchSuggestions();
-  }, Math.max(0, Number(delayMs) || 0));
+  intentSearchDebounceTimer = window.setTimeout(
+    () => {
+      intentSearchDebounceTimer = null;
+      void refreshIntentSearchSuggestions();
+    },
+    Math.max(0, Number(delayMs) || 0),
+  );
 };
 
 // toggleIntentSearchModeMenu: Helper function used by this page.
@@ -771,7 +878,7 @@ const handleImportFileSelected = async (event) => {
       {
         title: "Import Dataset",
         variant: "warning",
-      }
+      },
     );
     if (input) {
       input.value = "";
@@ -787,10 +894,13 @@ const handleImportFileSelected = async (event) => {
         datasetName,
       });
     } catch {
-      await alertDialog("Invalid JSON file. Please check file content and try again.", {
-        title: "Import Dataset",
-        variant: "error",
-      });
+      await alertDialog(
+        "Invalid JSON file. Please check file content and try again.",
+        {
+          title: "Import Dataset",
+          variant: "error",
+        },
+      );
       if (input) {
         input.value = "";
       }
@@ -805,7 +915,7 @@ const handleImportFileSelected = async (event) => {
       variant: "warning",
       confirmText: "Update",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmedUpdate) {
     if (input) {
@@ -826,18 +936,24 @@ const handleImportFileSelected = async (event) => {
   } catch (error) {
     if (error?.response) {
       await alertDialog(
-        getApiErrorMessage(error, "Dataset import preview failed. Please check file structure."),
+        getApiErrorMessage(
+          error,
+          "Dataset import preview failed. Please check file structure.",
+        ),
         {
           title: "Import Dataset",
           variant: "error",
-        }
+        },
       );
       if (input) {
         input.value = "";
       }
       return;
     }
-    console.warn("Import preview failed on DataList; continue with direct update import.", error);
+    console.warn(
+      "Import preview failed on DataList; continue with direct update import.",
+      error,
+    );
   }
 
   isImporting.value = true;
@@ -856,7 +972,8 @@ const handleImportFileSelected = async (event) => {
 
     await loadDataListData();
     const successMessageParts = [
-      response?.data?.message || `Dataset "${targetDatasetName}" imported successfully.`,
+      response?.data?.message ||
+        `Dataset "${targetDatasetName}" imported successfully.`,
     ];
     const successSummary = buildImportSuccessSummaryMessage(previewPayload);
     if (successSummary) {
@@ -872,7 +989,7 @@ const handleImportFileSelected = async (event) => {
       {
         title: "Import Dataset",
         variant: "error",
-      }
+      },
     );
   } finally {
     isImporting.value = false;
@@ -888,7 +1005,9 @@ const handleExportDataset = async (format = "json") => {
     return;
   }
 
-  const normalizedFormat = supportedExportFormats.includes(format) ? format : "json";
+  const normalizedFormat = supportedExportFormats.includes(format)
+    ? format
+    : "json";
   const datasetName = String(dbDetail.value?.name || dbName || "").trim();
   if (!datasetName) {
     await alertDialog("Dataset name is missing. Please reload and try again.", {
@@ -898,27 +1017,36 @@ const handleExportDataset = async (format = "json") => {
     return;
   }
 
-  const exportLabel = normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
-  const confirmed = await confirmDialog(`Export "${datasetName}" as ${exportLabel}?`, {
-    title: "Export Dataset",
-    variant: "warning",
-    confirmText: "Export",
-    cancelText: "Cancel",
-  });
+  const exportLabel =
+    normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
+  const confirmed = await confirmDialog(
+    `Export "${datasetName}" as ${exportLabel}?`,
+    {
+      title: "Export Dataset",
+      variant: "warning",
+      confirmText: "Export",
+      cancelText: "Cancel",
+    },
+  );
   if (!confirmed) {
     return;
   }
 
   isExporting.value = true;
   try {
-    const response = await exportDatasetByNameApi(datasetName, normalizedFormat, {
-      responseType: "blob",
-    });
+    const response = await exportDatasetByNameApi(
+      datasetName,
+      normalizedFormat,
+      {
+        responseType: "blob",
+      },
+    );
 
     const fallbackFileName = `${sanitizeDownloadFileStem(datasetName)}.${normalizedFormat}`;
     const fileName =
-      extractFileNameFromContentDisposition(response?.headers?.["content-disposition"]) ||
-      fallbackFileName;
+      extractFileNameFromContentDisposition(
+        response?.headers?.["content-disposition"],
+      ) || fallbackFileName;
     const mimeType =
       String(response?.headers?.["content-type"] || "").trim() ||
       getDatasetFileMimeType(normalizedFormat);
@@ -930,10 +1058,13 @@ const handleExportDataset = async (format = "json") => {
 
     triggerBrowserDownload(fileName, downloadPayload, mimeType);
   } catch (error) {
-    await alertDialog(getApiErrorMessage(error, "Dataset export failed. Please try again."), {
-      title: "Export Dataset",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Dataset export failed. Please try again."),
+      {
+        title: "Export Dataset",
+        variant: "error",
+      },
+    );
   } finally {
     isExporting.value = false;
   }
@@ -982,7 +1113,7 @@ const refreshIntentSearchSuggestions = async () => {
       queryText,
       intentSearchMode.value,
       80,
-      { timeout: 12000 }
+      { timeout: 12000 },
     );
     if (requestId !== intentSearchSuggestionRequestId.value) {
       return;
@@ -1084,9 +1215,14 @@ const moveIntentSuggestion = (direction) => {
 
 // handleIntentSearchEnter: Async helper function used by this page.
 const handleIntentSearchEnter = async () => {
-  if (showIntentSearchSuggestions.value && intentSearchSuggestions.value.length > 0) {
+  if (
+    showIntentSearchSuggestions.value &&
+    intentSearchSuggestions.value.length > 0
+  ) {
     const targetIndex =
-      activeIntentSuggestionIndex.value >= 0 ? activeIntentSuggestionIndex.value : 0;
+      activeIntentSuggestionIndex.value >= 0
+        ? activeIntentSuggestionIndex.value
+        : 0;
     const selected = intentSearchSuggestions.value[targetIndex];
     if (selected) {
       selectIntentSearchSuggestion(selected);
@@ -1117,7 +1253,7 @@ const filteredTags = computed(() => {
 
 // totalPages: Computed value derived from reactive state.
 const totalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredTags.value.length / tagsPerPage))
+  Math.max(1, Math.ceil(filteredTags.value.length / tagsPerPage)),
 );
 
 // startIndex: Computed value derived from reactive state.
@@ -1130,23 +1266,23 @@ const endIndex = computed(() => startIndex.value + tagsPerPage);
 
 // paginatedTags: Computed value derived from reactive state.
 const paginatedTags = computed(() =>
-  filteredTags.value.slice(startIndex.value, endIndex.value)
+  filteredTags.value.slice(startIndex.value, endIndex.value),
 );
 
 // startItem: Computed value derived from reactive state.
 const startItem = computed(() =>
-  filteredTags.value.length > 0 ? startIndex.value + 1 : 0
+  filteredTags.value.length > 0 ? startIndex.value + 1 : 0,
 );
 // endItem: Computed value derived from reactive state.
 const endItem = computed(() =>
-  Math.min(endIndex.value, filteredTags.value.length)
+  Math.min(endIndex.value, filteredTags.value.length),
 );
 
 // Compute the sliding window of visible pages
 const visiblePages = computed(() => {
   const total = totalPages.value;
   const current = tagCurrentPage.value;
-// State/helper used by this page.
+  // State/helper used by this page.
   let start, end;
 
   if (total <= maxVisiblePages) {
@@ -1221,7 +1357,8 @@ const syncListStateToRoute = () => {
     typeof route.query.search === "string" ? route.query.search : "";
   const currentSearchModeQuery =
     typeof route.query.searchMode === "string" ? route.query.searchMode : "";
-  const nextPageQuery = typeof nextQuery.page === "string" ? nextQuery.page : "";
+  const nextPageQuery =
+    typeof nextQuery.page === "string" ? nextQuery.page : "";
   const nextSearchQuery =
     typeof nextQuery.search === "string" ? nextQuery.search : "";
   const nextSearchModeQuery =
@@ -1281,17 +1418,22 @@ useClickOutside([], (event) => {
     isDataListSearchHelpOpen.value = false;
   }
 
-  if (isExportMenuOpen.value && !datalistExportMenuRef.value?.contains(target)) {
+  if (
+    isExportMenuOpen.value &&
+    !datalistExportMenuRef.value?.contains(target)
+  ) {
     isExportMenuOpen.value = false;
   }
 
   // 1. Intent Search Suggestions
-  if (showIntentSearchSuggestions.value && !intentSearchBoxRef.value?.contains(target)) {
+  if (
+    showIntentSearchSuggestions.value &&
+    !intentSearchBoxRef.value?.contains(target)
+  ) {
     isIntentSearchFocused.value = false;
     closeIntentSearchSuggestions();
   }
 });
-
 
 // openTagModal: Function handling page workflow.
 function openTagModal(dbName, tagName = null, options = {}) {
@@ -1327,7 +1469,7 @@ async function handleDeleteTag(tagName) {
       variant: "warning",
       confirmText: "Delete",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmed) {
     return;
@@ -1336,10 +1478,13 @@ async function handleDeleteTag(tagName) {
   try {
     const response = await deleteDatasetIntentByTagApi(dbName, tagName);
     if (response.status === 200) {
-      await alertDialog(response.data.message || "Intent deleted successfully.", {
-        title: "Delete Intent",
-        variant: "success",
-      });
+      await alertDialog(
+        response.data.message || "Intent deleted successfully.",
+        {
+          title: "Delete Intent",
+          variant: "success",
+        },
+      );
       rawData.value = rawData.value.filter((d) => d !== tagName);
     } else {
       await alertDialog("Failed to delete tag. Please try again.", {
@@ -1357,10 +1502,13 @@ async function handleDeleteTag(tagName) {
       return;
     }
     console.error("Failed to delete tag:", error);
-    await alertDialog(getApiErrorMessage(error, "Failed to delete tag. Please try again."), {
-      title: "Delete Intent",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Failed to delete tag. Please try again."),
+      {
+        title: "Delete Intent",
+        variant: "error",
+      },
+    );
   }
 }
 // goBack: Helper function used by this page.

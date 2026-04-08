@@ -13,14 +13,16 @@
                 </button>
               </div>
               <h1 class="top-title model-inline-title page-title-with-info">
-                <span class="page-title-text" :title="modelPageTitle">{{ modelPageTitle }}</span>
+                <span class="page-title-text" :title="modelPageTitle">{{
+                  modelPageTitle
+                }}</span>
                 <PageTitleInfo
                   aria-label="Model page information"
                   title="Model"
                   :lines="[
                     'Inspect model details, configuration, and source dataset.',
                     'Review performance dashboard and matrix data.',
-                    'Export report tables and chart images.'
+                    'Export report tables and chart images.',
                   ]"
                 />
               </h1>
@@ -40,13 +42,21 @@
                   <div class="model-details-header">
                     <h3>Model Details:</h3>
                     <div class="model-header-actions">
-                      <button class="model-action-button action icon-only-button" aria-label="Use in chat"
-                        data-tooltip="Chat" @click="goToChatWithModel">
+                      <button
+                        class="model-action-button action icon-only-button"
+                        aria-label="Use in chat"
+                        data-tooltip="Chat"
+                        @click="goToChatWithModel"
+                      >
                         <AppIcon name="chat" />
                       </button>
 
-                      <button class="model-action-button delete icon-only-button" aria-label="Delete model"
-                        data-tooltip="Delete Model" @click="deleteModel">
+                      <button
+                        class="model-action-button delete icon-only-button"
+                        aria-label="Delete model"
+                        data-tooltip="Delete Model"
+                        @click="deleteModel"
+                      >
                         <AppIcon name="delete" />
                       </button>
                     </div>
@@ -58,7 +68,10 @@
                     </p>
                     <p class="model-detail-item">
                       <strong>Source Dataset:</strong>
-                      <span class="model-detail-value-text" :title="model.dataset_name">
+                      <span
+                        class="model-detail-value-text"
+                        :title="model.dataset_name"
+                      >
                         {{ model.dataset_name }}
                       </span>
                     </p>
@@ -70,13 +83,19 @@
                       <strong>Classifier:</strong>
                       {{
                         getModelTypeLabel(
-                          fullTrainingConfiguration.model_type || model.model_type || "N/A"
+                          fullTrainingConfiguration.model_type ||
+                            model.model_type ||
+                            "N/A",
                         )
                       }}
                     </p>
                     <p class="model-detail-item">
                       <strong>Version:</strong>
-                      {{ fullTrainingConfiguration.version || model.version || "N/A" }}
+                      {{
+                        fullTrainingConfiguration.version ||
+                        model.version ||
+                        "N/A"
+                      }}
                     </p>
                     <p class="model-detail-item">
                       <strong>Total Intents:</strong>
@@ -88,8 +107,11 @@
                     </p>
                     <div class="model-detail-item model-detail-config-item">
                       <strong>Training Configuration:</strong>
-                      <button type="button" class="metrics-toolbar-button config-detail-trigger"
-                        @click.stop="openConfigurationDetailsModal">
+                      <button
+                        type="button"
+                        class="metrics-toolbar-button config-detail-trigger"
+                        @click.stop="openConfigurationDetailsModal"
+                      >
                         Details
                       </button>
                     </div>
@@ -97,14 +119,23 @@
                 </div>
 
                 <Teleport to="body">
-                  <div v-if="isConfigurationDetailsModalOpen" class="model-config-modal-overlay"
-                    role="dialog" aria-modal="true" aria-label="Training configuration details"
-                    @click.self="closeConfigurationDetailsModal">
+                  <div
+                    v-if="isConfigurationDetailsModalOpen"
+                    class="model-config-modal-overlay"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Training configuration details"
+                    @click.self="closeConfigurationDetailsModal"
+                  >
                     <div class="model-config-modal">
                       <div class="model-config-modal-header">
                         <h3>Training Configuration</h3>
-                        <button type="button" class="model-config-modal-close" aria-label="Close configuration details"
-                          @click="closeConfigurationDetailsModal">
+                        <button
+                          type="button"
+                          class="model-config-modal-close"
+                          aria-label="Close configuration details"
+                          @click="closeConfigurationDetailsModal"
+                        >
                           <i class="mdi mdi-close" aria-hidden="true"></i>
                         </button>
                       </div>
@@ -112,40 +143,97 @@
                         {{ configurationModalSubtitle }}
                       </p>
                       <div v-if="hasTrainingConfiguration" class="config-grid">
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.data_config)" class="config-card">
+                        <div
+                          v-if="
+                            isObjectWithKeys(
+                              fullTrainingConfiguration.data_config,
+                            )
+                          "
+                          class="config-card"
+                        >
                           <p class="config-card-title">data_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.data_config) }}</pre>
+                          <pre class="config-json">{{
+                            formatJson(fullTrainingConfiguration.data_config)
+                          }}</pre>
                         </div>
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.model_config)" class="config-card">
+                        <div
+                          v-if="
+                            isObjectWithKeys(
+                              fullTrainingConfiguration.model_config,
+                            )
+                          "
+                          class="config-card"
+                        >
                           <p class="config-card-title">model_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.model_config) }}</pre>
+                          <pre class="config-json">{{
+                            formatJson(fullTrainingConfiguration.model_config)
+                          }}</pre>
                         </div>
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.training_config)" class="config-card">
+                        <div
+                          v-if="
+                            isObjectWithKeys(
+                              fullTrainingConfiguration.training_config,
+                            )
+                          "
+                          class="config-card"
+                        >
                           <p class="config-card-title">training_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.training_config) }}</pre>
+                          <pre class="config-json">{{
+                            formatJson(
+                              fullTrainingConfiguration.training_config,
+                            )
+                          }}</pre>
                         </div>
-                        <div v-if="isObjectWithKeys(fullTrainingConfiguration.oversampler_config)" class="config-card">
+                        <div
+                          v-if="
+                            isObjectWithKeys(
+                              fullTrainingConfiguration.oversampler_config,
+                            )
+                          "
+                          class="config-card"
+                        >
                           <p class="config-card-title">oversampler_config</p>
-                          <pre class="config-json">{{ formatJson(fullTrainingConfiguration.oversampler_config) }}</pre>
+                          <pre class="config-json">{{
+                            formatJson(
+                              fullTrainingConfiguration.oversampler_config,
+                            )
+                          }}</pre>
                         </div>
                       </div>
                       <p v-else class="config-empty-state">
-                        No training configuration details are available for this model.
+                        No training configuration details are available for this
+                        model.
                       </p>
                       <div class="model-config-modal-footer">
-                        <button type="button" class="metrics-toolbar-button"
-                          @click="closeConfigurationDetailsModal">Close</button>
+                        <button
+                          type="button"
+                          class="metrics-toolbar-button"
+                          @click="closeConfigurationDetailsModal"
+                        >
+                          Close
+                        </button>
                       </div>
                     </div>
                   </div>
                 </Teleport>
 
-                <div v-if="performance" class="detail-card section-container"
-                  :class="{ collapsed: collapsedPerformanceSections.dashboard }">
-                  <div class="section-header performance-section-header" role="button" tabindex="0"
+                <div
+                  v-if="performance"
+                  class="detail-card section-container"
+                  :class="{ collapsed: collapsedPerformanceSections.dashboard }"
+                >
+                  <div
+                    class="section-header performance-section-header"
+                    role="button"
+                    tabindex="0"
                     @click="togglePerformanceSection('dashboard')"
-                    @keydown.enter.prevent="togglePerformanceSection('dashboard')"
-                    @keydown.space.prevent="togglePerformanceSection('dashboard')">
+                    @keydown.enter.prevent="
+                      togglePerformanceSection('dashboard')
+                    "
+                    @keydown.space.prevent="
+                      togglePerformanceSection('dashboard')
+                    "
+                  >
                     <h3>Performance Dashboard</h3>
                     <span class="section-toggle-icon" aria-hidden="true">
                       <i class="mdi mdi-chevron-down"></i>
@@ -153,15 +241,26 @@
                   </div>
 
                   <div class="section-content performance-section-content">
-                    <IntentMetricsCharts :rows="performanceRows" :overview="metricsOverview" :show-header="false" />
+                    <IntentMetricsCharts
+                      :rows="performanceRows"
+                      :overview="metricsOverview"
+                      :show-header="false"
+                    />
                   </div>
                 </div>
-                <div v-if="performance" class="detail-card section-container"
-                  :class="{ collapsed: collapsedPerformanceSections.matrix }">
-                  <div class="section-header performance-section-header" role="button" tabindex="0"
+                <div
+                  v-if="performance"
+                  class="detail-card section-container"
+                  :class="{ collapsed: collapsedPerformanceSections.matrix }"
+                >
+                  <div
+                    class="section-header performance-section-header"
+                    role="button"
+                    tabindex="0"
                     @click="togglePerformanceSection('matrix')"
                     @keydown.enter.prevent="togglePerformanceSection('matrix')"
-                    @keydown.space.prevent="togglePerformanceSection('matrix')">
+                    @keydown.space.prevent="togglePerformanceSection('matrix')"
+                  >
                     <h3>Performance Matrix</h3>
                     <span class="section-toggle-icon" aria-hidden="true">
                       <i class="mdi mdi-chevron-down"></i>
@@ -169,19 +268,33 @@
                   </div>
 
                   <div class="section-content performance-section-content">
-                    <p v-if="accuracy !== null" class="performance-overall-accuracy">
+                    <p
+                      v-if="accuracy !== null"
+                      class="performance-overall-accuracy"
+                    >
                       Overall Accuracy: {{ (accuracy * 100).toFixed(2) }}%
                     </p>
                     <div class="table-responsive metrics-table-wrap">
                       <div class="table-header table-header-inline">
                         <p><strong>Performance Summary:</strong></p>
-                        <span class="performance-summary-export-wrap" data-tooltip="Export">
-                          <button type="button"
+                        <span
+                          class="performance-summary-export-wrap"
+                          data-tooltip="Export"
+                        >
+                          <button
+                            type="button"
                             class="metrics-toolbar-button menu-toggle icon-only-button performance-summary-export-btn"
                             aria-label="Export performance summary as PNG"
-                            :disabled="!canExportPerformanceSummary || isExportingPerformanceSummaryPng"
-                            @click="handlePerformanceSummaryExportPng">
-                            <i class="mdi mdi-export-variant" aria-hidden="true"></i>
+                            :disabled="
+                              !canExportPerformanceSummary ||
+                              isExportingPerformanceSummaryPng
+                            "
+                            @click="handlePerformanceSummaryExportPng"
+                          >
+                            <i
+                              class="mdi mdi-export-variant"
+                              aria-hidden="true"
+                            ></i>
                           </button>
                         </span>
                       </div>
@@ -207,7 +320,7 @@
                             <td>{{ key }}</td>
                             <td>{{ format(stats.precision) }}</td>
                             <td>{{ format(stats.recall) }}</td>
-                            <td>{{ format(stats['f1-score']) }}</td>
+                            <td>{{ format(stats["f1-score"]) }}</td>
                             <td>{{ stats.support ?? "N/A" }}</td>
                           </tr>
                         </tbody>
@@ -217,61 +330,134 @@
                         <div class="performance-table-toolbar">
                           <div class="performance-search-input">
                             <i class="mdi mdi-magnify" aria-hidden="true"></i>
-                            <input v-model.trim="performanceSearchQuery" type="text"
-                              placeholder="Search class or intent" aria-label="Search performance details" />
+                            <input
+                              v-model.trim="performanceSearchQuery"
+                              type="text"
+                              placeholder="Search class or intent"
+                              aria-label="Search performance details"
+                            />
                           </div>
 
-                          <div ref="performanceSortKeyMenuRef" class="file-menu-wrapper performance-filter-menu"
-                            @click.stop>
-                            <button type="button" class="metrics-toolbar-button menu-toggle performance-filter-trigger"
-                              @click.stop="togglePerformanceSortKeyMenu">
-                              <span>{{ selectedPerformanceSortOptionLabel }}</span>
-                              <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                          <div
+                            ref="performanceSortKeyMenuRef"
+                            class="file-menu-wrapper performance-filter-menu"
+                            @click.stop
+                          >
+                            <button
+                              type="button"
+                              class="metrics-toolbar-button menu-toggle performance-filter-trigger"
+                              @click.stop="togglePerformanceSortKeyMenu"
+                            >
+                              <span>{{
+                                selectedPerformanceSortOptionLabel
+                              }}</span>
+                              <i
+                                class="mdi mdi-chevron-down"
+                                aria-hidden="true"
+                              ></i>
                             </button>
 
-                            <div v-if="isPerformanceSortKeyMenuOpen" class="file-menu performance-filter-options">
-                              <button v-for="option in performanceSortOptions" :key="`perf-sort-${option.value}`"
-                                type="button" class="file-menu-item performance-filter-option"
-                                :class="{ active: option.value === performanceSortKey }"
-                                @click.stop="selectPerformanceSortKey(option.value)">
+                            <div
+                              v-if="isPerformanceSortKeyMenuOpen"
+                              class="file-menu performance-filter-options"
+                            >
+                              <button
+                                v-for="option in performanceSortOptions"
+                                :key="`perf-sort-${option.value}`"
+                                type="button"
+                                class="file-menu-item performance-filter-option"
+                                :class="{
+                                  active: option.value === performanceSortKey,
+                                }"
+                                @click.stop="
+                                  selectPerformanceSortKey(option.value)
+                                "
+                              >
                                 <span>{{ option.label }}</span>
-                                <i class="mdi mdi-check" :class="{ visible: option.value === performanceSortKey }"
-                                  aria-hidden="true"></i>
+                                <i
+                                  class="mdi mdi-check"
+                                  :class="{
+                                    visible:
+                                      option.value === performanceSortKey,
+                                  }"
+                                  aria-hidden="true"
+                                ></i>
                               </button>
                             </div>
                           </div>
 
-                          <button type="button" class="metrics-toolbar-button" @click="togglePerformanceSortDirection">
-                            {{ performanceSortDirection === "asc" ? "Low to high" : "High to low" }}
+                          <button
+                            type="button"
+                            class="metrics-toolbar-button"
+                            @click="togglePerformanceSortDirection"
+                          >
+                            {{
+                              performanceSortDirection === "asc"
+                                ? "Low to high"
+                                : "High to low"
+                            }}
                           </button>
 
-                          <div ref="performanceExportMenuRef" class="file-menu-wrapper perf-export-menu" @click.stop>
-                            <button type="button"
+                          <div
+                            ref="performanceExportMenuRef"
+                            class="file-menu-wrapper perf-export-menu"
+                            @click.stop
+                          >
+                            <button
+                              type="button"
                               class="metrics-toolbar-button metrics-toolbar-button-primary menu-toggle"
-                              :disabled="!canExportPerformance" @click.stop="togglePerformanceExportMenu">
-                              <i class="mdi mdi-export-variant" aria-hidden="true"></i>
+                              :disabled="!canExportPerformance"
+                              @click.stop="togglePerformanceExportMenu"
+                            >
+                              <i
+                                class="mdi mdi-export-variant"
+                                aria-hidden="true"
+                              ></i>
                               Export
-                              <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                              <i
+                                class="mdi mdi-chevron-down"
+                                aria-hidden="true"
+                              ></i>
                             </button>
 
-                            <div v-if="isPerformanceExportMenuOpen" class="file-menu">
-                              <button class="file-menu-item" :disabled="!canExportPerformance"
-                                @click.stop="selectPerformanceExportFormat('xlsx')">
+                            <div
+                              v-if="isPerformanceExportMenuOpen"
+                              class="file-menu"
+                            >
+                              <button
+                                class="file-menu-item"
+                                :disabled="!canExportPerformance"
+                                @click.stop="
+                                  selectPerformanceExportFormat('xlsx')
+                                "
+                              >
                                 XLSX
                               </button>
-                              <button class="file-menu-item" :disabled="!canExportPerformance"
-                                @click.stop="selectPerformanceExportFormat('png')">
+                              <button
+                                class="file-menu-item"
+                                :disabled="!canExportPerformance"
+                                @click.stop="
+                                  selectPerformanceExportFormat('png')
+                                "
+                              >
                                 PNG
                               </button>
-                              <button class="file-menu-item" :disabled="!canExportPerformance"
-                                @click.stop="selectPerformanceExportFormat('csv')">
+                              <button
+                                class="file-menu-item"
+                                :disabled="!canExportPerformance"
+                                @click.stop="
+                                  selectPerformanceExportFormat('csv')
+                                "
+                              >
                                 CSV
                               </button>
                             </div>
                           </div>
                         </div>
                       </div>
-                      <table class="data-table metrics-table metrics-detail-table">
+                      <table
+                        class="data-table metrics-table metrics-detail-table"
+                      >
                         <colgroup>
                           <col class="metrics-col-class" />
                           <col class="metrics-col-intent" />
@@ -291,7 +477,10 @@
                           </tr>
                         </thead>
                         <tbody>
-                          <tr v-for="row in sortedPerformanceRows" :key="`perf-${row.classId}-${row.label}`">
+                          <tr
+                            v-for="row in sortedPerformanceRows"
+                            :key="`perf-${row.classId}-${row.label}`"
+                          >
                             <td>{{ row.classId }}</td>
                             <td>{{ row.label }}</td>
                             <td>{{ format(row.precision) }}</td>
@@ -307,10 +496,16 @@
                           <p><strong>Confusion Matrix:</strong></p>
                           <div class="confusion-toolbar">
                             <label for="confusion-top-k">Top intents</label>
-                            <select id="confusion-top-k" v-model.number="confusionTopK"
-                              class="metrics-control-select metrics-control-select-small">
-                              <option v-for="size in confusionTopKOptions" :key="`confusion-size-${size}`"
-                                :value="size">
+                            <select
+                              id="confusion-top-k"
+                              v-model.number="confusionTopK"
+                              class="metrics-control-select metrics-control-select-small"
+                            >
+                              <option
+                                v-for="size in confusionTopKOptions"
+                                :key="`confusion-size-${size}`"
+                                :value="size"
+                              >
                                 {{ size }}
                               </option>
                             </select>
@@ -325,20 +520,33 @@
                             <thead>
                               <tr>
                                 <th class="confusion-sticky-col">Intent</th>
-                                <th v-for="column in confusionColumnHeaders" :key="`conf-col-${column.index}`">
+                                <th
+                                  v-for="column in confusionColumnHeaders"
+                                  :key="`conf-col-${column.index}`"
+                                >
                                   C{{ column.classId }}
                                 </th>
                               </tr>
                             </thead>
                             <tbody>
-                              <tr v-for="row in confusionDisplayRows" :key="`conf-row-${row.index}`">
+                              <tr
+                                v-for="row in confusionDisplayRows"
+                                :key="`conf-row-${row.index}`"
+                              >
                                 <td class="confusion-sticky-col">
-                                  <span class="confusion-class-chip">C{{ row.classId }}</span>
-                                  <span class="confusion-intent-label">{{ row.label }}</span>
+                                  <span class="confusion-class-chip"
+                                    >C{{ row.classId }}</span
+                                  >
+                                  <span class="confusion-intent-label">{{
+                                    row.label
+                                  }}</span>
                                 </td>
-                                <td v-for="cell in row.cells" :key="`conf-cell-${row.index}-${cell.index}`"
+                                <td
+                                  v-for="cell in row.cells"
+                                  :key="`conf-cell-${row.index}-${cell.index}`"
                                   :style="getConfusionCellStyle(cell.value)"
-                                  :title="`True: ${row.label}\nPredicted: ${cell.label}\nCount: ${cell.value}`">
+                                  :title="`True: ${row.label}\nPredicted: ${cell.label}\nCount: ${cell.value}`"
+                                >
                                   {{ cell.value }}
                                 </td>
                               </tr>
@@ -347,7 +555,8 @@
                         </div>
                       </template>
                       <p v-else class="confusion-empty-text">
-                        Confusion matrix is not available in this model metrics response.
+                        Confusion matrix is not available in this model metrics
+                        response.
                       </p>
                     </div>
                   </div>
@@ -360,11 +569,12 @@
                     Back
                   </button>
                   <h2 class="text-center error-text">
-                    {{ modelLoadError || "Error Occurred! Cannot Load or Find the model. Please go back." }}
+                    {{
+                      modelLoadError ||
+                      "Error Occurred! Cannot Load or Find the model. Please go back."
+                    }}
                   </h2>
-                  <button class="back-btn" @click="loadModelData">
-                    Retry
-                  </button>
+                  <button class="back-btn" @click="loadModelData">Retry</button>
                 </div>
               </div>
             </div>
@@ -527,7 +737,7 @@ const applyMetricsPayload = (rawMetrics) => {
 
 // Derived model configuration and resolved labels used by detail cards.
 const fullTrainingConfiguration = computed(() =>
-  buildTrainingConfiguration(model.value || {})
+  buildTrainingConfiguration(model.value || {}),
 );
 
 // hasTrainingConfiguration: Computed value derived from reactive state.
@@ -543,20 +753,18 @@ const configurationModalSubtitle = computed(() => {
     resolveModelIdentifier(model.value, routeModelId.value) ||
     "N/A";
   const versionLabel =
-    fullTrainingConfiguration.value?.version ||
-    model.value?.version ||
-    "N/A";
+    fullTrainingConfiguration.value?.version || model.value?.version || "N/A";
   return `Model: ${modelLabel} • Version: ${versionLabel}`;
 });
 
 // resolvedOversamplerLabel: Computed value derived from reactive state.
 const resolvedOversamplerLabel = computed(() =>
-  resolveOversamplerLabel(fullTrainingConfiguration.value, model.value)
+  resolveOversamplerLabel(fullTrainingConfiguration.value, model.value),
 );
 
 // totalIntentCount: Computed value derived from reactive state.
 const totalIntentCount = computed(() =>
-  resolveTotalIntentCount(model.value, performance.value)
+  resolveTotalIntentCount(model.value, performance.value),
 );
 
 // performanceRows: Computed value derived from reactive state.
@@ -564,12 +772,15 @@ const performanceRows = computed(() => buildPerformanceRows(performance.value));
 
 // normalizedPerformanceSearchQuery: Computed value derived from reactive state.
 const normalizedPerformanceSearchQuery = computed(() =>
-  normalizePerformanceSearchQuery(performanceSearchQuery.value)
+  normalizePerformanceSearchQuery(performanceSearchQuery.value),
 );
 
 // filteredPerformanceRows: Computed value derived from reactive state.
 const filteredPerformanceRows = computed(() => {
-  return filterPerformanceRows(performanceRows.value, normalizedPerformanceSearchQuery.value);
+  return filterPerformanceRows(
+    performanceRows.value,
+    normalizedPerformanceSearchQuery.value,
+  );
 });
 
 // sortedPerformanceRows: Computed value derived from reactive state.
@@ -577,13 +788,15 @@ const sortedPerformanceRows = computed(() => {
   return sortPerformanceRows(
     filteredPerformanceRows.value,
     performanceSortKey.value || "classId",
-    performanceSortDirection.value
+    performanceSortDirection.value,
   );
 });
 
 // selectedPerformanceSortOptionLabel: Computed value derived from reactive state.
 const selectedPerformanceSortOptionLabel = computed(() => {
-  const matched = performanceSortOptions.find((option) => option.value === performanceSortKey.value);
+  const matched = performanceSortOptions.find(
+    (option) => option.value === performanceSortKey.value,
+  );
   return matched?.label || "Class ID";
 });
 
@@ -596,12 +809,18 @@ useClickOutside([], (event) => {
   if (!(target instanceof Element)) return;
 
   // 1. Performance Sort Menu
-  if (isPerformanceSortKeyMenuOpen.value && !performanceSortKeyMenuRef.value?.contains(target)) {
+  if (
+    isPerformanceSortKeyMenuOpen.value &&
+    !performanceSortKeyMenuRef.value?.contains(target)
+  ) {
     isPerformanceSortKeyMenuOpen.value = false;
   }
 
   // 2. Performance Export Menu
-  if (isPerformanceExportMenuOpen.value && !performanceExportMenuRef.value?.contains(target)) {
+  if (
+    isPerformanceExportMenuOpen.value &&
+    !performanceExportMenuRef.value?.contains(target)
+  ) {
     isPerformanceExportMenuOpen.value = false;
   }
 });
@@ -612,7 +831,7 @@ const hasConfusionMatrix = computed(
     Array.isArray(confusionMatrixValues.value) &&
     confusionMatrixValues.value.length > 0 &&
     Array.isArray(confusionMatrixLabels.value) &&
-    confusionMatrixLabels.value.length > 0
+    confusionMatrixLabels.value.length > 0,
 );
 
 // resolvedConfusionTopK: Computed value derived from reactive state.
@@ -636,7 +855,9 @@ const confusionMetaRows = computed(() => {
 
   return confusionMatrixLabels.value.map((label, index) => {
     const normalizedLabel = String(label || "");
-    const matchedRow = performanceRows.value.find((row) => row.label === normalizedLabel);
+    const matchedRow = performanceRows.value.find(
+      (row) => row.label === normalizedLabel,
+    );
     return {
       index,
       label: normalizedLabel,
@@ -655,7 +876,8 @@ const selectedConfusionMeta = computed(() => {
   return confusionMetaRows.value
     .slice()
     .sort((a, b) => {
-      const supportDelta = toFiniteNumber(b.support, 0) - toFiniteNumber(a.support, 0);
+      const supportDelta =
+        toFiniteNumber(b.support, 0) - toFiniteNumber(a.support, 0);
       if (supportDelta !== 0) {
         return supportDelta;
       }
@@ -678,7 +900,10 @@ const confusionDisplayRows = computed(() => {
     const cells = selectedConfusionMeta.value.map((columnMeta) => ({
       index: columnMeta.index,
       label: columnMeta.label,
-      value: Math.max(0, Math.round(toFiniteNumber(matrixRow[columnMeta.index], 0))),
+      value: Math.max(
+        0,
+        Math.round(toFiniteNumber(matrixRow[columnMeta.index], 0)),
+      ),
     }));
 
     return {
@@ -692,7 +917,9 @@ const confusionDisplayRows = computed(() => {
 
 // confusionMaxCellValue: Computed value derived from reactive state.
 const confusionMaxCellValue = computed(() => {
-  const values = confusionDisplayRows.value.flatMap((row) => row.cells.map((cell) => cell.value));
+  const values = confusionDisplayRows.value.flatMap((row) =>
+    row.cells.map((cell) => cell.value),
+  );
   const max = Math.max(...values, 0);
   return max > 0 ? max : 1;
 });
@@ -729,7 +956,10 @@ const writeModelSnapshot = (modelIdentifier, payload) => {
     return;
   }
 
-  const existing = readSessionStorageJson(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY, {});
+  const existing = readSessionStorageJson(
+    MODEL_DETAIL_SNAPSHOT_STORAGE_KEY,
+    {},
+  );
   const next = {
     ...(existing && typeof existing === "object" ? existing : {}),
     [targetId]: {
@@ -791,7 +1021,10 @@ const loadModelData = async () => {
     }
     try {
       const response = await request();
-      const matched = findModelById(extractModelList(response?.data), requestModelId);
+      const matched = findModelById(
+        extractModelList(response?.data),
+        requestModelId,
+      );
       if (matched) {
         resolvedModel = matched;
       }
@@ -814,7 +1047,10 @@ const loadModelData = async () => {
     }
   } catch (error) {
     detailFetchError = error;
-    console.error("There was an error fetching the model detail endpoint!", error);
+    console.error(
+      "There was an error fetching the model detail endpoint!",
+      error,
+    );
   }
 
   if (sequence !== activeLoadSequence) {
@@ -833,7 +1069,7 @@ const loadModelData = async () => {
     } else if (detailFetchError) {
       modelLoadError.value = getApiErrorMessage(
         detailFetchError,
-        "Unable to load model details. Please check backend connection and retry."
+        "Unable to load model details. Please check backend connection and retry.",
       );
     } else {
       modelLoadError.value = "Model details are not available yet.";
@@ -844,7 +1080,9 @@ const loadModelData = async () => {
   applyMetricsPayload(model.value?.metrics);
 
   try {
-    const response = await fetchModelMetricsApi(requestModelId, { timeout: 12000 });
+    const response = await fetchModelMetricsApi(requestModelId, {
+      timeout: 12000,
+    });
     if (sequence === activeLoadSequence) {
       applyMetricsPayload(response?.data);
     }
@@ -859,7 +1097,7 @@ watch(
     isConfigurationDetailsModalOpen.value = false;
     loadModelData();
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 // format: Function handling page workflow.
@@ -985,7 +1223,7 @@ function getPerformanceSummaryExportRows() {
 
 // canExportPerformanceSummary: Computed value derived from reactive state.
 const canExportPerformanceSummary = computed(
-  () => getPerformanceSummaryExportRows().length > 0
+  () => getPerformanceSummaryExportRows().length > 0,
 );
 
 // escapeCsvField: Function handling page workflow.
@@ -994,7 +1232,7 @@ function escapeCsvField(value) {
   if (!/[",\n]/.test(text)) {
     return text;
   }
-  return `"${text.replace(/"/g, "\"\"")}"`;
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
 // exportPerformanceDetailsCsv: Function handling page workflow.
@@ -1004,7 +1242,14 @@ function exportPerformanceDetailsCsv() {
     return;
   }
 
-  const header = ["Class", "Intent", "Precision", "Recall", "F1-Score", "Support"];
+  const header = [
+    "Class",
+    "Intent",
+    "Precision",
+    "Recall",
+    "F1-Score",
+    "Support",
+  ];
   const csvLines = [
     header.join(","),
     ...rows.map((row) =>
@@ -1017,13 +1262,14 @@ function exportPerformanceDetailsCsv() {
         Math.round(toFiniteNumber(row.support, 0)),
       ]
         .map((field) => escapeCsvField(field))
-        .join(",")
+        .join(","),
     ),
   ];
 
   const csvContent = csvLines.join("\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value) || "model";
+  const modelIdentifier =
+    resolveModelIdentifier(model.value, routeModelId.value) || "model";
   downloadBlob(blob, `${modelIdentifier}-performance-details.csv`);
 }
 
@@ -1124,7 +1370,7 @@ function buildXlsxBlob(headers, rows) {
       { name: "xl/worksheets/sheet1.xml", data: sheetXml },
       { name: "xl/styles.xml", data: stylesXml },
     ],
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   );
 }
 
@@ -1135,7 +1381,14 @@ function exportPerformanceDetailsXlsx() {
     return;
   }
 
-  const headers = ["Class", "Intent", "Precision", "Recall", "F1-Score", "Support"];
+  const headers = [
+    "Class",
+    "Intent",
+    "Precision",
+    "Recall",
+    "F1-Score",
+    "Support",
+  ];
   const bodyRows = rows.map((row) => [
     row.classId,
     row.label,
@@ -1146,7 +1399,8 @@ function exportPerformanceDetailsXlsx() {
   ]);
 
   const blob = buildXlsxBlob(headers, bodyRows);
-  const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value) || "model";
+  const modelIdentifier =
+    resolveModelIdentifier(model.value, routeModelId.value) || "model";
   downloadBlob(blob, `${modelIdentifier}-performance-details.xlsx`);
 }
 
@@ -1219,14 +1473,19 @@ async function exportPerformanceDetailsPng() {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
 
-  const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value) || "model";
+  const modelIdentifier =
+    resolveModelIdentifier(model.value, routeModelId.value) || "model";
   const exportedAt = new Date().toLocaleString();
   context.fillStyle = "#111827";
   context.font = "700 20px 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillText("Performance Details", paddingX, paddingY + 24);
   context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillStyle = "#4b5563";
-  context.fillText(`Model: ${modelIdentifier} • Exported: ${exportedAt}`, paddingX, paddingY + 44);
+  context.fillText(
+    `Model: ${modelIdentifier} • Exported: ${exportedAt}`,
+    paddingX,
+    paddingY + 44,
+  );
 
   const tableLeft = paddingX;
   const tableTop = paddingY + titleHeight;
@@ -1273,7 +1532,11 @@ async function exportPerformanceDetailsPng() {
     let cellX = tableLeft;
     columns.forEach((column) => {
       let cellValue = "";
-      if (column.key === "precision" || column.key === "recall" || column.key === "f1") {
+      if (
+        column.key === "precision" ||
+        column.key === "recall" ||
+        column.key === "f1"
+      ) {
         cellValue = Number(toFiniteNumber(row[column.key], 0)).toFixed(3);
       } else if (column.key === "support" || column.key === "classId") {
         cellValue = String(Math.round(toFiniteNumber(row[column.key], 0)));
@@ -1288,14 +1551,20 @@ async function exportPerformanceDetailsPng() {
         const textX = cellX + (column.width - valueWidth) / 2;
         context.fillText(cellValue, textX, y + 25);
       } else {
-        const truncated = measureTruncatedText(context, cellValue, column.width - textPadding * 2);
+        const truncated = measureTruncatedText(
+          context,
+          cellValue,
+          column.width - textPadding * 2,
+        );
         context.fillText(truncated, cellX + textPadding, y + 25);
       }
       cellX += column.width;
     });
   });
 
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
+  const blob = await new Promise((resolve) =>
+    canvas.toBlob(resolve, "image/png", 1),
+  );
   if (!(blob instanceof Blob)) {
     throw new Error("Unable to export image.");
   }
@@ -1346,14 +1615,19 @@ async function exportPerformanceSummaryPng() {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
 
-  const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value) || "model";
+  const modelIdentifier =
+    resolveModelIdentifier(model.value, routeModelId.value) || "model";
   const exportedAt = new Date().toLocaleString();
   context.fillStyle = "#111827";
   context.font = "700 20px 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillText("Performance Summary", paddingX, paddingY + 24);
   context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillStyle = "#4b5563";
-  context.fillText(`Model: ${modelIdentifier} • Exported: ${exportedAt}`, paddingX, paddingY + 44);
+  context.fillText(
+    `Model: ${modelIdentifier} • Exported: ${exportedAt}`,
+    paddingX,
+    paddingY + 44,
+  );
 
   const tableLeft = paddingX;
   const tableTop = paddingY + titleHeight;
@@ -1402,8 +1676,15 @@ async function exportPerformanceSummaryPng() {
       if (column.key === "label") {
         cellValue = String(row.label ?? "");
       } else if (column.key === "support") {
-        cellValue = row.support === null ? "N/A" : String(Math.round(toFiniteNumber(row.support, 0)));
-      } else if (column.key === "precision" || column.key === "recall" || column.key === "f1") {
+        cellValue =
+          row.support === null
+            ? "N/A"
+            : String(Math.round(toFiniteNumber(row.support, 0)));
+      } else if (
+        column.key === "precision" ||
+        column.key === "recall" ||
+        column.key === "f1"
+      ) {
         cellValue =
           row[column.key] === null
             ? "N/A"
@@ -1417,14 +1698,20 @@ async function exportPerformanceSummaryPng() {
         const textX = cellX + (column.width - valueWidth) / 2;
         context.fillText(cellValue, textX, y + 25);
       } else {
-        const truncated = measureTruncatedText(context, cellValue, column.width - textPadding * 2);
+        const truncated = measureTruncatedText(
+          context,
+          cellValue,
+          column.width - textPadding * 2,
+        );
         context.fillText(truncated, cellX + textPadding, y + 25);
       }
       cellX += column.width;
     });
   });
 
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1));
+  const blob = await new Promise((resolve) =>
+    canvas.toBlob(resolve, "image/png", 1),
+  );
   if (!(blob instanceof Blob)) {
     throw new Error("Unable to export image.");
   }
@@ -1442,10 +1729,13 @@ async function handlePerformanceSummaryExportPng() {
     await exportPerformanceSummaryPng();
   } catch (error) {
     console.error("Failed to export performance summary image:", error);
-    await alertDialog(getApiErrorMessage(error, "Failed to export performance summary image."), {
-      title: "Export",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Failed to export performance summary image."),
+      {
+        title: "Export",
+        variant: "error",
+      },
+    );
   } finally {
     isExportingPerformanceSummaryPng.value = false;
   }
@@ -1488,10 +1778,16 @@ async function handlePerformanceExport(formatInput = "xlsx") {
       await exportPerformanceDetailsPng();
     } catch (error) {
       console.error("Failed to export performance details image:", error);
-      await alertDialog(getApiErrorMessage(error, "Failed to export performance details image."), {
-        title: "Export",
-        variant: "error",
-      });
+      await alertDialog(
+        getApiErrorMessage(
+          error,
+          "Failed to export performance details image.",
+        ),
+        {
+          title: "Export",
+          variant: "error",
+        },
+      );
     }
   }
 }
@@ -1499,7 +1795,10 @@ async function handlePerformanceExport(formatInput = "xlsx") {
 // getConfusionCellStyle: Function handling page workflow.
 function getConfusionCellStyle(value) {
   const numericValue = Math.max(0, toFiniteNumber(value, 0));
-  const ratio = Math.max(0, Math.min(1, numericValue / confusionMaxCellValue.value));
+  const ratio = Math.max(
+    0,
+    Math.min(1, numericValue / confusionMaxCellValue.value),
+  );
   const alpha = ratio === 0 ? 0.06 : 0.16 + ratio * 0.66;
   return {
     backgroundColor: `rgba(22, 101, 52, ${alpha.toFixed(3)})`,
@@ -1510,7 +1809,10 @@ function getConfusionCellStyle(value) {
 
 // deleteModel: Async function handling page workflow.
 async function deleteModel() {
-  const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value);
+  const modelIdentifier = resolveModelIdentifier(
+    model.value,
+    routeModelId.value,
+  );
   const modelLabel =
     model.value?.display_name ||
     model.value?.name ||
@@ -1532,7 +1834,7 @@ async function deleteModel() {
       variant: "warning",
       confirmText: "Delete",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmed) {
     return;
@@ -1543,7 +1845,10 @@ async function deleteModel() {
     try {
       await purgeChatHistoryForModel(modelIdentifier);
     } catch (cleanupError) {
-      console.warn("Failed to remove related chat history after model delete.", cleanupError);
+      console.warn(
+        "Failed to remove related chat history after model delete.",
+        cleanupError,
+      );
     }
     await alertDialog("Model deleted successfully.", {
       title: "Delete Model",
@@ -1552,21 +1857,29 @@ async function deleteModel() {
     router.push("/training");
   } catch (error) {
     console.error("Failed to delete model:", error);
-    await alertDialog(getApiErrorMessage(error, "Failed to delete model. Please try again."), {
-      title: "Delete Model",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Failed to delete model. Please try again."),
+      {
+        title: "Delete Model",
+        variant: "error",
+      },
+    );
   }
 }
 
 // goToChatWithModel: Function handling page workflow.
 function goToChatWithModel() {
-  const modelIdentifier = resolveModelIdentifier(model.value, routeModelId.value);
+  const modelIdentifier = resolveModelIdentifier(
+    model.value,
+    routeModelId.value,
+  );
   if (!modelIdentifier) {
     return;
   }
 
-  const family = normalizeModelType(model.value?.model_type ?? model.value?.classifier);
+  const family = normalizeModelType(
+    model.value?.model_type ?? model.value?.classifier,
+  );
   const payload = {
     family: family || MODEL_TYPE_SGD,
     modelId: modelIdentifier,

@@ -23,14 +23,16 @@
                 </button>
               </div>
               <h1 class="top-title dataform-inline-title page-title-with-info">
-                <span class="page-title-text">{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</span>
+                <span class="page-title-text">{{
+                  isEditMode ? "Edit Intent" : "Add New Intent"
+                }}</span>
                 <PageTitleInfo
                   aria-label="Data form page information"
                   title="Data Form"
                   :lines="[
                     'Edit one intent: tag, context set/filter, and patterns.',
                     'Switch response type between static and dynamic.',
-                    'Use quick presets and pattern search to work faster.'
+                    'Use quick presets and pattern search to work faster.',
                   ]"
                 />
               </h1>
@@ -54,10 +56,16 @@
             </div>
 
             <!-- Form -->
-            <form id="intent-form" @submit.prevent="isEditMode ? updateTag() : saveTag()">
+            <form
+              id="intent-form"
+              @submit.prevent="isEditMode ? updateTag() : saveTag()"
+            >
               <div class="form-container">
                 <!-- Tag info -->
-                <div class="form-section section-container" :class="{ collapsed: collapsedSections.tags }">
+                <div
+                  class="form-section section-container"
+                  :class="{ collapsed: collapsedSections.tags }"
+                >
                   <div class="form-group">
                     <div class="section-header" @click="toggleSection('tags')">
                       <h2 class="title">Intent Info</h2>
@@ -67,72 +75,139 @@
                     </div>
                     <div class="section-content">
                       <label for="tag-name-input" class="label">
-                        <h4>Tag Name
+                        <h4>
+                          Tag Name
                           <RequiredMark />
                         </h4>
                       </label>
-                      <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., askAboutFTCLocation"
-                        v-model="currentTag.name" required />
+                      <input
+                        id="tag-name-input"
+                        class="form-input"
+                        type="text"
+                        placeholder="e.g., askAboutFTCLocation"
+                        v-model="currentTag.name"
+                        required
+                      />
                       <label for="tag-name-input" class="label">
                         <h4>Context Set</h4>
                       </label>
-                      <input id="tag-name-input" class="form-input" type="text" placeholder="e.g., bookAppointment"
-                        v-model="currentTag.context_set" />
+                      <input
+                        id="tag-name-input"
+                        class="form-input"
+                        type="text"
+                        placeholder="e.g., bookAppointment"
+                        v-model="currentTag.context_set"
+                      />
                       <label for="tag-name-input" class="label">
                         <h4>Context Filter</h4>
                       </label>
-                      <input id="tag-name-input" class="form-input" type="text"
-                        placeholder="e.g., providePhoneNumber,provideEmail" v-model="currentTag.context_filter" />
+                      <input
+                        id="tag-name-input"
+                        class="form-input"
+                        type="text"
+                        placeholder="e.g., providePhoneNumber,provideEmail"
+                        v-model="currentTag.context_filter"
+                      />
                     </div>
                   </div>
                 </div>
 
                 <!-- Questions -->
-                <div class="form-section section-container" :class="{ collapsed: collapsedSections.questions }">
-                  <div class="section-header" @click="toggleSection('questions')">
+                <div
+                  class="form-section section-container"
+                  :class="{ collapsed: collapsedSections.questions }"
+                >
+                  <div
+                    class="section-header"
+                    @click="toggleSection('questions')"
+                  >
                     <h2 class="title">Patterns</h2>
                     <span class="section-toggle-icon">
                       <AppIcon name="chevronDown" />
                     </span>
                   </div>
                   <div class="section-content">
-                    <div ref="patternSearchBoxRef" class="pattern-search-wrapper mb-4">
+                    <div
+                      ref="patternSearchBoxRef"
+                      class="pattern-search-wrapper mb-4"
+                    >
                       <div class="dataform-pattern-search-row">
                         <div class="dataform-pattern-search-controls">
-                          <HeaderSearchField v-model="patternSearchQuery" aria-label="Search patterns"
-                            placeholder="Search patterns" :show-leading-icon="false"
-                            :show-trailing-search-button="true" trailing-button-aria-label="Search patterns"
-                            @search-click="handlePatternSearchEnter" @enter="handlePatternSearchEnter"
-                            @focus="openPatternSearchSuggestions" @blur="handlePatternSearchBlur"
-                            @escape="closePatternSearchSuggestions" @arrow-down="movePatternSuggestion(1)"
-                            @arrow-up="movePatternSuggestion(-1)" />
+                          <HeaderSearchField
+                            v-model="patternSearchQuery"
+                            aria-label="Search patterns"
+                            placeholder="Search patterns"
+                            :show-leading-icon="false"
+                            :show-trailing-search-button="true"
+                            trailing-button-aria-label="Search patterns"
+                            @search-click="handlePatternSearchEnter"
+                            @enter="handlePatternSearchEnter"
+                            @focus="openPatternSearchSuggestions"
+                            @blur="handlePatternSearchBlur"
+                            @escape="closePatternSearchSuggestions"
+                            @arrow-down="movePatternSuggestion(1)"
+                            @arrow-up="movePatternSuggestion(-1)"
+                          />
                         </div>
-                        <div ref="questionPresetMenuRef" class="question-preset-sort-menu" @click.stop>
-                          <button type="button" class="question-preset-sort-btn"
+                        <div
+                          ref="questionPresetMenuRef"
+                          class="question-preset-sort-menu"
+                          @click.stop
+                        >
+                          <button
+                            type="button"
+                            class="question-preset-sort-btn"
                             :class="{ open: isQuestionPresetMenuOpen }"
                             :aria-label="`Sort patterns by preset: ${selectedQuestionPresetLabel}`"
-                            @click.stop="toggleQuestionPresetMenu">
+                            @click.stop="toggleQuestionPresetMenu"
+                          >
                             <AppIcon name="sort-filter" />
                           </button>
 
-                          <div v-if="isQuestionPresetMenuOpen" class="question-preset-sort-options">
-                            <button type="button" class="question-preset-sort-option"
+                          <div
+                            v-if="isQuestionPresetMenuOpen"
+                            class="question-preset-sort-options"
+                          >
+                            <button
+                              type="button"
+                              class="question-preset-sort-option"
                               :class="{ active: !selectedQuestionPresetId }"
-                              @click.stop="selectQuestionPreset('')">
+                              @click.stop="selectQuestionPreset('')"
+                            >
                               <span>Default order</span>
-                              <i class="mdi mdi-check" :class="{ visible: !selectedQuestionPresetId }"
-                                aria-hidden="true" />
+                              <i
+                                class="mdi mdi-check"
+                                :class="{ visible: !selectedQuestionPresetId }"
+                                aria-hidden="true"
+                              />
                             </button>
-                            <button v-for="preset in keyPresets" :key="`question-sort-${preset.id}`" type="button"
-                              class="question-preset-sort-option" :class="{ active: preset.id === selectedQuestionPresetId }"
-                              @click.stop="selectQuestionPreset(preset.id)">
+                            <button
+                              v-for="preset in keyPresets"
+                              :key="`question-sort-${preset.id}`"
+                              type="button"
+                              class="question-preset-sort-option"
+                              :class="{
+                                active: preset.id === selectedQuestionPresetId,
+                              }"
+                              @click.stop="selectQuestionPreset(preset.id)"
+                            >
                               <span>{{ preset.label }}</span>
-                              <i class="mdi mdi-check" :class="{ visible: preset.id === selectedQuestionPresetId }"
-                                aria-hidden="true" />
+                              <i
+                                class="mdi mdi-check"
+                                :class="{
+                                  visible:
+                                    preset.id === selectedQuestionPresetId,
+                                }"
+                                aria-hidden="true"
+                              />
                             </button>
                           </div>
                         </div>
-                        <div ref="patternToolsHelpRef" class="question-preset-help-wrap" @click.stop>
+                        <div
+                          ref="patternToolsHelpRef"
+                          class="question-preset-help-wrap"
+                          @click.stop
+                        >
                           <button
                             type="button"
                             class="question-preset-help-btn"
@@ -141,11 +216,19 @@
                           >
                             <AppIcon name="info" />
                           </button>
-                          <div v-if="isPatternToolsHelpOpen" class="search-help-popover search-help-popover--dataform">
+                          <div
+                            v-if="isPatternToolsHelpOpen"
+                            class="search-help-popover search-help-popover--dataform"
+                          >
                             <p class="search-help-title">Pattern tools</p>
                             <ul>
-                              <li>Search by keyword to find matching patterns.</li>
-                              <li>Press <strong>Enter</strong> to jump to first match.</li>
+                              <li>
+                                Search by keyword to find matching patterns.
+                              </li>
+                              <li>
+                                Press <strong>Enter</strong> to jump to first
+                                match.
+                              </li>
                               <li>Use sort icon to reorder by quick preset.</li>
                               <li>Default order restores normal sequence.</li>
                             </ul>
@@ -153,17 +236,38 @@
                         </div>
                       </div>
 
-                      <div v-if="showPatternSearchPopup" class="dataform-pattern-search-popup">
-                        <button v-for="(item, index) in patternSearchSuggestions"
-                          :key="`pattern-search-suggestion-${item.index}-${index}`" type="button"
+                      <div
+                        v-if="showPatternSearchPopup"
+                        class="dataform-pattern-search-popup"
+                      >
+                        <button
+                          v-for="(item, index) in patternSearchSuggestions"
+                          :key="`pattern-search-suggestion-${item.index}-${index}`"
+                          type="button"
                           class="dataform-pattern-search-popup-item"
-                          :class="{ active: index === activePatternSearchSuggestionIndex }"
-                          @mousedown.prevent="selectPatternSearchSuggestion(item)">
-                          <span class="dataform-pattern-search-popup-primary">{{ item.primary }}</span>
-                          <span class="dataform-pattern-search-popup-secondary">{{ item.secondary }}</span>
+                          :class="{
+                            active:
+                              index === activePatternSearchSuggestionIndex,
+                          }"
+                          @mousedown.prevent="
+                            selectPatternSearchSuggestion(item)
+                          "
+                        >
+                          <span class="dataform-pattern-search-popup-primary">{{
+                            item.primary
+                          }}</span>
+                          <span
+                            class="dataform-pattern-search-popup-secondary"
+                            >{{ item.secondary }}</span
+                          >
                         </button>
-                        <div v-if="patternSearchSuggestions.length === 0 && patternSearchQuery.trim()"
-                          class="dataform-pattern-search-popup-state">
+                        <div
+                          v-if="
+                            patternSearchSuggestions.length === 0 &&
+                            patternSearchQuery.trim()
+                          "
+                          class="dataform-pattern-search-popup-state"
+                        >
                           No patterns match your search.
                         </div>
                       </div>
@@ -173,23 +277,38 @@
                         <div :ref="(el) => setQuestionItemRef(item.index, el)">
                           <h4>Question {{ item.index + 1 }}</h4>
                           <div class="question-item">
-                            <textarea class="form-input" v-model="currentTag.questions[item.index]"
-                              placeholder="Enter a user question or phrase" required></textarea>
-                            <button type="button" class="delete-item-btn" @click="removeQuestion(item.index)">
+                            <textarea
+                              class="form-input"
+                              v-model="currentTag.questions[item.index]"
+                              placeholder="Enter a user question or phrase"
+                              required
+                            ></textarea>
+                            <button
+                              type="button"
+                              class="delete-item-btn"
+                              @click="removeQuestion(item.index)"
+                            >
                               &times;
                             </button>
                           </div>
                         </div>
                       </div>
                     </div>
-                    <button class="add-more-btn mt-4" @click="addQuestion" type="button">
+                    <button
+                      class="add-more-btn mt-4"
+                      @click="addQuestion"
+                      type="button"
+                    >
                       + Add Question
                     </button>
                   </div>
                 </div>
 
                 <!-- Response Type -->
-                <div class="form-section section-container" :class="{ collapsed: collapsedSections.answers }">
+                <div
+                  class="form-section section-container"
+                  :class="{ collapsed: collapsedSections.answers }"
+                >
                   <div class="section-header" @click="toggleSection('answers')">
                     <h2 class="title">Responses</h2>
                     <span class="section-toggle-icon">
@@ -212,19 +331,33 @@
                     <!-- Normal Answers -->
                     <div v-if="!isDynamic" class="mt-4">
                       <div id="answers-list">
-                        <div v-for="(answer, index) in currentTag.answers" :key="index">
+                        <div
+                          v-for="(answer, index) in currentTag.answers"
+                          :key="index"
+                        >
                           <h4>Answer {{ index + 1 }}</h4>
                           <div class="answer-item">
                             <div class="textBox">
-                              <TiptapEditor v-model="currentTag.answers[index]" placeholder="Enter a bot answer" />
+                              <TiptapEditor
+                                v-model="currentTag.answers[index]"
+                                placeholder="Enter a bot answer"
+                              />
                             </div>
-                            <button type="button" class="delete-item-btn" @click="removeAnswer(index)">
+                            <button
+                              type="button"
+                              class="delete-item-btn"
+                              @click="removeAnswer(index)"
+                            >
                               &times;
                             </button>
                           </div>
                         </div>
                       </div>
-                      <button class="add-more-btn" @click="addAnswer" type="button">
+                      <button
+                        class="add-more-btn"
+                        @click="addAnswer"
+                        type="button"
+                      >
                         + Add Answer
                       </button>
                     </div>
@@ -232,14 +365,25 @@
                     <!-- Dynamic Answers -->
                     <div v-else class="mt-4">
                       <div class="response-groups-container">
-                        <div v-for="(group, gIndex) in currentTag.answerGroups" :key="gIndex"
+                        <div
+                          v-for="(group, gIndex) in currentTag.answerGroups"
+                          :key="gIndex"
                           class="response-group-card section-container"
-                          :class="{ collapsed: collapsedGroups.includes(gIndex) }">
-                          <div class="response-group-header section-header" @click="toggleGroup(gIndex)">
+                          :class="{
+                            collapsed: collapsedGroups.includes(gIndex),
+                          }"
+                        >
+                          <div
+                            class="response-group-header section-header"
+                            @click="toggleGroup(gIndex)"
+                          >
                             <h3>Group {{ gIndex + 1 }}</h3>
                             <div class="header-actions">
-                              <button type="button" class="delete-item-btn delete-group-btn"
-                                @click.stop="removeGroup(gIndex)">
+                              <button
+                                type="button"
+                                class="delete-item-btn delete-group-btn"
+                                @click.stop="removeGroup(gIndex)"
+                              >
                                 &times;
                               </button>
                               <span class="section-toggle-icon">
@@ -252,55 +396,111 @@
                             <div class="keys-section">
                               <h3>Keys</h3>
                               <div class="key-presets-toolbar">
-                                <span class="key-presets-label">Quick presets</span>
+                                <span class="key-presets-label"
+                                  >Quick presets</span
+                                >
                                 <div class="preset-toggle-switch-container">
-                                  <span class="preset-toggle-label" :class="{ active: !allowMultiPresetAdd }">
+                                  <span
+                                    class="preset-toggle-label"
+                                    :class="{ active: !allowMultiPresetAdd }"
+                                  >
                                     Single
                                   </span>
                                   <label class="toggle-switch">
-                                    <input type="checkbox" v-model="allowMultiPresetAdd" />
+                                    <input
+                                      type="checkbox"
+                                      v-model="allowMultiPresetAdd"
+                                    />
                                     <span class="slider"></span>
                                   </label>
-                                  <span class="preset-toggle-label" :class="{ active: allowMultiPresetAdd }">
+                                  <span
+                                    class="preset-toggle-label"
+                                    :class="{ active: allowMultiPresetAdd }"
+                                  >
                                     Multiple
                                   </span>
                                   <div
                                     class="question-preset-help-wrap key-presets-help-wrap"
                                     @click.stop
                                   >
-                                    <button type="button" class="question-preset-help-btn"
-                                      aria-label="Quick presets help" @click.stop="toggleKeyPresetHelp(gIndex)">
+                                    <button
+                                      type="button"
+                                      class="question-preset-help-btn"
+                                      aria-label="Quick presets help"
+                                      @click.stop="toggleKeyPresetHelp(gIndex)"
+                                    >
                                       <AppIcon name="info" />
                                     </button>
-                                    <div v-if="isKeyPresetHelpVisible(gIndex)"
-                                      class="search-help-popover search-help-popover--dataform key-presets-help-popover key-presets-help-popover--right">
-                                      <p class="search-help-title">Quick presets</p>
+                                    <div
+                                      v-if="isKeyPresetHelpVisible(gIndex)"
+                                      class="search-help-popover search-help-popover--dataform key-presets-help-popover key-presets-help-popover--right"
+                                    >
+                                      <p class="search-help-title">
+                                        Quick presets
+                                      </p>
                                       <ul>
-                                        <li>Each preset stores organization names as keys.</li>
-                                        <li>Click a preset to auto-fill those names into the <strong>Keys</strong> field.</li>
-                                        <li><strong>Single</strong> replaces keys. <strong>Multiple</strong> combines presets.</li>
+                                        <li>
+                                          Each preset stores organization names
+                                          as keys.
+                                        </li>
+                                        <li>
+                                          Click a preset to auto-fill those
+                                          names into the
+                                          <strong>Keys</strong> field.
+                                        </li>
+                                        <li>
+                                          <strong>Single</strong> replaces keys.
+                                          <strong>Multiple</strong> combines
+                                          presets.
+                                        </li>
                                       </ul>
                                     </div>
                                   </div>
                                 </div>
                               </div>
                               <div class="key-presets">
-                                <button v-for="preset in keyPresets" :key="preset.id" type="button"
-                                  class="key-preset-chip" :class="{ active: isPresetSelected(gIndex, preset.id) }"
-                                  @click="toggleKeyPreset(gIndex, preset.id)">
+                                <button
+                                  v-for="preset in keyPresets"
+                                  :key="preset.id"
+                                  type="button"
+                                  class="key-preset-chip"
+                                  :class="{
+                                    active: isPresetSelected(gIndex, preset.id),
+                                  }"
+                                  @click="toggleKeyPreset(gIndex, preset.id)"
+                                >
                                   {{ preset.label }}
                                 </button>
                               </div>
                               <div class="keys-list">
-                                <div v-for="(k, kIndex) in group.key" :key="kIndex" class="key-item">
-                                  <input class="form-input" v-model="currentTag.answerGroups[gIndex].key[kIndex]
-                                    " @input="clearPresetSelection(gIndex)" placeholder="Enter a key" />
-                                  <button class="delete-item-btn" @click="removeKey(gIndex, kIndex)">
+                                <div
+                                  v-for="(k, kIndex) in group.key"
+                                  :key="kIndex"
+                                  class="key-item"
+                                >
+                                  <input
+                                    class="form-input"
+                                    v-model="
+                                      currentTag.answerGroups[gIndex].key[
+                                        kIndex
+                                      ]
+                                    "
+                                    @input="clearPresetSelection(gIndex)"
+                                    placeholder="Enter a key"
+                                  />
+                                  <button
+                                    class="delete-item-btn"
+                                    @click="removeKey(gIndex, kIndex)"
+                                  >
                                     &times;
                                   </button>
                                 </div>
                               </div>
-                              <button type="button" class="add-more-btn" @click="addKey(gIndex)">
+                              <button
+                                type="button"
+                                class="add-more-btn"
+                                @click="addKey(gIndex)"
+                              >
                                 + Add Key
                               </button>
                             </div>
@@ -308,31 +508,52 @@
                             <div class="answers-section">
                               <h3>Answers</h3>
                               <div class="answers-list">
-                                <div v-for="(ans, aIndex) in group.values" :key="aIndex" class="answer-item">
+                                <div
+                                  v-for="(ans, aIndex) in group.values"
+                                  :key="aIndex"
+                                  class="answer-item"
+                                >
                                   <div class="textBox">
-                                    <TiptapEditor v-model="currentTag.answerGroups[gIndex].values[aIndex]" placeholder="Enter a bot answer" />
+                                    <TiptapEditor
+                                      v-model="
+                                        currentTag.answerGroups[gIndex].values[
+                                          aIndex
+                                        ]
+                                      "
+                                      placeholder="Enter a bot answer"
+                                    />
                                   </div>
-                                  <button type="button" class="delete-item-btn"
-                                    @click="removeGroupAnswer(gIndex, aIndex)">
+                                  <button
+                                    type="button"
+                                    class="delete-item-btn"
+                                    @click="removeGroupAnswer(gIndex, aIndex)"
+                                  >
                                     &times;
                                   </button>
                                 </div>
                               </div>
-                              <button type="button" class="add-more-btn" @click="addGroupAnswer(gIndex)">
+                              <button
+                                type="button"
+                                class="add-more-btn"
+                                @click="addGroupAnswer(gIndex)"
+                              >
                                 + Add Answer
                               </button>
                             </div>
                           </div>
                         </div>
                       </div>
-                      <button class="add-more-btn mt-4" @click="addGroup" type="button">
+                      <button
+                        class="add-more-btn mt-4"
+                        @click="addGroup"
+                        type="button"
+                      >
                         + Add Response Group
                       </button>
                     </div>
                   </div>
                 </div>
               </div>
-
             </form>
           </div>
         </div>
@@ -396,7 +617,7 @@ const currentTag = ref({
 });
 // dbName: Local value/helper used by this page.
 const dbName = String(
-  route.params.dbName ?? window.location.pathname.split("/")[2] ?? ""
+  route.params.dbName ?? window.location.pathname.split("/")[2] ?? "",
 );
 
 // Pattern search + suggestion state.
@@ -431,7 +652,10 @@ const selectedQuestionPresetId = ref("");
 const questionItemRefs = ref({});
 
 // Normalization utilities used by search/preset ranking.
-const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
+const normalizeSearchText = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
 
 // truncateText: Helper function used by this page.
 const truncateText = (value, maxLength = 90) => {
@@ -442,13 +666,16 @@ const truncateText = (value, maxLength = 90) => {
 };
 
 // selectedQuestionPreset: Computed value derived from reactive state.
-const selectedQuestionPreset = computed(() =>
-  keyPresets.value.find((preset) => preset.id === selectedQuestionPresetId.value) || null
+const selectedQuestionPreset = computed(
+  () =>
+    keyPresets.value.find(
+      (preset) => preset.id === selectedQuestionPresetId.value,
+    ) || null,
 );
 
 // selectedQuestionPresetLabel: Computed value derived from reactive state.
 const selectedQuestionPresetLabel = computed(
-  () => selectedQuestionPreset.value?.label || "Default order"
+  () => selectedQuestionPreset.value?.label || "Default order",
 );
 
 // togglePatternToolsHelp: Helper function used by this page.
@@ -478,9 +705,16 @@ const toggleKeyPresetHelp = (groupIndex) => {
 
 // Rendered pattern list; optionally reordered by selected quick preset.
 const allQuestions = computed(() => {
-  const questions = currentTag.value.questions.map((q, index) => ({ q, index }));
+  const questions = currentTag.value.questions.map((q, index) => ({
+    q,
+    index,
+  }));
   const selectedPreset = selectedQuestionPreset.value;
-  if (!selectedPreset || !Array.isArray(selectedPreset.values) || selectedPreset.values.length === 0) {
+  if (
+    !selectedPreset ||
+    !Array.isArray(selectedPreset.values) ||
+    selectedPreset.values.length === 0
+  ) {
     return questions;
   }
 
@@ -494,14 +728,16 @@ const allQuestions = computed(() => {
   const scoredQuestions = questions.map((item) => {
     const normalizedQuestion = normalizeSearchText(item.q);
     const matchedTokenIndex = presetTokens.findIndex((token) =>
-      normalizedQuestion.includes(token)
+      normalizedQuestion.includes(token),
     );
 
     return {
       ...item,
       sortRank: matchedTokenIndex >= 0 ? 0 : 1,
       sortTokenPosition:
-        matchedTokenIndex >= 0 ? normalizedQuestion.indexOf(presetTokens[matchedTokenIndex]) : 9999,
+        matchedTokenIndex >= 0
+          ? normalizedQuestion.indexOf(presetTokens[matchedTokenIndex])
+          : 9999,
     };
   });
 
@@ -676,7 +912,10 @@ const jumpToPatternSearch = async () => {
 };
 
 // focusQuestionAtIndex: Async helper function used by this page.
-const focusQuestionAtIndex = async (targetIndex, { clearSearch = false } = {}) => {
+const focusQuestionAtIndex = async (
+  targetIndex,
+  { clearSearch = false } = {},
+) => {
   if (!Number.isInteger(targetIndex) || targetIndex < 0) {
     return;
   }
@@ -765,7 +1004,7 @@ const handlePatternSearchEnter = () => {
   }
 
   const matchedIndex = currentTag.value.questions.findIndex((question) =>
-    normalizeSearchText(question).includes(query)
+    normalizeSearchText(question).includes(query),
   );
   if (matchedIndex >= 0) {
     closePatternSearchSuggestions();
@@ -817,7 +1056,7 @@ const scrollToMatchedPatternFromRoute = async () => {
   }
 
   const matchedIndex = currentTag.value.questions.findIndex((question) =>
-    normalizeSearchText(question).includes(jumpPattern)
+    normalizeSearchText(question).includes(jumpPattern),
   );
   if (matchedIndex < 0) {
     return;
@@ -837,7 +1076,7 @@ watch(
     if (!String(patternSearchQuery.value || "").trim()) {
       closePatternSearchSuggestions();
     }
-  }
+  },
 );
 
 watch(
@@ -848,7 +1087,7 @@ watch(
     }
     void nextTick(() => updatePatternJumpButtonVisibility());
   },
-  { deep: true }
+  { deep: true },
 );
 
 // buildDataListReturnQuery: Helper function used by this page.
@@ -907,10 +1146,10 @@ const normalizePresetListFromPayload = (payload) => {
     ? rawSource
     : rawSource && typeof rawSource === "object"
       ? Object.entries(rawSource).map(([id, config]) => ({
-        id,
-        label: config?.shortcut ?? config?.label ?? id,
-        values: config?.values,
-      }))
+          id,
+          label: config?.shortcut ?? config?.label ?? id,
+          values: config?.values,
+        }))
       : [];
 
   const normalized = [];
@@ -919,7 +1158,9 @@ const normalizePresetListFromPayload = (payload) => {
   for (const rawItem of rawItems) {
     if (!rawItem || typeof rawItem !== "object") continue;
 
-    const label = String(rawItem.label ?? rawItem.shortcut ?? rawItem.id ?? "").trim();
+    const label = String(
+      rawItem.label ?? rawItem.shortcut ?? rawItem.id ?? "",
+    ).trim();
     const idCandidate = normalizePresetId(rawItem.id ?? label);
     if (!label || !idCandidate || idSet.has(idCandidate)) continue;
 
@@ -1041,7 +1282,9 @@ function isPresetSelected(groupIndex, presetId) {
 // shiftPresetSelectionsAfterGroupRemoval: Function handling page workflow.
 function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
   const next = {};
-  for (const [rawIndex, selected] of Object.entries(groupPresetSelections.value)) {
+  for (const [rawIndex, selected] of Object.entries(
+    groupPresetSelections.value,
+  )) {
     const index = Number(rawIndex);
     if (Number.isNaN(index)) continue;
     if (index < removedGroupIndex) next[index] = selected;
@@ -1078,10 +1321,10 @@ onMounted(async () => {
         dynamicResponses.length > 0 ||
         (responseList.length > 0 && typeof responseList[0] === "object");
       const contextSet = String(
-        tag.data?.context_set ?? tag.data?.content_set ?? ""
+        tag.data?.context_set ?? tag.data?.content_set ?? "",
       ).trim();
       const contextFilter = String(
-        tag.data?.context_filter ?? tag.data?.content_filter ?? ""
+        tag.data?.context_filter ?? tag.data?.content_filter ?? "",
       ).trim();
 
       originalData.value = JSON.parse(
@@ -1093,7 +1336,7 @@ onMounted(async () => {
           answers: isObject ? [""] : responseList,
           context_set: contextSet,
           context_filter: contextFilter,
-        })
+        }),
       );
 
       currentTag.value = {
@@ -1110,7 +1353,7 @@ onMounted(async () => {
     } catch (error) {
       await showIntentNotice(
         getApiErrorMessage(error, "Failed to load the selected intent."),
-        "error"
+        "error",
       );
       navigateBackToDataList();
     }
@@ -1120,7 +1363,7 @@ onMounted(async () => {
   contentWrapperRef.value?.addEventListener(
     "scroll",
     updatePatternJumpButtonVisibility,
-    { passive: true }
+    { passive: true },
   );
   updatePatternJumpButtonVisibility();
 });
@@ -1130,7 +1373,7 @@ onUnmounted(() => {
   window.removeEventListener("resize", updatePatternJumpButtonVisibility);
   contentWrapperRef.value?.removeEventListener(
     "scroll",
-    updatePatternJumpButtonVisibility
+    updatePatternJumpButtonVisibility,
   );
 });
 // Cancel
@@ -1158,7 +1401,7 @@ const isDynamic = computed({
 
 // validation
 const cleanText = (text) => {
-  if (typeof text !== 'string') return "";
+  if (typeof text !== "string") return "";
   return text
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/g, "")
@@ -1168,32 +1411,43 @@ const cleanText = (text) => {
 // validateTag: Function handling page workflow.
 function validateTag() {
   if (isDynamic.value) {
-    if (!Array.isArray(currentTag.value.answerGroups) || currentTag.value.answerGroups.length === 0) {
-      void showIntentNotice("At least one dynamic group is required.", "warning");
+    if (
+      !Array.isArray(currentTag.value.answerGroups) ||
+      currentTag.value.answerGroups.length === 0
+    ) {
+      void showIntentNotice(
+        "At least one dynamic group is required.",
+        "warning",
+      );
       return false;
     }
 
     for (const group of currentTag.value.answerGroups) {
       // Check keys: we check the trimmed version, but DON'T save it back to group.key
-      const hasKey = (group.key || []).some(k => k.trim() !== "");
+      const hasKey = (group.key || []).some((k) => k.trim() !== "");
 
       // Check values: we check the cleaned version, but DON'T save it back to group.values
-      const hasAnswer = (group.values || []).some(a => cleanText(a) !== "");
+      const hasAnswer = (group.values || []).some((a) => cleanText(a) !== "");
 
       if (!hasKey || !hasAnswer) {
         void showIntentNotice(
           "Each dynamic group must have at least one key and one answer.",
-          "warning"
+          "warning",
         );
         return false;
       }
     }
   } else {
     // Check static answers: again, using .some() to verify existence without mutating
-    const hasStaticAnswer = (currentTag.value.answers || []).some(a => cleanText(a) !== "");
+    const hasStaticAnswer = (currentTag.value.answers || []).some(
+      (a) => cleanText(a) !== "",
+    );
 
     if (!hasStaticAnswer) {
-      void showIntentNotice("At least one valid answer is required.", "warning");
+      void showIntentNotice(
+        "At least one valid answer is required.",
+        "warning",
+      );
       return false;
     }
   }
@@ -1218,27 +1472,26 @@ async function updateTag() {
       return;
     }
 
-    await updateDatasetIntentByTagApi(
-      dbName,
-      tagName,
-      {
-        tag: currentTag.value.name,
-        patterns: currentTag.value.questions,
-        responses: isDynamic.value
-          ? currentTag.value.answerGroups
-          : currentTag.value.answers,
-        context_set: currentTag.value.context_set || "",
-        context_filter: currentTag.value.context_filter || "",
-      }
-    );
+    await updateDatasetIntentByTagApi(dbName, tagName, {
+      tag: currentTag.value.name,
+      patterns: currentTag.value.questions,
+      responses: isDynamic.value
+        ? currentTag.value.answerGroups
+        : currentTag.value.answers,
+      context_set: currentTag.value.context_set || "",
+      context_filter: currentTag.value.context_filter || "",
+    });
 
     await showIntentNotice("Intent updated successfully.", "success");
     navigateBackToDataList();
   } catch (error) {
     console.error("Failed to update intent:", error);
     await showIntentNotice(
-      getApiErrorMessage(error, "An error occurred while updating the tag. Please try again."),
-      "error"
+      getApiErrorMessage(
+        error,
+        "An error occurred while updating the tag. Please try again.",
+      ),
+      "error",
     );
   } finally {
     isSaving.value = false;
@@ -1270,8 +1523,11 @@ async function saveTag() {
     navigateBackToDataList();
   } catch (error) {
     await showIntentNotice(
-      getApiErrorMessage(error, "An error occurred while creating the intent. Please try again."),
-      "error"
+      getApiErrorMessage(
+        error,
+        "An error occurred while creating the intent. Please try again.",
+      ),
+      "error",
     );
   } finally {
     isSaving.value = false;
@@ -1288,7 +1544,7 @@ watch(
   async () => {
     await nextTick();
     updatePatternJumpButtonVisibility();
-  }
+  },
 );
 
 // --- Methods ---

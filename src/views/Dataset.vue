@@ -2,8 +2,14 @@
 <template>
   <AppShell>
     <main class="feature-stage">
-      <div class="main-container" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
-        <div class="page-header dataset-page-header" :class="{ 'filters-hidden': !isHeaderControlsVisible }">
+      <div
+        class="main-container"
+        :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }"
+      >
+        <div
+          class="page-header dataset-page-header"
+          :class="{ 'filters-hidden': !isHeaderControlsVisible }"
+        >
           <div class="page-title-with-info">
             <h1>Dataset</h1>
             <PageTitleInfo
@@ -12,13 +18,19 @@
               :lines="[
                 'Create, duplicate, import, export, and delete datasets.',
                 'Search mode supports dataset, intent, and pattern.',
-                'Press Enter or click a suggestion to jump directly.'
+                'Press Enter or click a suggestion to jump directly.',
               ]"
             />
           </div>
           <div class="btn-container">
-            <div v-show="isHeaderControlsVisible" class="dataset-header-controls-group">
-              <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
+            <div
+              v-show="isHeaderControlsVisible"
+              class="dataset-header-controls-group"
+            >
+              <div
+                ref="datasetSearchBoxRef"
+                class="header-search dataset-search-box"
+              >
                 <div class="dataset-search-controls-wrap">
                   <div class="dataset-search-controls">
                     <div
@@ -27,65 +39,130 @@
                       :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
                       @click.stop
                     >
-                      <button type="button" class="dataset-search-mode-trigger"
-                        :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
+                      <button
+                        type="button"
+                        class="dataset-search-mode-trigger"
+                        :disabled="isDeepSearchingDatasets"
+                        @click.stop="toggleDatasetSearchModeMenu"
+                      >
                         <span>{{ selectedDatasetSearchMode.label }}</span>
                         <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
                       </button>
 
-                      <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
-                        <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
-                          type="button" class="file-menu-item dataset-search-mode-option"
-                          :class="{ active: option.value === datasetSearchMode }"
-                          @click.stop="selectDatasetSearchMode(option.value)">
+                      <div
+                        v-if="isDatasetSearchModeMenuOpen"
+                        class="file-menu dataset-search-mode-options"
+                      >
+                        <button
+                          v-for="option in datasetSearchModeOptions"
+                          :key="`dataset-search-mode-${option.value}`"
+                          type="button"
+                          class="file-menu-item dataset-search-mode-option"
+                          :class="{
+                            active: option.value === datasetSearchMode,
+                          }"
+                          @click.stop="selectDatasetSearchMode(option.value)"
+                        >
                           <span>{{ option.label }}</span>
-                          <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
-                            aria-hidden="true"></i>
+                          <i
+                            class="mdi mdi-check"
+                            :class="{
+                              visible: option.value === datasetSearchMode,
+                            }"
+                            aria-hidden="true"
+                          ></i>
                         </button>
                       </div>
                     </div>
 
-                    <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
-                      :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
-                      :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
-                      @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
-                      @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
-                      @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
+                    <HeaderSearchField
+                      v-model="datasetSearchQuery"
+                      :aria-label="datasetSearchAriaLabel"
+                      :placeholder="datasetSearchPlaceholder"
+                      :disabled="isDeepSearchingDatasets"
+                      :show-leading-icon="false"
+                      :show-trailing-search-button="true"
+                      trailing-button-aria-label="Search dataset"
+                      @search-click="handleDatasetSearchEnter"
+                      @enter="handleDatasetSearchEnter"
+                      @focus="openDatasetSearchSuggestions"
+                      @blur="handleDatasetSearchBlur"
+                      @escape="closeDatasetSearchSuggestions"
+                      @arrow-down="moveDatasetSuggestion(1)"
+                      @arrow-up="moveDatasetSuggestion(-1)"
+                    />
                   </div>
                 </div>
                 <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
-                  <div v-if="isDatasetSearchSuggestionLoading" class="dataset-search-popup-state">
+                  <div
+                    v-if="isDatasetSearchSuggestionLoading"
+                    class="dataset-search-popup-state"
+                  >
                     Searching...
                   </div>
-                  <button v-for="(item, index) in datasetSearchSuggestions"
-                    :key="`dataset-search-suggestion-${item.kind}-${item.path}`" type="button"
-                    class="dataset-search-popup-item" :class="{ active: index === activeDatasetSearchSuggestionIndex }"
-                    @mousedown.prevent="selectDatasetSearchSuggestion(item)">
-                    <span class="dataset-search-popup-primary">{{ item.primary }}</span>
-                    <span class="dataset-search-popup-secondary">{{ item.secondary }}</span>
+                  <button
+                    v-for="(item, index) in datasetSearchSuggestions"
+                    :key="`dataset-search-suggestion-${item.kind}-${item.path}`"
+                    type="button"
+                    class="dataset-search-popup-item"
+                    :class="{
+                      active: index === activeDatasetSearchSuggestionIndex,
+                    }"
+                    @mousedown.prevent="selectDatasetSearchSuggestion(item)"
+                  >
+                    <span class="dataset-search-popup-primary">{{
+                      item.primary
+                    }}</span>
+                    <span class="dataset-search-popup-secondary">{{
+                      item.secondary
+                    }}</span>
                   </button>
-                  <div v-if="
-                    !isDatasetSearchSuggestionLoading &&
-                    datasetSearchSuggestions.length === 0 &&
-                    datasetSearchQuery.trim()
-                  " class="dataset-search-popup-state">
+                  <div
+                    v-if="
+                      !isDatasetSearchSuggestionLoading &&
+                      datasetSearchSuggestions.length === 0 &&
+                      datasetSearchQuery.trim()
+                    "
+                    class="dataset-search-popup-state"
+                  >
                     No matches found.
                   </div>
                 </div>
               </div>
               <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
-                <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
-                  @click.stop="toggleTemplateMenu">
+                <button
+                  class="model-action-button action menu-toggle"
+                  :disabled="isImporting || isExporting"
+                  @click.stop="toggleTemplateMenu"
+                >
                   Template
                   <AppIcon name="export" />
                 </button>
-                <div v-if="isTemplateMenuOpen" class="file-menu bootstrap5-dropdown-menu">
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('json')">JSON</button>
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('xlsx')">Excel</button>
-                  <button class="file-menu-item" :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('csv')">CSV</button>
+                <div
+                  v-if="isTemplateMenuOpen"
+                  class="file-menu bootstrap5-dropdown-menu"
+                >
+                  <button
+                    class="file-menu-item"
+                    :disabled="isImporting || isExporting"
+                    @click.stop="downloadTemplateFile('json')"
+                  >
+                    JSON
+                  </button>
+                  <button
+                    class="file-menu-item"
+                    :disabled="isImporting || isExporting"
+                    @click.stop="downloadTemplateFile('xlsx')"
+                  >
+                    Excel
+                  </button>
+                  <button
+                    class="file-menu-item"
+                    :disabled="isImporting || isExporting"
+                    @click.stop="downloadTemplateFile('csv')"
+                  >
+                    CSV
+                  </button>
                 </div>
               </div>
               <div class="file-menu-wrapper import-menu-wrapper" @click.stop>
@@ -93,15 +170,25 @@
                   class="model-action-button action menu-toggle import-support-tooltip"
                   data-tooltip="Supports: json, xlsx, csv"
                   :disabled="isImporting || isExporting"
-                  @click.stop="triggerImportDataset">
+                  @click.stop="triggerImportDataset"
+                >
                   {{ isImporting ? "Importing..." : "Import" }}
                   <AppIcon name="import" />
                 </button>
               </div>
-              <input ref="datasetFileInputRef" type="file" accept=".json,.csv,.xlsx" class="visually-hidden"
-                @change="handleImportDataset" />
-              <button id="add-new-dataset-btn" class="add-dataset-button green-700" aria-label="Create dataset"
-                @click="addnewDataset">
+              <input
+                ref="datasetFileInputRef"
+                type="file"
+                accept=".json,.csv,.xlsx"
+                class="visually-hidden"
+                @change="handleImportDataset"
+              />
+              <button
+                id="add-new-dataset-btn"
+                class="add-dataset-button green-700"
+                aria-label="Create dataset"
+                @click="addnewDataset"
+              >
                 Create Dataset
               </button>
             </div>
@@ -114,23 +201,40 @@
                 :lines="[
                   'Search supports Dataset, Intent, and Pattern modes.',
                   'Use Template/Import for json, xlsx, or csv files.',
-                  'Menu button hides or shows search and action controls.'
+                  'Menu button hides or shows search and action controls.',
                 ]"
               />
               <button
                 type="button"
                 class="dataset-controls-toggle"
                 :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
-                :aria-label="isHeaderControlsVisible ? 'Hide search and actions' : 'Show search and actions'"
-                :title="isHeaderControlsVisible ? 'Hide search and actions' : 'Show search and actions'"
+                :aria-label="
+                  isHeaderControlsVisible
+                    ? 'Hide search and actions'
+                    : 'Show search and actions'
+                "
+                :title="
+                  isHeaderControlsVisible
+                    ? 'Hide search and actions'
+                    : 'Show search and actions'
+                "
                 @click="toggleHeaderControlsVisibility"
               >
-                <i class="mdi" :class="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'" aria-hidden="true" />
+                <i
+                  class="mdi"
+                  :class="
+                    isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'
+                  "
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
         </div>
-        <div class="content-wrapper" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
+        <div
+          class="content-wrapper"
+          :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }"
+        >
           <div class="dataset-content-body">
             <div v-if="isLoading" class="dataset-grid-container">
               <div v-for="n in 3" :key="n" class="skeleton-card">
@@ -140,87 +244,167 @@
                 <div class="skeleton-line text"></div>
               </div>
             </div>
-            <div v-else class="dataset-grid-container" :class="{ 'menu-open': Boolean(activeExportMenuKey) }">
-              <div v-if="datasets.length === 0" class="empty-trained-models-message">
+            <div
+              v-else
+              class="dataset-grid-container"
+              :class="{ 'menu-open': Boolean(activeExportMenuKey) }"
+            >
+              <div
+                v-if="datasets.length === 0"
+                class="empty-trained-models-message"
+              >
                 No dataset yet. Start create a new dataset to begin.
               </div>
-              <div v-else-if="filteredDatasets.length === 0" class="empty-trained-models-message">
+              <div
+                v-else-if="filteredDatasets.length === 0"
+                class="empty-trained-models-message"
+              >
                 {{ datasetSearchEmptyMessage }}
               </div>
 
-              <a v-for="(data, index) in filteredDatasets" :key="index" @click="goPageDetail(data.name)"
-                class="dataset-card" :class="{ 'menu-open': activeExportMenuKey === getDatasetFormatKey(data) }"
-                role="article" :aria-labelledby="`dataset-name-${data.id}`">
-                <h3 :id="`dataset-name-${data.id}`" :title="data.name">{{ data.name }}</h3>
-                <p><strong>Number of Intent:</strong> {{ data.intent_count }}</p>
+              <a
+                v-for="(data, index) in filteredDatasets"
+                :key="index"
+                @click="goPageDetail(data.name)"
+                class="dataset-card"
+                :class="{
+                  'menu-open':
+                    activeExportMenuKey === getDatasetFormatKey(data),
+                }"
+                role="article"
+                :aria-labelledby="`dataset-name-${data.id}`"
+              >
+                <h3 :id="`dataset-name-${data.id}`" :title="data.name">
+                  {{ data.name }}
+                </h3>
+                <p>
+                  <strong>Number of Intent:</strong> {{ data.intent_count }}
+                </p>
                 <p>
                   <strong>Date:</strong>
                   {{ new Date(data.last_update).toLocaleDateString() }}
                 </p>
-                <p><strong>Last Update:</strong> {{ data.last_update_human }}</p>
+                <p>
+                  <strong>Last Update:</strong> {{ data.last_update_human }}
+                </p>
                 <div class="card-actions">
                   <!-- edit -->
-                  <button class="model-action-button icon-only-button" aria-label="Edit dataset" data-tooltip="Edit"
-                    @click.stop="openEditModal(data)">
+                  <button
+                    class="model-action-button icon-only-button"
+                    aria-label="Edit dataset"
+                    data-tooltip="Edit"
+                    @click.stop="openEditModal(data)"
+                  >
                     <AppIcon name="edit" />
                   </button>
                   <!-- delete -->
-                  <button class="model-action-button delete icon-only-button" aria-label="Delete dataset"
-                    data-tooltip="Delete" @click.stop="handleDeleteDataset(data.name)">
+                  <button
+                    class="model-action-button delete icon-only-button"
+                    aria-label="Delete dataset"
+                    data-tooltip="Delete"
+                    @click.stop="handleDeleteDataset(data.name)"
+                  >
                     <AppIcon name="delete" />
                   </button>
-                  <button class="model-action-button action icon-only-button" aria-label="Duplicate dataset"
-                    data-tooltip="Duplicate" @click.stop="handleDuplicateDataset(data.name)">
+                  <button
+                    class="model-action-button action icon-only-button"
+                    aria-label="Duplicate dataset"
+                    data-tooltip="Duplicate"
+                    @click.stop="handleDuplicateDataset(data.name)"
+                  >
                     <AppIcon name="duplicate" />
                   </button>
                   <div class="file-menu-wrapper export-menu" @click.stop>
-                    <button :class="[
-                      'model-action-button action menu-toggle icon-only-button export-trigger',
-                      {
-                        'tooltip-hidden': activeExportMenuKey === getDatasetFormatKey(data),
-                      },
-                    ]" aria-label="Export dataset" data-tooltip="Export" :disabled="isImporting || isExporting"
-                      @click.stop="toggleExportMenu(getDatasetFormatKey(data))">
+                    <button
+                      :class="[
+                        'model-action-button action menu-toggle icon-only-button export-trigger',
+                        {
+                          'tooltip-hidden':
+                            activeExportMenuKey === getDatasetFormatKey(data),
+                        },
+                      ]"
+                      aria-label="Export dataset"
+                      data-tooltip="Export"
+                      :disabled="isImporting || isExporting"
+                      @click.stop="toggleExportMenu(getDatasetFormatKey(data))"
+                    >
                       <AppIcon name="export" />
                     </button>
-                    <div v-if="activeExportMenuKey === getDatasetFormatKey(data)" class="file-menu">
-                      <button class="file-menu-item" :disabled="isImporting || isExporting"
-                        @click.stop="chooseExportFormat(data.name, 'json')">JSON</button>
-                      <button class="file-menu-item" :disabled="isImporting || isExporting"
-                        @click.stop="chooseExportFormat(data.name, 'xlsx')">Excel</button>
-                      <button class="file-menu-item" :disabled="isImporting || isExporting"
-                        @click.stop="chooseExportFormat(data.name, 'csv')">CSV</button>
+                    <div
+                      v-if="activeExportMenuKey === getDatasetFormatKey(data)"
+                      class="file-menu"
+                    >
+                      <button
+                        class="file-menu-item"
+                        :disabled="isImporting || isExporting"
+                        @click.stop="chooseExportFormat(data.name, 'json')"
+                      >
+                        JSON
+                      </button>
+                      <button
+                        class="file-menu-item"
+                        :disabled="isImporting || isExporting"
+                        @click.stop="chooseExportFormat(data.name, 'xlsx')"
+                      >
+                        Excel
+                      </button>
+                      <button
+                        class="file-menu-item"
+                        :disabled="isImporting || isExporting"
+                        @click.stop="chooseExportFormat(data.name, 'csv')"
+                      >
+                        CSV
+                      </button>
                     </div>
                   </div>
                 </div>
               </a>
-
             </div>
           </div>
 
-          <div v-if="isModalVisible" class="modal-overlay" @click.self="closeModal">
+          <div
+            v-if="isModalVisible"
+            class="modal-overlay"
+            @click.self="closeModal"
+          >
             <div ref="modalContentRef" class="modal-content">
               <h2>{{ editingDataset ? "Edit Dataset" : "Add New Dataset" }}</h2>
               <form @submit.prevent="handleSubmit">
                 <div class="form-group">
-                  <label for="datasetName">Dataset Name
+                  <label for="datasetName"
+                    >Dataset Name
                     <RequiredMark />
                   </label>
-                  <input id="datasetName" v-model="newDatasetName" type="text" required
-                    placeholder="Enter dataset name" />
+                  <input
+                    id="datasetName"
+                    v-model="newDatasetName"
+                    type="text"
+                    required
+                    placeholder="Enter dataset name"
+                  />
                 </div>
                 <div class="form-group">
                   <label for="datasetDescription">Description</label>
-                  <textarea id="datasetDescription" v-model="newDatasetDescription" rows="4"
-                    placeholder="Enter a brief description (optional)"></textarea>
+                  <textarea
+                    id="datasetDescription"
+                    v-model="newDatasetDescription"
+                    rows="4"
+                    placeholder="Enter a brief description (optional)"
+                  ></textarea>
                 </div>
                 <div class="modal-actions">
                   <button type="button" class="cancel-btn" @click="closeModal">
                     Cancel
                   </button>
-                  <button type="submit" class="submit-btn green-700" :disabled="isSubmitting">
+                  <button
+                    type="submit"
+                    class="submit-btn green-700"
+                    :disabled="isSubmitting"
+                  >
                     <span v-if="isSubmitting">Saving...</span>
-                    <span v-else>{{ editingDataset ? "Update" : "Create" }}</span>
+                    <span v-else>{{
+                      editingDataset ? "Update" : "Create"
+                    }}</span>
                   </button>
                 </div>
               </form>
@@ -391,10 +575,13 @@ const persistHeaderControlsVisibility = () => {
   try {
     localStorage.setItem(
       DATASET_HEADER_CONTROLS_VISIBILITY_KEY,
-      isHeaderControlsVisible.value ? "1" : "0"
+      isHeaderControlsVisible.value ? "1" : "0",
     );
   } catch (error) {
-    console.warn("Unable to persist dataset header controls visibility:", error);
+    console.warn(
+      "Unable to persist dataset header controls visibility:",
+      error,
+    );
   }
 };
 
@@ -402,7 +589,9 @@ const persistHeaderControlsVisibility = () => {
 const restoreHeaderControlsVisibility = () => {
   let restoredValue = false;
   try {
-    const rawValue = localStorage.getItem(DATASET_HEADER_CONTROLS_VISIBILITY_KEY);
+    const rawValue = localStorage.getItem(
+      DATASET_HEADER_CONTROLS_VISIBILITY_KEY,
+    );
     if (rawValue === "1") {
       restoredValue = true;
     } else if (rawValue === "0") {
@@ -411,7 +600,10 @@ const restoreHeaderControlsVisibility = () => {
       restoredValue = false;
     }
   } catch (error) {
-    console.warn("Unable to restore dataset header controls visibility:", error);
+    console.warn(
+      "Unable to restore dataset header controls visibility:",
+      error,
+    );
     restoredValue = false;
   }
 
@@ -426,7 +618,7 @@ const restoreHeaderControlsVisibility = () => {
 // Derived UI labels/visibility for search and operation progress popup.
 const selectedDatasetSearchMode = computed(() => {
   const matchedOption = datasetSearchModeOptions.find(
-    (option) => option.value === datasetSearchMode.value
+    (option) => option.value === datasetSearchMode.value,
   );
   return matchedOption || datasetSearchModeOptions[0];
 });
@@ -441,7 +633,7 @@ const datasetSearchPlaceholder = computed(() => {
 
 // datasetSearchAriaLabel: Computed value derived from reactive state.
 const datasetSearchAriaLabel = computed(
-  () => selectedDatasetSearchMode.value.ariaLabel
+  () => selectedDatasetSearchMode.value.ariaLabel,
 );
 
 // showDatasetSearchPopup: Computed value derived from reactive state.
@@ -470,10 +662,13 @@ const clearDatasetSearchDebounce = () => {
 // scheduleDatasetSearchSuggestionsRefresh: Helper function used by this page.
 const scheduleDatasetSearchSuggestionsRefresh = (delayMs = 180) => {
   clearDatasetSearchDebounce();
-  datasetSearchDebounceTimer = window.setTimeout(() => {
-    datasetSearchDebounceTimer = null;
-    void refreshDatasetSearchSuggestions();
-  }, Math.max(0, Number(delayMs) || 0));
+  datasetSearchDebounceTimer = window.setTimeout(
+    () => {
+      datasetSearchDebounceTimer = null;
+      void refreshDatasetSearchSuggestions();
+    },
+    Math.max(0, Number(delayMs) || 0),
+  );
 };
 
 // filteredDatasets: Computed value derived from reactive state.
@@ -498,7 +693,9 @@ const filteredDatasets = computed(() => {
     ];
 
     return searchableValues.some((value) =>
-      String(value ?? "").toLowerCase().includes(query)
+      String(value ?? "")
+        .toLowerCase()
+        .includes(query),
     );
   });
 });
@@ -523,7 +720,10 @@ const datasetSearchEmptyMessage = computed(() => {
 });
 
 // normalizeSearchText: Helper function used by this page.
-const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
+const normalizeSearchText = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
 
 // getSearchQueryParams: Helper function used by this page.
 const getSearchQueryParams = (value) => {
@@ -568,9 +768,11 @@ const mapDatasetSearchSuggestionFromBackend = (rawItem) => {
     return null;
   }
 
-  const kind = String(rawItem.kind || "").trim().toLowerCase();
+  const kind = String(rawItem.kind || "")
+    .trim()
+    .toLowerCase();
   const datasetName = String(
-    rawItem.dataset_name ?? rawItem.datasetName ?? ""
+    rawItem.dataset_name ?? rawItem.datasetName ?? "",
   ).trim();
   const tagName = String(rawItem.tag ?? rawItem.tag_name ?? "").trim();
   const pattern = String(rawItem.pattern ?? "").trim();
@@ -604,7 +806,7 @@ const refreshDatasetSearchSuggestions = async () => {
         .map((dataset) => String(dataset?.name ?? "").trim())
         .filter(Boolean)
         .sort((a, b) =>
-          a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })
+          a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }),
         )
         .slice(0, 12)
         .map((datasetName) => buildDatasetSuggestionItem(datasetName));
@@ -624,7 +826,7 @@ const refreshDatasetSearchSuggestions = async () => {
       queryText,
       searchMode,
       DATASET_SEARCH_SUGGESTION_LIMIT,
-      { timeout: 12000 }
+      { timeout: 12000 },
     );
     if (requestId !== datasetSearchSuggestionRequestId.value) {
       return;
@@ -706,7 +908,7 @@ const selectDatasetSearchMode = (nextMode) => {
     .trim()
     .toLowerCase();
   const isSupported = datasetSearchModeOptions.some(
-    (option) => option.value === normalizedNextMode
+    (option) => option.value === normalizedNextMode,
   );
   if (!isSupported) {
     return;
@@ -771,7 +973,7 @@ const selectDatasetSearchSuggestion = (item) => {
       item.datasetName,
       item.tagName,
       queryText || item.pattern || item.tagName,
-      { jumpPattern: item.pattern || queryText }
+      { jumpPattern: item.pattern || queryText },
     );
     return;
   }
@@ -821,7 +1023,10 @@ const handleDatasetSearchEnter = async () => {
     return;
   }
 
-  if (showDatasetSearchSuggestions.value && datasetSearchSuggestions.value.length > 0) {
+  if (
+    showDatasetSearchSuggestions.value &&
+    datasetSearchSuggestions.value.length > 0
+  ) {
     const selectedIndex =
       activeDatasetSearchSuggestionIndex.value >= 0
         ? activeDatasetSearchSuggestionIndex.value
@@ -858,7 +1063,8 @@ const handleDatasetSearchEnter = async () => {
 };
 
 // getDatasetFormatKey: Helper function used by this page.
-const getDatasetFormatKey = (dataset) => String(dataset?.id ?? dataset?.name ?? "");
+const getDatasetFormatKey = (dataset) =>
+  String(dataset?.id ?? dataset?.name ?? "");
 
 // getFileExtension: Helper function used by this page.
 const getFileExtension = (fileName) =>
@@ -919,7 +1125,10 @@ const isPreviewImportContentValid = (previewPayload) => {
     return getPreviewHasChangesValue(previewPayload);
   }
 
-  const intentsSection = readSummarySectionByKeys(summary, ["intents", "intent"]);
+  const intentsSection = readSummarySectionByKeys(summary, [
+    "intents",
+    "intent",
+  ]);
   const incomingIntentCount = readCountAndPresence(summary, intentsSection, [
     "incoming",
     "incoming_count",
@@ -959,7 +1168,7 @@ const isPreviewImportContentValid = (previewPayload) => {
     "incoming_count",
   ];
   const hasAnyContent = sections.some((section) =>
-    contentCounts.some((key) => toNonNegativeCount(section?.[key]) > 0)
+    contentCounts.some((key) => toNonNegativeCount(section?.[key]) > 0),
   );
 
   if (hasAnyContent) {
@@ -970,7 +1179,10 @@ const isPreviewImportContentValid = (previewPayload) => {
 };
 
 // checkDatasetNameConflict: Async helper function used by this page.
-const checkDatasetNameConflict = async (normalizedDatasetName, sourceNameKey = null) => {
+const checkDatasetNameConflict = async (
+  normalizedDatasetName,
+  sourceNameKey = null,
+) => {
   const hasNameConflict = datasets.value.some((dataset) => {
     const existingName = normalizeDatasetNameInput(dataset?.name);
     return (
@@ -980,10 +1192,13 @@ const checkDatasetNameConflict = async (normalizedDatasetName, sourceNameKey = n
   });
 
   if (hasNameConflict) {
-    await alertDialog(`Dataset name "${normalizedDatasetName}" already exists.`, {
-      title: "Dataset",
-      variant: "warning",
-    });
+    await alertDialog(
+      `Dataset name "${normalizedDatasetName}" already exists.`,
+      {
+        title: "Dataset",
+        variant: "warning",
+      },
+    );
     return true;
   }
   return false;
@@ -1009,7 +1224,11 @@ const doesDatasetNameExist = (datasetName, excludeName = "") => {
 };
 
 // resolveImportTargetDatasetName: Async helper function used by this page.
-const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => {
+const resolveImportTargetDatasetName = async ({
+  file,
+  defaultName,
+  format,
+}) => {
   const normalizedDefaultName =
     normalizeDatasetNameInput(defaultName) || "imported_dataset";
   let targetDatasetName = normalizedDefaultName;
@@ -1025,7 +1244,10 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
       previewApi: previewDatasetImportApi,
     });
     previewPayload = preview;
-    const previewTargetName = getPreviewTargetDatasetName(preview, normalizedDefaultName);
+    const previewTargetName = getPreviewTargetDatasetName(
+      preview,
+      normalizedDefaultName,
+    );
     if (previewTargetName) {
       targetDatasetName = previewTargetName;
     }
@@ -1033,16 +1255,22 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
   } catch (error) {
     if (error?.response) {
       await alertDialog(
-        getApiErrorMessage(error, "Dataset import preview failed. Please check file structure."),
+        getApiErrorMessage(
+          error,
+          "Dataset import preview failed. Please check file structure.",
+        ),
         {
           title: "Import Dataset",
           variant: "error",
-        }
+        },
       );
       return null;
     }
     // Keep import usable if preview endpoint is unavailable.
-    console.warn("Dataset import preview failed; fallback to local conflict check.", error);
+    console.warn(
+      "Dataset import preview failed; fallback to local conflict check.",
+      error,
+    );
   }
 
   if (previewPayload && !isPreviewImportContentValid(previewPayload)) {
@@ -1051,7 +1279,7 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
       {
         title: "Import Dataset",
         variant: "warning",
-      }
+      },
     );
     return null;
   }
@@ -1064,7 +1292,7 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
         variant: "warning",
         confirmText: "Import",
         cancelText: "Cancel",
-      }
+      },
     );
     if (!confirmedCreateNew) {
       return null;
@@ -1077,19 +1305,16 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
   }
 
   const conflictMessage = buildImportConflictChoiceMessage(
-    buildImportSuccessSummaryMessage(previewPayload)
+    buildImportSuccessSummaryMessage(previewPayload),
   );
 
-  const conflictChoice = await choiceDialog(
-    conflictMessage,
-    {
-      title: `Dataset "${targetDatasetName}" already exists`,
-      variant: "warning",
-      confirmText: "Update",
-      denyText: "Create new",
-      cancelText: "Cancel",
-    }
-  );
+  const conflictChoice = await choiceDialog(conflictMessage, {
+    title: `Dataset "${targetDatasetName}" already exists`,
+    variant: "warning",
+    confirmText: "Update",
+    denyText: "Create new",
+    cancelText: "Cancel",
+  });
 
   if (conflictChoice === "confirm") {
     const confirmedUpdate = await confirmDialog(
@@ -1099,7 +1324,7 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
         variant: "warning",
         confirmText: "Update",
         cancelText: "Cancel",
-      }
+      },
     );
     if (!confirmedUpdate) {
       return null;
@@ -1119,7 +1344,7 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
         variant: "warning",
         confirmText: "Create new",
         cancelText: "Cancel",
-      }
+      },
     );
     if (!confirmedCreate) {
       return null;
@@ -1188,7 +1413,7 @@ watch(
     }
     showDatasetSearchSuggestions.value = true;
     scheduleDatasetSearchSuggestionsRefresh();
-  }
+  },
 );
 
 watch(
@@ -1201,7 +1426,7 @@ watch(
     }
     showDatasetSearchSuggestions.value = true;
     scheduleDatasetSearchSuggestionsRefresh();
-  }
+  },
 );
 
 // Handle all "click outside" logic for all elements in the dataset page
@@ -1226,11 +1451,13 @@ useClickOutside([], (event) => {
   }
 
   // 3. Search Suggestions
-  if (showDatasetSearchSuggestions.value && !datasetSearchBoxRef.value?.contains(target)) {
+  if (
+    showDatasetSearchSuggestions.value &&
+    !datasetSearchBoxRef.value?.contains(target)
+  ) {
     isDatasetSearchFocused.value = false;
     closeDatasetSearchSuggestions();
   }
-
 });
 
 onMounted(() => {
@@ -1294,7 +1521,6 @@ async function updateDatasetMetadataByName(datasetName, payload) {
   await updateDatasetByNameApi(datasetName, requestBody);
 }
 
-
 // handleDeleteDataset: Async function handling page workflow.
 async function handleDeleteDataset(dbName) {
   const confirmed = await confirmDialog(
@@ -1304,7 +1530,7 @@ async function handleDeleteDataset(dbName) {
       variant: "warning",
       confirmText: "Delete",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmed) {
     return;
@@ -1319,10 +1545,13 @@ async function handleDeleteDataset(dbName) {
     await fetchDatasets();
   } catch (error) {
     console.error("Dataset deletion failed:", error);
-    await alertDialog(getApiErrorMessage(error, "Dataset deletion failed. Please try again."), {
-      title: "Delete Dataset",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Dataset deletion failed. Please try again."),
+      {
+        title: "Delete Dataset",
+        variant: "error",
+      },
+    );
   }
 }
 
@@ -1355,8 +1584,12 @@ async function handleSubmit() {
   const isEditMode = Boolean(editingDataset.value);
 
   try {
-    const normalizedDatasetName = normalizeDatasetNameInput(newDatasetName.value);
-    const normalizedDescription = String(newDatasetDescription.value || "").trim();
+    const normalizedDatasetName = normalizeDatasetNameInput(
+      newDatasetName.value,
+    );
+    const normalizedDescription = String(
+      newDatasetDescription.value || "",
+    ).trim();
 
     if (!normalizedDatasetName) {
       await alertDialog("Dataset name is invalid.", {
@@ -1369,7 +1602,7 @@ async function handleSubmit() {
     if (
       await checkDatasetNameConflict(
         normalizedDatasetName,
-        isEditMode ? editingDataset.value.name : null
+        isEditMode ? editingDataset.value.name : null,
       )
     ) {
       return;
@@ -1404,10 +1637,13 @@ async function handleSubmit() {
     });
   } catch (error) {
     console.error("Failed to save dataset:", error);
-    await alertDialog(getApiErrorMessage(error, "Failed to save dataset. Please try again."), {
-      title: "Dataset",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Failed to save dataset. Please try again."),
+      {
+        title: "Dataset",
+        variant: "error",
+      },
+    );
   } finally {
     isSubmitting.value = false;
   }
@@ -1429,7 +1665,7 @@ async function handleDuplicateDataset(dbName) {
       variant: "warning",
       confirmText: "Duplicate",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmed) {
     return;
@@ -1452,10 +1688,13 @@ async function handleDuplicateDataset(dbName) {
     }
   } catch (error) {
     console.error("Dataset duplication failed:", error);
-    await alertDialog(getApiErrorMessage(error, "Dataset duplication failed."), {
-      title: "Duplicate Dataset",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Dataset duplication failed."),
+      {
+        title: "Duplicate Dataset",
+        variant: "error",
+      },
+    );
   }
 }
 
@@ -1475,7 +1714,8 @@ async function handleExportDataset(dbName, exportFormat = "json") {
   const normalizedFormat = supportedFileFormats.includes(exportFormat)
     ? exportFormat
     : "json";
-  const exportFormatLabel = normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
+  const exportFormatLabel =
+    normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
 
   const confirmed = await confirmDialog(
     `Export "${dbName}" as ${exportFormatLabel}?`,
@@ -1484,7 +1724,7 @@ async function handleExportDataset(dbName, exportFormat = "json") {
       variant: "warning",
       confirmText: "Export",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmed) {
     return;
@@ -1500,8 +1740,9 @@ async function handleExportDataset(dbName, exportFormat = "json") {
     });
 
     const fileName =
-      extractFileNameFromContentDisposition(res?.headers?.["content-disposition"]) ||
-      fallbackFileName;
+      extractFileNameFromContentDisposition(
+        res?.headers?.["content-disposition"],
+      ) || fallbackFileName;
     const mimeType =
       String(res?.headers?.["content-type"] || "").trim() ||
       getDatasetFileMimeType(normalizedFormat);
@@ -1512,10 +1753,13 @@ async function handleExportDataset(dbName, exportFormat = "json") {
     triggerBrowserDownload(fileName, downloadPayload, mimeType);
   } catch (error) {
     console.error("Dataset export failed:", error);
-    await alertDialog(getApiErrorMessage(error, "Dataset export failed. Please try again."), {
-      title: "Export Dataset",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Dataset export failed. Please try again."),
+      {
+        title: "Export Dataset",
+        variant: "error",
+      },
+    );
   } finally {
     isExporting.value = false;
   }
@@ -1532,7 +1776,9 @@ async function downloadTemplateFile(format = "json") {
   if (isImporting.value || isExporting.value) {
     return;
   }
-  const selectedFormat = supportedFileFormats.includes(format) ? format : "json";
+  const selectedFormat = supportedFileFormats.includes(format)
+    ? format
+    : "json";
   isTemplateMenuOpen.value = false;
 
   const fallbackFileName = `dataset_template.${selectedFormat}`;
@@ -1546,8 +1792,9 @@ async function downloadTemplateFile(format = "json") {
     });
 
     const fileName =
-      extractFileNameFromContentDisposition(response?.headers?.["content-disposition"]) ||
-      fallbackFileName;
+      extractFileNameFromContentDisposition(
+        response?.headers?.["content-disposition"],
+      ) || fallbackFileName;
 
     const mimeType =
       String(response?.headers?.["content-type"] || "").trim() ||
@@ -1561,10 +1808,13 @@ async function downloadTemplateFile(format = "json") {
     triggerBrowserDownload(fileName, downloadPayload, mimeType);
   } catch (error) {
     console.error("Template download failed:", error);
-    await alertDialog(getApiErrorMessage(error, "Template download failed. Please try again."), {
-      title: "Download Template",
-      variant: "error",
-    });
+    await alertDialog(
+      getApiErrorMessage(error, "Template download failed. Please try again."),
+      {
+        title: "Download Template",
+        variant: "error",
+      },
+    );
   }
 }
 
@@ -1601,11 +1851,13 @@ async function handleImportDataset(event) {
   }
 
   const fileNameWithoutExt = normalizeDatasetNameInput(
-    getFileNameWithoutExtension(file.name)
+    getFileNameWithoutExtension(file.name),
   );
 
   const extension = getFileExtension(file.name);
-  const normalizedFormat = supportedFileFormats.includes(extension) ? extension : "";
+  const normalizedFormat = supportedFileFormats.includes(extension)
+    ? extension
+    : "";
   if (!normalizedFormat) {
     if (input) {
       input.value = "";
@@ -1629,10 +1881,13 @@ async function handleImportDataset(event) {
       if (input) {
         input.value = "";
       }
-      await alertDialog("Invalid JSON file. Please check file content and try again.", {
-        title: "Import Dataset",
-        variant: "error",
-      });
+      await alertDialog(
+        "Invalid JSON file. Please check file content and try again.",
+        {
+          title: "Import Dataset",
+          variant: "error",
+        },
+      );
       return;
     }
   }
@@ -1649,22 +1904,30 @@ async function handleImportDataset(event) {
     return;
   }
   const targetImportName = importTarget.datasetName;
-  const importSuccessSummary = buildImportSuccessSummaryMessage(importTarget.previewPayload);
+  const importSuccessSummary = buildImportSuccessSummaryMessage(
+    importTarget.previewPayload,
+  );
 
   isImporting.value = true;
 
   try {
-    const importResponse = await uploadDatasetFile(importFile, targetImportName, {
-      format: normalizedFormat,
-      importMode: importTarget.importMode,
-    });
+    const importResponse = await uploadDatasetFile(
+      importFile,
+      targetImportName,
+      {
+        format: normalizedFormat,
+        importMode: importTarget.importMode,
+      },
+    );
     const importedDatasetName = extractImportedDatasetNameFromImportResponse(
       importResponse,
-      targetImportName
+      targetImportName,
     );
 
     await fetchDatasets();
-    const successMessageParts = [`Dataset "${importedDatasetName}" imported successfully!`];
+    const successMessageParts = [
+      `Dataset "${importedDatasetName}" imported successfully!`,
+    ];
     if (importSuccessSummary) {
       successMessageParts.push(importSuccessSummary);
     }

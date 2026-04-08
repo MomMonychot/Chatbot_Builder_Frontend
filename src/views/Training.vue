@@ -3,7 +3,10 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
-        <div class="page-header training-header" :class="{ 'filters-hidden': !isHeaderControlsVisible }">
+        <div
+          class="page-header training-header"
+          :class="{ 'filters-hidden': !isHeaderControlsVisible }"
+        >
           <div class="page-title-with-info">
             <h1>Training Models</h1>
             <PageTitleInfo
@@ -12,7 +15,7 @@
               :lines="[
                 'Start new training for a selected dataset and model type.',
                 'Use search and filter to find trained models quickly.',
-                'Training information section tracks running/completed jobs.'
+                'Training information section tracks running/completed jobs.',
               ]"
             />
           </div>
@@ -33,29 +36,59 @@
                 </div>
               </div>
               <div class="header-filter-controls">
-                <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
-                  <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
-                    aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
-                    @click="toggleTrainedModelFilterMenu">
+                <div
+                  ref="trainedModelFilterDropdownRef"
+                  class="model-type-filter"
+                >
+                  <button
+                    type="button"
+                    class="filter-trigger"
+                    :class="{ open: isTrainedModelFilterMenuOpen }"
+                    aria-haspopup="listbox"
+                    :aria-expanded="isTrainedModelFilterMenuOpen"
+                    @click="toggleTrainedModelFilterMenu"
+                  >
                     <span class="filter-trigger-text">
                       {{ selectedTrainedModelFilterLabel }}
                     </span>
                     <i class="mdi mdi-chevron-down" aria-hidden="true" />
                   </button>
 
-                  <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
-                    <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
+                  <div
+                    v-if="isTrainedModelFilterMenuOpen"
+                    class="filter-menu"
+                    role="listbox"
+                  >
+                    <button
+                      v-for="option in trainedModelFilterOptions"
+                      :key="option.value"
+                      type="button"
                       class="filter-option"
-                      :class="{ active: option.value === trainedModelTypeFilter }"
-                      :aria-selected="String(option.value === trainedModelTypeFilter)"
-                      @click.stop="selectTrainedModelFilter(option.value)">
-                      <span class="filter-option-label">{{ option.label }}</span>
-                      <i class="mdi mdi-check filter-option-check"
-                        :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
+                      :class="{
+                        active: option.value === trainedModelTypeFilter,
+                      }"
+                      :aria-selected="
+                        String(option.value === trainedModelTypeFilter)
+                      "
+                      @click.stop="selectTrainedModelFilter(option.value)"
+                    >
+                      <span class="filter-option-label">{{
+                        option.label
+                      }}</span>
+                      <i
+                        class="mdi mdi-check filter-option-check"
+                        :class="{
+                          visible: option.value === trainedModelTypeFilter,
+                        }"
+                        aria-hidden="true"
+                      />
                     </button>
                   </div>
                 </div>
-                <div ref="datasetFilterDropdownRef" class="model-type-filter dataset-sort-filter">
+                <div
+                  ref="datasetFilterDropdownRef"
+                  class="model-type-filter dataset-sort-filter"
+                >
                   <button
                     type="button"
                     class="filter-trigger dataset-sort-trigger"
@@ -72,20 +105,32 @@
                     <i class="mdi mdi-chevron-down" aria-hidden="true" />
                   </button>
 
-                  <div v-if="isDatasetFilterMenuOpen" class="filter-menu" role="listbox">
+                  <div
+                    v-if="isDatasetFilterMenuOpen"
+                    class="filter-menu"
+                    role="listbox"
+                  >
                     <button
                       v-for="option in trainedModelDatasetFilterOptions"
                       :key="option.value"
                       type="button"
                       class="filter-option"
-                      :class="{ active: option.value === trainedModelDatasetFilter }"
-                      :aria-selected="String(option.value === trainedModelDatasetFilter)"
+                      :class="{
+                        active: option.value === trainedModelDatasetFilter,
+                      }"
+                      :aria-selected="
+                        String(option.value === trainedModelDatasetFilter)
+                      "
                       @click.stop="selectDatasetFilter(option.value)"
                     >
-                      <span class="filter-option-label">{{ option.label }}</span>
+                      <span class="filter-option-label">{{
+                        option.label
+                      }}</span>
                       <i
                         class="mdi mdi-check filter-option-check"
-                        :class="{ visible: option.value === trainedModelDatasetFilter }"
+                        :class="{
+                          visible: option.value === trainedModelDatasetFilter,
+                        }"
                         aria-hidden="true"
                       />
                     </button>
@@ -103,86 +148,182 @@
               title="Controls hidden"
               :lines="[
                 'Search, model filter, dataset filter, and Train New Model are hidden.',
-                'Click the menu icon to show these controls again.'
+                'Click the menu icon to show these controls again.',
               ]"
             />
             <button
               type="button"
               class="header-controls-toggle"
               :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
-              :aria-label="isHeaderControlsVisible ? 'Hide search and filters' : 'Show search and filters'"
-              :title="isHeaderControlsVisible ? 'Hide search and filters' : 'Show search and filters'"
+              :aria-label="
+                isHeaderControlsVisible
+                  ? 'Hide search and filters'
+                  : 'Show search and filters'
+              "
+              :title="
+                isHeaderControlsVisible
+                  ? 'Hide search and filters'
+                  : 'Show search and filters'
+              "
               @click="toggleHeaderControlsVisibility"
             >
-              <i class="mdi" :class="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'" aria-hidden="true" />
+              <i
+                class="mdi"
+                :class="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'"
+                aria-hidden="true"
+              />
             </button>
           </div>
         </div>
         <div class="content-wrapper">
           <div class="training-page">
-            <section class="trained-models-inline-section" aria-label="Trained models">
-              <div v-if="isLoadingModels" class="skeleton-container skeleton-row-container">
-                <div v-for="n in 4" :key="n" class="skeleton-card skeleton-row-card">
+            <section
+              class="trained-models-inline-section"
+              aria-label="Trained models"
+            >
+              <div
+                v-if="isLoadingModels"
+                class="skeleton-container skeleton-row-container"
+              >
+                <div
+                  v-for="n in 4"
+                  :key="n"
+                  class="skeleton-card skeleton-row-card"
+                >
                   <div class="skeleton-line title"></div>
                   <div class="skeleton-line text"></div>
                   <div class="skeleton-line text short"></div>
                 </div>
               </div>
-              <div v-else-if="trainedModelsLoadError" class="empty-trained-models-message">
+              <div
+                v-else-if="trainedModelsLoadError"
+                class="empty-trained-models-message"
+              >
                 <p>{{ trainedModelsLoadError }}</p>
-                <button type="button" class="retry-load-button" @click="fetchTrainedModels">
+                <button
+                  type="button"
+                  class="retry-load-button"
+                  @click="fetchTrainedModels"
+                >
                   Retry
                 </button>
               </div>
-              <div v-else-if="trainedModels.length === 0" class="empty-trained-models-message">
+              <div
+                v-else-if="trainedModels.length === 0"
+                class="empty-trained-models-message"
+              >
                 No models trained yet. Start a new training session to begin.
               </div>
               <div v-else class="trained-model-rows">
                 <div class="trained-model-row-block">
-                  <div class="trained-model-row-head" :class="{ collapsed: isTrainedModelsHidden }">
-                    <button type="button" class="row-title-button" @click="toggleTrainedModelsVisibility"
-                      :aria-expanded="String(!isTrainedModelsHidden)" aria-controls="trained-models-content">
+                  <div
+                    class="trained-model-row-head"
+                    :class="{ collapsed: isTrainedModelsHidden }"
+                  >
+                    <button
+                      type="button"
+                      class="row-title-button"
+                      @click="toggleTrainedModelsVisibility"
+                      :aria-expanded="String(!isTrainedModelsHidden)"
+                      aria-controls="trained-models-content"
+                    >
                       <h2>Trained Models</h2>
                     </button>
                     <div class="trained-model-row-head-actions">
-                    <button type="button" class="row-sort-button" :title="`Sort by date: ${selectedTrainedModelSortLabel}`"
-                      v-if="!isTrainedModelsHidden"
-                      :aria-label="`Sort by date (${selectedTrainedModelSortLabel}). Click to switch.`"
-                      @click.stop="toggleTrainedModelDateSort">
-                        <i class="mdi"
-                          :class="trainedModelDateSort === 'newest'
-                            ? 'mdi-sort-descending'
-                            : 'mdi-sort-ascending'" aria-hidden="true" />
+                      <button
+                        type="button"
+                        class="row-sort-button"
+                        :title="`Sort by date: ${selectedTrainedModelSortLabel}`"
+                        v-if="!isTrainedModelsHidden"
+                        :aria-label="`Sort by date (${selectedTrainedModelSortLabel}). Click to switch.`"
+                        @click.stop="toggleTrainedModelDateSort"
+                      >
+                        <i
+                          class="mdi"
+                          :class="
+                            trainedModelDateSort === 'newest'
+                              ? 'mdi-sort-descending'
+                              : 'mdi-sort-ascending'
+                          "
+                          aria-hidden="true"
+                        />
                       </button>
-                      <span v-if="!isTrainedModelsHidden" class="trained-model-row-count">{{ filteredTrainedModels.length }}</span>
-                      <button type="button" class="row-collapse-button" @click="toggleTrainedModelsVisibility"
-                        :aria-label="isTrainedModelsHidden ? 'Show trained models' : 'Hide trained models'"
-                        :aria-expanded="String(!isTrainedModelsHidden)" aria-controls="trained-models-content">
-                        <i class="mdi" :class="isTrainedModelsHidden ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" />
+                      <span
+                        v-if="!isTrainedModelsHidden"
+                        class="trained-model-row-count"
+                        >{{ filteredTrainedModels.length }}</span
+                      >
+                      <button
+                        type="button"
+                        class="row-collapse-button"
+                        @click="toggleTrainedModelsVisibility"
+                        :aria-label="
+                          isTrainedModelsHidden
+                            ? 'Show trained models'
+                            : 'Hide trained models'
+                        "
+                        :aria-expanded="String(!isTrainedModelsHidden)"
+                        aria-controls="trained-models-content"
+                      >
+                        <i
+                          class="mdi"
+                          :class="
+                            isTrainedModelsHidden
+                              ? 'mdi-chevron-right'
+                              : 'mdi-chevron-down'
+                          "
+                          aria-hidden="true"
+                        />
                       </button>
                     </div>
                   </div>
-                  <div v-if="!isTrainedModelsHidden && filteredTrainedModels.length === 0" id="trained-models-content"
-                    class="empty-trained-models-message inline-empty">
+                  <div
+                    v-if="
+                      !isTrainedModelsHidden &&
+                      filteredTrainedModels.length === 0
+                    "
+                    id="trained-models-content"
+                    class="empty-trained-models-message inline-empty"
+                  >
                     No training models match your search.
                   </div>
-                  <div v-else-if="!isTrainedModelsHidden" id="trained-models-content" class="trained-model-row-scroller"
-                    @wheel="handleModelRowWheel">
+                  <div
+                    v-else-if="!isTrainedModelsHidden"
+                    id="trained-models-content"
+                    class="trained-model-row-scroller"
+                    @wheel="handleModelRowWheel"
+                  >
                     <div class="trained-model-row-track">
-                      <article v-for="(model, index) in filteredTrainedModels"
-                        :key="resolveModelId(model) || `model-${index}`" class="trained-model-card row-card" tabindex="0"
-                        @click="goToModelDetail(model)" @keydown.enter="goToModelDetail(model)"
-                        @keydown.space.prevent="goToModelDetail(model)">
-                        <h3 v-if="model.display_name" class="trained-model-name" :title="model.display_name">
+                      <article
+                        v-for="(model, index) in filteredTrainedModels"
+                        :key="resolveModelId(model) || `model-${index}`"
+                        class="trained-model-card row-card"
+                        tabindex="0"
+                        @click="goToModelDetail(model)"
+                        @keydown.enter="goToModelDetail(model)"
+                        @keydown.space.prevent="goToModelDetail(model)"
+                      >
+                        <h3
+                          v-if="model.display_name"
+                          class="trained-model-name"
+                          :title="model.display_name"
+                        >
                           {{ model.display_name }}
                         </h3>
-                        <h3 v-else class="trained-model-name"
-                          :title="`${getModelTypeLabel(model.model_type)} ${resolveModelId(model)}`">
-                          {{ getModelTypeLabel(model.model_type) }} {{ resolveModelId(model) }}
+                        <h3
+                          v-else
+                          class="trained-model-name"
+                          :title="`${getModelTypeLabel(model.model_type)} ${resolveModelId(model)}`"
+                        >
+                          {{ getModelTypeLabel(model.model_type) }}
+                          {{ resolveModelId(model) }}
                         </h3>
                         <p class="trained-model-dataset-line">
                           <strong>Dataset:</strong>
-                          <span class="trained-model-dataset-value" :title="model.dataset_name">
+                          <span
+                            class="trained-model-dataset-value"
+                            :title="model.dataset_name"
+                          >
                             {{ model.dataset_name }}
                           </span>
                         </p>
@@ -191,14 +332,29 @@
                           {{ new Date(model.updated_at).toLocaleString() }}
                         </p>
                         <div class="trained-model-actions">
-                          <button type="button" class="model-action-button action icon-only-button"
-                            @click.stop="goToChatWithModel(model)" @keydown.enter.stop @keydown.space.stop
-                            aria-label="Open in chat" data-tooltip="Chat">
+                          <button
+                            type="button"
+                            class="model-action-button action icon-only-button"
+                            @click.stop="goToChatWithModel(model)"
+                            @keydown.enter.stop
+                            @keydown.space.stop
+                            aria-label="Open in chat"
+                            data-tooltip="Chat"
+                          >
                             <AppIcon name="chat" />
                           </button>
-                          <button type="button" class="model-action-button delete icon-only-button"
-                            :disabled="deletingModelId === resolveModelId(model)" @click.stop="deleteModel(model)"
-                            @keydown.enter.stop @keydown.space.stop aria-label="Delete model" data-tooltip="Delete">
+                          <button
+                            type="button"
+                            class="model-action-button delete icon-only-button"
+                            :disabled="
+                              deletingModelId === resolveModelId(model)
+                            "
+                            @click.stop="deleteModel(model)"
+                            @keydown.enter.stop
+                            @keydown.space.stop
+                            aria-label="Delete model"
+                            data-tooltip="Delete"
+                          >
                             <AppIcon name="delete" />
                           </button>
                         </div>
@@ -207,45 +363,104 @@
                   </div>
                 </div>
                 <div class="trained-model-row-block recently-used-block">
-                  <div class="trained-model-row-head" :class="{ collapsed: isRecentlyUsedHidden }">
-                    <button type="button" class="row-title-button" @click="toggleRecentlyUsedVisibility"
-                      :aria-expanded="String(!isRecentlyUsedHidden)" aria-controls="recently-used-content">
+                  <div
+                    class="trained-model-row-head"
+                    :class="{ collapsed: isRecentlyUsedHidden }"
+                  >
+                    <button
+                      type="button"
+                      class="row-title-button"
+                      @click="toggleRecentlyUsedVisibility"
+                      :aria-expanded="String(!isRecentlyUsedHidden)"
+                      aria-controls="recently-used-content"
+                    >
                       <h2>Recently Used</h2>
                     </button>
                     <div class="trained-model-row-head-actions">
-                      <span v-if="!isRecentlyUsedHidden" class="trained-model-row-count">{{ recentlyUsedTotalCount }}</span>
-                      <button v-if="!isRecentlyUsedHidden" type="button" class="secondary-action-button compact"
-                        :disabled="recentlyUsedTotalCount === 0" @click="clearRecentlyUsedModels">
+                      <span
+                        v-if="!isRecentlyUsedHidden"
+                        class="trained-model-row-count"
+                        >{{ recentlyUsedTotalCount }}</span
+                      >
+                      <button
+                        v-if="!isRecentlyUsedHidden"
+                        type="button"
+                        class="secondary-action-button compact"
+                        :disabled="recentlyUsedTotalCount === 0"
+                        @click="clearRecentlyUsedModels"
+                      >
                         Clear
                       </button>
-                      <button type="button" class="row-collapse-button" @click="toggleRecentlyUsedVisibility"
-                        :aria-label="isRecentlyUsedHidden ? 'Show recently used models' : 'Hide recently used models'"
-                        :aria-expanded="String(!isRecentlyUsedHidden)" aria-controls="recently-used-content">
-                        <i class="mdi" :class="isRecentlyUsedHidden ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" />
+                      <button
+                        type="button"
+                        class="row-collapse-button"
+                        @click="toggleRecentlyUsedVisibility"
+                        :aria-label="
+                          isRecentlyUsedHidden
+                            ? 'Show recently used models'
+                            : 'Hide recently used models'
+                        "
+                        :aria-expanded="String(!isRecentlyUsedHidden)"
+                        aria-controls="recently-used-content"
+                      >
+                        <i
+                          class="mdi"
+                          :class="
+                            isRecentlyUsedHidden
+                              ? 'mdi-chevron-right'
+                              : 'mdi-chevron-down'
+                          "
+                          aria-hidden="true"
+                        />
                       </button>
                     </div>
                   </div>
-                  <div v-if="!isRecentlyUsedHidden && recentlyUsedModels.length === 0" id="recently-used-content"
-                    class="empty-trained-models-message inline-empty">
+                  <div
+                    v-if="
+                      !isRecentlyUsedHidden && recentlyUsedModels.length === 0
+                    "
+                    id="recently-used-content"
+                    class="empty-trained-models-message inline-empty"
+                  >
                     No recently used models yet.
                   </div>
-                  <div v-else-if="!isRecentlyUsedHidden" id="recently-used-content" class="trained-model-row-scroller"
-                    @wheel="handleModelRowWheel">
+                  <div
+                    v-else-if="!isRecentlyUsedHidden"
+                    id="recently-used-content"
+                    class="trained-model-row-scroller"
+                    @wheel="handleModelRowWheel"
+                  >
                     <div class="trained-model-row-track">
-                      <article v-for="(model, index) in recentlyUsedModels"
-                        :key="resolveModelId(model) || `recent-model-${index}`" class="trained-model-card row-card recently-used-card"
-                        tabindex="0" @click="goToModelDetail(model)" @keydown.enter="goToModelDetail(model)"
-                        @keydown.space.prevent="goToModelDetail(model)">
-                        <h3 v-if="model.display_name" class="trained-model-name" :title="model.display_name">
+                      <article
+                        v-for="(model, index) in recentlyUsedModels"
+                        :key="resolveModelId(model) || `recent-model-${index}`"
+                        class="trained-model-card row-card recently-used-card"
+                        tabindex="0"
+                        @click="goToModelDetail(model)"
+                        @keydown.enter="goToModelDetail(model)"
+                        @keydown.space.prevent="goToModelDetail(model)"
+                      >
+                        <h3
+                          v-if="model.display_name"
+                          class="trained-model-name"
+                          :title="model.display_name"
+                        >
                           {{ model.display_name }}
                         </h3>
-                        <h3 v-else class="trained-model-name"
-                          :title="`${getModelTypeLabel(model.model_type)} ${resolveModelId(model)}`">
-                          {{ getModelTypeLabel(model.model_type) }} {{ resolveModelId(model) }}
+                        <h3
+                          v-else
+                          class="trained-model-name"
+                          :title="`${getModelTypeLabel(model.model_type)} ${resolveModelId(model)}`"
+                        >
+                          {{ getModelTypeLabel(model.model_type) }}
+                          {{ resolveModelId(model) }}
                         </h3>
                         <p class="trained-model-dataset-line">
                           <strong>Dataset:</strong>
-                          <span class="trained-model-dataset-value" :title="model.dataset_name">
+                          <span
+                            class="trained-model-dataset-value"
+                            :title="model.dataset_name"
+                          >
                             {{ model.dataset_name }}
                           </span>
                         </p>
@@ -254,14 +469,29 @@
                           {{ new Date(model.updated_at).toLocaleString() }}
                         </p>
                         <div class="trained-model-actions">
-                          <button type="button" class="model-action-button action icon-only-button"
-                            @click.stop="goToChatWithModel(model)" @keydown.enter.stop @keydown.space.stop
-                            aria-label="Open in chat" data-tooltip="Chat">
+                          <button
+                            type="button"
+                            class="model-action-button action icon-only-button"
+                            @click.stop="goToChatWithModel(model)"
+                            @keydown.enter.stop
+                            @keydown.space.stop
+                            aria-label="Open in chat"
+                            data-tooltip="Chat"
+                          >
                             <AppIcon name="chat" />
                           </button>
-                          <button type="button" class="model-action-button delete icon-only-button"
-                            :disabled="deletingModelId === resolveModelId(model)" @click.stop="deleteModel(model)"
-                            @keydown.enter.stop @keydown.space.stop aria-label="Delete model" data-tooltip="Delete">
+                          <button
+                            type="button"
+                            class="model-action-button delete icon-only-button"
+                            :disabled="
+                              deletingModelId === resolveModelId(model)
+                            "
+                            @click.stop="deleteModel(model)"
+                            @keydown.enter.stop
+                            @keydown.space.stop
+                            aria-label="Delete model"
+                            data-tooltip="Delete"
+                          >
                             <AppIcon name="delete" />
                           </button>
                         </div>
@@ -272,31 +502,75 @@
               </div>
             </section>
 
-            <section v-if="trainingJobs.length > 0" class="training-jobs-section" aria-label="Training jobs">
-              <div class="training-jobs-head" :class="{ collapsed: isTrainingInfoHidden }">
-                <button type="button" class="row-title-button" @click="toggleTrainingInfoVisibility"
-                  :aria-expanded="String(!isTrainingInfoHidden)" aria-controls="training-info-content">
+            <section
+              v-if="trainingJobs.length > 0"
+              class="training-jobs-section"
+              aria-label="Training jobs"
+            >
+              <div
+                class="training-jobs-head"
+                :class="{ collapsed: isTrainingInfoHidden }"
+              >
+                <button
+                  type="button"
+                  class="row-title-button"
+                  @click="toggleTrainingInfoVisibility"
+                  :aria-expanded="String(!isTrainingInfoHidden)"
+                  aria-controls="training-info-content"
+                >
                   <h2>{{ trainingJobsSectionTitle }}</h2>
                 </button>
                 <div class="training-jobs-head-actions">
-                  <button v-if="!isTrainingInfoHidden && completedJobsCount > 0 && hasActiveTrainingJobs" type="button"
-                    class="secondary-action-button compact" @click="clearCompletedTrainingJobs">
+                  <button
+                    v-if="
+                      !isTrainingInfoHidden &&
+                      completedJobsCount > 0 &&
+                      hasActiveTrainingJobs
+                    "
+                    type="button"
+                    class="secondary-action-button compact"
+                    @click="clearCompletedTrainingJobs"
+                  >
                     Clear Completed
                   </button>
-                  <button v-if="!isTrainingInfoHidden && !hasActiveTrainingJobs" type="button"
+                  <button
+                    v-if="!isTrainingInfoHidden && !hasActiveTrainingJobs"
+                    type="button"
                     class="secondary-action-button compact"
-                    @click="clearTrainingJobsHistory">
+                    @click="clearTrainingJobsHistory"
+                  >
                     Clear History
                   </button>
-                  <button type="button" class="row-collapse-button" @click="toggleTrainingInfoVisibility"
-                    :aria-label="isTrainingInfoHidden ? 'Show training information' : 'Hide training information'"
-                    :aria-expanded="String(!isTrainingInfoHidden)" aria-controls="training-info-content">
-                    <i class="mdi" :class="isTrainingInfoHidden ? 'mdi-chevron-right' : 'mdi-chevron-down'" aria-hidden="true" />
+                  <button
+                    type="button"
+                    class="row-collapse-button"
+                    @click="toggleTrainingInfoVisibility"
+                    :aria-label="
+                      isTrainingInfoHidden
+                        ? 'Show training information'
+                        : 'Hide training information'
+                    "
+                    :aria-expanded="String(!isTrainingInfoHidden)"
+                    aria-controls="training-info-content"
+                  >
+                    <i
+                      class="mdi"
+                      :class="
+                        isTrainingInfoHidden
+                          ? 'mdi-chevron-right'
+                          : 'mdi-chevron-down'
+                      "
+                      aria-hidden="true"
+                    />
                   </button>
                 </div>
               </div>
 
-              <div v-if="!isTrainingInfoHidden" id="training-info-content" class="training-jobs-table-wrap">
+              <div
+                v-if="!isTrainingInfoHidden"
+                id="training-info-content"
+                class="training-jobs-table-wrap"
+              >
                 <table class="training-jobs-table">
                   <thead>
                     <tr>
@@ -310,30 +584,51 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <template v-for="job in orderedTrainingJobs" :key="job.localId">
+                    <template
+                      v-for="job in orderedTrainingJobs"
+                      :key="job.localId"
+                    >
                       <tr>
                         <td>
-                          <span class="job-model-name-ellipsis" :title="job.modelName || '-'">
+                          <span
+                            class="job-model-name-ellipsis"
+                            :title="job.modelName || '-'"
+                          >
                             {{ job.modelName || "-" }}
                           </span>
                         </td>
-                        <td :title="job.datasetName">{{ job.datasetName || "-" }}</td>
+                        <td :title="job.datasetName">
+                          {{ job.datasetName || "-" }}
+                        </td>
                         <td>
                           <div class="job-status-stack">
-                            <span class="job-state-chip" :class="`state-${job.state}`">
+                            <span
+                              class="job-state-chip"
+                              :class="`state-${job.state}`"
+                            >
                               {{ getJobStateLabel(job.state) }}
                             </span>
-                            <span v-if="shouldShowInlineJobStage(job)" class="job-stage-line" :title="formatJobStage(job)">
+                            <span
+                              v-if="shouldShowInlineJobStage(job)"
+                              class="job-stage-line"
+                              :title="formatJobStage(job)"
+                            >
                               {{ formatJobStage(job) }}
                             </span>
                           </div>
                         </td>
                         <td>
                           <div class="job-progress-stack">
-                            <span class="job-progress-value">{{ formatJobProgress(job.progress) }}</span>
+                            <span class="job-progress-value">{{
+                              formatJobProgress(job.progress)
+                            }}</span>
                             <span class="job-progress-line">
-                              <span class="job-progress-line-fill"
-                                :style="{ width: `${normalizeJobProgress(job.progress)}%` }" />
+                              <span
+                                class="job-progress-line-fill"
+                                :style="{
+                                  width: `${normalizeJobProgress(job.progress)}%`,
+                                }"
+                              />
                             </span>
                           </div>
                         </td>
@@ -341,31 +636,64 @@
                         <td>{{ formatJobStart(job.startedAt) }}</td>
                         <td>
                           <div class="job-actions">
-                            <button type="button" class="secondary-action-button compact"
-                              @click="toggleJobDetails(job.localId)">
-                              {{ isJobDetailsOpen(job.localId) ? "Hide" : "Details" }}
+                            <button
+                              type="button"
+                              class="secondary-action-button compact"
+                              @click="toggleJobDetails(job.localId)"
+                            >
+                              {{
+                                isJobDetailsOpen(job.localId)
+                                  ? "Hide"
+                                  : "Details"
+                              }}
                             </button>
-                            <button v-if="isTrainingJobActive(job)" type="button"
+                            <button
+                              v-if="isTrainingJobActive(job)"
+                              type="button"
                               class="secondary-action-button compact danger-action-button"
-                              :disabled="!job.taskId" @click="cancelTrainingJob(job.localId, { force: true })">
-                              {{ job.state === "canceling" ? "Canceling..." : "Cancel" }}
+                              :disabled="!job.taskId"
+                              @click="
+                                cancelTrainingJob(job.localId, { force: true })
+                              "
+                            >
+                              {{
+                                job.state === "canceling"
+                                  ? "Canceling..."
+                                  : "Cancel"
+                              }}
                             </button>
-                            <button v-else type="button"
+                            <button
+                              v-else
+                              type="button"
                               class="secondary-action-button compact job-remove-button"
-                              @click="removeTrainingJob(job.localId)">
+                              @click="removeTrainingJob(job.localId)"
+                            >
                               Delete
                             </button>
                           </div>
                         </td>
                       </tr>
-                      <tr v-if="isJobDetailsOpen(job.localId)" class="job-details-row">
+                      <tr
+                        v-if="isJobDetailsOpen(job.localId)"
+                        class="job-details-row"
+                      >
                         <td colspan="7">
                           <div class="job-details-panel">
-                            <div class="training-progress-stepper" :class="getJobStepperToneClass(job)">
+                            <div
+                              class="training-progress-stepper"
+                              :class="getJobStepperToneClass(job)"
+                            >
                               <span class="training-progress-stepper-line" />
-                              <span class="training-progress-stepper-line-active"
-                                :style="{ width: `${getJobStepLineWidth(job)}%` }" />
-                              <div v-for="(step, stepIndex) in getJobStepItems(job)"
+                              <span
+                                class="training-progress-stepper-line-active"
+                                :style="{
+                                  width: `${getJobStepLineWidth(job)}%`,
+                                }"
+                              />
+                              <div
+                                v-for="(step, stepIndex) in getJobStepItems(
+                                  job,
+                                )"
                                 :key="`${job.localId}-${stepIndex}`"
                                 class="training-progress-stepper-item"
                                 :class="{
@@ -373,25 +701,61 @@
                                   'is-complete': step.status === 'complete',
                                   'is-error': step.status === 'error',
                                   'is-warning': step.status === 'warning',
-                                }">
+                                }"
+                              >
                                 <span class="training-progress-stepper-dot">
-                                  <i v-if="step.status === 'complete'" class="mdi mdi-check" aria-hidden="true" />
-                                  <i v-else-if="step.status === 'error'" class="mdi mdi-close" aria-hidden="true" />
-                                  <i v-else-if="step.status === 'warning'" class="mdi mdi-alert" aria-hidden="true" />
+                                  <i
+                                    v-if="step.status === 'complete'"
+                                    class="mdi mdi-check"
+                                    aria-hidden="true"
+                                  />
+                                  <i
+                                    v-else-if="step.status === 'error'"
+                                    class="mdi mdi-close"
+                                    aria-hidden="true"
+                                  />
+                                  <i
+                                    v-else-if="step.status === 'warning'"
+                                    class="mdi mdi-alert"
+                                    aria-hidden="true"
+                                  />
                                 </span>
-                                <span class="training-progress-stepper-label">{{ step.label }}</span>
+                                <span class="training-progress-stepper-label">{{
+                                  step.label
+                                }}</span>
                               </div>
                             </div>
                             <div class="job-details-meta">
-                              <p class="job-details-meta-line"><strong>Task ID:</strong> {{ job.taskId || "-" }}</p>
-                              <p v-if="job.error" class="job-details-meta-line error"><strong>Error:</strong> {{ job.error }}</p>
+                              <p class="job-details-meta-line">
+                                <strong>Task ID:</strong>
+                                {{ job.taskId || "-" }}
+                              </p>
+                              <p
+                                v-if="job.error"
+                                class="job-details-meta-line error"
+                              >
+                                <strong>Error:</strong> {{ job.error }}
+                              </p>
                             </div>
-                            <div v-if="Array.isArray(job.history) && job.history.length > 0" class="job-history-block">
+                            <div
+                              v-if="
+                                Array.isArray(job.history) &&
+                                job.history.length > 0
+                              "
+                              class="job-history-block"
+                            >
                               <p class="job-history-title">Timeline</p>
                               <ul class="job-history-list">
-                                <li v-for="(entry, entryIndex) in job.history" :key="`${job.localId}-hist-${entryIndex}`">
-                                  <span class="job-history-time">{{ formatHistoryTime(entry.at) }}</span>
-                                  <span class="job-history-text">{{ entry.stage || getJobStateLabel(entry.state) }}</span>
+                                <li
+                                  v-for="(entry, entryIndex) in job.history"
+                                  :key="`${job.localId}-hist-${entryIndex}`"
+                                >
+                                  <span class="job-history-time">{{
+                                    formatHistoryTime(entry.at)
+                                  }}</span>
+                                  <span class="job-history-text">{{
+                                    entry.stage || getJobStateLabel(entry.state)
+                                  }}</span>
                                 </li>
                               </ul>
                             </div>
@@ -404,17 +768,28 @@
               </div>
             </section>
 
-            <TrainingConfigModal :visible="showModal" :model-name="modelName"
-              :selected-training-model="selectedTrainingModel" :selected-dataset="selectedDataset" :datasets="datasets"
-              :training-config="trainingConfig" :training-model-options="trainingModelOptions"
+            <TrainingConfigModal
+              :visible="showModal"
+              :model-name="modelName"
+              :selected-training-model="selectedTrainingModel"
+              :selected-dataset="selectedDataset"
+              :datasets="datasets"
+              :training-config="trainingConfig"
+              :training-model-options="trainingModelOptions"
               :show-advanced-training-config="showAdvancedTrainingConfig"
               :is-config-defaults-loading="isTrainingConfigPresetsLoading"
               :is-starting="isStartingTraining"
-              @close="closeModal" @start="startTraining"
-              @model-name-input="handleModelNameInput" @model-change="handleTrainingModelChange"
-              @update:model-name="modelName = $event" @update:selected-training-model="selectedTrainingModel = $event"
+              @close="closeModal"
+              @start="startTraining"
+              @model-name-input="handleModelNameInput"
+              @model-change="handleTrainingModelChange"
+              @update:model-name="modelName = $event"
+              @update:selected-training-model="selectedTrainingModel = $event"
               @update:selected-dataset="handleTrainingDatasetChange"
-              @update:show-advanced-training-config="showAdvancedTrainingConfig = $event" />
+              @update:show-advanced-training-config="
+                showAdvancedTrainingConfig = $event
+              "
+            />
           </div>
         </div>
       </div>
@@ -597,8 +972,13 @@ const trainedModelDatasetFilterOptions = computed(() => {
     .filter((name) => name.length > 0);
 
   const uniqueDatasetNames = Array.from(
-    new Set([...datasetNamesFromDatasetList, ...datasetNamesFromTrainedModels])
-  ).sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base", numeric: true }));
+    new Set([...datasetNamesFromDatasetList, ...datasetNamesFromTrainedModels]),
+  ).sort((left, right) =>
+    left.localeCompare(right, undefined, {
+      sensitivity: "base",
+      numeric: true,
+    }),
+  );
 
   return [
     { value: "all", label: "All Datasets" },
@@ -609,7 +989,7 @@ const trainedModelDatasetFilterOptions = computed(() => {
 // selectedTrainedModelFilterLabel: Computed value derived from reactive state.
 const selectedTrainedModelFilterLabel = computed(() => {
   const active = trainedModelFilterOptions.find(
-    (option) => option.value === trainedModelTypeFilter.value
+    (option) => option.value === trainedModelTypeFilter.value,
   );
   return active ? active.label : "All Models";
 });
@@ -622,7 +1002,7 @@ const selectedTrainedModelSortLabel = computed(() => {
 // selectedTrainedModelDatasetFilterLabel: Computed value derived from reactive state.
 const selectedTrainedModelDatasetFilterLabel = computed(() => {
   const active = trainedModelDatasetFilterOptions.value.find(
-    (option) => option.value === trainedModelDatasetFilter.value
+    (option) => option.value === trainedModelDatasetFilter.value,
   );
   return active ? active.label : "All Datasets";
 });
@@ -673,8 +1053,9 @@ const fetchTrainingConfigPresets = async () => {
 const cloneTrainingPreset = (modelKey) =>
   JSON.parse(
     JSON.stringify(
-      trainingConfigPresets.value[modelKey] || trainingConfigPresets.value[MODEL_TYPE_SGD]
-    )
+      trainingConfigPresets.value[modelKey] ||
+        trainingConfigPresets.value[MODEL_TYPE_SGD],
+    ),
   );
 
 // trainingConfig: Reactive state bound to template behavior.
@@ -705,12 +1086,16 @@ const compareMajorMinor = (left, right) => {
 const resolveSelectedDatasetName = () => {
   const selectedId = String(selectedDataset.value || "").trim();
   if (!selectedId) return "";
-  const dataset = datasets.value.find((item) => String(item?.id ?? "") === selectedId);
+  const dataset = datasets.value.find(
+    (item) => String(item?.id ?? "") === selectedId,
+  );
   return String(dataset?.name || "").trim();
 };
 
 const resolveNextVersionForCurrentContext = (modelFamily) => {
-  const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD).trim().toLowerCase();
+  const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD)
+    .trim()
+    .toLowerCase();
   const selectedDatasetName = resolveSelectedDatasetName();
 
   const matchingModels = trainedModels.value.filter((model) => {
@@ -740,8 +1125,11 @@ const resolveNextVersionForCurrentContext = (modelFamily) => {
 };
 
 function createDefaultTrainingModelName(modelFamily = MODEL_TYPE_SGD) {
-  const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD).trim().toLowerCase();
-  const versionText = String(trainingConfig.value?.version || "").trim() || "1.0";
+  const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD)
+    .trim()
+    .toLowerCase();
+  const versionText =
+    String(trainingConfig.value?.version || "").trim() || "1.0";
   return (
     sanitizeTrainingModelName(`${normalizedFamily}-v${versionText}`) ||
     `${normalizedFamily}-v${versionText}`
@@ -751,14 +1139,19 @@ function createDefaultTrainingModelName(modelFamily = MODEL_TYPE_SGD) {
 const isUsingAutoModelName = () =>
   !isModelNameDirty.value ||
   !String(modelName.value || "").trim() ||
-  String(modelName.value || "").trim() === String(autoGeneratedModelName.value || "").trim();
+  String(modelName.value || "").trim() ===
+    String(autoGeneratedModelName.value || "").trim();
 
 const refreshAutoVersionAndName = (shouldAutoName = true) => {
-  const nextVersion = resolveNextVersionForCurrentContext(selectedTrainingModel.value);
+  const nextVersion = resolveNextVersionForCurrentContext(
+    selectedTrainingModel.value,
+  );
   trainingConfig.value.version = nextVersion;
   if (!shouldAutoName) return;
 
-  const generatedName = createDefaultTrainingModelName(selectedTrainingModel.value);
+  const generatedName = createDefaultTrainingModelName(
+    selectedTrainingModel.value,
+  );
   modelName.value = generatedName;
   autoGeneratedModelName.value = generatedName;
   isModelNameDirty.value = false;
@@ -826,7 +1219,9 @@ const filteredTrainedModels = computed(() => {
     const matchesSearch =
       !query ||
       searchableValues.some((value) =>
-        String(value ?? "").toLowerCase().includes(query)
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query),
       );
 
     return matchesType && matchesDataset && matchesSearch;
@@ -846,28 +1241,41 @@ const filteredTrainedModels = computed(() => {
 
 // filteredTrainedModelIdSet: Computed value derived from reactive state.
 const filteredTrainedModelIdSet = computed(
-  () => new Set(filteredTrainedModels.value.map((model) => resolveModelId(model)).filter(Boolean))
+  () =>
+    new Set(
+      filteredTrainedModels.value
+        .map((model) => resolveModelId(model))
+        .filter(Boolean),
+    ),
 );
 
 // recentlyUsedModels: Computed value derived from reactive state.
 const recentlyUsedModels = computed(() => {
-  if (recentlyUsedModelIds.value.length === 0 || trainedModels.value.length === 0) {
+  if (
+    recentlyUsedModelIds.value.length === 0 ||
+    trainedModels.value.length === 0
+  ) {
     return [];
   }
 
   const modelsById = new Map(
     trainedModels.value
       .map((model) => [resolveModelId(model), model])
-      .filter(([id]) => Boolean(id))
+      .filter(([id]) => Boolean(id)),
   );
 
   return recentlyUsedModelIds.value
     .map((modelId) => modelsById.get(modelId))
-    .filter((model) => model && filteredTrainedModelIdSet.value.has(resolveModelId(model)));
+    .filter(
+      (model) =>
+        model && filteredTrainedModelIdSet.value.has(resolveModelId(model)),
+    );
 });
 
 // recentlyUsedTotalCount: Computed value derived from reactive state.
-const recentlyUsedTotalCount = computed(() => recentlyUsedModelIds.value.length);
+const recentlyUsedTotalCount = computed(
+  () => recentlyUsedModelIds.value.length,
+);
 
 // Training information table metadata and ordering.
 const trainingJobsSectionTitle = "Training Information";
@@ -883,15 +1291,15 @@ const orderedTrainingJobs = computed(() => {
 
 // hasActiveTrainingJobs: Computed value derived from reactive state.
 const hasActiveTrainingJobs = computed(() =>
-  trainingJobs.value.some((job) => isTrainingJobActive(job))
+  trainingJobs.value.some((job) => isTrainingJobActive(job)),
 );
 
 // completedJobsCount: Computed value derived from reactive state.
 const completedJobsCount = computed(
   () =>
     trainingJobs.value.filter((job) =>
-      TRAINING_TERMINAL_STATES.has(String(job?.state || "").toLowerCase())
-    ).length
+      TRAINING_TERMINAL_STATES.has(String(job?.state || "").toLowerCase()),
+    ).length,
 );
 
 // Local job id generator for UI tracking before backend task id is returned.
@@ -899,14 +1307,15 @@ const createJobLocalId = () =>
   `job_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
 // isJobDetailsOpen: Helper function used by this page.
-const isJobDetailsOpen = (localId) => expandedTrainingJobIds.value.includes(localId);
+const isJobDetailsOpen = (localId) =>
+  expandedTrainingJobIds.value.includes(localId);
 
 // toggleJobDetails: Helper function used by this page.
 const toggleJobDetails = (localId) => {
   if (!localId) return;
   if (isJobDetailsOpen(localId)) {
     expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter(
-      (id) => id !== localId
+      (id) => id !== localId,
     );
     return;
   }
@@ -961,7 +1370,7 @@ const ensureElapsedTicker = () => {
           ...job,
           elapsedSeconds: Math.max(
             0,
-            Math.floor((Number(job.endedAt) - startedAt) / 1000)
+            Math.floor((Number(job.endedAt) - startedAt) / 1000),
           ),
         };
       }
@@ -1012,10 +1421,12 @@ const patchTrainingJob = (localId, patch) => {
 
   const current = trainingJobs.value[index];
   const nextState = String(
-    patch?.state !== undefined ? patch.state : current.state || "idle"
+    patch?.state !== undefined ? patch.state : current.state || "idle",
   ).toLowerCase();
   const nextStage =
-    patch?.stage !== undefined ? String(patch.stage || "").trim() : current.stage || "";
+    patch?.stage !== undefined
+      ? String(patch.stage || "").trim()
+      : current.stage || "";
 
   const normalizedProgress =
     patch?.progress === null || patch?.progress === undefined
@@ -1028,13 +1439,14 @@ const patchTrainingJob = (localId, patch) => {
     endedAtFromPatch <= 0 &&
     Number(current.endedAt || 0) <= 0;
 
-  const endedAt = endedAtFromPatch > 0
-    ? endedAtFromPatch
-    : shouldSetEndedAt
-      ? Date.now()
-      : TRAINING_ACTIVE_STATES.has(nextState)
-        ? 0
-        : Number(current.endedAt || 0);
+  const endedAt =
+    endedAtFromPatch > 0
+      ? endedAtFromPatch
+      : shouldSetEndedAt
+        ? Date.now()
+        : TRAINING_ACTIVE_STATES.has(nextState)
+          ? 0
+          : Number(current.endedAt || 0);
 
   const startedAt = Number(current.startedAt || Date.now());
   const elapsedSeconds = TRAINING_ACTIVE_STATES.has(nextState)
@@ -1076,7 +1488,10 @@ const patchTrainingJob = (localId, patch) => {
 };
 
 // Create one local table row immediately when training is requested.
-const createTrainingJob = ({ modelName: rawModelName, datasetName: rawDatasetName }) => {
+const createTrainingJob = ({
+  modelName: rawModelName,
+  datasetName: rawDatasetName,
+}) => {
   const localId = createJobLocalId();
   const startedAt = Date.now();
   const initialState = "starting";
@@ -1125,12 +1540,15 @@ const removeTrainingJob = async (localId) => {
     return;
   }
 
-  const confirmed = await confirmDialog("Delete this training row from history?", {
-    title: "Training Information",
-    variant: "warning",
-    confirmText: "Delete",
-    cancelText: "Cancel",
-  });
+  const confirmed = await confirmDialog(
+    "Delete this training row from history?",
+    {
+      title: "Training Information",
+      variant: "warning",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+    },
+  );
   if (!confirmed) {
     return;
   }
@@ -1139,13 +1557,19 @@ const removeTrainingJob = async (localId) => {
     try {
       await deleteTrainingJobApi(target.taskId);
     } catch (error) {
-      console.error("Failed to delete training job from backend history:", error);
+      console.error(
+        "Failed to delete training job from backend history:",
+        error,
+      );
       await alertDialog(
-        getApiErrorMessage(error, "Unable to delete this training row right now."),
+        getApiErrorMessage(
+          error,
+          "Unable to delete this training row right now.",
+        ),
         {
           title: "Training Information",
           variant: "error",
-        }
+        },
       );
       return;
     }
@@ -1153,15 +1577,19 @@ const removeTrainingJob = async (localId) => {
 
   stopJobPolling(localId);
   expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter(
-    (id) => id !== localId
+    (id) => id !== localId,
   );
-  trainingJobs.value = trainingJobs.value.filter((job) => job.localId !== localId);
+  trainingJobs.value = trainingJobs.value.filter(
+    (job) => job.localId !== localId,
+  );
 };
 
 // clearCompletedTrainingJobs: Async helper function used by this page.
 const clearCompletedTrainingJobs = async () => {
   const removableJobs = trainingJobs.value
-    .filter((job) => TRAINING_TERMINAL_STATES.has(String(job?.state || "").toLowerCase()))
+    .filter((job) =>
+      TRAINING_TERMINAL_STATES.has(String(job?.state || "").toLowerCase()),
+    )
     .map((job) => ({
       localId: job.localId,
       taskId: String(job.taskId || "").trim(),
@@ -1178,7 +1606,7 @@ const clearCompletedTrainingJobs = async () => {
       variant: "warning",
       confirmText: "Clear",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmed) {
     return;
@@ -1187,13 +1615,19 @@ const clearCompletedTrainingJobs = async () => {
   try {
     await clearTrainingJobsApi(true);
   } catch (error) {
-    console.error("Failed to clear completed training jobs from backend history:", error);
+    console.error(
+      "Failed to clear completed training jobs from backend history:",
+      error,
+    );
     await alertDialog(
-      getApiErrorMessage(error, "Unable to clear completed training rows right now."),
+      getApiErrorMessage(
+        error,
+        "Unable to clear completed training rows right now.",
+      ),
       {
         title: "Training Information",
         variant: "error",
-      }
+      },
     );
     return;
   }
@@ -1201,9 +1635,11 @@ const clearCompletedTrainingJobs = async () => {
   removableJobs.forEach((job) => stopJobPolling(job.localId));
   const removeIdSet = new Set(removableJobs.map((job) => job.localId));
   expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter(
-    (id) => !removeIdSet.has(id)
+    (id) => !removeIdSet.has(id),
   );
-  trainingJobs.value = trainingJobs.value.filter((job) => !removeIdSet.has(job.localId));
+  trainingJobs.value = trainingJobs.value.filter(
+    (job) => !removeIdSet.has(job.localId),
+  );
 };
 
 // clearTrainingJobsHistory: Async helper function used by this page.
@@ -1231,7 +1667,7 @@ const clearTrainingJobsHistory = async () => {
       {
         title: "Training Information",
         variant: "error",
-      }
+      },
     );
     return;
   }
@@ -1249,16 +1685,21 @@ const clearTrainingJobsHistory = async () => {
 const normalizeTrainingJobHistory = (entries) =>
   Array.isArray(entries)
     ? entries
-      .filter((entry) => entry && typeof entry === "object")
-      .map((entry) => ({
-        at: Number(entry.at || 0),
-        state: String(entry.state || "").toLowerCase(),
-        stage: String(entry.stage || ""),
-      }))
+        .filter((entry) => entry && typeof entry === "object")
+        .map((entry) => ({
+          at: Number(entry.at || 0),
+          state: String(entry.state || "").toLowerCase(),
+          stage: String(entry.stage || ""),
+        }))
     : [];
 
 // calculateTrainingJobElapsedSeconds: Helper function used by this page.
-const calculateTrainingJobElapsedSeconds = ({ startedAt, endedAt, state, elapsedSeconds }) => {
+const calculateTrainingJobElapsedSeconds = ({
+  startedAt,
+  endedAt,
+  state,
+  elapsedSeconds,
+}) => {
   const safeStartedAt = Number(startedAt || Date.now()) || Date.now();
   const safeEndedAt = Number(endedAt || 0);
   const persistedElapsed = Number(elapsedSeconds || 0);
@@ -1277,9 +1718,11 @@ const calculateTrainingJobElapsedSeconds = ({ startedAt, endedAt, state, elapsed
 // normalizeTrainingJobRecord: Helper function used by this page.
 const normalizeTrainingJobRecord = (item) => {
   const taskId = String(item?.task_id ?? item?.taskId ?? "").trim();
-  const startedAt = Number(item?.started_at ?? item?.startedAt ?? Date.now()) || Date.now();
+  const startedAt =
+    Number(item?.started_at ?? item?.startedAt ?? Date.now()) || Date.now();
   const endedAt = Number(item?.ended_at ?? item?.endedAt ?? 0) || 0;
-  const state = String(item?.state ?? item?.status ?? "idle").toLowerCase() || "idle";
+  const state =
+    String(item?.state ?? item?.status ?? "idle").toLowerCase() || "idle";
   const progressValue =
     item?.progress === null || item?.progress === undefined
       ? null
@@ -1310,17 +1753,17 @@ const normalizeTrainingJobRecord = (item) => {
 // applyBackendTrainingJobs: Helper function used by this page.
 const applyBackendTrainingJobs = (records) => {
   const localOnlyJobs = trainingJobs.value.filter(
-    (job) => !String(job?.taskId || "").trim()
+    (job) => !String(job?.taskId || "").trim(),
   );
   const normalizedJobs = Array.isArray(records)
     ? records
-      .filter((item) => item && typeof item === "object")
-      .map(normalizeTrainingJobRecord)
+        .filter((item) => item && typeof item === "object")
+        .map(normalizeTrainingJobRecord)
     : [];
 
   trainingJobs.value = [...normalizedJobs, ...localOnlyJobs];
-  expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter((localId) =>
-    trainingJobs.value.some((job) => job.localId === localId)
+  expandedTrainingJobIds.value = expandedTrainingJobIds.value.filter(
+    (localId) => trainingJobs.value.some((job) => job.localId === localId),
   );
 
   if (trainingJobs.value.some((job) => TRAINING_ACTIVE_STATES.has(job.state))) {
@@ -1356,8 +1799,8 @@ const restoreRecentlyUsedModelIds = () => {
     new Set(
       parsed
         .map((item) => String(item ?? "").trim())
-        .filter((item) => item.length > 0)
-    )
+        .filter((item) => item.length > 0),
+    ),
   );
 
   recentlyUsedModelIds.value = uniqueIds.slice(0, MAX_RECENTLY_USED_MODELS);
@@ -1367,7 +1810,7 @@ const restoreRecentlyUsedModelIds = () => {
 const persistRecentlyUsedModelIds = () => {
   writeLocalStorageJson(
     RECENTLY_USED_MODELS_STORAGE_KEY,
-    recentlyUsedModelIds.value.slice(0, MAX_RECENTLY_USED_MODELS)
+    recentlyUsedModelIds.value.slice(0, MAX_RECENTLY_USED_MODELS),
   );
 };
 
@@ -1380,10 +1823,12 @@ const pruneRecentlyUsedModelIds = () => {
   const existingIds = new Set(
     trainedModels.value
       .map((model) => resolveModelId(model))
-      .filter((id) => id.length > 0)
+      .filter((id) => id.length > 0),
   );
 
-  const pruned = recentlyUsedModelIds.value.filter((modelId) => existingIds.has(modelId));
+  const pruned = recentlyUsedModelIds.value.filter((modelId) =>
+    existingIds.has(modelId),
+  );
   if (pruned.length !== recentlyUsedModelIds.value.length) {
     recentlyUsedModelIds.value = pruned;
     persistRecentlyUsedModelIds();
@@ -1432,10 +1877,7 @@ const handleModelRowWheel = (event) => {
 
   const deltaX = Number(event.deltaX) || 0;
   const deltaY = Number(event.deltaY) || 0;
-  const intendedDelta =
-    Math.abs(deltaX) > Math.abs(deltaY)
-      ? deltaX
-      : deltaY;
+  const intendedDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
 
   if (intendedDelta === 0) {
     return;
@@ -1482,7 +1924,7 @@ const fetchTrainedModels = async () => {
     trainedModels.value = [];
     trainedModelsLoadError.value = getApiErrorMessage(
       error,
-      "Unable to load training models. Please check backend connection and retry."
+      "Unable to load training models. Please check backend connection and retry.",
     );
   } finally {
     isLoadingModels.value = false;
@@ -1515,7 +1957,8 @@ const selectTrainedModelFilter = (value) => {
 
 // toggleTrainedModelDateSort: Helper function used by this page.
 const toggleTrainedModelDateSort = () => {
-  trainedModelDateSort.value = trainedModelDateSort.value === "newest" ? "oldest" : "newest";
+  trainedModelDateSort.value =
+    trainedModelDateSort.value === "newest" ? "oldest" : "newest";
 };
 
 // toggleDatasetFilterMenu: Helper function used by this page.
@@ -1541,10 +1984,13 @@ const persistHeaderControlsVisibility = () => {
   try {
     localStorage.setItem(
       TRAINING_HEADER_CONTROLS_VISIBILITY_KEY,
-      isHeaderControlsVisible.value ? "1" : "0"
+      isHeaderControlsVisible.value ? "1" : "0",
     );
   } catch (error) {
-    console.warn("Unable to persist training header controls visibility:", error);
+    console.warn(
+      "Unable to persist training header controls visibility:",
+      error,
+    );
   }
 };
 
@@ -1552,7 +1998,9 @@ const persistHeaderControlsVisibility = () => {
 const restoreHeaderControlsVisibility = () => {
   let restoredValue = false;
   try {
-    const rawValue = localStorage.getItem(TRAINING_HEADER_CONTROLS_VISIBILITY_KEY);
+    const rawValue = localStorage.getItem(
+      TRAINING_HEADER_CONTROLS_VISIBILITY_KEY,
+    );
     if (rawValue === "1") {
       restoredValue = true;
     } else if (rawValue === "0") {
@@ -1561,7 +2009,10 @@ const restoreHeaderControlsVisibility = () => {
       restoredValue = false;
     }
   } catch (error) {
-    console.warn("Unable to restore training header controls visibility:", error);
+    console.warn(
+      "Unable to restore training header controls visibility:",
+      error,
+    );
     restoredValue = false;
   }
 
@@ -1584,15 +2035,20 @@ useClickOutside([], (event) => {
   if (!(target instanceof Element)) return;
 
   // 1. Model Type Filter Menu
-  if (isTrainedModelFilterMenuOpen.value && !trainedModelFilterDropdownRef.value?.contains(target)) {
+  if (
+    isTrainedModelFilterMenuOpen.value &&
+    !trainedModelFilterDropdownRef.value?.contains(target)
+  ) {
     isTrainedModelFilterMenuOpen.value = false;
   }
 
   // 2. Dataset Filter Menu
-  if (isDatasetFilterMenuOpen.value && !datasetFilterDropdownRef.value?.contains(target)) {
+  if (
+    isDatasetFilterMenuOpen.value &&
+    !datasetFilterDropdownRef.value?.contains(target)
+  ) {
     isDatasetFilterMenuOpen.value = false;
   }
-
 });
 
 onMounted(async () => {
@@ -1613,9 +2069,10 @@ onMounted(async () => {
 });
 
 watch([trainedModels, datasets], () => {
-  const selectedDatasetStillExists = trainedModelDatasetFilterOptions.value.some(
-    (option) => option.value === trainedModelDatasetFilter.value
-  );
+  const selectedDatasetStillExists =
+    trainedModelDatasetFilterOptions.value.some(
+      (option) => option.value === trainedModelDatasetFilter.value,
+    );
   if (!selectedDatasetStillExists) {
     trainedModelDatasetFilter.value = "all";
   }
@@ -1634,7 +2091,10 @@ function applyTrainingModelPreset(modelFamily, shouldAutoName = true) {
 
 // openTrainingModal: Function handling page workflow.
 function openTrainingModal() {
-  if (!isTrainingConfigPresetsReady.value && !isTrainingConfigPresetsLoading.value) {
+  if (
+    !isTrainingConfigPresetsReady.value &&
+    !isTrainingConfigPresetsLoading.value
+  ) {
     fetchTrainingConfigPresets();
   }
   showModal.value = true;
@@ -1677,7 +2137,6 @@ function closeModal(force = false) {
   autoGeneratedModelName.value = "";
 }
 
-
 // startTraining: Async function handling page workflow.
 async function startTraining() {
   if (isStartingTraining.value) {
@@ -1693,7 +2152,7 @@ async function startTraining() {
   }
 
   const dataset = datasets.value.find(
-    (d) => String(d.id) === String(selectedDataset.value)
+    (d) => String(d.id) === String(selectedDataset.value),
   );
 
   if (!dataset) {
@@ -1741,9 +2200,10 @@ async function startTraining() {
         const issues = Array.isArray(preflight.issues)
           ? preflight.issues.filter((item) => String(item || "").trim())
           : [];
-        const detailText = issues.length > 0
-          ? issues.join("\n")
-          : "Training preflight failed. Please check worker and dataset readiness.";
+        const detailText =
+          issues.length > 0
+            ? issues.join("\n")
+            : "Training preflight failed. Please check worker and dataset readiness.";
 
         await alertDialog(detailText, {
           title: "Training Preflight",
@@ -1753,11 +2213,14 @@ async function startTraining() {
       }
     } catch (error) {
       await alertDialog(
-        getApiErrorMessage(error, "Unable to validate training readiness before start."),
+        getApiErrorMessage(
+          error,
+          "Unable to validate training readiness before start.",
+        ),
         {
           title: "Training Preflight",
           variant: "error",
-        }
+        },
       );
       return;
     }
@@ -1789,7 +2252,7 @@ async function startTraining() {
         state: "error",
         stage: getApiErrorMessage(
           error,
-          `Failed to start training for "${safeModelName}". Please check configuration and try again.`
+          `Failed to start training for "${safeModelName}". Please check configuration and try again.`,
         ),
         progress: 100,
         error: getApiErrorMessage(error, ""),
@@ -1835,7 +2298,8 @@ function startPollingTrainingJob(localId) {
         patchTrainingJob(localId, {
           state: "success",
           stage: completedAfterCancel
-            ? backendStage || "Training completed before cancel could stop the worker."
+            ? backendStage ||
+              "Training completed before cancel could stop the worker."
             : backendStage || "Training completed successfully.",
           cancelRequested: false,
           progress: 100,
@@ -1854,12 +2318,17 @@ function startPollingTrainingJob(localId) {
           stage: isCancelRequested
             ? backendStage || "Cancel requested. Waiting for worker..."
             : backendStage || "Training job is queued. Waiting for worker...",
-          progress: backendProgress ?? (isCancelRequested ? currentJob.progress : 20),
+          progress:
+            backendProgress ?? (isCancelRequested ? currentJob.progress : 20),
         });
         return;
       }
 
-      if (status === "STARTED" || status === "RUNNING" || status === "PROGRESS") {
+      if (
+        status === "STARTED" ||
+        status === "RUNNING" ||
+        status === "PROGRESS"
+      ) {
         if (isCancelRequested) {
           cancelTrainingApi(currentTaskId, { force: true }).catch(() => {});
         }
@@ -1868,12 +2337,17 @@ function startPollingTrainingJob(localId) {
           stage: isCancelRequested
             ? backendStage || "Cancel requested. Waiting for worker..."
             : backendStage || "Training is running. Please wait...",
-          progress: backendProgress ?? (isCancelRequested ? currentJob.progress : 65),
+          progress:
+            backendProgress ?? (isCancelRequested ? currentJob.progress : 65),
         });
         return;
       }
 
-      if (status === "REVOKE_REQUESTED" || status === "CANCELING" || status === "CANCELLING") {
+      if (
+        status === "REVOKE_REQUESTED" ||
+        status === "CANCELING" ||
+        status === "CANCELLING"
+      ) {
         patchTrainingJob(localId, {
           state: "canceling",
           stage: backendStage || "Cancel requested. Waiting for worker...",
@@ -1939,7 +2413,8 @@ function startPollingTrainingJob(localId) {
       console.error("Error fetching training status:", error);
       patchTrainingJob(localId, {
         state: "error",
-        stage: "Unable to fetch training progress from backend. Please try again later.",
+        stage:
+          "Unable to fetch training progress from backend. Please try again later.",
         progress: currentJob.progress ?? 100,
         error: getApiErrorMessage(error, ""),
       });
@@ -1954,7 +2429,7 @@ function startPollingTrainingJob(localId) {
 
 // cancelTrainingJob: Async function handling page workflow.
 async function cancelTrainingJob(localId, options = {}) {
-// Destructured helpers/state imported from a composable or utility.
+  // Destructured helpers/state imported from a composable or utility.
   const { skipConfirm = false, force = true } = options;
   const target = getTrainingJob(localId);
   if (!target) {
@@ -1972,11 +2447,12 @@ async function cancelTrainingJob(localId, options = {}) {
         ? "Cancel this training now? This sends a hard cancel request to the worker."
         : "Are you sure you want to cancel this training task?",
       {
-      title: "Cancel Training",
-      variant: "warning",
-      confirmText: "Cancel Task",
-      cancelText: "Keep Running",
-    });
+        title: "Cancel Training",
+        variant: "warning",
+        confirmText: "Cancel Task",
+        cancelText: "Keep Running",
+      },
+    );
     if (!confirmed) {
       return;
     }
@@ -1995,7 +2471,11 @@ async function cancelTrainingJob(localId, options = {}) {
     const message = String(response?.data?.message ?? "").trim();
     const stageText = message || "Cancel requested. Waiting for worker...";
 
-    if (status === "REVOKED" || status === "CANCELED" || status === "CANCELLED") {
+    if (
+      status === "REVOKED" ||
+      status === "CANCELED" ||
+      status === "CANCELLED"
+    ) {
       patchTrainingJob(localId, {
         state: "canceled",
         stage: "Training canceled.",
@@ -2043,12 +2523,13 @@ async function cancelTrainingJob(localId, options = {}) {
         error,
         force
           ? "Unable to cancel this training task right now. Please try again."
-          : "Unable to cancel training task right now. Please try again."
+          : "Unable to cancel training task right now. Please try again.",
       ),
       {
-      title: "Cancel Training",
-      variant: "error",
-    });
+        title: "Cancel Training",
+        variant: "error",
+      },
+    );
     patchTrainingJob(localId, {
       state: String(target.state || "running").toLowerCase(),
       stage:
@@ -2092,7 +2573,7 @@ async function deleteModel(model) {
       variant: "warning",
       confirmText: "Delete",
       cancelText: "Cancel",
-    }
+    },
   );
   if (!confirmed) {
     return;
@@ -2109,11 +2590,14 @@ async function deleteModel(model) {
     try {
       await purgeChatHistoryForModel(modelId);
     } catch (cleanupError) {
-      console.warn("Failed to remove related chat history after model delete.", cleanupError);
+      console.warn(
+        "Failed to remove related chat history after model delete.",
+        cleanupError,
+      );
     }
 
     trainedModels.value = trainedModels.value.filter(
-      (trainedModel) => resolveModelId(trainedModel) !== modelId
+      (trainedModel) => resolveModelId(trainedModel) !== modelId,
     );
     pruneRecentlyUsedModelIds();
     await alertDialog(`Model "${modelName}" deleted successfully.`, {
@@ -2127,7 +2611,7 @@ async function deleteModel(model) {
       {
         title: "Delete Model",
         variant: "error",
-      }
+      },
     );
   } finally {
     deletingModelId.value = null;
@@ -2136,7 +2620,10 @@ async function deleteModel(model) {
 
 // cacheModelDetailSnapshot: Function handling page workflow.
 function cacheModelDetailSnapshot(modelId, modelPayload) {
-  const existing = readSessionStorageJson(MODEL_DETAIL_SNAPSHOT_STORAGE_KEY, {});
+  const existing = readSessionStorageJson(
+    MODEL_DETAIL_SNAPSHOT_STORAGE_KEY,
+    {},
+  );
   const next = {
     ...(existing && typeof existing === "object" ? existing : {}),
     [String(modelId)]: {
@@ -2197,6 +2684,5 @@ function goToChatWithModel(model) {
     query,
   });
 }
-
 </script>
 <style src="../styles/Training.css"></style>
