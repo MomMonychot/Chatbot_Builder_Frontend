@@ -17,10 +17,9 @@
               title="Dataset"
               :lines="[
                 'Create, duplicate, import, export, and delete datasets.',
-                'Menu button hides or shows search and action controls.',
-                'Search mode supports dataset, intent, and pattern.',
+                'Search supports dataset, intent, and pattern.',
                 'Press Enter or click a suggestion to jump directly.',
-                'Use Template/Import for json, xlsx, or csv files.',
+                'Template include json, xlsx and csv format.',
               ]"
             />
           </div>
@@ -149,21 +148,21 @@
                     :disabled="isImporting || isExporting"
                     @click.stop="downloadTemplateFile('json')"
                   >
-                    JSON
+                    json
                   </button>
                   <button
                     class="file-menu-item"
                     :disabled="isImporting || isExporting"
                     @click.stop="downloadTemplateFile('xlsx')"
                   >
-                    Excel
+                    xlsx
                   </button>
                   <button
                     class="file-menu-item"
                     :disabled="isImporting || isExporting"
                     @click.stop="downloadTemplateFile('csv')"
                   >
-                    CSV
+                    csv
                   </button>
                 </div>
               </div>
@@ -195,6 +194,16 @@
               </button>
             </div>
             <div class="dataset-header-toggle-group">
+              <PageTitleInfo
+                v-if="!isHeaderControlsVisible"
+                class="dataset-header-hidden-info"
+                aria-label="Dataset controls information"
+                title="Controls hidden"
+                :lines="[
+                  'Search dataset, Create dataset,download template and import are hidden.',
+                  'Click the menu icon to show these controls again.',
+                ]"
+              />
               <button
                 type="button"
                 class="dataset-controls-toggle"

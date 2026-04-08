@@ -10,8 +10,19 @@
   >
     <span v-if="showLeadingIcon" class="header-search-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
-        <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        <circle
+          cx="11"
+          cy="11"
+          r="6.5"
+          stroke="currentColor"
+          stroke-width="2.5"
+        />
+        <path
+          d="M16 16L21 21"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        />
       </svg>
     </span>
     <input
@@ -37,8 +48,19 @@
       @click="$emit('search-click')"
     >
       <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
-        <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        <circle
+          cx="11"
+          cy="11"
+          r="6.5"
+          stroke="currentColor"
+          stroke-width="2.5"
+        />
+        <path
+          d="M16 16L21 21"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        />
       </svg>
     </button>
   </label>
@@ -160,7 +182,9 @@ defineEmits([
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .header-search-action:hover,
