@@ -42,7 +42,7 @@
  * Used by: src/views/Chat.vue
  * Created for: Split prompt input logic from Chat view for cleaner structure.
  */
-import { computed, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 
 // props: Component props definition.
 const props = defineProps({
@@ -69,6 +69,8 @@ const emit = defineEmits(["update:modelValue", "input", "keydown", "submit", "ca
 
 // textareaRef: Reactive state bound to template behavior.
 const textareaRef = ref(null);
+// PROMPT_INPUT_MAX_LINES: Maximum visible lines before enabling vertical scroll.
+const PROMPT_INPUT_MAX_LINES = 5;
 
 // canSend: Computed value derived from reactive state.
 const canSend = computed(
@@ -80,9 +82,51 @@ const onInput = (event) => {
   const value = event?.target?.value ?? "";
   emit("update:modelValue", value);
   emit("input", event);
+  nextTick(resizeTextarea);
 };
+
+// resizeTextarea: Auto-resize input up to 5 lines, then keep scrollable.
+const resizeTextarea = () => {
+  const textarea = textareaRef.value;
+  if (!textarea) return;
+
+  const computedStyle = window.getComputedStyle(textarea);
+  const lineHeight = Number.parseFloat(computedStyle.lineHeight) || 20;
+  const paddingTop = Number.parseFloat(computedStyle.paddingTop) || 0;
+  const paddingBottom = Number.parseFloat(computedStyle.paddingBottom) || 0;
+  const borderTop = Number.parseFloat(computedStyle.borderTopWidth) || 0;
+  const borderBottom = Number.parseFloat(computedStyle.borderBottomWidth) || 0;
+
+  const minHeight = Math.ceil(
+    lineHeight + paddingTop + paddingBottom + borderTop + borderBottom
+  );
+  const maxHeight = Math.ceil(
+    lineHeight * PROMPT_INPUT_MAX_LINES +
+      paddingTop +
+      paddingBottom +
+      borderTop +
+      borderBottom
+  );
+
+  textarea.style.height = "0px";
+  const nextHeight = Math.max(minHeight, Math.min(textarea.scrollHeight, maxHeight));
+  textarea.style.height = `${nextHeight}px`;
+  textarea.style.overflowY = textarea.scrollHeight > maxHeight ? "auto" : "hidden";
+};
+
+watch(
+  () => props.modelValue,
+  () => {
+    nextTick(resizeTextarea);
+  }
+);
+
+onMounted(() => {
+  nextTick(resizeTextarea);
+});
 
 defineExpose({
   textareaRef,
+  resizeTextarea,
 });
 </script>

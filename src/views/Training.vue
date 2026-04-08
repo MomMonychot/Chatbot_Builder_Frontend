@@ -3,37 +3,118 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
-        <div class="page-header training-header">
-          <h1>Training Models</h1>
-          <div class="header-search">
-            <div class="training-search-controls">
-              <HeaderSearchField v-model="trainedModelSearchQuery" aria-label="Search training models"
-                placeholder="Search trained models" :show-leading-icon="false" :show-trailing-search-button="true"
-                trailing-button-aria-label="Search training models" />
-            </div>
+        <div class="page-header training-header" :class="{ 'filters-hidden': !isHeaderControlsVisible }">
+          <div class="page-title-with-info">
+            <h1>Training Models</h1>
+            <PageTitleInfo
+              aria-label="Training page information"
+              title="Training"
+              :lines="[
+                'Start new training for a selected dataset and model type.',
+                'Use search and filter to find trained models quickly.',
+                'Training information section tracks running/completed jobs.'
+              ]"
+            />
           </div>
           <div class="header-action-slot">
-            <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
-              <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
-                aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
-                @click="toggleTrainedModelFilterMenu">
-                <span class="filter-trigger-text">
-                  {{ selectedTrainedModelFilterLabel }}
-                </span>
-                <i class="mdi mdi-chevron-down" aria-hidden="true" />
-              </button>
-
-              <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
-                <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
-                  class="filter-option" @click.stop="selectTrainedModelFilter(option.value)">
-                  <span class="filter-option-label">{{ option.label }}</span>
-                  <i class="mdi mdi-check filter-option-check"
-                    :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
-                </button>
+            <div v-show="isHeaderControlsVisible" class="header-controls-group">
+              <div class="header-search training-search-box">
+                <div class="training-search-controls-wrap">
+                  <div class="training-search-controls">
+                    <HeaderSearchField
+                      v-model="trainedModelSearchQuery"
+                      aria-label="Search training models"
+                      placeholder="Search trained models"
+                      :show-leading-icon="false"
+                      :show-trailing-search-button="true"
+                      trailing-button-aria-label="Search training models"
+                    />
+                  </div>
+                </div>
               </div>
+              <div class="header-filter-controls">
+                <div ref="trainedModelFilterDropdownRef" class="model-type-filter">
+                  <button type="button" class="filter-trigger" :class="{ open: isTrainedModelFilterMenuOpen }"
+                    aria-haspopup="listbox" :aria-expanded="isTrainedModelFilterMenuOpen"
+                    @click="toggleTrainedModelFilterMenu">
+                    <span class="filter-trigger-text">
+                      {{ selectedTrainedModelFilterLabel }}
+                    </span>
+                    <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                  </button>
+
+                  <div v-if="isTrainedModelFilterMenuOpen" class="filter-menu" role="listbox">
+                    <button v-for="option in trainedModelFilterOptions" :key="option.value" type="button"
+                      class="filter-option"
+                      :class="{ active: option.value === trainedModelTypeFilter }"
+                      :aria-selected="String(option.value === trainedModelTypeFilter)"
+                      @click.stop="selectTrainedModelFilter(option.value)">
+                      <span class="filter-option-label">{{ option.label }}</span>
+                      <i class="mdi mdi-check filter-option-check"
+                        :class="{ visible: option.value === trainedModelTypeFilter }" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                <div ref="datasetFilterDropdownRef" class="model-type-filter dataset-sort-filter">
+                  <button
+                    type="button"
+                    class="filter-trigger dataset-sort-trigger"
+                    :class="{ open: isDatasetFilterMenuOpen }"
+                    aria-haspopup="listbox"
+                    :aria-expanded="isDatasetFilterMenuOpen"
+                    :title="`Filter by dataset: ${selectedTrainedModelDatasetFilterLabel}`"
+                    :aria-label="`Filter by dataset (${selectedTrainedModelDatasetFilterLabel})`"
+                    @click="toggleDatasetFilterMenu"
+                  >
+                    <span class="filter-trigger-text">
+                      {{ selectedTrainedModelDatasetFilterLabel }}
+                    </span>
+                    <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                  </button>
+
+                  <div v-if="isDatasetFilterMenuOpen" class="filter-menu" role="listbox">
+                    <button
+                      v-for="option in trainedModelDatasetFilterOptions"
+                      :key="option.value"
+                      type="button"
+                      class="filter-option"
+                      :class="{ active: option.value === trainedModelDatasetFilter }"
+                      :aria-selected="String(option.value === trainedModelDatasetFilter)"
+                      @click.stop="selectDatasetFilter(option.value)"
+                    >
+                      <span class="filter-option-label">{{ option.label }}</span>
+                      <i
+                        class="mdi mdi-check filter-option-check"
+                        :class="{ visible: option.value === trainedModelDatasetFilter }"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <button class="primary-action-button" @click="openTrainingModal">
+                Train New Model
+              </button>
             </div>
-            <button class="primary-action-button" @click="openTrainingModal">
-              Start New Training
+            <PageTitleInfo
+              v-if="!isHeaderControlsVisible"
+              class="header-controls-hidden-info"
+              aria-label="Hidden header controls information"
+              title="Controls hidden"
+              :lines="[
+                'Search, model filter, dataset filter, and Train New Model are hidden.',
+                'Click the menu icon to show these controls again.'
+              ]"
+            />
+            <button
+              type="button"
+              class="header-controls-toggle"
+              :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
+              :aria-label="isHeaderControlsVisible ? 'Hide search and filters' : 'Show search and filters'"
+              :title="isHeaderControlsVisible ? 'Hide search and filters' : 'Show search and filters'"
+              @click="toggleHeaderControlsVisibility"
+            >
+              <i class="mdi" :class="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -266,7 +347,7 @@
                             </button>
                             <button v-if="isTrainingJobActive(job)" type="button"
                               class="secondary-action-button compact danger-action-button"
-                              :disabled="!job.taskId" @click="cancelTrainingJob(job.localId)">
+                              :disabled="!job.taskId" @click="cancelTrainingJob(job.localId, { force: true })">
                               {{ job.state === "canceling" ? "Canceling..." : "Cancel" }}
                             </button>
                             <button v-else type="button"
@@ -326,10 +407,13 @@
             <TrainingConfigModal :visible="showModal" :model-name="modelName"
               :selected-training-model="selectedTrainingModel" :selected-dataset="selectedDataset" :datasets="datasets"
               :training-config="trainingConfig" :training-model-options="trainingModelOptions"
-              :show-advanced-training-config="showAdvancedTrainingConfig" @close="closeModal" @start="startTraining"
+              :show-advanced-training-config="showAdvancedTrainingConfig"
+              :is-config-defaults-loading="isTrainingConfigPresetsLoading"
+              :is-starting="isStartingTraining"
+              @close="closeModal" @start="startTraining"
               @model-name-input="handleModelNameInput" @model-change="handleTrainingModelChange"
               @update:model-name="modelName = $event" @update:selected-training-model="selectedTrainingModel = $event"
-              @update:selected-dataset="selectedDataset = $event"
+              @update:selected-dataset="handleTrainingDatasetChange"
               @update:show-advanced-training-config="showAdvancedTrainingConfig = $event" />
           </div>
         </div>
@@ -344,12 +428,13 @@
  * Used by: Route `/training`.
  * Created for: Manage end-to-end training lifecycle and persist training/recent-use state.
  */
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import TrainingConfigModal from "../components/training/TrainingConfigModal.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import {
   clearTrainingJobsApi,
   cancelTrainingApi,
@@ -360,17 +445,20 @@ import {
   fetchTrainingJobsApi,
   fetchTrainingStatusApi,
   fetchTrainedModelsApi,
+  trainPreflightApi,
   startTrainingApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import {
   MODEL_TYPE_SGD,
+  MODEL_TYPE_SVM,
+  MODEL_TYPE_MNB,
   MODEL_TYPE_XLMR,
+  MODEL_TYPE_DNN,
   getModelTypeLabel,
 } from "../composables/modelType";
 import {
   classifyTrainedModelFamily,
-  createDefaultModelName as createDefaultTrainingModelName,
   createEmptyTrainingPreset,
   getModelUpdatedTimestamp,
   normalizeTrainingPresetCollection,
@@ -438,6 +526,8 @@ const deletingModelId = ref(null);
 const selectedTrainingModel = ref(MODEL_TYPE_SGD);
 // showAdvancedTrainingConfig: Reactive state bound to template behavior.
 const showAdvancedTrainingConfig = ref(false);
+// isStartingTraining: Reactive state bound to template behavior.
+const isStartingTraining = ref(false);
 // isModelNameDirty: Reactive state bound to template behavior.
 const isModelNameDirty = ref(false);
 // autoGeneratedModelName: Reactive state bound to template behavior.
@@ -446,10 +536,18 @@ const autoGeneratedModelName = ref("");
 const trainedModelTypeFilter = ref("all");
 // trainedModelDateSort: Reactive state bound to template behavior.
 const trainedModelDateSort = ref("newest");
+// trainedModelDatasetFilter: Reactive state bound to template behavior.
+const trainedModelDatasetFilter = ref("all");
 // isTrainedModelFilterMenuOpen: Reactive state bound to template behavior.
 const isTrainedModelFilterMenuOpen = ref(false);
+// isDatasetFilterMenuOpen: Reactive state bound to template behavior.
+const isDatasetFilterMenuOpen = ref(false);
+// isHeaderControlsVisible: Reactive state bound to template behavior.
+const isHeaderControlsVisible = ref(true);
 // trainedModelFilterDropdownRef: Reactive state bound to template behavior.
 const trainedModelFilterDropdownRef = ref(null);
+// datasetFilterDropdownRef: Reactive state bound to template behavior.
+const datasetFilterDropdownRef = ref(null);
 // trainingJobs: Reactive state bound to template behavior.
 const trainingJobs = ref([]);
 // expandedTrainingJobIds: Reactive state bound to template behavior.
@@ -466,19 +564,47 @@ const isTrainedModelsHidden = ref(false);
 const isRecentlyUsedHidden = ref(false);
 // isTrainingInfoHidden: Reactive state bound to template behavior.
 const isTrainingInfoHidden = ref(false);
+// TRAINING_HEADER_CONTROLS_VISIBILITY_KEY: Storage key for persisted header controls visibility.
+const TRAINING_HEADER_CONTROLS_VISIBILITY_KEY = "trainingHeaderControlsVisible";
 
 // Select options for training model family and trained-model filter.
 const trainingModelOptions = [
   { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
+  { value: MODEL_TYPE_SVM, label: "SVM" },
+  { value: MODEL_TYPE_MNB, label: "MNB" },
   { value: MODEL_TYPE_XLMR, label: "XLM-R" },
+  { value: MODEL_TYPE_DNN, label: "DNN" },
 ];
 
 // trainedModelFilterOptions: Constant options/config data for this page.
 const trainedModelFilterOptions = [
   { value: "all", label: "All Models" },
   { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
+  { value: MODEL_TYPE_SVM, label: "SVM" },
+  { value: MODEL_TYPE_MNB, label: "MNB" },
   { value: MODEL_TYPE_XLMR, label: "XLM-R" },
+  { value: MODEL_TYPE_DNN, label: "DNN" },
 ];
+
+// trainedModelDatasetFilterOptions: Computed value derived from reactive state.
+const trainedModelDatasetFilterOptions = computed(() => {
+  const datasetNamesFromDatasetList = datasets.value
+    .map((item) => String(item?.name || "").trim())
+    .filter((name) => name.length > 0);
+
+  const datasetNamesFromTrainedModels = trainedModels.value
+    .map((model) => String(model?.dataset_name || "").trim())
+    .filter((name) => name.length > 0);
+
+  const uniqueDatasetNames = Array.from(
+    new Set([...datasetNamesFromDatasetList, ...datasetNamesFromTrainedModels])
+  ).sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base", numeric: true }));
+
+  return [
+    { value: "all", label: "All Datasets" },
+    ...uniqueDatasetNames.map((name) => ({ value: name, label: name })),
+  ];
+});
 
 // selectedTrainedModelFilterLabel: Computed value derived from reactive state.
 const selectedTrainedModelFilterLabel = computed(() => {
@@ -493,11 +619,25 @@ const selectedTrainedModelSortLabel = computed(() => {
   return trainedModelDateSort.value === "oldest" ? "Oldest" : "Newest";
 });
 
+// selectedTrainedModelDatasetFilterLabel: Computed value derived from reactive state.
+const selectedTrainedModelDatasetFilterLabel = computed(() => {
+  const active = trainedModelDatasetFilterOptions.value.find(
+    (option) => option.value === trainedModelDatasetFilter.value
+  );
+  return active ? active.label : "All Datasets";
+});
+
 // Backend defaults normalized into editable config presets per model family.
 const trainingConfigPresets = ref({
   [MODEL_TYPE_SGD]: createEmptyTrainingPreset(MODEL_TYPE_SGD),
+  [MODEL_TYPE_SVM]: createEmptyTrainingPreset(MODEL_TYPE_SVM),
+  [MODEL_TYPE_MNB]: createEmptyTrainingPreset(MODEL_TYPE_MNB),
   [MODEL_TYPE_XLMR]: createEmptyTrainingPreset(MODEL_TYPE_XLMR),
+  [MODEL_TYPE_DNN]: createEmptyTrainingPreset(MODEL_TYPE_DNN),
 });
+const isTrainingConfigPresetsReady = ref(false);
+const isTrainingConfigPresetsLoading = ref(false);
+let trainingConfigPresetsRequestPromise = null;
 
 // applyBackendTrainingConfigPresets: Helper function used by this page.
 const applyBackendTrainingConfigPresets = (payload) => {
@@ -506,13 +646,27 @@ const applyBackendTrainingConfigPresets = (payload) => {
 
 // fetchTrainingConfigPresets: Async helper function used by this page.
 const fetchTrainingConfigPresets = async () => {
-  try {
-    const response = await fetchTrainingConfigDefaultsApi({ timeout: 12000 });
-    applyBackendTrainingConfigPresets(response?.data?.data);
-  } catch (error) {
-    console.error("Error fetching training config defaults:", error);
-    applyBackendTrainingConfigPresets({});
+  if (trainingConfigPresetsRequestPromise) {
+    return trainingConfigPresetsRequestPromise;
   }
+
+  isTrainingConfigPresetsLoading.value = true;
+  trainingConfigPresetsRequestPromise = (async () => {
+    try {
+      const response = await fetchTrainingConfigDefaultsApi({ timeout: 12000 });
+      applyBackendTrainingConfigPresets(response?.data?.data);
+    } catch (error) {
+      console.error("Error fetching training config defaults:", error);
+      applyBackendTrainingConfigPresets({});
+    } finally {
+      isTrainingConfigPresetsReady.value = true;
+      hydrateVisibleModalTrainingConfigIfNeeded();
+      isTrainingConfigPresetsLoading.value = false;
+      trainingConfigPresetsRequestPromise = null;
+    }
+  })();
+
+  return trainingConfigPresetsRequestPromise;
 };
 
 // cloneTrainingPreset: Helper function used by this page.
@@ -526,6 +680,129 @@ const cloneTrainingPreset = (modelKey) =>
 // trainingConfig: Reactive state bound to template behavior.
 const trainingConfig = ref(cloneTrainingPreset(MODEL_TYPE_SGD));
 
+const VERSION_PATTERN = /^(\d+)(?:\.(\d+))?/;
+
+const parseMajorMinorVersion = (rawValue) => {
+  const text = String(rawValue || "").trim();
+  const match = VERSION_PATTERN.exec(text);
+  if (!match) return null;
+
+  const major = Number.parseInt(match[1], 10);
+  const minor = Number.parseInt(match[2] || "0", 10);
+  if (!Number.isFinite(major) || !Number.isFinite(minor)) {
+    return null;
+  }
+  return { major, minor };
+};
+
+const compareMajorMinor = (left, right) => {
+  if (left.major !== right.major) {
+    return left.major - right.major;
+  }
+  return left.minor - right.minor;
+};
+
+const resolveSelectedDatasetName = () => {
+  const selectedId = String(selectedDataset.value || "").trim();
+  if (!selectedId) return "";
+  const dataset = datasets.value.find((item) => String(item?.id ?? "") === selectedId);
+  return String(dataset?.name || "").trim();
+};
+
+const resolveNextVersionForCurrentContext = (modelFamily) => {
+  const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD).trim().toLowerCase();
+  const selectedDatasetName = resolveSelectedDatasetName();
+
+  const matchingModels = trainedModels.value.filter((model) => {
+    const family = classifyTrainedModelFamily(model);
+    if (family !== normalizedFamily) {
+      return false;
+    }
+    if (!selectedDatasetName) {
+      return true;
+    }
+    return String(model?.dataset_name || "").trim() === selectedDatasetName;
+  });
+
+  let highest = null;
+  matchingModels.forEach((model) => {
+    const parsed = parseMajorMinorVersion(model?.version);
+    if (!parsed) return;
+    if (!highest || compareMajorMinor(parsed, highest) > 0) {
+      highest = parsed;
+    }
+  });
+
+  if (!highest) {
+    return "1.0";
+  }
+  return `${highest.major}.${highest.minor + 1}`;
+};
+
+function createDefaultTrainingModelName(modelFamily = MODEL_TYPE_SGD) {
+  const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD).trim().toLowerCase();
+  const versionText = String(trainingConfig.value?.version || "").trim() || "1.0";
+  return (
+    sanitizeTrainingModelName(`${normalizedFamily}-v${versionText}`) ||
+    `${normalizedFamily}-v${versionText}`
+  );
+}
+
+const isUsingAutoModelName = () =>
+  !isModelNameDirty.value ||
+  !String(modelName.value || "").trim() ||
+  String(modelName.value || "").trim() === String(autoGeneratedModelName.value || "").trim();
+
+const refreshAutoVersionAndName = (shouldAutoName = true) => {
+  const nextVersion = resolveNextVersionForCurrentContext(selectedTrainingModel.value);
+  trainingConfig.value.version = nextVersion;
+  if (!shouldAutoName) return;
+
+  const generatedName = createDefaultTrainingModelName(selectedTrainingModel.value);
+  modelName.value = generatedName;
+  autoGeneratedModelName.value = generatedName;
+  isModelNameDirty.value = false;
+};
+
+const hasPresetSectionData = (value) =>
+  Boolean(value) &&
+  typeof value === "object" &&
+  !Array.isArray(value) &&
+  Object.keys(value).length > 0;
+
+function hydrateVisibleModalTrainingConfigIfNeeded() {
+  if (!showModal.value || !isTrainingConfigPresetsReady.value) {
+    return;
+  }
+
+  const current = trainingConfig.value || {};
+  const alreadyHydrated =
+    hasPresetSectionData(current.model_config) ||
+    hasPresetSectionData(current.training_config) ||
+    hasPresetSectionData(current.imbalance_config) ||
+    hasPresetSectionData(current.oversampler_config) ||
+    hasPresetSectionData(current.data_config);
+
+  if (alreadyHydrated) {
+    return;
+  }
+
+  const selectedModelKey =
+    String(selectedTrainingModel.value || "").trim() || MODEL_TYPE_SGD;
+  const previousVersion = String(current.version || "").trim();
+  const previousDescription = String(current.description || "").trim();
+
+  trainingConfig.value = cloneTrainingPreset(selectedModelKey);
+  if (previousVersion) {
+    trainingConfig.value.version = previousVersion;
+  }
+  if (previousDescription) {
+    trainingConfig.value.description = previousDescription;
+  }
+
+  refreshAutoVersionAndName(isUsingAutoModelName());
+}
+
 // Trained model list filtered by type/search and sorted by selected date order.
 const filteredTrainedModels = computed(() => {
   const query = trainedModelSearchQuery.value.trim().toLowerCase();
@@ -534,6 +811,10 @@ const filteredTrainedModels = computed(() => {
     const matchesType =
       trainedModelTypeFilter.value === "all" ||
       family === trainedModelTypeFilter.value;
+    const datasetName = String(model?.dataset_name || "").trim();
+    const matchesDataset =
+      trainedModelDatasetFilter.value === "all" ||
+      datasetName === trainedModelDatasetFilter.value;
 
     const searchableValues = [
       model.display_name,
@@ -548,7 +829,7 @@ const filteredTrainedModels = computed(() => {
         String(value ?? "").toLowerCase().includes(query)
       );
 
-    return matchesType && matchesSearch;
+    return matchesType && matchesDataset && matchesSearch;
   });
 
   const sorted = [...filtered].sort((left, right) => {
@@ -762,11 +1043,19 @@ const patchTrainingJob = (localId, patch) => {
       ? Math.max(0, Math.floor((endedAt - startedAt) / 1000))
       : Number(current.elapsedSeconds || 0);
 
+  const cancelRequested =
+    patch?.cancelRequested !== undefined
+      ? Boolean(patch.cancelRequested)
+      : TRAINING_TERMINAL_STATES.has(nextState)
+        ? false
+        : Boolean(current.cancelRequested);
+
   const patchedJob = {
     ...current,
     ...patch,
     state: nextState,
     stage: nextStage,
+    cancelRequested,
     progress: normalizedProgress,
     endedAt,
     elapsedSeconds,
@@ -800,6 +1089,7 @@ const createTrainingJob = ({ modelName: rawModelName, datasetName: rawDatasetNam
     datasetName: String(rawDatasetName || "").trim(),
     state: initialState,
     stage: initialStage,
+    cancelRequested: false,
     progress: 8,
     startedAt,
     elapsedSeconds: 0,
@@ -1002,6 +1292,7 @@ const normalizeTrainingJobRecord = (item) => {
     datasetName: String(item?.dataset_name ?? item?.datasetName ?? "").trim(),
     state,
     stage: String(item?.stage || "").trim(),
+    cancelRequested: false,
     progress: progressValue,
     startedAt,
     elapsedSeconds: calculateTrainingJobElapsedSeconds({
@@ -1210,6 +1501,9 @@ const fetchDatasets = async () => {
 
 // toggleTrainedModelFilterMenu: Helper function used by this page.
 const toggleTrainedModelFilterMenu = () => {
+  if (!isTrainedModelFilterMenuOpen.value) {
+    isDatasetFilterMenuOpen.value = false;
+  }
   isTrainedModelFilterMenuOpen.value = !isTrainedModelFilterMenuOpen.value;
 };
 
@@ -1224,6 +1518,66 @@ const toggleTrainedModelDateSort = () => {
   trainedModelDateSort.value = trainedModelDateSort.value === "newest" ? "oldest" : "newest";
 };
 
+// toggleDatasetFilterMenu: Helper function used by this page.
+const toggleDatasetFilterMenu = () => {
+  if (!isDatasetFilterMenuOpen.value) {
+    isTrainedModelFilterMenuOpen.value = false;
+  }
+  isDatasetFilterMenuOpen.value = !isDatasetFilterMenuOpen.value;
+};
+
+// toggleHeaderControlsVisibility: Helper function used by this page.
+const toggleHeaderControlsVisibility = () => {
+  isHeaderControlsVisible.value = !isHeaderControlsVisible.value;
+  persistHeaderControlsVisibility();
+  if (!isHeaderControlsVisible.value) {
+    isTrainedModelFilterMenuOpen.value = false;
+    isDatasetFilterMenuOpen.value = false;
+  }
+};
+
+// persistHeaderControlsVisibility: Save current visibility preference in localStorage.
+const persistHeaderControlsVisibility = () => {
+  try {
+    localStorage.setItem(
+      TRAINING_HEADER_CONTROLS_VISIBILITY_KEY,
+      isHeaderControlsVisible.value ? "1" : "0"
+    );
+  } catch (error) {
+    console.warn("Unable to persist training header controls visibility:", error);
+  }
+};
+
+// restoreHeaderControlsVisibility: Restore visibility preference with "hidden by default" fallback.
+const restoreHeaderControlsVisibility = () => {
+  let restoredValue = false;
+  try {
+    const rawValue = localStorage.getItem(TRAINING_HEADER_CONTROLS_VISIBILITY_KEY);
+    if (rawValue === "1") {
+      restoredValue = true;
+    } else if (rawValue === "0") {
+      restoredValue = false;
+    } else {
+      restoredValue = false;
+    }
+  } catch (error) {
+    console.warn("Unable to restore training header controls visibility:", error);
+    restoredValue = false;
+  }
+
+  isHeaderControlsVisible.value = restoredValue;
+  if (!isHeaderControlsVisible.value) {
+    isTrainedModelFilterMenuOpen.value = false;
+    isDatasetFilterMenuOpen.value = false;
+  }
+};
+
+// selectDatasetFilter: Helper function used by this page.
+const selectDatasetFilter = (value) => {
+  trainedModelDatasetFilter.value = value;
+  isDatasetFilterMenuOpen.value = false;
+};
+
 // Handle all "click outside" logic for filters in the training page
 useClickOutside([], (event) => {
   const target = event.target;
@@ -1234,9 +1588,15 @@ useClickOutside([], (event) => {
     isTrainedModelFilterMenuOpen.value = false;
   }
 
+  // 2. Dataset Filter Menu
+  if (isDatasetFilterMenuOpen.value && !datasetFilterDropdownRef.value?.contains(target)) {
+    isDatasetFilterMenuOpen.value = false;
+  }
+
 });
 
 onMounted(async () => {
+  restoreHeaderControlsVisibility();
   restoreRecentlyUsedModelIds();
   await fetchTrainingJobs();
   trainingJobs.value.forEach((job) => {
@@ -1252,25 +1612,37 @@ onMounted(async () => {
   fetchDatasets();
 });
 
+watch([trainedModels, datasets], () => {
+  const selectedDatasetStillExists = trainedModelDatasetFilterOptions.value.some(
+    (option) => option.value === trainedModelDatasetFilter.value
+  );
+  if (!selectedDatasetStillExists) {
+    trainedModelDatasetFilter.value = "all";
+  }
+
+  if (!showModal.value) {
+    return;
+  }
+  refreshAutoVersionAndName(isUsingAutoModelName());
+});
+
 // applyTrainingModelPreset: Function handling page workflow.
 function applyTrainingModelPreset(modelFamily, shouldAutoName = true) {
   trainingConfig.value = cloneTrainingPreset(modelFamily);
-
-  if (shouldAutoName) {
-    const generatedName = createDefaultTrainingModelName(modelFamily);
-    modelName.value = generatedName;
-    autoGeneratedModelName.value = generatedName;
-    isModelNameDirty.value = false;
-  }
+  refreshAutoVersionAndName(shouldAutoName);
 }
 
 // openTrainingModal: Function handling page workflow.
 function openTrainingModal() {
+  if (!isTrainingConfigPresetsReady.value && !isTrainingConfigPresetsLoading.value) {
+    fetchTrainingConfigPresets();
+  }
   showModal.value = true;
   selectedDataset.value = "";
   selectedTrainingModel.value = MODEL_TYPE_SGD;
   showAdvancedTrainingConfig.value = false;
   applyTrainingModelPreset(MODEL_TYPE_SGD, true);
+  hydrateVisibleModalTrainingConfigIfNeeded();
 }
 
 // handleModelNameInput: Function handling page workflow.
@@ -1280,16 +1652,21 @@ function handleModelNameInput() {
 
 // handleTrainingModelChange: Function handling page workflow.
 function handleTrainingModelChange() {
-  const shouldAutoName =
-    !isModelNameDirty.value ||
-    !modelName.value.trim() ||
-    modelName.value === autoGeneratedModelName.value;
-
+  const shouldAutoName = isUsingAutoModelName();
   applyTrainingModelPreset(selectedTrainingModel.value, shouldAutoName);
 }
 
+// handleTrainingDatasetChange: Function handling page workflow.
+function handleTrainingDatasetChange(value) {
+  selectedDataset.value = value;
+  refreshAutoVersionAndName(isUsingAutoModelName());
+}
+
 // closeModal: Function handling page workflow.
-function closeModal() {
+function closeModal(force = false) {
+  if (isStartingTraining.value && !force) {
+    return;
+  }
   showModal.value = false;
   modelName.value = "";
   selectedDataset.value = "";
@@ -1303,6 +1680,10 @@ function closeModal() {
 
 // startTraining: Async function handling page workflow.
 async function startTraining() {
+  if (isStartingTraining.value) {
+    return;
+  }
+
   if (!selectedTrainingModel.value || !selectedDataset.value) {
     await alertDialog("Please select a model type and dataset.", {
       title: "Start Training",
@@ -1329,6 +1710,9 @@ async function startTraining() {
   modelName.value = safeModelName;
 
   const requestConfig = JSON.parse(JSON.stringify(trainingConfig.value));
+  requestConfig.version =
+    String(requestConfig.version || "").trim() ||
+    resolveNextVersionForCurrentContext(selectedTrainingModel.value);
 
   const trainingDescription =
     String(requestConfig.description || "").trim() ||
@@ -1342,44 +1726,78 @@ async function startTraining() {
     data_config: requestConfig.data_config || {},
     model_config: requestConfig.model_config || {},
     training_config: requestConfig.training_config || {},
+    imbalance_config: requestConfig.imbalance_config || {},
     oversampler_config: requestConfig.oversampler_config || {},
-    version: requestConfig.version || "1.0.0",
+    version: requestConfig.version,
     description: trainingDescription,
   };
 
-  const localJobId = createTrainingJob({
-    modelName: safeModelName,
-    datasetName: dataset.name,
-  });
-  closeModal();
-
+  isStartingTraining.value = true;
   try {
-    const response = await startTrainingApi(requestPayload);
+    try {
+      const preflightResponse = await trainPreflightApi(requestPayload);
+      const preflight = preflightResponse?.data || {};
+      if (!Boolean(preflight.ready)) {
+        const issues = Array.isArray(preflight.issues)
+          ? preflight.issues.filter((item) => String(item || "").trim())
+          : [];
+        const detailText = issues.length > 0
+          ? issues.join("\n")
+          : "Training preflight failed. Please check worker and dataset readiness.";
 
-    const taskId = String(response?.data?.task_id ?? "").trim();
-    if (!taskId) {
-      throw new Error("Training task ID was not returned by backend.");
+        await alertDialog(detailText, {
+          title: "Training Preflight",
+          variant: "warning",
+        });
+        return;
+      }
+    } catch (error) {
+      await alertDialog(
+        getApiErrorMessage(error, "Unable to validate training readiness before start."),
+        {
+          title: "Training Preflight",
+          variant: "error",
+        }
+      );
+      return;
     }
 
-    patchTrainingJob(localJobId, {
-      taskId,
-      state: "pending",
-      stage: "Training request accepted. Waiting for backend worker...",
-      progress: 12,
+    const localJobId = createTrainingJob({
+      modelName: safeModelName,
+      datasetName: dataset.name,
     });
-    startPollingTrainingJob(localJobId);
-  } catch (error) {
-    console.error("Error starting training:", error);
-    patchTrainingJob(localJobId, {
-      state: "error",
-      stage: getApiErrorMessage(
-        error,
-        `Failed to start training for "${safeModelName}". Please check configuration and try again.`
-      ),
-      progress: 100,
-      error: getApiErrorMessage(error, ""),
-    });
-    stopJobPolling(localJobId);
+    closeModal(true);
+
+    try {
+      const response = await startTrainingApi(requestPayload);
+
+      const taskId = String(response?.data?.task_id ?? "").trim();
+      if (!taskId) {
+        throw new Error("Training task ID was not returned by backend.");
+      }
+
+      patchTrainingJob(localJobId, {
+        taskId,
+        state: "pending",
+        stage: "Training request accepted. Waiting for backend worker...",
+        progress: 12,
+      });
+      startPollingTrainingJob(localJobId);
+    } catch (error) {
+      console.error("Error starting training:", error);
+      patchTrainingJob(localJobId, {
+        state: "error",
+        stage: getApiErrorMessage(
+          error,
+          `Failed to start training for "${safeModelName}". Please check configuration and try again.`
+        ),
+        progress: 100,
+        error: getApiErrorMessage(error, ""),
+      });
+      stopJobPolling(localJobId);
+    }
+  } finally {
+    isStartingTraining.value = false;
   }
 }
 
@@ -1410,11 +1828,16 @@ function startPollingTrainingJob(localId) {
       const backendProgress = Number.isFinite(backendProgressRaw)
         ? Math.max(0, Math.min(100, Math.round(backendProgressRaw)))
         : null;
+      const isCancelRequested = Boolean(currentJob.cancelRequested);
 
       if (status === "SUCCESS") {
+        const completedAfterCancel = isCancelRequested;
         patchTrainingJob(localId, {
           state: "success",
-          stage: backendStage || "Training completed successfully.",
+          stage: completedAfterCancel
+            ? backendStage || "Training completed before cancel could stop the worker."
+            : backendStage || "Training completed successfully.",
+          cancelRequested: false,
           progress: 100,
         });
         stopJobPolling(localId);
@@ -1423,19 +1846,29 @@ function startPollingTrainingJob(localId) {
       }
 
       if (status === "PENDING" || status === "RECEIVED") {
+        if (isCancelRequested) {
+          cancelTrainingApi(currentTaskId, { force: true }).catch(() => {});
+        }
         patchTrainingJob(localId, {
-          state: "pending",
-          stage: backendStage || "Training job is queued. Waiting for worker...",
-          progress: backendProgress ?? 20,
+          state: isCancelRequested ? "canceling" : "pending",
+          stage: isCancelRequested
+            ? backendStage || "Cancel requested. Waiting for worker..."
+            : backendStage || "Training job is queued. Waiting for worker...",
+          progress: backendProgress ?? (isCancelRequested ? currentJob.progress : 20),
         });
         return;
       }
 
       if (status === "STARTED" || status === "RUNNING" || status === "PROGRESS") {
+        if (isCancelRequested) {
+          cancelTrainingApi(currentTaskId, { force: true }).catch(() => {});
+        }
         patchTrainingJob(localId, {
-          state: "running",
-          stage: backendStage || "Training is running. Please wait...",
-          progress: backendProgress ?? 65,
+          state: isCancelRequested ? "canceling" : "running",
+          stage: isCancelRequested
+            ? backendStage || "Cancel requested. Waiting for worker..."
+            : backendStage || "Training is running. Please wait...",
+          progress: backendProgress ?? (isCancelRequested ? currentJob.progress : 65),
         });
         return;
       }
@@ -1444,6 +1877,7 @@ function startPollingTrainingJob(localId) {
         patchTrainingJob(localId, {
           state: "canceling",
           stage: backendStage || "Cancel requested. Waiting for worker...",
+          cancelRequested: true,
           progress: backendProgress ?? currentJob.progress,
         });
         return;
@@ -1453,6 +1887,7 @@ function startPollingTrainingJob(localId) {
         patchTrainingJob(localId, {
           state: "canceled",
           stage: backendStage || "Training canceled.",
+          cancelRequested: false,
           progress: backendProgress ?? currentJob.progress ?? 0,
         });
         stopJobPolling(localId);
@@ -1474,6 +1909,7 @@ function startPollingTrainingJob(localId) {
             : errorDetails
               ? `Training failed: ${errorDetails}`
               : backendStage || "Training failed. Please check backend logs.",
+          cancelRequested: false,
           progress: backendProgress ?? 100,
           error: errorDetails || "",
         });
@@ -1485,6 +1921,7 @@ function startPollingTrainingJob(localId) {
         patchTrainingJob(localId, {
           state: "error",
           stage: backendStage || "Training failed. Please check backend logs.",
+          cancelRequested: false,
           progress: backendProgress ?? 100,
         });
         stopJobPolling(localId);
@@ -1492,8 +1929,10 @@ function startPollingTrainingJob(localId) {
       }
 
       patchTrainingJob(localId, {
-        state: "running",
-        stage: backendStage || `Current status: ${status || "UNKNOWN"}`,
+        state: isCancelRequested ? "canceling" : "running",
+        stage: isCancelRequested
+          ? backendStage || "Cancel requested. Waiting for worker..."
+          : backendStage || `Current status: ${status || "UNKNOWN"}`,
         progress: backendProgress ?? currentJob.progress,
       });
     } catch (error) {
@@ -1516,19 +1955,23 @@ function startPollingTrainingJob(localId) {
 // cancelTrainingJob: Async function handling page workflow.
 async function cancelTrainingJob(localId, options = {}) {
 // Destructured helpers/state imported from a composable or utility.
-  const { skipConfirm = false } = options;
+  const { skipConfirm = false, force = true } = options;
   const target = getTrainingJob(localId);
   if (!target) {
     return;
   }
 
   const taskId = String(target.taskId || "").trim();
-  if (!taskId || target.state === "canceling") {
+  if (!taskId || (target.state === "canceling" && !force)) {
     return;
   }
 
   if (!skipConfirm) {
-    const confirmed = await confirmDialog("Are you sure you want to cancel this training task?", {
+    const confirmed = await confirmDialog(
+      force
+        ? "Cancel this training now? This sends a hard cancel request to the worker."
+        : "Are you sure you want to cancel this training task?",
+      {
       title: "Cancel Training",
       variant: "warning",
       confirmText: "Cancel Task",
@@ -1541,18 +1984,46 @@ async function cancelTrainingJob(localId, options = {}) {
 
   patchTrainingJob(localId, {
     state: "canceling",
-    stage: "Sending cancel request...",
+    stage: force ? "Sending cancel request..." : "Sending cancel request...",
+    cancelRequested: true,
     progress: target.progress,
   });
 
   try {
-    const response = await cancelTrainingApi(taskId);
+    const response = await cancelTrainingApi(taskId, { force });
     const status = String(response?.data?.status ?? "").toUpperCase();
-    if (status === "REVOKED") {
+    const message = String(response?.data?.message ?? "").trim();
+    const stageText = message || "Cancel requested. Waiting for worker...";
+
+    if (status === "REVOKED" || status === "CANCELED" || status === "CANCELLED") {
       patchTrainingJob(localId, {
         state: "canceled",
         stage: "Training canceled.",
+        cancelRequested: false,
         progress: target.progress ?? 0,
+      });
+      stopJobPolling(localId);
+      return;
+    }
+
+    if (status === "SUCCESS") {
+      patchTrainingJob(localId, {
+        state: "success",
+        stage: "Training completed before cancel could stop the worker.",
+        cancelRequested: false,
+        progress: 100,
+      });
+      stopJobPolling(localId);
+      fetchTrainedModels();
+      return;
+    }
+
+    if (status === "FAILURE" || status === "ERROR") {
+      patchTrainingJob(localId, {
+        state: "failure",
+        stage: stageText || "Training failed while processing cancel request.",
+        cancelRequested: false,
+        progress: target.progress ?? 100,
       });
       stopJobPolling(localId);
       return;
@@ -1560,19 +2031,31 @@ async function cancelTrainingJob(localId, options = {}) {
 
     patchTrainingJob(localId, {
       state: "canceling",
-      stage: "Cancel requested. Waiting for worker...",
+      stage: stageText,
+      cancelRequested: true,
       progress: target.progress,
     });
     startPollingTrainingJob(localId);
   } catch (error) {
     console.error("Failed to cancel training task:", error);
-    await alertDialog(getApiErrorMessage(error, "Unable to cancel training task right now. Please try again."), {
+    await alertDialog(
+      getApiErrorMessage(
+        error,
+        force
+          ? "Unable to cancel this training task right now. Please try again."
+          : "Unable to cancel training task right now. Please try again."
+      ),
+      {
       title: "Cancel Training",
       variant: "error",
     });
     patchTrainingJob(localId, {
-      state: "running",
-      stage: "Training is still running. Please wait...",
+      state: String(target.state || "running").toLowerCase(),
+      stage:
+        String(target.state || "").toLowerCase() === "pending"
+          ? "Training job is queued. Waiting for worker..."
+          : "Training is still running. Please wait...",
+      cancelRequested: false,
       progress: target.progress,
       error: getApiErrorMessage(error, ""),
     });

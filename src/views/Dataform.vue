@@ -22,8 +22,17 @@
                   <AppIcon name="search" />
                 </button>
               </div>
-              <h1 class="top-title dataform-inline-title">
-                {{ isEditMode ? "Edit Intent" : "Add New Intent" }}
+              <h1 class="top-title dataform-inline-title page-title-with-info">
+                <span class="page-title-text">{{ isEditMode ? "Edit Intent" : "Add New Intent" }}</span>
+                <PageTitleInfo
+                  aria-label="Data form page information"
+                  title="Data Form"
+                  :lines="[
+                    'Edit one intent: tag, context set/filter, and patterns.',
+                    'Switch response type between static and dynamic.',
+                    'Use quick presets and pattern search to work faster.'
+                  ]"
+                />
               </h1>
               <div class="dataform-top-actions-right">
                 <button
@@ -255,6 +264,24 @@
                                   <span class="preset-toggle-label" :class="{ active: allowMultiPresetAdd }">
                                     Multiple
                                   </span>
+                                  <div
+                                    class="question-preset-help-wrap key-presets-help-wrap"
+                                    @click.stop
+                                  >
+                                    <button type="button" class="question-preset-help-btn"
+                                      aria-label="Quick presets help" @click.stop="toggleKeyPresetHelp(gIndex)">
+                                      <AppIcon name="info" />
+                                    </button>
+                                    <div v-if="isKeyPresetHelpVisible(gIndex)"
+                                      class="search-help-popover search-help-popover--dataform key-presets-help-popover key-presets-help-popover--right">
+                                      <p class="search-help-title">Quick presets</p>
+                                      <ul>
+                                        <li>Each preset stores organization names as keys.</li>
+                                        <li>Click a preset to auto-fill those names into the <strong>Keys</strong> field.</li>
+                                        <li><strong>Single</strong> replaces keys. <strong>Multiple</strong> combines presets.</li>
+                                      </ul>
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
                               <div class="key-presets">
@@ -324,6 +351,7 @@ import { useRoute, useRouter } from "vue-router";
 import TiptapEditor from "../components/ui/TiptapEditor.vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import {
@@ -395,6 +423,8 @@ const patternToolsHelpRef = ref(null);
 const isQuestionPresetMenuOpen = ref(false);
 // isPatternToolsHelpOpen: Reactive state bound to template behavior.
 const isPatternToolsHelpOpen = ref(false);
+// keyPresetHelpOpenGroupIndex: Reactive state bound to template behavior.
+const keyPresetHelpOpenGroupIndex = ref(-1);
 // selectedQuestionPresetId: Reactive state bound to template behavior.
 const selectedQuestionPresetId = ref("");
 // questionItemRefs: Reactive state bound to template behavior.
@@ -426,6 +456,23 @@ const togglePatternToolsHelp = () => {
   isPatternToolsHelpOpen.value = !isPatternToolsHelpOpen.value;
   if (isPatternToolsHelpOpen.value) {
     isQuestionPresetMenuOpen.value = false;
+    keyPresetHelpOpenGroupIndex.value = -1;
+  }
+};
+
+// isKeyPresetHelpVisible: Helper function used by this page.
+const isKeyPresetHelpVisible = (groupIndex) =>
+  keyPresetHelpOpenGroupIndex.value === groupIndex;
+
+// toggleKeyPresetHelp: Helper function used by this page.
+const toggleKeyPresetHelp = (groupIndex) => {
+  keyPresetHelpOpenGroupIndex.value =
+    keyPresetHelpOpenGroupIndex.value === groupIndex ? -1 : groupIndex;
+
+  if (keyPresetHelpOpenGroupIndex.value >= 0) {
+    isQuestionPresetMenuOpen.value = false;
+    isPatternToolsHelpOpen.value = false;
+    closePatternSearchSuggestions();
   }
 };
 
@@ -534,6 +581,7 @@ const openPatternSearchSuggestions = () => {
   isPatternSearchFocused.value = true;
   isQuestionPresetMenuOpen.value = false;
   isPatternToolsHelpOpen.value = false;
+  keyPresetHelpOpenGroupIndex.value = -1;
   showPatternSearchSuggestions.value = true;
   refreshPatternSearchSuggestions();
 };
@@ -675,6 +723,7 @@ const toggleQuestionPresetMenu = () => {
   isQuestionPresetMenuOpen.value = !isQuestionPresetMenuOpen.value;
   if (isQuestionPresetMenuOpen.value) {
     isPatternToolsHelpOpen.value = false;
+    keyPresetHelpOpenGroupIndex.value = -1;
     closePatternSearchSuggestions();
   }
 };
@@ -743,6 +792,13 @@ const handleGlobalPointerDown = (event) => {
     !patternToolsHelpRef.value?.contains(target)
   ) {
     isPatternToolsHelpOpen.value = false;
+  }
+
+  if (
+    keyPresetHelpOpenGroupIndex.value >= 0 &&
+    !target.closest(".key-presets-help-wrap")
+  ) {
+    keyPresetHelpOpenGroupIndex.value = -1;
   }
 
   if (

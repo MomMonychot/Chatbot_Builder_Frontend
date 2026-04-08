@@ -73,6 +73,10 @@ export const fetchTrainedModelsFullApi = (config = {}) =>
 export const fetchDatasetsApi = (config = {}) =>
   get("/datasets/", config);
 
+// trainPreflightApi: Validate runtime readiness before starting a training job.
+export const trainPreflightApi = (payload) =>
+  post("/train-intent/preflight", payload);
+
 // startTrainingApi: Start a new training job.
 export const startTrainingApi = (payload) =>
   post("/train-intent/", payload);
@@ -85,9 +89,42 @@ export const fetchTrainingStatusApi = (taskId) =>
 export const fetchTrainingJobsApi = (config = {}) =>
   get("/train-intent/jobs", config);
 
+// fetchTrainingJobByIdApi: Fetch one training history row/details by task id.
+export const fetchTrainingJobByIdApi = (taskId, config = {}) =>
+  get(`/train-intent/jobs/${encodeURIComponent(String(taskId || "").trim())}`, config);
+
+// fetchTrainingJobEventsApi: Fetch one training job event timeline by task id.
+export const fetchTrainingJobEventsApi = (taskId, config = {}) =>
+  get(`/train-intent/jobs/${encodeURIComponent(String(taskId || "").trim())}/events`, config);
+
 // cancelTrainingApi: Request cancellation of a running training task.
-export const cancelTrainingApi = (taskId) =>
-  post(`/train-intent/cancel/${encodeURIComponent(String(taskId || "").trim())}`, {});
+// Tries canonical endpoint first, then fallback variants for older backend routes.
+export const cancelTrainingApi = async (taskId, options = {}) => {
+  const { force = false } = options;
+  const safeTaskId = encodeURIComponent(String(taskId || "").trim());
+  const payload = force ? { force: true, terminate: true } : {};
+  const attempts = [
+    () => post(`/train-intent/cancel/${safeTaskId}`, payload),
+    () => post(`/train-intent/${safeTaskId}/cancel`, payload),
+    () => del(`/train-intent/cancel/${safeTaskId}`),
+  ];
+
+  let lastError = null;
+  for (const attempt of attempts) {
+    try {
+      return await attempt();
+    } catch (error) {
+      const status = Number(error?.response?.status || 0);
+      const shouldTryNext = status === 404 || status === 405;
+      if (!shouldTryNext) {
+        throw error;
+      }
+      lastError = error;
+    }
+  }
+
+  throw lastError || new Error("Unable to cancel training task.");
+};
 
 // deleteTrainingJobApi: Remove one training history row by task id.
 export const deleteTrainingJobApi = (taskId, config = {}) =>
@@ -131,8 +168,15 @@ export const purgeChatHistoryByModelApi = (modelId) =>
   del(`/chatbot/history/by-model/${encodeURIComponent(String(modelId || "").trim())}/`);
 
 // fetchChatModelsApi: Fetch model list for chat model/version selectors.
-export const fetchChatModelsApi = () =>
-  get("/models/?fetch_full=false");
+export const fetchChatModelsApi = (config = {}) =>
+  get("/models/?fetch_full=true", {
+    withCredentials: false,
+    ...config,
+  });
+
+// fetchChatBootstrapApi: Fetch datasets + model families/versions in one payload.
+export const fetchChatBootstrapApi = (config = {}) =>
+  get("/chatbot/bootstrap", config);
 
 // sendChatRequestApi: Submit chat prompt and receive model response.
 export const sendChatRequestApi = (payload, config = {}) =>
@@ -157,6 +201,14 @@ export const renameChatHistoryByIdApi = (historyId, payload) =>
 // clearChatHistoryApi: Delete all conversation history records.
 export const clearChatHistoryApi = () =>
   del("/chatbot/history/");
+
+// fetchDatasetRevisionApi: Fetch current dataset revision used by runtime/cache.
+export const fetchDatasetRevisionApi = (datasetName, config = {}) =>
+  get(`/datasets/${encodeSegment(datasetName)}/revision`, config);
+
+// refreshDatasetRuntimeCacheApi: Trigger backend to refresh dataset runtime cache.
+export const refreshDatasetRuntimeCacheApi = (datasetName, payload = {}, config = {}) =>
+  post(`/datasets/${encodeSegment(datasetName)}/runtime/refresh`, payload, config);
 
 // createDatasetApi: Create a new dataset record.
 export const createDatasetApi = (payload, config = {}) =>

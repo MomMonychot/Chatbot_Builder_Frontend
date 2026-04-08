@@ -6,6 +6,18 @@
 import { buildImportRequestParams } from "./importPreviewSummary";
 
 const normalizeText = (value) => String(value ?? "").trim();
+const normalizeLowerText = (value) => normalizeText(value).toLowerCase();
+
+const getFileNameWithoutExtension = (fileName) =>
+  String(fileName || "")
+    .replace(/\.[^/.]+$/, "")
+    .trim();
+
+const getFileExtension = (fileName) =>
+  String(fileName || "")
+    .toLowerCase()
+    .split(".")
+    .pop();
 
 export const previewDatasetImportPayload = async ({
   file,
@@ -39,6 +51,127 @@ export const previewDatasetImportPayload = async ({
 
   const response = await previewApi(formData, { params });
   return response?.data ?? {};
+};
+
+export const normalizeJsonImportFileForDatasetName = async ({
+  file,
+  datasetName = "",
+}) => {
+  if (!(file instanceof File)) {
+    throw new Error("Import requires a valid file.");
+  }
+
+  const detectedFormat = normalizeLowerText(getFileExtension(file.name));
+  if (detectedFormat !== "json") {
+    return file;
+  }
+
+  const normalizedDatasetName =
+    normalizeText(datasetName) || normalizeText(getFileNameWithoutExtension(file.name));
+
+  if (!normalizedDatasetName) {
+    return file;
+  }
+
+  const rawText = await file.text();
+  let payload;
+  try {
+    payload = JSON.parse(rawText);
+  } catch (error) {
+    throw new Error("Uploaded JSON file is not valid.");
+  }
+
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return file;
+  }
+
+  const nextPayload = JSON.parse(JSON.stringify(payload));
+  const datasetNode =
+    nextPayload.dataset && typeof nextPayload.dataset === "object"
+      ? { ...nextPayload.dataset }
+      : {};
+
+  datasetNode.name = normalizedDatasetName;
+  datasetNode.description = "";
+  nextPayload.dataset = datasetNode;
+
+  if (Object.prototype.hasOwnProperty.call(nextPayload, "name")) {
+    nextPayload.name = normalizedDatasetName;
+  }
+  if (Object.prototype.hasOwnProperty.call(nextPayload, "dataset_name")) {
+    nextPayload.dataset_name = normalizedDatasetName;
+  }
+  if (Object.prototype.hasOwnProperty.call(nextPayload, "datasetName")) {
+    nextPayload.datasetName = normalizedDatasetName;
+  }
+  if (Object.prototype.hasOwnProperty.call(nextPayload, "description")) {
+    nextPayload.description = "";
+  }
+
+  const fileType = String(file.type || "").trim() || "application/json";
+  return new File([JSON.stringify(nextPayload, null, 2)], file.name, {
+    type: fileType,
+  });
+};
+
+export const normalizeJsonExportPayloadWithoutDatasetInfo = async (payload) => {
+  let rawText = "";
+
+  if (payload instanceof Blob) {
+    rawText = await payload.text();
+  } else if (typeof payload === "string") {
+    rawText = payload;
+  } else if (
+    payload instanceof ArrayBuffer ||
+    Object.prototype.toString.call(payload) === "[object ArrayBuffer]"
+  ) {
+    rawText = new TextDecoder().decode(payload);
+  } else if (payload && typeof payload === "object") {
+    rawText = JSON.stringify(payload);
+  } else {
+    return payload;
+  }
+
+  let parsedPayload;
+  try {
+    parsedPayload = JSON.parse(rawText);
+  } catch {
+    return payload;
+  }
+
+  if (!parsedPayload || typeof parsedPayload !== "object" || Array.isArray(parsedPayload)) {
+    return rawText;
+  }
+
+  const normalizedPayload = JSON.parse(JSON.stringify(parsedPayload));
+
+  if (
+    normalizedPayload.dataset &&
+    typeof normalizedPayload.dataset === "object" &&
+    !Array.isArray(normalizedPayload.dataset)
+  ) {
+    if (Object.prototype.hasOwnProperty.call(normalizedPayload.dataset, "name")) {
+      delete normalizedPayload.dataset.name;
+    }
+    if (Object.prototype.hasOwnProperty.call(normalizedPayload.dataset, "description")) {
+      delete normalizedPayload.dataset.description;
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(normalizedPayload, "name")) {
+    delete normalizedPayload.name;
+  }
+  if (Object.prototype.hasOwnProperty.call(normalizedPayload, "dataset_name")) {
+    delete normalizedPayload.dataset_name;
+  }
+  if (Object.prototype.hasOwnProperty.call(normalizedPayload, "datasetName")) {
+    delete normalizedPayload.datasetName;
+  }
+  if (Object.prototype.hasOwnProperty.call(normalizedPayload, "description")) {
+    delete normalizedPayload.description;
+  }
+
+  return JSON.stringify(normalizedPayload, null, 2);
 };
 
 export const getPreviewTargetDatasetName = (previewPayload, fallbackName = "") => {
@@ -90,4 +223,3 @@ export const extractImportedDatasetNameFromImportResponse = (
 
   return normalizeText(fallbackName);
 };
-

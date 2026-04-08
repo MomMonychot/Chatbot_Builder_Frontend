@@ -3,176 +3,134 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
-        <div class="page-header dataset-page-header">
-          <h1>Dataset</h1>
-          <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
-            <div class="dataset-search-controls-wrap">
-              <div class="dataset-search-controls">
-                <div
-                  ref="datasetSearchModeMenuRef"
-                  class="file-menu-wrapper dataset-search-mode-menu"
-                  :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
-                  @click.stop
-                >
-                  <button type="button" class="dataset-search-mode-trigger"
-                    :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
-                    <span>{{ selectedDatasetSearchMode.label }}</span>
-                    <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
-                  </button>
-
-                  <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
-                    <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
-                      type="button" class="file-menu-item dataset-search-mode-option"
-                      :class="{ active: option.value === datasetSearchMode }"
-                      @click.stop="selectDatasetSearchMode(option.value)">
-                      <span>{{ option.label }}</span>
-                      <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
-                        aria-hidden="true"></i>
-                    </button>
-                  </div>
-                </div>
-
-                <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
-                  :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
-                  :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
-                  @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
-                  @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
-                  @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
-              </div>
-              <div ref="datasetSearchHelpRef" class="dataset-search-help-wrap" @click.stop>
-                <button
-                  type="button"
-                  class="dataset-search-help-btn"
-                  aria-label="Dataset search help"
-                  @click.stop="toggleDatasetSearchHelp"
-                >
-                  <AppIcon name="info" />
-                </button>
-                <div v-if="isDatasetSearchHelpOpen" class="search-help-popover search-help-popover--dataset">
-                  <p class="search-help-title">Search help</p>
-                  <ul>
-                    <li><strong>Dataset:</strong> search dataset names.</li>
-                    <li><strong>Intent:</strong> search intent tags.</li>
-                    <li><strong>Pattern:</strong> search question patterns.</li>
-                    <li>Press <strong>Enter</strong> to jump to the first match.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
-              <div v-if="isDatasetSearchSuggestionLoading" class="dataset-search-popup-state">
-                Searching...
-              </div>
-              <button v-for="(item, index) in datasetSearchSuggestions"
-                :key="`dataset-search-suggestion-${item.kind}-${item.path}`" type="button"
-                class="dataset-search-popup-item" :class="{ active: index === activeDatasetSearchSuggestionIndex }"
-                @mousedown.prevent="selectDatasetSearchSuggestion(item)">
-                <span class="dataset-search-popup-primary">{{ item.primary }}</span>
-                <span class="dataset-search-popup-secondary">{{ item.secondary }}</span>
-              </button>
-              <div v-if="
-                !isDatasetSearchSuggestionLoading &&
-                datasetSearchSuggestions.length === 0 &&
-                datasetSearchQuery.trim()
-              " class="dataset-search-popup-state">
-                No matches found.
-              </div>
-            </div>
+        <div class="page-header dataset-page-header" :class="{ 'filters-hidden': !isHeaderControlsVisible }">
+          <div class="page-title-with-info">
+            <h1>Dataset</h1>
+            <PageTitleInfo
+              aria-label="Dataset page information"
+              title="Dataset"
+              :lines="[
+                'Create, duplicate, import, export, and delete datasets.',
+                'Search mode supports dataset, intent, and pattern.',
+                'Press Enter or click a suggestion to jump directly.'
+              ]"
+            />
           </div>
           <div class="btn-container">
-            <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
-              <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
-                @click.stop="toggleTemplateMenu">
-                Template
-                <AppIcon name="export" />
-              </button>
-              <div v-if="isTemplateMenuOpen" class="file-menu">
-                <button class="file-menu-item" :disabled="isImporting || isExporting"
-                  @click.stop="downloadTemplateFile('json')">JSON</button>
-                <button class="file-menu-item" :disabled="isImporting || isExporting"
-                  @click.stop="downloadTemplateFile('xlsx')">Excel</button>
-                <button class="file-menu-item" :disabled="isImporting || isExporting"
-                  @click.stop="downloadTemplateFile('csv')">CSV</button>
+            <div v-show="isHeaderControlsVisible" class="dataset-header-controls-group">
+              <div ref="datasetSearchBoxRef" class="header-search dataset-search-box">
+                <div class="dataset-search-controls-wrap">
+                  <div class="dataset-search-controls">
+                    <div
+                      ref="datasetSearchModeMenuRef"
+                      class="file-menu-wrapper dataset-search-mode-menu"
+                      :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
+                      @click.stop
+                    >
+                      <button type="button" class="dataset-search-mode-trigger"
+                        :disabled="isDeepSearchingDatasets" @click.stop="toggleDatasetSearchModeMenu">
+                        <span>{{ selectedDatasetSearchMode.label }}</span>
+                        <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                      </button>
+
+                      <div v-if="isDatasetSearchModeMenuOpen" class="file-menu dataset-search-mode-options">
+                        <button v-for="option in datasetSearchModeOptions" :key="`dataset-search-mode-${option.value}`"
+                          type="button" class="file-menu-item dataset-search-mode-option"
+                          :class="{ active: option.value === datasetSearchMode }"
+                          @click.stop="selectDatasetSearchMode(option.value)">
+                          <span>{{ option.label }}</span>
+                          <i class="mdi mdi-check" :class="{ visible: option.value === datasetSearchMode }"
+                            aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <HeaderSearchField v-model="datasetSearchQuery" :aria-label="datasetSearchAriaLabel"
+                      :placeholder="datasetSearchPlaceholder" :disabled="isDeepSearchingDatasets" :show-leading-icon="false"
+                      :show-trailing-search-button="true" trailing-button-aria-label="Search dataset"
+                      @search-click="handleDatasetSearchEnter" @enter="handleDatasetSearchEnter"
+                      @focus="openDatasetSearchSuggestions" @blur="handleDatasetSearchBlur" @escape="closeDatasetSearchSuggestions"
+                      @arrow-down="moveDatasetSuggestion(1)" @arrow-up="moveDatasetSuggestion(-1)" />
+                  </div>
+                </div>
+                <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
+                  <div v-if="isDatasetSearchSuggestionLoading" class="dataset-search-popup-state">
+                    Searching...
+                  </div>
+                  <button v-for="(item, index) in datasetSearchSuggestions"
+                    :key="`dataset-search-suggestion-${item.kind}-${item.path}`" type="button"
+                    class="dataset-search-popup-item" :class="{ active: index === activeDatasetSearchSuggestionIndex }"
+                    @mousedown.prevent="selectDatasetSearchSuggestion(item)">
+                    <span class="dataset-search-popup-primary">{{ item.primary }}</span>
+                    <span class="dataset-search-popup-secondary">{{ item.secondary }}</span>
+                  </button>
+                  <div v-if="
+                    !isDatasetSearchSuggestionLoading &&
+                    datasetSearchSuggestions.length === 0 &&
+                    datasetSearchQuery.trim()
+                  " class="dataset-search-popup-state">
+                    No matches found.
+                  </div>
+                </div>
               </div>
-            </div>
-            <div ref="importMenuRef" class="file-menu-wrapper import-menu-wrapper" @click.stop>
-              <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
-                @click.stop="toggleImportMenu">
-                {{ isImporting ? "Importing..." : "Import" }}
-                <AppIcon name="import" />
-              </button>
-              <div v-if="isImportMenuOpen" class="file-menu">
-                <button class="file-menu-item" :disabled="isImporting || isExporting"
-                  @click.stop="triggerImportDataset('json')">JSON</button>
-                <button class="file-menu-item" :disabled="isImporting || isExporting"
-                  @click.stop="triggerImportDataset('xlsx')">Excel</button>
-                <button class="file-menu-item" :disabled="isImporting || isExporting"
-                  @click.stop="triggerImportDataset('csv')">CSV</button>
+              <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
+                <button class="model-action-button action menu-toggle" :disabled="isImporting || isExporting"
+                  @click.stop="toggleTemplateMenu">
+                  Template
+                  <AppIcon name="export" />
+                </button>
+                <div v-if="isTemplateMenuOpen" class="file-menu bootstrap5-dropdown-menu">
+                  <button class="file-menu-item" :disabled="isImporting || isExporting"
+                    @click.stop="downloadTemplateFile('json')">JSON</button>
+                  <button class="file-menu-item" :disabled="isImporting || isExporting"
+                    @click.stop="downloadTemplateFile('xlsx')">Excel</button>
+                  <button class="file-menu-item" :disabled="isImporting || isExporting"
+                    @click.stop="downloadTemplateFile('csv')">CSV</button>
+                </div>
               </div>
+              <div class="file-menu-wrapper import-menu-wrapper" @click.stop>
+                <button
+                  class="model-action-button action menu-toggle import-support-tooltip"
+                  data-tooltip="Supports: json, xlsx, csv"
+                  :disabled="isImporting || isExporting"
+                  @click.stop="triggerImportDataset">
+                  {{ isImporting ? "Importing..." : "Import" }}
+                  <AppIcon name="import" />
+                </button>
+              </div>
+              <input ref="datasetFileInputRef" type="file" accept=".json,.csv,.xlsx" class="visually-hidden"
+                @change="handleImportDataset" />
+              <button id="add-new-dataset-btn" class="add-dataset-button green-700" aria-label="Create dataset"
+                @click="addnewDataset">
+                Create Dataset
+              </button>
             </div>
-            <input ref="datasetFileInputRef" type="file" accept=".json,.csv,.xlsx" class="visually-hidden"
-              @change="handleImportDataset" />
-            <button id="add-new-dataset-btn" class="add-dataset-button green-700" aria-label="Add new dataset"
-              @click="addnewDataset">
-              Add New Dataset
-            </button>
+            <div class="dataset-header-toggle-group">
+              <PageTitleInfo
+                v-if="!isHeaderControlsVisible"
+                class="dataset-header-hidden-info"
+                aria-label="Dataset controls information"
+                title="Dataset controls"
+                :lines="[
+                  'Search supports Dataset, Intent, and Pattern modes.',
+                  'Use Template/Import for json, xlsx, or csv files.',
+                  'Menu button hides or shows search and action controls.'
+                ]"
+              />
+              <button
+                type="button"
+                class="dataset-controls-toggle"
+                :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
+                :aria-label="isHeaderControlsVisible ? 'Hide search and actions' : 'Show search and actions'"
+                :title="isHeaderControlsVisible ? 'Hide search and actions' : 'Show search and actions'"
+                @click="toggleHeaderControlsVisibility"
+              >
+                <i class="mdi" :class="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
         <div class="content-wrapper" :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }">
-          <div v-if="operationStatus.visible" class="transfer-progress-overlay"
-            @click.self="handleOperationStatusOverlayClick">
-            <section class="transfer-progress" :class="`tone-${operationStatusTone}`" role="status" aria-live="polite">
-              <header class="transfer-progress-top">
-                <div class="transfer-progress-icon" :class="`tone-${operationStatusTone}`">
-                  <i v-if="operationStatusTone === 'success'" class="mdi mdi-check" aria-hidden="true" />
-                  <i v-else-if="operationStatusTone === 'error'" class="mdi mdi-alert-circle-outline"
-                    aria-hidden="true" />
-                  <i v-else-if="operationStatusTone === 'warning'" class="mdi mdi-close-circle-outline"
-                    aria-hidden="true" />
-                  <i v-else class="mdi mdi-progress-clock" aria-hidden="true" />
-                </div>
-
-                <div class="transfer-progress-copy">
-                  <p class="transfer-progress-title">{{ operationDisplayTitle }}</p>
-                </div>
-
-                <button v-if="!isOperationInFlight" type="button" class="transfer-close-btn"
-                  aria-label="Close transfer progress" @click="dismissOperationStatus">
-                  <i class="mdi mdi-close" aria-hidden="true" />
-                </button>
-              </header>
-
-              <div class="transfer-progress-head">
-                <p class="transfer-progress-stage">{{ operationDisplayStage }}</p>
-                <span class="transfer-progress-value">
-                  {{ operationProgressLabel }}
-                </span>
-              </div>
-
-              <div class="transfer-progress-track">
-                <span class="transfer-progress-fill" :class="{ indeterminate: operationStatus.indeterminate }" :style="operationStatus.indeterminate
-                  ? undefined
-                  : { width: `${operationStatus.percent ?? 0}%` }
-                  " />
-              </div>
-
-              <footer class="transfer-progress-foot">
-                <div class="transfer-progress-actions">
-                  <button v-if="isOperationCancelable" type="button" class="transfer-cancel-btn"
-                    @click="cancelCurrentOperation">
-                    Cancel
-                  </button>
-                  <button v-if="isOperationInFlight" type="button" class="transfer-close-action-btn"
-                    @click="dismissOperationStatus">
-                    Run in background
-                  </button>
-                  <button v-else type="button" class="transfer-close-action-btn" @click="dismissOperationStatus">
-                    Close
-                  </button>
-                </div>
-              </footer>
-            </section>
-          </div>
           <div class="dataset-content-body">
             <div v-if="isLoading" class="dataset-grid-container">
               <div v-for="n in 3" :key="n" class="skeleton-card">
@@ -284,6 +242,7 @@ import { useRouter } from "vue-router";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import {
@@ -302,12 +261,16 @@ import { getApiErrorMessage } from "../composables/apiError";
 import {
   buildImportRequestParams,
   buildImportSuccessSummaryMessage,
+  getPreviewHasChangesValue,
+  getPreviewSummaryPayload,
 } from "../composables/importPreviewSummary";
 import {
   buildImportConflictChoiceMessage,
   extractImportedDatasetNameFromImportResponse,
   getPreviewDatasetExists,
   getPreviewTargetDatasetName,
+  normalizeJsonExportPayloadWithoutDatasetInfo,
+  normalizeJsonImportFileForDatasetName,
   previewDatasetImportPayload,
 } from "../composables/datasetImportFlow";
 import {
@@ -360,12 +323,12 @@ const isDatasetSearchFocused = ref(false);
 const datasetSearchSuggestionRequestId = ref(0);
 // datasetSearchModeMenuRef: Reactive state bound to template behavior.
 const datasetSearchModeMenuRef = ref(null);
-// datasetSearchHelpRef: Reactive state bound to template behavior.
-const datasetSearchHelpRef = ref(null);
 // isDatasetSearchModeMenuOpen: Reactive state bound to template behavior.
 const isDatasetSearchModeMenuOpen = ref(false);
-// isDatasetSearchHelpOpen: Reactive state bound to template behavior.
-const isDatasetSearchHelpOpen = ref(false);
+// isHeaderControlsVisible: Reactive state bound to template behavior.
+const isHeaderControlsVisible = ref(true);
+// DATASET_HEADER_CONTROLS_VISIBILITY_KEY: Storage key for persisted header controls visibility.
+const DATASET_HEADER_CONTROLS_VISIBILITY_KEY = "datasetHeaderControlsVisible";
 // datasetSearchMode: Reactive state bound to template behavior.
 const datasetSearchMode = ref("dataset");
 // datasetFileInputRef: Reactive state bound to template behavior.
@@ -373,16 +336,10 @@ const datasetFileInputRef = ref(null);
 
 // Import/export menu state and in-flight operation guards.
 const supportedFileFormats = ["json", "xlsx", "csv"];
-// selectedImportFormat: Reactive state bound to template behavior.
-const selectedImportFormat = ref("json");
 // templateMenuRef: Reactive state bound to template behavior.
 const templateMenuRef = ref(null);
-// importMenuRef: Reactive state bound to template behavior.
-const importMenuRef = ref(null);
 // isTemplateMenuOpen: Reactive state bound to template behavior.
 const isTemplateMenuOpen = ref(false);
-// isImportMenuOpen: Reactive state bound to template behavior.
-const isImportMenuOpen = ref(false);
 // activeExportMenuKey: Reactive state bound to template behavior.
 const activeExportMenuKey = ref("");
 // isImporting: Reactive state bound to template behavior.
@@ -391,23 +348,6 @@ const isImporting = ref(false);
 const isExporting = ref(false);
 // isDeepSearchingDatasets: Reactive state bound to template behavior.
 const isDeepSearchingDatasets = ref(false);
-// operationStatus: Reactive state bound to template behavior.
-const operationStatus = ref({
-  visible: false,
-  title: "",
-  stage: "",
-  percent: 0,
-  indeterminate: true,
-  tone: "info",
-});
-// operationStatusHideTimer: Local state/helper used by this page.
-let operationStatusHideTimer = null;
-// currentOperationAbortController: Reactive state bound to template behavior.
-const currentOperationAbortController = ref(null);
-// operationCanceledByUser: Reactive state bound to template behavior.
-const operationCanceledByUser = ref(false);
-// OPERATION_CANCELED_CODE: Local value/helper used by this page.
-const OPERATION_CANCELED_CODE = "OPERATION_CANCELED_BY_USER";
 // DATASET_SEARCH_SUGGESTION_LIMIT: Local state/helper used by this page.
 const DATASET_SEARCH_SUGGESTION_LIMIT = 80;
 // datasetSearchDebounceTimer: Local state/helper used by this page.
@@ -435,11 +375,51 @@ const datasetSearchModeOptions = [
   },
 ];
 
-// toggleDatasetSearchHelp: Helper function used by this page.
-const toggleDatasetSearchHelp = () => {
-  isDatasetSearchHelpOpen.value = !isDatasetSearchHelpOpen.value;
-  if (isDatasetSearchHelpOpen.value) {
+// toggleHeaderControlsVisibility: Helper function used by this page.
+const toggleHeaderControlsVisibility = () => {
+  isHeaderControlsVisible.value = !isHeaderControlsVisible.value;
+  persistHeaderControlsVisibility();
+  if (!isHeaderControlsVisible.value) {
+    closeDatasetSearchSuggestions();
     isDatasetSearchModeMenuOpen.value = false;
+    isTemplateMenuOpen.value = false;
+  }
+};
+
+// persistHeaderControlsVisibility: Save current visibility preference in localStorage.
+const persistHeaderControlsVisibility = () => {
+  try {
+    localStorage.setItem(
+      DATASET_HEADER_CONTROLS_VISIBILITY_KEY,
+      isHeaderControlsVisible.value ? "1" : "0"
+    );
+  } catch (error) {
+    console.warn("Unable to persist dataset header controls visibility:", error);
+  }
+};
+
+// restoreHeaderControlsVisibility: Restore visibility preference with "hidden by default" fallback.
+const restoreHeaderControlsVisibility = () => {
+  let restoredValue = false;
+  try {
+    const rawValue = localStorage.getItem(DATASET_HEADER_CONTROLS_VISIBILITY_KEY);
+    if (rawValue === "1") {
+      restoredValue = true;
+    } else if (rawValue === "0") {
+      restoredValue = false;
+    } else {
+      restoredValue = false;
+    }
+  } catch (error) {
+    console.warn("Unable to restore dataset header controls visibility:", error);
+    restoredValue = false;
+  }
+
+  isHeaderControlsVisible.value = restoredValue;
+  if (!isHeaderControlsVisible.value) {
+    closeDatasetSearchSuggestions();
+    isDatasetSearchModeMenuOpen.value = false;
+    isTemplateMenuOpen.value = false;
   }
 };
 
@@ -478,15 +458,6 @@ const showDatasetSearchPopup = computed(() => {
   return Boolean(String(datasetSearchQuery.value || "").trim());
 });
 
-// Timers/debouncers are explicitly cleared to avoid stale async updates.
-const clearOperationStatusHideTimer = () => {
-  if (!operationStatusHideTimer) {
-    return;
-  }
-  clearTimeout(operationStatusHideTimer);
-  operationStatusHideTimer = null;
-};
-
 // clearDatasetSearchDebounce: Helper function used by this page.
 const clearDatasetSearchDebounce = () => {
   if (!datasetSearchDebounceTimer) {
@@ -503,190 +474,6 @@ const scheduleDatasetSearchSuggestionsRefresh = (delayMs = 180) => {
     datasetSearchDebounceTimer = null;
     void refreshDatasetSearchSuggestions();
   }, Math.max(0, Number(delayMs) || 0));
-};
-
-// toProgressPercent: Helper function used by this page.
-const toProgressPercent = (rawValue) => {
-  const asNumber = Number(rawValue);
-  if (!Number.isFinite(asNumber)) {
-    return null;
-  }
-  return Math.min(100, Math.max(0, Math.round(asNumber)));
-};
-
-// isRequestCanceledError: Helper function used by this page.
-const isRequestCanceledError = (error) => {
-  const code = String(error?.code ?? "").trim();
-  if (code === "ERR_CANCELED" || code === OPERATION_CANCELED_CODE) {
-    return true;
-  }
-  const message = String(error?.message ?? "").toLowerCase();
-  return message.includes("canceled") || message.includes("cancelled");
-};
-
-// showOperationStatus: Local value/helper used by this page.
-const showOperationStatus = ({
-  title = "",
-  stage = "",
-  percent = null,
-  indeterminate = true,
-  tone = "",
-}) => {
-  clearOperationStatusHideTimer();
-  const normalizedPercent = toProgressPercent(percent);
-  operationStatus.value = {
-    visible: true,
-    title: String(title || "").trim(),
-    stage: String(stage || "").trim(),
-    percent: normalizedPercent,
-    indeterminate: Boolean(indeterminate),
-    tone: String(tone || "").trim().toLowerCase(),
-  };
-};
-
-// dismissOperationStatus: Helper function used by this page.
-const dismissOperationStatus = () => {
-  clearOperationStatusHideTimer();
-  operationStatus.value.visible = false;
-};
-
-// hideOperationStatusSoon: Helper function used by this page.
-const hideOperationStatusSoon = (delayMs = 900) => {
-  clearOperationStatusHideTimer();
-  operationStatusHideTimer = setTimeout(() => {
-    operationStatus.value.visible = false;
-    operationStatusHideTimer = null;
-  }, delayMs);
-};
-
-// isOperationCancelable: Computed value derived from reactive state.
-const isOperationCancelable = computed(
-  () =>
-    (isImporting.value || isExporting.value) &&
-    !operationCanceledByUser.value &&
-    !!currentOperationAbortController.value
-);
-
-// isOperationInFlight: Computed value derived from reactive state.
-const isOperationInFlight = computed(
-  () => isImporting.value || isExporting.value || isSubmitting.value
-);
-
-// operationStatusTone: Computed value derived from reactive state.
-const operationStatusTone = computed(() => {
-  const explicitTone = String(operationStatus.value?.tone || "").toLowerCase().trim();
-  if (explicitTone === "success" || explicitTone === "error" || explicitTone === "warning") {
-    return explicitTone;
-  }
-
-  const stage = String(operationStatus.value?.stage || "").toLowerCase();
-  if (stage.includes("fail") || stage.includes("error") || stage.includes("unsupported")) {
-    return "error";
-  }
-  if (stage.includes("completed") || stage.includes("success")) {
-    return "success";
-  }
-  if (stage.includes("cancel")) {
-    return "warning";
-  }
-  return "info";
-});
-
-// operationDisplayTitle: Computed value derived from reactive state.
-const operationDisplayTitle = computed(() => "Update Dataset");
-
-// operationDisplayStage: Computed value derived from reactive state.
-const operationDisplayStage = computed(() => {
-  const stageValue = String(operationStatus.value.stage || "").trim();
-  const stage = stageValue.toLowerCase();
-
-  if (!stage) {
-    return operationStatusTone.value === "success"
-      ? "Completed"
-      : operationStatusTone.value === "error"
-        ? "Failed"
-        : operationStatusTone.value === "warning"
-          ? "Canceled"
-          : "Processing...";
-  }
-
-  if (stage.includes("upload")) return "Uploading file...";
-  if (stage.includes("reading")) return "Reading file...";
-  if (stage.includes("parsing")) return "Parsing data...";
-  if (stage.includes("validating")) return "Validating data...";
-  if (stage.includes("converting")) return "Converting data...";
-  if (stage.includes("saving")) return "Saving dataset...";
-  if (stage.includes("updating")) return "Updating dataset...";
-  if (stage.includes("renaming")) return "Renaming dataset...";
-  if (stage.includes("refreshing")) return "Refreshing dataset list...";
-  if (stage.includes("removing old dataset")) return "Finalizing rename...";
-  if (stage.includes("requesting export")) return "Requesting export...";
-  if (stage.includes("downloading")) return "Downloading file...";
-  if (stage.includes("preparing file download")) return "Preparing download...";
-  if (stage.includes("preparing file")) return "Preparing file...";
-  if (stage.includes("completed")) return "Completed";
-  if (stage.includes("cancel")) return "Canceled";
-  if (stage.includes("failed")) return "Failed";
-  if (stage.includes("unsupported")) return "Unsupported file type";
-
-  if (stageValue.length <= 52) {
-    return stageValue;
-  }
-  return `${stageValue.slice(0, 49)}...`;
-});
-
-// operationProgressLabel: Computed value derived from reactive state.
-const operationProgressLabel = computed(() => {
-  if (operationStatus.value.indeterminate) {
-    return "Processing";
-  }
-  return `${operationStatus.value.percent ?? 0}%`;
-});
-
-// handleOperationStatusOverlayClick: Helper function used by this page.
-const handleOperationStatusOverlayClick = () => {
-  if (isOperationCancelable.value || isOperationInFlight.value) {
-    return;
-  }
-  dismissOperationStatus();
-};
-
-// beginCancelableOperation: Helper function used by this page.
-const beginCancelableOperation = () => {
-  clearOperationStatusHideTimer();
-  operationCanceledByUser.value = false;
-  currentOperationAbortController.value = new AbortController();
-  return currentOperationAbortController.value;
-};
-
-// endCancelableOperation: Helper function used by this page.
-const endCancelableOperation = () => {
-  currentOperationAbortController.value = null;
-  operationCanceledByUser.value = false;
-};
-
-// throwIfOperationCanceled: Helper function used by this page.
-const throwIfOperationCanceled = (signal) => {
-  if (operationCanceledByUser.value || signal?.aborted) {
-    const canceledError = new Error("Operation canceled by user.");
-    canceledError.code = OPERATION_CANCELED_CODE;
-    throw canceledError;
-  }
-};
-
-// cancelCurrentOperation: Helper function used by this page.
-const cancelCurrentOperation = () => {
-  if (!isOperationCancelable.value) {
-    return;
-  }
-  operationCanceledByUser.value = true;
-  showOperationStatus({
-    title: operationStatus.value.title || "Processing",
-    stage: "Cancelling...",
-    indeterminate: true,
-    tone: "warning",
-  });
-  currentOperationAbortController.value?.abort();
 };
 
 // filteredDatasets: Computed value derived from reactive state.
@@ -907,10 +694,8 @@ const toggleDatasetSearchModeMenu = () => {
   }
   isDatasetSearchModeMenuOpen.value = !isDatasetSearchModeMenuOpen.value;
   if (isDatasetSearchModeMenuOpen.value) {
-    isDatasetSearchHelpOpen.value = false;
     closeDatasetSearchSuggestions();
     isTemplateMenuOpen.value = false;
-    isImportMenuOpen.value = false;
     activeExportMenuKey.value = "";
   }
 };
@@ -949,7 +734,6 @@ const closeDatasetSearchSuggestions = () => {
 const openDatasetSearchSuggestions = () => {
   isDatasetSearchFocused.value = true;
   isDatasetSearchModeMenuOpen.value = false;
-  isDatasetSearchHelpOpen.value = false;
   showDatasetSearchSuggestions.value = true;
   scheduleDatasetSearchSuggestionsRefresh(0);
 };
@@ -1092,6 +876,99 @@ const getFileNameWithoutExtension = (fileName) =>
 // normalizeDatasetNameInput: Helper function used by this page.
 const normalizeDatasetNameInput = (name) => String(name || "").trim();
 
+// toNonNegativeCount: Helper function used by this page.
+const toNonNegativeCount = (value) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return 0;
+  }
+  return Math.floor(parsed);
+};
+
+// readSummarySectionByKeys: Helper function used by this page.
+const readSummarySectionByKeys = (summary, keys = []) => {
+  if (!summary || typeof summary !== "object") {
+    return null;
+  }
+  for (const key of keys) {
+    const candidate = summary?.[key];
+    if (candidate && typeof candidate === "object") {
+      return candidate;
+    }
+  }
+  return null;
+};
+
+// readCountAndPresence: Helper function used by this page.
+const readCountAndPresence = (summary, section, keys = []) => {
+  for (const key of keys) {
+    if (section && Object.prototype.hasOwnProperty.call(section, key)) {
+      return { found: true, count: toNonNegativeCount(section[key]) };
+    }
+    if (summary && Object.prototype.hasOwnProperty.call(summary, key)) {
+      return { found: true, count: toNonNegativeCount(summary[key]) };
+    }
+  }
+  return { found: false, count: 0 };
+};
+
+// isPreviewImportContentValid: Helper function used by this page.
+const isPreviewImportContentValid = (previewPayload) => {
+  const summary = getPreviewSummaryPayload(previewPayload);
+  if (!summary || typeof summary !== "object") {
+    return getPreviewHasChangesValue(previewPayload);
+  }
+
+  const intentsSection = readSummarySectionByKeys(summary, ["intents", "intent"]);
+  const incomingIntentCount = readCountAndPresence(summary, intentsSection, [
+    "incoming",
+    "incoming_count",
+    "incoming_intents",
+    "intent_incoming",
+    "file_intents",
+  ]);
+  if (incomingIntentCount.found) {
+    return incomingIntentCount.count > 0;
+  }
+
+  const sections = [
+    readSummarySectionByKeys(summary, ["intents", "intent"]),
+    readSummarySectionByKeys(summary, ["patterns", "pattern"]),
+    readSummarySectionByKeys(summary, [
+      "static_responses",
+      "responses_static",
+      "static_response",
+    ]),
+    readSummarySectionByKeys(summary, [
+      "dynamic_keys",
+      "responses_dynamic_keys",
+      "dynamic_key",
+    ]),
+    readSummarySectionByKeys(summary, [
+      "dynamic_answers",
+      "responses_dynamic_answers",
+      "dynamic_answer",
+    ]),
+  ].filter(Boolean);
+
+  const contentCounts = [
+    "added",
+    "updated",
+    "unchanged",
+    "incoming",
+    "incoming_count",
+  ];
+  const hasAnyContent = sections.some((section) =>
+    contentCounts.some((key) => toNonNegativeCount(section?.[key]) > 0)
+  );
+
+  if (hasAnyContent) {
+    return true;
+  }
+
+  return getPreviewHasChangesValue(previewPayload);
+};
+
 // checkDatasetNameConflict: Async helper function used by this page.
 const checkDatasetNameConflict = async (normalizedDatasetName, sourceNameKey = null) => {
   const hasNameConflict = datasets.value.some((dataset) => {
@@ -1103,7 +980,6 @@ const checkDatasetNameConflict = async (normalizedDatasetName, sourceNameKey = n
   });
 
   if (hasNameConflict) {
-    dismissOperationStatus();
     await alertDialog(`Dataset name "${normalizedDatasetName}" already exists.`, {
       title: "Dataset",
       variant: "warning",
@@ -1167,6 +1043,17 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
     }
     // Keep import usable if preview endpoint is unavailable.
     console.warn("Dataset import preview failed; fallback to local conflict check.", error);
+  }
+
+  if (previewPayload && !isPreviewImportContentValid(previewPayload)) {
+    await alertDialog(
+      "Invalid or empty import content. Please use a valid dataset file with intents/patterns/responses.",
+      {
+        title: "Import Dataset",
+        variant: "warning",
+      }
+    );
+    return null;
   }
 
   if (!datasetExists) {
@@ -1250,11 +1137,6 @@ const resolveImportTargetDatasetName = async ({ file, defaultName, format }) => 
 // uploadDatasetFile: Async helper function used by this page.
 const uploadDatasetFile = async (file, datasetName, options = {}) => {
   const normalizedDatasetName = normalizeDatasetNameInput(datasetName);
-  const onUploadProgress =
-    typeof options.onUploadProgress === "function"
-      ? options.onUploadProgress
-      : null;
-  const signal = options.signal;
   const requestedFormat = String(options.format || "")
     .trim()
     .toLowerCase();
@@ -1278,12 +1160,6 @@ const uploadDatasetFile = async (file, datasetName, options = {}) => {
 
   return importDatasetApi(formData, {
     params,
-    onUploadProgress: (progressEvent) => {
-      if (onUploadProgress) {
-        onUploadProgress(progressEvent);
-      }
-    },
-    signal,
   });
 };
 
@@ -1337,17 +1213,11 @@ useClickOutside([], (event) => {
   if (isTemplateMenuOpen.value && !templateMenuRef.value?.contains(target)) {
     isTemplateMenuOpen.value = false;
   }
-  if (isImportMenuOpen.value && !importMenuRef.value?.contains(target)) {
-    isImportMenuOpen.value = false;
-  }
   if (
     isDatasetSearchModeMenuOpen.value &&
     !datasetSearchModeMenuRef.value?.contains(target)
   ) {
     isDatasetSearchModeMenuOpen.value = false;
-  }
-  if (isDatasetSearchHelpOpen.value && !datasetSearchHelpRef.value?.contains(target)) {
-    isDatasetSearchHelpOpen.value = false;
   }
 
   // 2. Export Menus (Dataset Cards)
@@ -1364,14 +1234,12 @@ useClickOutside([], (event) => {
 });
 
 onMounted(() => {
+  restoreHeaderControlsVisibility();
   fetchDatasets();
 });
 
 onUnmounted(() => {
   clearDatasetSearchDebounce();
-  currentOperationAbortController.value?.abort();
-  endCancelableOperation();
-  clearOperationStatusHideTimer();
 });
 
 // toggleTemplateMenu: Helper function used by this page.
@@ -1381,20 +1249,6 @@ const toggleTemplateMenu = () => {
   }
   isTemplateMenuOpen.value = !isTemplateMenuOpen.value;
   if (isTemplateMenuOpen.value) {
-    isImportMenuOpen.value = false;
-    activeExportMenuKey.value = "";
-    isDatasetSearchModeMenuOpen.value = false;
-  }
-};
-
-// toggleImportMenu: Helper function used by this page.
-const toggleImportMenu = () => {
-  if (isImporting.value || isExporting.value) {
-    return;
-  }
-  isImportMenuOpen.value = !isImportMenuOpen.value;
-  if (isImportMenuOpen.value) {
-    isTemplateMenuOpen.value = false;
     activeExportMenuKey.value = "";
     isDatasetSearchModeMenuOpen.value = false;
   }
@@ -1409,7 +1263,6 @@ const toggleExportMenu = (menuKey) => {
     activeExportMenuKey.value === menuKey ? "" : menuKey;
   if (activeExportMenuKey.value) {
     isTemplateMenuOpen.value = false;
-    isImportMenuOpen.value = false;
     isDatasetSearchModeMenuOpen.value = false;
   }
 };
@@ -1500,25 +1353,12 @@ async function handleSubmit() {
 
   isSubmitting.value = true;
   const isEditMode = Boolean(editingDataset.value);
-  const saveOperationTitle = isEditMode
-    ? "Saving dataset update"
-    : "Saving new dataset";
-  const pushSaveProgress = (stage, percent = null, tone = "") => {
-    showOperationStatus({
-      title: saveOperationTitle,
-      stage,
-      percent,
-      indeterminate: percent === null,
-      tone,
-    });
-  };
 
   try {
     const normalizedDatasetName = normalizeDatasetNameInput(newDatasetName.value);
     const normalizedDescription = String(newDatasetDescription.value || "").trim();
 
     if (!normalizedDatasetName) {
-      dismissOperationStatus();
       await alertDialog("Dataset name is invalid.", {
         title: "Dataset",
         variant: "warning",
@@ -1537,7 +1377,6 @@ async function handleSubmit() {
 
     newDatasetName.value = normalizedDatasetName;
     newDatasetDescription.value = normalizedDescription;
-    pushSaveProgress("Validating dataset data...", 12);
 
     let successMessage = "Dataset created successfully!";
 
@@ -1546,31 +1385,25 @@ async function handleSubmit() {
       const sourceName = String(editingDataset.value.name || "").trim();
       const isRename = sourceName !== normalizedDatasetName;
 
-      pushSaveProgress("Updating dataset metadata...", isRename ? 34 : 48);
       await updateDatasetMetadataByName(sourceName, {
         name: normalizedDatasetName,
         description: normalizedDescription,
       });
     } else {
-      pushSaveProgress("Creating dataset...", 48);
       await createDatasetApi({
         name: normalizedDatasetName,
         description: normalizedDescription,
       });
     }
 
-    pushSaveProgress("Refreshing dataset list...", 96);
     await fetchDatasets();
-    pushSaveProgress("Save completed.", 100, "success");
     closeModal();
-    dismissOperationStatus();
     await alertDialog(successMessage, {
       title: "Dataset",
       variant: "success",
     });
   } catch (error) {
     console.error("Failed to save dataset:", error);
-    dismissOperationStatus();
     await alertDialog(getApiErrorMessage(error, "Failed to save dataset. Please try again."), {
       title: "Dataset",
       variant: "error",
@@ -1658,91 +1491,33 @@ async function handleExportDataset(dbName, exportFormat = "json") {
   }
 
   isExporting.value = true;
-  const operationController = beginCancelableOperation();
   const exportExtension = normalizedFormat;
-  const exportTitle = `Exporting ${sanitizeDownloadFileStem(dbName)}.${exportExtension}`;
   const fallbackFileName = `${sanitizeDownloadFileStem(dbName)}.${exportExtension}`;
-  showOperationStatus({
-    title: exportTitle,
-    stage: "Requesting export from server...",
-    indeterminate: true,
-  });
 
   try {
     const res = await exportDatasetByNameApi(dbName, normalizedFormat, {
       responseType: "blob",
-      signal: operationController.signal,
-      onDownloadProgress: (progressEvent) => {
-        const total = Number(progressEvent?.total ?? 0);
-        const loaded = Number(progressEvent?.loaded ?? 0);
-        if (total > 0) {
-          const percent = Math.min(90, Math.max(8, (loaded / total) * 90));
-          showOperationStatus({
-            title: exportTitle,
-            stage: "Downloading export data...",
-            percent,
-            indeterminate: false,
-          });
-          return;
-        }
-
-        showOperationStatus({
-          title: exportTitle,
-          stage: "Downloading export data...",
-          indeterminate: true,
-        });
-      },
     });
 
-    throwIfOperationCanceled(operationController.signal);
-    showOperationStatus({
-      title: exportTitle,
-      stage: "Preparing file download...",
-      percent: 95,
-      indeterminate: false,
-    });
     const fileName =
       extractFileNameFromContentDisposition(res?.headers?.["content-disposition"]) ||
       fallbackFileName;
     const mimeType =
       String(res?.headers?.["content-type"] || "").trim() ||
       getDatasetFileMimeType(normalizedFormat);
-    triggerBrowserDownload(fileName, res.data, mimeType);
-    showOperationStatus({
-      title: exportTitle,
-      stage: "Export completed.",
-      percent: 100,
-      indeterminate: false,
-      tone: "success",
-    });
-    hideOperationStatusSoon();
+    const downloadPayload =
+      normalizedFormat === "json"
+        ? await normalizeJsonExportPayloadWithoutDatasetInfo(res.data)
+        : res.data;
+    triggerBrowserDownload(fileName, downloadPayload, mimeType);
   } catch (error) {
-    if (isRequestCanceledError(error)) {
-      showOperationStatus({
-        title: exportTitle,
-        stage: "Export canceled.",
-        indeterminate: true,
-        tone: "warning",
-      });
-      hideOperationStatusSoon(700);
-      return;
-    }
-
     console.error("Dataset export failed:", error);
-    showOperationStatus({
-      title: exportTitle,
-      stage: "Export failed.",
-      indeterminate: true,
-      tone: "error",
-    });
-    hideOperationStatusSoon(1400);
     await alertDialog(getApiErrorMessage(error, "Dataset export failed. Please try again."), {
       title: "Export Dataset",
       variant: "error",
     });
   } finally {
     isExporting.value = false;
-    endCancelableOperation();
   }
 }
 
@@ -1778,7 +1553,12 @@ async function downloadTemplateFile(format = "json") {
       String(response?.headers?.["content-type"] || "").trim() ||
       getDatasetFileMimeType(selectedFormat);
 
-    triggerBrowserDownload(fileName, response.data, mimeType);
+    const downloadPayload =
+      selectedFormat === "json"
+        ? await normalizeJsonExportPayloadWithoutDatasetInfo(response.data)
+        : response.data;
+
+    triggerBrowserDownload(fileName, downloadPayload, mimeType);
   } catch (error) {
     console.error("Template download failed:", error);
     await alertDialog(getApiErrorMessage(error, "Template download failed. Please try again."), {
@@ -1788,31 +1568,21 @@ async function downloadTemplateFile(format = "json") {
   }
 }
 
-// getImportAcceptByFormat: Helper function used by this page.
-const getImportAcceptByFormat = (format) => {
-  if (format === "json") {
-    return ".json,application/json";
-  }
-  if (format === "csv") {
-    return ".csv,text/csv";
-  }
-  return ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-};
+// IMPORT_FILE_ACCEPT: Local value/helper used by this page.
+const IMPORT_FILE_ACCEPT =
+  ".json,.csv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 // triggerImportDataset: Function handling page workflow.
-function triggerImportDataset(format = "json") {
+function triggerImportDataset() {
   if (isImporting.value || isExporting.value) {
     return;
   }
-  const selectedFormat = supportedFileFormats.includes(format) ? format : "json";
-  selectedImportFormat.value = selectedFormat;
-  isImportMenuOpen.value = false;
 
   const input = datasetFileInputRef.value;
   if (!input) {
     return;
   }
-  input.setAttribute("accept", getImportAcceptByFormat(selectedFormat));
+  input.setAttribute("accept", IMPORT_FILE_ACCEPT);
   input.click();
 }
 
@@ -1835,12 +1605,7 @@ async function handleImportDataset(event) {
   );
 
   const extension = getFileExtension(file.name);
-  const fallbackFormat = supportedFileFormats.includes(selectedImportFormat.value)
-    ? selectedImportFormat.value
-    : "";
-  const normalizedFormat = supportedFileFormats.includes(extension)
-    ? extension
-    : fallbackFormat;
+  const normalizedFormat = supportedFileFormats.includes(extension) ? extension : "";
   if (!normalizedFormat) {
     if (input) {
       input.value = "";
@@ -1853,8 +1618,27 @@ async function handleImportDataset(event) {
   }
 
   const defaultImportName = fileNameWithoutExt || "imported_dataset";
+  let importFile = file;
+  if (normalizedFormat === "json") {
+    try {
+      importFile = await normalizeJsonImportFileForDatasetName({
+        file,
+        datasetName: defaultImportName,
+      });
+    } catch {
+      if (input) {
+        input.value = "";
+      }
+      await alertDialog("Invalid JSON file. Please check file content and try again.", {
+        title: "Import Dataset",
+        variant: "error",
+      });
+      return;
+    }
+  }
+
   const importTarget = await resolveImportTargetDatasetName({
-    file,
+    file: importFile,
     defaultName: defaultImportName,
     format: normalizedFormat,
   });
@@ -1866,58 +1650,20 @@ async function handleImportDataset(event) {
   }
   const targetImportName = importTarget.datasetName;
   const importSuccessSummary = buildImportSuccessSummaryMessage(importTarget.previewPayload);
-  const importTitle = `Importing ${file.name || "dataset file"}`;
-  const updateUploadProgress = (progressEvent) => {
-    const total = Number(progressEvent?.total ?? 0);
-    const loaded = Number(progressEvent?.loaded ?? 0);
-    if (total > 0) {
-      const percent = Math.min(96, Math.max(10, 10 + (loaded / total) * 86));
-      showOperationStatus({
-        title: importTitle,
-        stage: "Uploading file to server...",
-        percent,
-        indeterminate: false,
-      });
-      return;
-    }
-
-    showOperationStatus({
-      title: importTitle,
-      stage: "Uploading file to server...",
-      indeterminate: true,
-    });
-  };
 
   isImporting.value = true;
-  const operationController = beginCancelableOperation();
-  showOperationStatus({
-    title: importTitle,
-    stage: "Uploading file to server...",
-    percent: 8,
-    indeterminate: true,
-  });
 
   try {
-    const importResponse = await uploadDatasetFile(file, targetImportName, {
+    const importResponse = await uploadDatasetFile(importFile, targetImportName, {
       format: normalizedFormat,
       importMode: importTarget.importMode,
-      onUploadProgress: updateUploadProgress,
-      signal: operationController.signal,
     });
     const importedDatasetName = extractImportedDatasetNameFromImportResponse(
       importResponse,
       targetImportName
     );
 
-    showOperationStatus({
-      title: importTitle,
-      stage: "Import completed.",
-      percent: 100,
-      indeterminate: false,
-      tone: "success",
-    });
     await fetchDatasets();
-    dismissOperationStatus();
     const successMessageParts = [`Dataset "${importedDatasetName}" imported successfully!`];
     if (importSuccessSummary) {
       successMessageParts.push(importSuccessSummary);
@@ -1927,25 +1673,7 @@ async function handleImportDataset(event) {
       variant: "success",
     });
   } catch (error) {
-    if (isRequestCanceledError(error)) {
-      showOperationStatus({
-        title: importTitle,
-        stage: "Import canceled.",
-        indeterminate: true,
-        tone: "warning",
-      });
-      hideOperationStatusSoon(700);
-      return;
-    }
-
     console.error("Dataset import failed:", error);
-    showOperationStatus({
-      title: importTitle,
-      stage: "Import failed.",
-      indeterminate: true,
-      tone: "error",
-    });
-    dismissOperationStatus();
     const fallbackMessage = !error?.response
       ? `Cannot connect to backend (${API_BASE_URL}). Please check backend server and CORS configuration.`
       : "Dataset import failed. Please check the file structure and try again.";
@@ -1955,7 +1683,6 @@ async function handleImportDataset(event) {
     });
   } finally {
     isImporting.value = false;
-    endCancelableOperation();
     if (input) {
       input.value = "";
     }

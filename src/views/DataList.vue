@@ -12,11 +12,20 @@
                   Back
                 </button>
               </div>
-              <h1 class="top-title datalist-inline-title" :title="dbDetail.name">
-                {{ dbDetail.name }}
+              <h1 class="top-title datalist-inline-title page-title-with-info">
+                <span class="page-title-text" :title="dbDetail.name">{{ dbDetail.name }}</span>
+                <PageTitleInfo
+                  aria-label="Data list page information"
+                  title="Data List"
+                  :lines="[
+                    'Manage intent tags for the current dataset.',
+                    'Search by intent or pattern and jump to matched location.',
+                    'Use import/export for dataset content updates.'
+                  ]"
+                />
               </h1>
               <div class="datalist-top-actions-right">
-                <div ref="datalistImportMenuRef" class="datalist-import-menu" @click.stop>
+                <div class="datalist-import-menu" @click.stop>
                   <input
                     ref="datalistFileInputRef"
                     type="file"
@@ -28,37 +37,12 @@
                     type="button"
                     class="secondary-action-button datalist-import-trigger"
                     :disabled="isImporting || isExporting"
-                    @click.stop="toggleImportMenu"
+                    title="Supports: json, xlsx, csv"
+                    @click.stop="triggerImportDataset"
                   >
                     {{ isImporting ? "Importing..." : "Import" }}
                     <AppIcon name="import" />
                   </button>
-                  <div v-if="isImportMenuOpen" class="datalist-import-options">
-                    <button
-                      type="button"
-                      class="datalist-import-option"
-                      :disabled="isImporting || isExporting"
-                      @click.stop="chooseImportFormat('json')"
-                    >
-                      JSON
-                    </button>
-                    <button
-                      type="button"
-                      class="datalist-import-option"
-                      :disabled="isImporting || isExporting"
-                      @click.stop="chooseImportFormat('xlsx')"
-                    >
-                      Excel
-                    </button>
-                    <button
-                      type="button"
-                      class="datalist-import-option"
-                      :disabled="isImporting || isExporting"
-                      @click.stop="chooseImportFormat('csv')"
-                    >
-                      CSV
-                    </button>
-                  </div>
                 </div>
 
                 <div ref="datalistExportMenuRef" class="datalist-export-menu" @click.stop>
@@ -268,6 +252,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import {
   deleteDatasetIntentByTagApi,
@@ -283,7 +268,11 @@ import {
   buildImportRequestParams,
   buildImportSuccessSummaryMessage,
 } from "../composables/importPreviewSummary";
-import { previewDatasetImportPayload } from "../composables/datasetImportFlow";
+import {
+  normalizeJsonExportPayloadWithoutDatasetInfo,
+  normalizeJsonImportFileForDatasetName,
+  previewDatasetImportPayload,
+} from "../composables/datasetImportFlow";
 import {
   extractFileNameFromContentDisposition,
   getDatasetFileMimeType,
@@ -318,8 +307,6 @@ const intentSearchBoxRef = ref(null);
 const intentSearchModeMenuRef = ref(null);
 // dataListSearchHelpRef: Reactive state bound to template behavior.
 const dataListSearchHelpRef = ref(null);
-// datalistImportMenuRef: Reactive state bound to template behavior.
-const datalistImportMenuRef = ref(null);
 // datalistExportMenuRef: Reactive state bound to template behavior.
 const datalistExportMenuRef = ref(null);
 // datalistFileInputRef: Reactive state bound to template behavior.
@@ -340,16 +327,12 @@ const isIntentSearchFocused = ref(false);
 const isIntentSearchModeMenuOpen = ref(false);
 // isDataListSearchHelpOpen: Reactive state bound to template behavior.
 const isDataListSearchHelpOpen = ref(false);
-// isImportMenuOpen: Reactive state bound to template behavior.
-const isImportMenuOpen = ref(false);
 // isExportMenuOpen: Reactive state bound to template behavior.
 const isExportMenuOpen = ref(false);
 // isImporting: Reactive state bound to template behavior.
 const isImporting = ref(false);
 // isExporting: Reactive state bound to template behavior.
 const isExporting = ref(false);
-// selectedImportFormat: Reactive state bound to template behavior.
-const selectedImportFormat = ref("json");
 // supportedImportFormats: Constant options/config data for this page.
 const supportedImportFormats = ["json", "xlsx", "csv"];
 // supportedExportFormats: Constant options/config data for this page.
@@ -383,6 +366,33 @@ const toggleDataListSearchHelp = () => {
 
 // Local string helpers used for search ranking and suggestion rendering.
 const normalizeSearchText = (value) => String(value ?? "").trim().toLowerCase();
+
+// getFileExtension: Helper function used by this page.
+const getFileExtension = (fileName) => {
+  const normalizedName = String(fileName || "").trim();
+  const lastDotIndex = normalizedName.lastIndexOf(".");
+  if (lastDotIndex < 0) {
+    return "";
+  }
+  return normalizedName.slice(lastDotIndex + 1).trim().toLowerCase();
+};
+
+// getFileNameWithoutExtension: Helper function used by this page.
+const getFileNameWithoutExtension = (fileName) => {
+  const normalizedName = String(fileName || "").trim();
+  if (!normalizedName) {
+    return "";
+  }
+  const lastDotIndex = normalizedName.lastIndexOf(".");
+  if (lastDotIndex <= 0) {
+    return normalizedName;
+  }
+  return normalizedName.slice(0, lastDotIndex).trim();
+};
+
+// normalizeDatasetIdentifier: Helper function used by this page.
+const normalizeDatasetIdentifier = (value) =>
+  String(value ?? "").trim().toLowerCase();
 
 // truncateText: Helper function used by this page.
 const truncateText = (value, maxLength = 72) => {
@@ -692,23 +702,21 @@ const toggleIntentSearchModeMenu = () => {
   if (isIntentSearchModeMenuOpen.value) {
     isDataListSearchHelpOpen.value = false;
     closeIntentSearchSuggestions();
-    isImportMenuOpen.value = false;
     isExportMenuOpen.value = false;
   }
 };
 
-// toggleImportMenu: Helper function used by this page.
-const toggleImportMenu = () => {
+// triggerImportDataset: Helper function used by this page.
+const triggerImportDataset = () => {
   if (isImporting.value || isExporting.value) {
     return;
   }
-  isImportMenuOpen.value = !isImportMenuOpen.value;
-  if (isImportMenuOpen.value) {
-    isDataListSearchHelpOpen.value = false;
-    isExportMenuOpen.value = false;
-    isIntentSearchModeMenuOpen.value = false;
-    closeIntentSearchSuggestions();
+  const input = datalistFileInputRef.value;
+  if (!input) {
+    return;
   }
+  input.value = "";
+  input.click();
 };
 
 // toggleExportMenu: Helper function used by this page.
@@ -719,29 +727,9 @@ const toggleExportMenu = () => {
   isExportMenuOpen.value = !isExportMenuOpen.value;
   if (isExportMenuOpen.value) {
     isDataListSearchHelpOpen.value = false;
-    isImportMenuOpen.value = false;
     isIntentSearchModeMenuOpen.value = false;
     closeIntentSearchSuggestions();
   }
-};
-
-// chooseImportFormat: Helper function used by this page.
-const chooseImportFormat = (format) => {
-  const normalizedFormat = String(format || "")
-    .trim()
-    .toLowerCase();
-  if (!supportedImportFormats.includes(normalizedFormat)) {
-    return;
-  }
-
-  selectedImportFormat.value = normalizedFormat;
-  isImportMenuOpen.value = false;
-  const input = datalistFileInputRef.value;
-  if (!input) {
-    return;
-  }
-  input.value = "";
-  input.click();
 };
 
 // handleImportFileSelected: Async helper function used by this page.
@@ -759,6 +747,55 @@ const handleImportFileSelected = async (event) => {
       variant: "warning",
     });
     return;
+  }
+
+  const detectedFormat = getFileExtension(file.name);
+  if (!supportedImportFormats.includes(detectedFormat)) {
+    await alertDialog("Unsupported file type. Please use JSON, CSV, or XLSX.", {
+      title: "Import Dataset",
+      variant: "warning",
+    });
+    if (input) {
+      input.value = "";
+    }
+    return;
+  }
+
+  const fileNameWithoutExtension = getFileNameWithoutExtension(file.name);
+  if (
+    normalizeDatasetIdentifier(fileNameWithoutExtension) !==
+    normalizeDatasetIdentifier(datasetName)
+  ) {
+    await alertDialog(
+      `File name "${fileNameWithoutExtension}" does not match current dataset "${datasetName}". Please use the matching dataset file.`,
+      {
+        title: "Import Dataset",
+        variant: "warning",
+      }
+    );
+    if (input) {
+      input.value = "";
+    }
+    return;
+  }
+
+  let importFile = file;
+  if (detectedFormat === "json") {
+    try {
+      importFile = await normalizeJsonImportFileForDatasetName({
+        file,
+        datasetName,
+      });
+    } catch {
+      await alertDialog("Invalid JSON file. Please check file content and try again.", {
+        title: "Import Dataset",
+        variant: "error",
+      });
+      if (input) {
+        input.value = "";
+      }
+      return;
+    }
   }
 
   const confirmedUpdate = await confirmDialog(
@@ -780,9 +817,9 @@ const handleImportFileSelected = async (event) => {
   let previewPayload = null;
   try {
     previewPayload = await previewDatasetImportPayload({
-      file,
+      file: importFile,
       datasetName: targetDatasetName,
-      format: selectedImportFormat.value,
+      format: detectedFormat,
       importMode: "update_existing",
       previewApi: previewDatasetImportApi,
     });
@@ -806,13 +843,13 @@ const handleImportFileSelected = async (event) => {
   isImporting.value = true;
   try {
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", importFile);
     formData.append("dataset_name", targetDatasetName);
 
     const response = await importDatasetApi(formData, {
       params: buildImportRequestParams({
         datasetName: targetDatasetName,
-        format: selectedImportFormat.value,
+        format: detectedFormat,
         importMode: "update_existing",
       }),
     });
@@ -886,7 +923,12 @@ const handleExportDataset = async (format = "json") => {
       String(response?.headers?.["content-type"] || "").trim() ||
       getDatasetFileMimeType(normalizedFormat);
 
-    triggerBrowserDownload(fileName, response.data, mimeType);
+    const downloadPayload =
+      normalizedFormat === "json"
+        ? await normalizeJsonExportPayloadWithoutDatasetInfo(response.data)
+        : response.data;
+
+    triggerBrowserDownload(fileName, downloadPayload, mimeType);
   } catch (error) {
     await alertDialog(getApiErrorMessage(error, "Dataset export failed. Please try again."), {
       title: "Export Dataset",
@@ -1237,10 +1279,6 @@ useClickOutside([], (event) => {
     !dataListSearchHelpRef.value?.contains(target)
   ) {
     isDataListSearchHelpOpen.value = false;
-  }
-
-  if (isImportMenuOpen.value && !datalistImportMenuRef.value?.contains(target)) {
-    isImportMenuOpen.value = false;
   }
 
   if (isExportMenuOpen.value && !datalistExportMenuRef.value?.contains(target)) {

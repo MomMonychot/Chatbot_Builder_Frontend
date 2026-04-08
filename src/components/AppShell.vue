@@ -11,13 +11,15 @@
           <span class="header-title-full">Fintech Center of the Secretariat General of FSA</span>
           <span class="header-title-short">FinTech of FSA</span>
         </p>
-        <button type="button" class="header-login-btn clean-login-btn" aria-label="Log in">
-          <AppIcon name="profile" size="sm" />
-          <span>Log In</span>
-        </button>
-        <button type="button" class="mobile-login-icon-btn clean-login-icon-btn" aria-label="Log in">
-          <AppIcon name="profile" size="md" />
-        </button>
+        <div class="header-actions-group">
+          <button type="button" class="header-login-btn clean-login-btn" aria-label="Log in">
+            <AppIcon name="profile" size="sm" />
+            <span>Log In</span>
+          </button>
+          <button type="button" class="mobile-login-icon-btn clean-login-icon-btn" aria-label="Log in">
+            <AppIcon name="profile" size="md" />
+          </button>
+        </div>
       </div>
     </header>
 
@@ -89,6 +91,13 @@ import AppIcon from "./ui/AppIcon.vue";
   min-width: 0;
   position: relative;
   z-index: 20;
+}
+
+.header-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .header-login-btn {
@@ -262,10 +271,6 @@ import AppIcon from "./ui/AppIcon.vue";
     display: inline;
   }
 
-  .mobile-login-icon-btn {
-    display: none !important;
-  }
-
   .header-login-btn {
     min-height: 36px;
     padding: 0 0.85rem;
@@ -283,12 +288,12 @@ import AppIcon from "./ui/AppIcon.vue";
     gap: 0.34rem;
   }
 
-  .header-login-btn :deep(.app-icon) {
-    font-size: 0.95rem;
-  }
-
   .header-title {
     max-width: calc(100% - 102px);
+  }
+
+  .header-login-btn :deep(.app-icon) {
+    font-size: 0.95rem;
   }
 }
 </style>

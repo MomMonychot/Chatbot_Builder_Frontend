@@ -214,6 +214,20 @@ select {
     /* A dark, near-black color for contrast */
 }
 
+.page-title-with-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.page-title-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .primary-action-button,
 .secondary-action-button,
 .danger-action-button {
