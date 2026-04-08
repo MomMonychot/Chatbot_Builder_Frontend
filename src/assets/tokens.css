@@ -1,7 +1,7 @@
 :root {
   --app-font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
 
-  --shell-bg-start: #5db973;
+  --shell-bg-start: rgb(22, 101, 52);
   --shell-bg-end: #52b16a;
   --shell-panel-bg: #ffffff;
   --shell-content-bg: #f3f4f6;

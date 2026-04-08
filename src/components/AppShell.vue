@@ -174,7 +174,7 @@ import AppIcon from "./ui/AppIcon.vue";
 
 .header-title {
   margin: 0;
-  color: #f1c259;
+  color: #d2a64f;
   font-size: clamp(1rem, 2vw, 1.35rem);
   font-weight: 700;
   font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
