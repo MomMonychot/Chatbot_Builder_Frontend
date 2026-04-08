@@ -11,7 +11,7 @@
           <span class="header-title-full"
             >Fintech Center of the Secretariat General of FSA</span
           >
-          <span class="header-title-short">FinTech of FSA</span>
+          <span class="header-title-short">FinTech Center of FSA</span>
         </p>
         <div class="header-actions-group">
           <button
