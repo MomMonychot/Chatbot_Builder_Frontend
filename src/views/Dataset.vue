@@ -17,8 +17,10 @@
               title="Dataset"
               :lines="[
                 'Create, duplicate, import, export, and delete datasets.',
+                'Menu button hides or shows search and action controls.',
                 'Search mode supports dataset, intent, and pattern.',
                 'Press Enter or click a suggestion to jump directly.',
+                'Use Template/Import for json, xlsx, or csv files.',
               ]"
             />
           </div>
@@ -193,17 +195,6 @@
               </button>
             </div>
             <div class="dataset-header-toggle-group">
-              <PageTitleInfo
-                v-if="!isHeaderControlsVisible"
-                class="dataset-header-hidden-info"
-                aria-label="Dataset controls information"
-                title="Dataset controls"
-                :lines="[
-                  'Search supports Dataset, Intent, and Pattern modes.',
-                  'Use Template/Import for json, xlsx, or csv files.',
-                  'Menu button hides or shows search and action controls.',
-                ]"
-              />
               <button
                 type="button"
                 class="dataset-controls-toggle"
