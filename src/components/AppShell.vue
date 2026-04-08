@@ -8,15 +8,25 @@
 
       <div class="top-controls">
         <p class="header-title">
-          <span class="header-title-full">Fintech Center of the Secretariat General of FSA</span>
+          <span class="header-title-full"
+            >Fintech Center of the Secretariat General of FSA</span
+          >
           <span class="header-title-short">FinTech of FSA</span>
         </p>
         <div class="header-actions-group">
-          <button type="button" class="header-login-btn clean-login-btn" aria-label="Log in">
+          <button
+            type="button"
+            class="header-login-btn clean-login-btn"
+            aria-label="Log in"
+          >
             <AppIcon name="profile" size="sm" />
             <span>Log In</span>
           </button>
-          <button type="button" class="mobile-login-icon-btn clean-login-icon-btn" aria-label="Log in">
+          <button
+            type="button"
+            class="mobile-login-icon-btn clean-login-icon-btn"
+            aria-label="Log in"
+          >
             <AppIcon name="profile" size="md" />
           </button>
         </div>
@@ -116,7 +126,9 @@ import AppIcon from "./ui/AppIcon.vue";
   gap: 0.45rem;
   flex: 0 0 auto;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .header-login-btn :deep(.app-icon) {

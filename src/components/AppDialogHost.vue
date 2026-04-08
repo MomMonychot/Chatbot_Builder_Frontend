@@ -3,8 +3,14 @@
   <Teleport to="body">
     <Transition name="app-dialog-fade">
       <div v-if="dialogState.visible" class="app-dialog-overlay">
-        <section ref="cardRef" class="app-dialog-card" :class="`tone-${tone}`" role="dialog" aria-modal="true"
-          :aria-label="dialogState.title">
+        <section
+          ref="cardRef"
+          class="app-dialog-card"
+          :class="`tone-${tone}`"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="dialogState.title"
+        >
           <header class="app-dialog-head">
             <span class="app-dialog-icon" :class="`tone-${tone}`">
               <i :class="iconClass" aria-hidden="true" />
@@ -15,11 +21,19 @@
           <p class="app-dialog-message">{{ dialogState.message }}</p>
 
           <footer class="app-dialog-actions">
-            <button v-if="dialogState.showCancel" type="button" class="app-dialog-btn secondary"
-              @click="closeDialog(false)">
+            <button
+              v-if="dialogState.showCancel"
+              type="button"
+              class="app-dialog-btn secondary"
+              @click="closeDialog(false)"
+            >
               {{ dialogState.cancelText }}
             </button>
-            <button type="button" class="app-dialog-btn primary" @click="closeDialog(true)">
+            <button
+              type="button"
+              class="app-dialog-btn primary"
+              @click="closeDialog(true)"
+            >
               {{ dialogState.confirmText }}
             </button>
           </footer>
@@ -46,7 +60,9 @@ const cardRef = ref(null);
 
 // tone: Computed value derived from reactive state.
 const tone = computed(() => {
-  const normalized = String(dialogState?.variant || "").toLowerCase().trim();
+  const normalized = String(dialogState?.variant || "")
+    .toLowerCase()
+    .trim();
   if (["success", "warning", "error", "info"].includes(normalized)) {
     return normalized;
   }
@@ -204,7 +220,10 @@ onUnmounted(() => {
   font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .app-dialog-btn.secondary {

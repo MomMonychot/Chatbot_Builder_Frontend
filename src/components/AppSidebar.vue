@@ -122,7 +122,10 @@ const handleSelectItem = (itemId) => {
   // Clicking the currently active feature tab should reset to its root page.
   if (itemId === currentSelectedItemId.value) {
     const defaultTarget = defaults[itemId] ?? `/${itemId}`;
-    if ((itemId === "data" || itemId === "training") && route.path !== defaultTarget) {
+    if (
+      (itemId === "data" || itemId === "training") &&
+      route.path !== defaultTarget
+    ) {
       navStore.setPath(itemId, defaultTarget);
     }
     if (route.path !== defaultTarget) {
@@ -145,7 +148,9 @@ const handleSelectItem = (itemId) => {
 
   if (config) {
     const saveHead = String(savedPath ?? "").split("/")[1] ?? "";
-    const target = config.allowed.includes(saveHead) ? savedPath : config.fallback;
+    const target = config.allowed.includes(saveHead)
+      ? savedPath
+      : config.fallback;
     router.push(target);
     return;
   }
@@ -195,7 +200,10 @@ const handleSelectItem = (itemId) => {
   gap: 4px;
   padding: 7px 4px;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .nav-item:hover {
