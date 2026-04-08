@@ -60,7 +60,7 @@ import AppIcon from "./ui/AppIcon.vue";
   --accent-soft: #57b774;
   --black: #121212;
   height: 100vh;
-  background: linear-gradient(150deg, var(--bg-green), var(--bg-green-dark));
+  background: linear-gradient(100deg, var(--bg-green), var(--bg-green-dark));
   box-sizing: border-box;
   padding: 10px;
   display: flex;
