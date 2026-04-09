@@ -1,33 +1,40 @@
 <!-- File: src/components/ui/PageTitleInfo.vue | Purpose: Clickable page-title info popover. -->
 <template>
-  <div ref="rootRef" class="page-title-info-wrap" @click.stop>
-    <button
-      ref="triggerRef"
-      type="button"
-      class="page-title-info-trigger"
-      :aria-label="ariaLabel || title || 'Page information'"
-      :aria-expanded="String(isOpen)"
-      @click.stop="toggleOpen"
-    >
-      <AppIcon name="info" />
-    </button>
-  </div>
-
-  <Teleport to="body">
-    <div
-      v-if="isOpen"
-      ref="popoverRef"
-      class="page-title-info-popover"
-      :style="popoverStyle"
-      role="dialog"
-      aria-live="polite"
-    >
-      <p class="page-title-info-popover-title">{{ title }}</p>
-      <ul class="page-title-info-popover-list">
-        <li v-for="(line, index) in normalizedLines" :key="`info-line-${index}`">{{ line }}</li>
-      </ul>
+  <div>
+    <div ref="rootRef" class="page-title-info-wrap" @click.stop>
+      <button
+        ref="triggerRef"
+        type="button"
+        class="page-title-info-trigger"
+        :aria-label="ariaLabel || title || 'Page information'"
+        :aria-expanded="String(isOpen)"
+        @click.stop="toggleOpen"
+      >
+        <AppIcon name="info" />
+      </button>
     </div>
-  </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="isOpen"
+        ref="popoverRef"
+        class="page-title-info-popover"
+        :style="popoverStyle"
+        role="dialog"
+        aria-live="polite"
+      >
+        <p class="page-title-info-popover-title">{{ title }}</p>
+        <ul class="page-title-info-popover-list">
+          <li
+            v-for="(line, index) in normalizedLines"
+            :key="`info-line-${index}`"
+          >
+            {{ line }}
+          </li>
+        </ul>
+      </div>
+    </Teleport>
+  </div>
 </template>
 
 <script setup>
@@ -73,7 +80,7 @@ const popoverStyle = ref({
 const normalizedLines = computed(() =>
   (Array.isArray(props.lines) ? props.lines : [])
     .map((line) => String(line ?? "").trim())
-    .filter(Boolean)
+    .filter(Boolean),
 );
 
 // updatePopoverPosition: Keep popover directly below trigger and inside viewport.
@@ -170,7 +177,9 @@ onUnmounted(() => {
   justify-content: center;
   padding: 0;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .page-title-info-trigger :deep(.app-icon) {

@@ -719,6 +719,8 @@ const selectedModelLabel = computed(() => {
   const matchedModel = availableChatModels.value.find(
     (model) => toModelIdString(model?.model_id) === selectedChatModelId.value,
   );
+  console.log("availableChatModels", availableChatModels);
+  console.log("matchedModel", matchedModel);
   if (!matchedModel) {
     return selectedModelFamily.value
       ? getModelTypeLabel(selectedModelFamily.value, { loose: true })
@@ -1350,7 +1352,6 @@ watch(
   { deep: true },
 );
 
-// toggleModelMenu: Helper function used by this page.
 const toggleDatasetMenu = () => {
   isDatasetMenuOpen.value = !isDatasetMenuOpen.value;
   if (isDatasetMenuOpen.value) {
@@ -1359,8 +1360,8 @@ const toggleDatasetMenu = () => {
   }
 };
 
-// toggleModelMenu: Helper function used by this page.
 const toggleModelMenu = () => {
+  console.log("click trigger");
   if (!selectedDatasetName.value) {
     isModelMenuOpen.value = false;
     return;
