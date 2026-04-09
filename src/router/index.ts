@@ -34,9 +34,15 @@ const router = createRouter({
       component: () => import('../views/Training.vue'),
     },
     {
+      path: '/train-model',
+      name:'trainModel',
+      component: () => import('../views/TrainModel.vue'),
+      props: { pageMode: 'models' },
+    },
+    {
       path: '/training/new',
       name:'trainingNew',
-      component: () => import('../views/Training.vue'),
+      redirect: { name: 'training' },
     },
     {
       path: '/model/:id?',
@@ -82,7 +88,7 @@ router.afterEach((to) => {
   const head = to.path.split("/")[1];
 
   const dataHeads = ['', 'data-list', 'data-form'];
-  const trainingHeads = ['training', 'model'];
+  const trainingHeads = ['training', 'train-model', 'model'];
 
   if (dataHeads.includes(head)) {
     navStore.setPath('data', to.fullPath);

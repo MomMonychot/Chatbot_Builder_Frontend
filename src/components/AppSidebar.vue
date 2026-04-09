@@ -117,7 +117,7 @@ const currentSelectedItemId = computed(() => {
   if (segment === "" || segment === "data-list" || segment === "data-form") {
     return "data";
   }
-  if (segment === "model") {
+  if (segment === "model" || segment === "train-model") {
     return "training";
   }
   return segment;
@@ -151,7 +151,7 @@ const handleSelectItem = (itemId) => {
 
   const redirectConfig = {
     data: { allowed: ["data-list", "data-form"], fallback: "/" },
-    training: { allowed: ["model"], fallback: "/training" },
+    training: { allowed: ["model", "train-model"], fallback: "/training" },
   };
 
   const config = redirectConfig[itemId];

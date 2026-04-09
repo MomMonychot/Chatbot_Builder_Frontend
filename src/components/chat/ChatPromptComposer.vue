@@ -2,7 +2,7 @@
 <template>
   <form class="prompt-card" @submit.prevent="$emit('submit')">
     <label for="chat-input-field" class="sr-only">Ask me anything</label>
-    <div class="prompt-row">
+    <div class="prompt-top">
       <textarea
         ref="textareaRef"
         id="chat-input-field"
@@ -14,6 +14,12 @@
         @input="onInput"
         @keydown="$emit('keydown', $event)"
       />
+    </div>
+    <div class="prompt-bottom">
+      <div v-if="$slots.controls" class="prompt-controls">
+        <slot name="controls" />
+      </div>
+      <div class="prompt-actions">
       <button
         v-if="isSending"
         type="button"
@@ -27,11 +33,13 @@
         v-else
         type="submit"
         class="send-btn"
+        :class="{ 'is-ready': canSend }"
         :disabled="!canSend"
         aria-label="Send message"
       >
-        <i class="mdi mdi-arrow-right" aria-hidden="true" />
+        <i class="mdi mdi-arrow-right send-icon" aria-hidden="true" />
       </button>
+      </div>
     </div>
   </form>
 </template>

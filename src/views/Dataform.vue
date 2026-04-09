@@ -6,12 +6,23 @@
         <div ref="contentWrapperRef" class="content-wrapper">
           <div class="data-form-page">
             <!-- Page Header -->
-            <div class="dataform-top-actions">
-              <div class="dataform-top-actions-left">
-                <button @click="cancelEdit()" class="back-btn">
-                  <AppIcon name="back" />
-                  Back
-                </button>
+            <AppPageHeader
+              container-class="app-page-header"
+              left-class="app-page-header-left dataform-top-actions-left"
+              right-class="app-page-header-right dataform-top-actions-right"
+              title-class="app-page-title page-title-with-info"
+              :title="isEditMode ? 'Edit Intent' : 'Add New Intent'"
+              info-aria-label="Data form page information"
+              info-title="Data Form"
+              :info-lines="[
+                'Edit one intent: tag, context set/filter, and patterns.',
+                'Switch response type between static and dynamic.',
+                'Use quick presets and pattern search to work faster.',
+              ]"
+              :show-back-button="true"
+              @back="cancelEdit"
+            >
+              <template #left>
                 <button
                   v-if="showPatternJumpButton"
                   type="button"
@@ -21,22 +32,9 @@
                 >
                   <AppIcon name="search" />
                 </button>
-              </div>
-              <AppPageTitle
-                root-tag="h1"
-                root-class="top-title dataform-inline-title page-title-with-info"
-                :show-heading-element="false"
-                :wrap-title-text-in-span="true"
-                :title="isEditMode ? 'Edit Intent' : 'Add New Intent'"
-                info-aria-label="Data form page information"
-                info-title="Data Form"
-                :info-lines="[
-                  'Edit one intent: tag, context set/filter, and patterns.',
-                  'Switch response type between static and dynamic.',
-                  'Use quick presets and pattern search to work faster.',
-                ]"
-              />
-              <div class="dataform-top-actions-right">
+              </template>
+
+              <template #right>
                 <button
                   class="dataform-header-action-button dataform-header-action-button--secondary"
                   @click="cancelEdit"
@@ -52,8 +50,8 @@
                 >
                   Save
                 </button>
-              </div>
-            </div>
+              </template>
+            </AppPageHeader>
 
             <!-- Form -->
             <form
@@ -572,7 +570,7 @@ import { useRoute, useRouter } from "vue-router";
 import TiptapEditor from "../components/ui/TiptapEditor.vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
-import AppPageTitle from "../components/ui/AppPageTitle.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import {

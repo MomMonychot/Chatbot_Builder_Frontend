@@ -104,13 +104,20 @@ const isSidebarOpen = ref(true); // Sidebar is open by default
 // navStore: Local value/helper used by this component.
 const navStore = useNavStore();
 // Legacy component: avoid direct window usage even in deprecated code.
-const currentSelectedItemId = ref(route.path.split("/")[1] || "data");
+const initialHead = route.path.split("/")[1] || "data";
+const currentSelectedItemId = ref(
+  initialHead === "train-model" || initialHead === "model"
+    ? "training"
+    : initialHead,
+);
 
 // Watch for route changes to update the selected item
 watch(
   () => route.path, // or route.fullPath
   (newPath) => {
-    currentSelectedItemId.value = newPath.split("/")[1] || "data";
+    const head = newPath.split("/")[1] || "data";
+    currentSelectedItemId.value =
+      head === "train-model" || head === "model" ? "training" : head;
   },
 );
 
@@ -158,7 +165,7 @@ function handleSelectItem(itemId) {
   // 2. Logic Mapping: Define which "heads" allow for history redirection
   const redirectConfig = {
     data: { allowed: ["data-list", "data-form"], fallback: "/" },
-    training: { allowed: ["model"], fallback: "/training" },
+    training: { allowed: ["model", "train-model"], fallback: "/training" },
   };
 
   const config = redirectConfig[itemId];

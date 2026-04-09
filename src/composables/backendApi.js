@@ -174,9 +174,9 @@ export const fetchChatModelsApi = (config = {}) =>
     ...config,
   });
 
-// fetchChatBootstrapApi: Fetch datasets + model families/versions in one payload.
-export const fetchChatBootstrapApi = (config = {}) =>
-  get("/chatbot/bootstrap", config);
+// fetchChatOptionsApi: Fetch datasets + model families/versions in one payload.
+export const fetchChatOptionsApi = (config = {}) =>
+  get("/chatbot/options", config);
 
 // sendChatRequestApi: Submit chat prompt and receive model response.
 export const sendChatRequestApi = (payload, config = {}) =>

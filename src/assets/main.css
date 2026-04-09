@@ -229,6 +229,106 @@ select {
     white-space: nowrap;
 }
 
+.app-page-header {
+    position: relative;
+    z-index: 8;
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    column-gap: clamp(12px, 1.2vw, 18px);
+    row-gap: 10px;
+    margin-bottom: 14px;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    min-height: 58px;
+    padding: 4px 0 8px;
+}
+
+.app-page-header-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+}
+
+.app-page-header-right {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-width: 0;
+    justify-self: end;
+    position: relative;
+    z-index: 2;
+}
+
+.app-page-title {
+    margin: 0;
+    text-align: left;
+    white-space: nowrap;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    color: #166534;
+    font-size: clamp(1.45rem, 0.65vw + 1.2rem, 2rem);
+    line-height: 1.15;
+    font-weight: 700;
+    z-index: 1;
+    max-width: min(62vw, 880px);
+    min-width: 0;
+}
+
+.app-page-header-back {
+    min-height: 42px;
+    padding: 8px 16px;
+    border-radius: 20px !important;
+    border: 1px solid #d1d5db !important;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: #ffffff;
+    color: #374151;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin: 0;
+}
+
+.app-page-header-back:hover,
+.app-page-header-back:focus-visible {
+    background: #f9fafb;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    border-color: #10b981 !important;
+    color: #374151;
+}
+
+@media (max-width: 980px) {
+    .app-page-header {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+
+    .app-page-title {
+        max-width: 100%;
+        font-size: clamp(1.65rem, 5.2vw, 2.05rem);
+    }
+
+    .app-page-header-right {
+        width: 100%;
+        justify-self: stretch;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
 .primary-action-button,
 .secondary-action-button,
 .danger-action-button {

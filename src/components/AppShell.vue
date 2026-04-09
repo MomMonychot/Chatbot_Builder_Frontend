@@ -23,7 +23,7 @@
           class="m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-['NotoSans_Regular','mef1','Arial',sans-serif] text-[clamp(1rem,2vw,1.35rem)] font-bold tracking-[0.01em] text-[#f1c259] max-[768px]:order-0 max-[768px]:max-w-[calc(100%-112px)] max-[768px]:text-[1.01rem] max-[560px]:max-w-[calc(100%-102px)]"
         >
           <span class="max-[768px]:hidden"
-            >Fintech Center of the Secretariat General of FSA</span
+            >Fintech Center of the General Secretariat of FSA</span
           >
           <span class="hidden max-[768px]:inline">FinTech of FSA</span>
         </p>

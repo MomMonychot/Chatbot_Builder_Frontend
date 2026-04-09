@@ -5,29 +5,24 @@
       <div class="main-container">
         <div class="content-wrapper">
           <div class="data-list-page">
-            <div class="datalist-top-actions">
-              <div class="datalist-top-actions-left">
-                <button @click="goBack()" class="back-btn">
-                  <AppIcon name="back" />
-                  Back
-                </button>
-              </div>
-              <AppPageTitle
-                root-tag="h1"
-                root-class="top-title datalist-inline-title page-title-with-info"
-                :show-heading-element="false"
-                :wrap-title-text-in-span="true"
-                :title="dbDetail.name"
-                :title-tooltip="dbDetail.name"
-                info-aria-label="Data list page information"
-                info-title="Data List"
-                :info-lines="[
-                  'Manage intent tags for the current dataset.',
-                  'Search by intent or pattern and jump to matched location.',
-                  'Use import/export for dataset content updates.',
-                ]"
-              />
-              <div class="datalist-top-actions-right">
+            <AppPageHeader
+              container-class="app-page-header"
+              left-class="app-page-header-left"
+              right-class="app-page-header-right datalist-top-actions-right"
+              title-class="app-page-title page-title-with-info"
+              :title="dbDetail.name"
+              :title-tooltip="dbDetail.name"
+              info-aria-label="Data list page information"
+              info-title="Data List"
+              :info-lines="[
+                'Manage intent tags for the current dataset.',
+                'Search by intent or pattern and jump to matched location.',
+                'Use import/export for dataset content updates.',
+              ]"
+              :show-back-button="true"
+              @back="goBack"
+            >
+              <template #right>
                 <div class="datalist-import-menu" @click.stop>
                   <input
                     ref="datalistFileInputRef"
@@ -96,8 +91,8 @@
                 >
                   Add New Intent
                 </button>
-              </div>
-            </div>
+              </template>
+            </AppPageHeader>
 
             <div class="description-container">
               <p class="description-top">Dataset Description:</p>
@@ -341,7 +336,7 @@ import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
-import AppPageTitle from "../components/ui/AppPageTitle.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import {
   deleteDatasetIntentByTagApi,

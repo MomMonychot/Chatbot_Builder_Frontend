@@ -6,21 +6,26 @@
         class="main-container"
         :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }"
       >
-        <div
-          class="page-header dataset-page-header"
-          :class="{ 'filters-hidden': !isHeaderControlsVisible }"
+        <AppPageHeader
+          :container-class="[
+            'app-page-header',
+            'dataset-page-header',
+            { 'filters-hidden': !isHeaderControlsVisible },
+          ]"
+          left-class="app-page-header-left"
+          right-class="app-page-header-right"
+          title-class="app-page-title page-title-with-info"
+          title="Dataset"
+          info-aria-label="Dataset page information"
+          info-title="Dataset"
+          :info-lines="[
+            'Create, duplicate, import, export, and delete datasets.',
+            'Search mode supports dataset, intent, and pattern.',
+            'Press Enter or click a suggestion to jump directly.',
+          ]"
         >
-          <AppPageTitle
-            title="Dataset"
-            info-aria-label="Dataset page information"
-            info-title="Dataset"
-            :info-lines="[
-              'Create, duplicate, import, export, and delete datasets.',
-              'Search mode supports dataset, intent, and pattern.',
-              'Press Enter or click a suggestion to jump directly.',
-            ]"
-          />
-          <div class="btn-container">
+          <template #right>
+            <div class="btn-container">
             <div
               v-show="isHeaderControlsVisible"
               class="dataset-header-controls-group"
@@ -138,7 +143,7 @@
                 </button>
                 <div
                   v-if="isTemplateMenuOpen"
-                  class="file-menu bootstrap5-dropdown-menu"
+                  class="file-menu app-dropdown-menu app-dropdown-menu-full"
                 >
                   <button
                     class="file-menu-item"
@@ -228,7 +233,8 @@
               </button>
             </div>
           </div>
-        </div>
+          </template>
+        </AppPageHeader>
         <div
           class="content-wrapper"
           :class="{ 'export-menu-open': Boolean(activeExportMenuKey) }"
@@ -422,7 +428,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
-import AppPageTitle from "../components/ui/AppPageTitle.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";

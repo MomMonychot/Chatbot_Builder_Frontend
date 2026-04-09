@@ -5,30 +5,23 @@
       <div class="main-container">
         <div class="content-wrapper">
           <div class="model-page">
-            <div class="model-top-actions">
-              <div class="model-top-actions-left">
-                <button class="back-btn" @click="goBack">
-                  <AppIcon name="back" />
-                  Back
-                </button>
-              </div>
-              <AppPageTitle
-                root-tag="h1"
-                root-class="top-title model-inline-title page-title-with-info"
-                :show-heading-element="false"
-                :wrap-title-text-in-span="true"
-                :title="modelPageTitle"
-                :title-tooltip="modelPageTitle"
-                info-aria-label="Model page information"
-                info-title="Model"
-                :info-lines="[
-                  'Inspect model details, configuration, and source dataset.',
-                  'Review performance dashboard and matrix data.',
-                  'Export report tables and chart images.',
-                ]"
-              />
-              <div class="model-top-actions-right"></div>
-            </div>
+            <AppPageHeader
+              container-class="app-page-header"
+              left-class="app-page-header-left model-top-actions-left"
+              right-class="app-page-header-right model-top-actions-right"
+              title-class="app-page-title page-title-with-info"
+              :title="modelPageTitle"
+              :title-tooltip="modelPageTitle"
+              info-aria-label="Model page information"
+              info-title="Model"
+              :info-lines="[
+                'Inspect model details, configuration, and source dataset.',
+                'Review performance dashboard and matrix data.',
+                'Export report tables and chart images.',
+              ]"
+              :show-back-button="true"
+              @back="goBack"
+            />
             <div v-if="isLoading">
               <div v-for="n in 1" :key="n" class="skeleton-card">
                 <div class="skeleton-line title"></div>
@@ -595,7 +588,7 @@ import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
-import AppPageTitle from "../components/ui/AppPageTitle.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import IntentMetricsCharts from "../components/model/IntentMetricsCharts.vue";
 import {
   deleteModelApi,
@@ -1854,7 +1847,7 @@ async function deleteModel() {
       title: "Delete Model",
       variant: "success",
     });
-    router.push("/training");
+    router.push("/train-model");
   } catch (error) {
     console.error("Failed to delete model:", error);
     await alertDialog(
@@ -1903,7 +1896,7 @@ function goToChatWithModel() {
 
 // goBack: Function handling page workflow.
 function goBack() {
-  router.push("/training");
+  router.push("/train-model");
 }
 </script>
 

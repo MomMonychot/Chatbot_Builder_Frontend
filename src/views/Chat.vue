@@ -2,18 +2,21 @@
 <template>
   <AppShell>
     <main class="chat-stage">
-      <div class="page-header chat-page-header">
-        <AppPageTitle
-          title="Chat"
-          info-aria-label="Chat page information"
-          info-title="Chat"
-          :info-lines="[
-            'Select dataset first, then model and version before sending a message.',
-            'Use New chat to start a clean conversation.',
-            'History panel supports rename, delete, and restore.',
-          ]"
-        />
-        <div class="chat-header-controls">
+      <AppPageHeader
+        container-class="app-page-header"
+        left-class="app-page-header-left"
+        right-class="app-page-header-right chat-header-controls"
+        title-class="app-page-title page-title-with-info"
+        title="Chat"
+        info-aria-label="Chat page information"
+        info-title="Chat"
+        :info-lines="[
+          'Select dataset first, then model and version before sending a message.',
+          'Use New chat to start a clean conversation.',
+          'History panel supports rename, delete, and restore.',
+        ]"
+      >
+        <template #right>
           <button
             type="button"
             class="new-chat-trigger"
@@ -38,52 +41,6 @@
             <i class="mdi mdi-history" aria-hidden="true" />
             <span>History</span>
           </button>
-
-          <div
-            ref="datasetDropdownRef"
-            class="dropdown model-dropdown dataset-dropdown"
-          >
-            <button
-              type="button"
-              class="dropdown-trigger"
-              :class="{ open: isDatasetMenuOpen }"
-              aria-haspopup="listbox"
-              :aria-expanded="isDatasetMenuOpen"
-              @click="toggleDatasetMenu"
-            >
-              <span class="trigger-text">{{ selectedDatasetLabel }}</span>
-              <i class="mdi mdi-chevron-down" aria-hidden="true" />
-            </button>
-
-            <div
-              v-if="isDatasetMenuOpen"
-              class="dropdown-menu dark-menu bootstrap-dropdown-menu"
-              role="listbox"
-            >
-              <button
-                v-if="datasetOptions.length === 0"
-                type="button"
-                class="dropdown-option dropdown-item"
-                disabled
-              >
-                No dataset available
-              </button>
-              <button
-                v-for="option in datasetOptions"
-                :key="option.value"
-                type="button"
-                class="dropdown-option dropdown-item dataset-option"
-                @click.stop="selectDataset(option.value)"
-              >
-                <span class="option-title">{{ option.label }}</span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: option.value === selectedDatasetName }"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
 
           <section
             v-if="isHistoryPanelOpen"
@@ -157,106 +114,8 @@
               </template>
             </div>
           </section>
-        </div>
-      </div>
-
-      <div class="version-controls">
-        <div
-          ref="modelDropdownRef"
-          class="dropdown version-dropdown model-version-dropdown btn-group"
-        >
-          <button
-            type="button"
-            class="dropdown-trigger btn btn-secondary dropdown-toggle"
-            :class="{ open: isModelMenuOpen }"
-            aria-haspopup="listbox"
-            :aria-expanded="isModelMenuOpen"
-            @click="toggleModelMenu"
-          >
-            <span class="trigger-text">{{ selectedModelLabel }}</span>
-            <i class="mdi mdi-chevron-down" aria-hidden="true" />
-          </button>
-
-          <div
-            v-if="isModelMenuOpen"
-            class="dropdown-menu dropdown-menu-right dark-menu version-menu model-version-menu bootstrap-dropdown-menu"
-            role="listbox"
-          >
-            <button
-              v-if="!selectedDatasetName"
-              type="button"
-              class="dropdown-option dropdown-item"
-              disabled
-            >
-              Select dataset first
-            </button>
-            <button
-              v-else-if="modelFamilyMenus.length === 0"
-              type="button"
-              class="dropdown-option dropdown-item"
-              disabled
-            >
-              No model available
-            </button>
-            <div
-              v-for="family in modelFamilyMenus"
-              :key="family.value"
-              class="model-family-row-wrap"
-              @mouseenter="setActiveModelSubmenu(family.value)"
-              @mousemove="setActiveModelSubmenu(family.value)"
-              @click.stop="setActiveModelSubmenu(family.value)"
-            >
-              <div
-                class="dropdown-option dropdown-item model-family-option"
-                :class="{ active: activeModelSubmenuFamily === family.value }"
-                role="presentation"
-                aria-disabled="true"
-              >
-                <span class="option-copy">
-                  <span class="option-title">{{ family.label }}</span>
-                </span>
-              </div>
-            </div>
-            <div
-              v-if="activeModelFamilyMenu"
-              class="dropdown-menu model-version-submenu dark-menu bootstrap-dropdown-menu"
-              role="listbox"
-            >
-              <button
-                v-if="activeModelFamilyMenu.versions.length === 0"
-                type="button"
-                class="dropdown-option dropdown-item"
-                disabled
-              >
-                No version available
-              </button>
-              <button
-                v-for="version in activeModelFamilyMenu.versions"
-                :key="version.value"
-                type="button"
-                class="dropdown-option dropdown-item version-submenu-option"
-                @click.stop="
-                  selectModelVersion(activeModelFamilyMenu.value, version.value)
-                "
-              >
-                <span class="version-option-copy">
-                  <span class="version-option-model">{{
-                    version.modelNameLabel
-                  }}</span>
-                  <span class="version-option-accuracy">{{
-                    version.accuracyLabel
-                  }}</span>
-                </span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: version.value === selectedChatModelId }"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+        </template>
+      </AppPageHeader>
 
       <div
         class="conversation-column"
@@ -289,7 +148,160 @@
           @cancel="cancelSendMessage"
           @input="handlePromptInput"
           @keydown="handlePromptKeydown"
-        />
+        >
+          <template #controls>
+            <div class="prompt-controls-row">
+              <div
+                ref="datasetDropdownRef"
+                class="dropdown model-dropdown dataset-dropdown prompt-dataset-dropdown"
+              >
+                <button
+                  type="button"
+                  class="dropdown-trigger dataset-trigger"
+                  :class="{ open: isDatasetMenuOpen }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isDatasetMenuOpen"
+                  @click="toggleDatasetMenu"
+                >
+                  <span class="trigger-text">{{ selectedDatasetLabel }}</span>
+                  <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                </button>
+
+                <div
+                  v-if="isDatasetMenuOpen"
+                  class="dropdown-menu dark-menu app-dropdown-menu"
+                  role="listbox"
+                >
+                  <button
+                    v-if="datasetOptions.length === 0"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    No dataset available
+                  </button>
+                  <button
+                    v-for="option in datasetOptions"
+                    :key="option.value"
+                    type="button"
+                    class="dropdown-option dropdown-item dataset-option"
+                    @click.stop="selectDataset(option.value)"
+                  >
+                    <span class="option-title">{{ option.label }}</span>
+                    <i
+                      class="mdi mdi-check option-check"
+                      :class="{ visible: option.value === selectedDatasetName }"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              </div>
+              <div
+                ref="modelDropdownRef"
+                class="dropdown version-dropdown model-version-dropdown model-version-group prompt-model-dropdown"
+              >
+                <button
+                  type="button"
+                  class="dropdown-trigger model-version-trigger"
+                  :class="{ open: isModelMenuOpen }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isModelMenuOpen"
+                  @click="toggleModelMenu"
+                >
+                  <span class="trigger-text">{{
+                    selectedChatModelId ? selectedModelLabel : "Model version"
+                  }}</span>
+                  <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                </button>
+
+                <div
+                  v-if="isModelMenuOpen"
+                  class="dropdown-menu dark-menu version-menu model-version-menu app-dropdown-menu app-dropdown-menu-right"
+                  role="listbox"
+                >
+                  <button
+                    v-if="!selectedDatasetName"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    Select dataset first
+                  </button>
+                  <button
+                    v-else-if="modelFamilyMenus.length === 0"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    No model available
+                  </button>
+                  <div
+                    v-for="family in modelFamilyMenus"
+                    :key="family.value"
+                    class="model-family-row-wrap"
+                    @mouseenter="setActiveModelSubmenu(family.value)"
+                    @mousemove="setActiveModelSubmenu(family.value)"
+                    @click.stop="setActiveModelSubmenu(family.value)"
+                  >
+                    <div
+                      class="dropdown-option dropdown-item model-family-option"
+                      :class="{
+                        active: activeModelSubmenuFamily === family.value,
+                      }"
+                      role="presentation"
+                      aria-disabled="true"
+                    >
+                      <span class="option-copy">
+                        <span class="option-title">{{ family.label }}</span>
+                      </span>
+                      <i
+                        class="mdi mdi-chevron-right submenu-chevron"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    v-if="activeModelFamilyMenu"
+                    class="dropdown-menu model-version-submenu dark-menu app-dropdown-menu"
+                    role="listbox"
+                  >
+                    <button
+                      v-if="activeModelFamilyMenu.versions.length === 0"
+                      type="button"
+                      class="dropdown-option dropdown-item"
+                      disabled
+                    >
+                      No version available
+                    </button>
+                    <button
+                      v-for="version in activeModelFamilyMenu.versions"
+                      :key="version.value"
+                      type="button"
+                      class="dropdown-option dropdown-item version-submenu-option"
+                      @click.stop="
+                        selectModelVersion(activeModelFamilyMenu.value, version.value)
+                      "
+                    >
+                      <span class="version-option-copy">
+                        <span class="version-option-model">{{
+                          version.modelNameLabel
+                        }}</span>
+                        <span class="version-option-accuracy">{{
+                          version.accuracyLabel
+                        }}</span>
+                      </span>
+                      <i
+                        class="mdi mdi-check option-check"
+                        :class="{ visible: version.value === selectedChatModelId }"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </ChatPromptComposer>
       </div>
     </main>
   </AppShell>
@@ -308,7 +320,7 @@ import AppShell from "../components/AppShell.vue";
 import ChatMessageList from "../components/chat/ChatMessageList.vue";
 import ChatPromptComposer from "../components/chat/ChatPromptComposer.vue";
 import HistoryItemCard from "../components/chat/HistoryItemCard.vue";
-import AppPageTitle from "../components/ui/AppPageTitle.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import {
   fetchDatasetsApi,
   clearChatHistoryApi,
@@ -651,7 +663,7 @@ const datasetOptions = computed(() => {
 // selectedDatasetLabel: Computed value derived from reactive state.
 const selectedDatasetLabel = computed(() => {
   if (!selectedDatasetName.value) {
-    return "Select dataset";
+    return "Dataset";
   }
   return selectedDatasetName.value;
 });
@@ -720,7 +732,7 @@ const selectedModelLabel = computed(() => {
   if (!matchedModel) {
     return selectedModelFamily.value
       ? getModelTypeLabel(selectedModelFamily.value, { loose: true })
-      : "Select model";
+      : "Model version";
   }
   const familyLabel = getModelTypeLabel(classifyModelFamily(matchedModel), {
     loose: true,
