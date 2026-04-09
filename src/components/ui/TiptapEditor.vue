@@ -193,10 +193,10 @@ import Link from "@tiptap/extension-link";
 import { watch, onBeforeUnmount, ref, computed, onMounted } from "vue";
 import { useAppDialog } from "../../composables/useAppDialog";
 
-// custom extension so that when user press backspace at the first of list item, 
+// custom extension so that when user press backspace at the first of list item,
 // it will delete the item from list
 const LiftListOnBackspace = Extension.create({
-  name: 'liftListOnBackspace',
+  name: "liftListOnBackspace",
   priority: 1000,
   addKeyboardShortcuts() {
     return {
@@ -212,7 +212,7 @@ const LiftListOnBackspace = Extension.create({
         const depth = $from.depth;
         let listItemDepth = 0;
         for (let i = depth; i > 0; i--) {
-          if ($from.node(i).type.name === 'listItem') {
+          if ($from.node(i).type.name === "listItem") {
             listItemDepth = i;
             break;
           }
@@ -228,7 +228,7 @@ const LiftListOnBackspace = Extension.create({
           }
 
           if (isFirstChild) {
-            return commands.liftListItem('listItem');
+            return commands.liftListItem("listItem");
           }
         }
 
@@ -277,7 +277,10 @@ onMounted(() => {
 const editor = useEditor({
   content: props.modelValue,
   extensions: [
-    StarterKit,
+    StarterKit.configure({
+      link: false,
+      underline: false,
+    }),
     Underline,
     TextAlign.configure({
       types: ["heading", "paragraph"],
@@ -353,11 +356,13 @@ const applyHeading = (value) => {
   if (value === "paragraph") {
     if (isPartialSelection) {
       const contentJSON = selection.content().content.toJSON();
-      editor.value.chain().focus()
+      editor.value
+        .chain()
+        .focus()
         .deleteSelection()
         .insertContent({
-           type: 'paragraph',
-           content: contentJSON
+          type: "paragraph",
+          content: contentJSON,
         })
         .run();
     } else {
@@ -367,20 +372,18 @@ const applyHeading = (value) => {
     const level = parseInt(value, 10);
     if (isPartialSelection) {
       const contentJSON = selection.content().content.toJSON();
-      editor.value.chain().focus()
-        .deleteSelection()
-        .insertContent({
-           type: 'heading',
-           attrs: { level },
-           content: contentJSON
-        })
-        .run();
-    } else {
       editor.value
         .chain()
         .focus()
-        .toggleHeading({ level })
+        .deleteSelection()
+        .insertContent({
+          type: "heading",
+          attrs: { level },
+          content: contentJSON,
+        })
         .run();
+    } else {
+      editor.value.chain().focus().toggleHeading({ level }).run();
     }
   }
   isHeadingMenuOpen.value = false;
