@@ -1,12 +1,23 @@
 <!-- File: src/components/model/IntentMetricsCharts.vue | Purpose: IntentMetricsCharts reusable UI component. -->
 <template>
-  <section class="metrics-dashboard" v-if="rows.length > 0">
-    <header v-if="showHeader" class="dash-header">
+  <section
+    v-if="rows.length > 0"
+    class="metrics-dashboard mb-4 rounded-none border-0 bg-transparent p-0 shadow-none"
+  >
+    <header
+      v-if="showHeader"
+      class="dash-header mb-2.5 flex items-start justify-between gap-3 border-b border-[#e1e9e3] pb-2.5 max-[680px]:flex-col max-[680px]:items-start"
+    >
       <div>
-        <h4>Performance Dashboard</h4>
+        <h4 class="m-0 text-[1.08rem] font-extrabold text-green-800">
+          Performance Dashboard
+        </h4>
       </div>
-      <div class="dash-header-actions">
-        <button type="button" class="dashboard-export-zip-btn" :disabled="isExportingDashboardZip"
+      <div class="dash-header-actions inline-flex items-center">
+        <button
+          type="button"
+          class="dashboard-export-zip-btn inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-[#cfdcd4] bg-white px-2.5 text-[0.82rem] font-bold text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1] disabled:cursor-wait disabled:opacity-65"
+          :disabled="isExportingDashboardZip"
           @click.stop="exportDashboardChartsZip">
           <i class="mdi mdi-folder-zip-outline" aria-hidden="true"></i>
           <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download Graphs ZIP" }}</span>
@@ -14,138 +25,203 @@
       </div>
     </header>
 
-    <section class="kpi-row">
-      <article v-for="card in kpiCards" :key="card.label" class="kpi-card"
+    <section
+      class="kpi-row mb-3.5 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 max-[1200px]:grid-cols-3 max-[900px]:grid-cols-2 max-[680px]:grid-cols-1"
+    >
+      <article v-for="card in kpiCards" :key="card.label"
+        class="kpi-card group relative z-[1] origin-center cursor-default rounded-xl border border-[#d7e3db] bg-white px-[14px] py-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-[transform,box-shadow] duration-150 hover:scale-[1.02] hover:shadow-[0_8px_18px_rgba(15,23,42,0.12)] focus-within:scale-[1.02] focus-within:shadow-[0_8px_18px_rgba(15,23,42,0.12)]"
         :aria-label="`${card.label}: ${card.value}. ${card.hint}`">
-        <p class="kpi-label">{{ card.label }}</p>
-        <p class="kpi-value">{{ card.value }}</p>
-        <span class="kpi-tooltip" role="tooltip">{{ card.hint }}</span>
+        <p class="kpi-label mb-1.5 mt-0 text-[0.74rem] font-semibold tracking-[0.01em] text-[#5b6572]">{{ card.label }}</p>
+        <p class="kpi-value m-0 text-[1.35rem] font-bold leading-[1.15] text-slate-900">{{ card.value }}</p>
+        <span
+          class="kpi-tooltip pointer-events-none absolute left-0 top-[calc(100%+8px)] z-40 min-w-[230px] max-w-[300px] -translate-y-[3px] rounded-lg bg-[rgba(15,23,42,0.94)] px-[9px] py-[7px] text-[0.74rem] leading-[1.35] text-white opacity-0 shadow-[0_6px_14px_rgba(15,23,42,0.25)] transition-[opacity,transform] duration-75 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
+          role="tooltip"
+        >
+          {{ card.hint }}
+        </span>
       </article>
     </section>
 
-    <section class="control-panel">
-      <div class="controls-grid">
-        <div class="control intent-search-control">
-          <label for="intent-search-input">Intent / Search</label>
-          <div ref="intentSearchBoxRef" class="intent-search-box">
-            <span class="intent-search-icon" aria-hidden="true">
+    <section class="control-panel mb-3.5 rounded-xl border border-[#d7e3db] bg-[#f8fbf9] p-3">
+      <div class="controls-grid grid items-start gap-3 [grid-template-columns:minmax(320px,2.35fr)_minmax(170px,1fr)_minmax(160px,0.95fr)_minmax(160px,0.95fr)_minmax(150px,0.9fr)] max-[1200px]:grid-cols-2 max-[680px]:grid-cols-1">
+        <div class="control intent-search-control grid min-w-0 grid-rows-[24px_38px] gap-1.5 max-[1200px]:col-span-2 max-[680px]:col-auto">
+          <label for="intent-search-input" class="m-0 inline-flex min-h-6 items-center text-[0.77rem] font-semibold text-[#5b6572]">Intent / Search</label>
+          <div ref="intentSearchBoxRef" class="intent-search-box relative w-full">
+            <span class="intent-search-icon pointer-events-none absolute left-[10px] top-1/2 inline-flex -translate-y-1/2 items-center justify-center text-[17px] leading-none text-slate-500" aria-hidden="true">
               <i class="mdi mdi-magnify"></i>
             </span>
-            <input id="intent-search-input" v-model.trim="intentSearchTerm" type="text"
+            <input
+              id="intent-search-input"
+              v-model.trim="intentSearchTerm"
+              class="h-[38px] w-full rounded-lg border border-[#cfdcd4] bg-white pl-[34px] pr-[34px] text-[0.9rem] text-slate-900 outline-none transition-[border-color,box-shadow] duration-150 focus:border-green-800 focus:shadow-[0_0_0_2px_rgba(22,101,52,0.13)]"
+              type="text"
               placeholder="Search or select intent..." autocomplete="off" @focus="openIntentSuggestions"
               @input="handleIntentInput" @keydown.down.prevent="moveIntentSuggestion(1)"
               @keydown.up.prevent="moveIntentSuggestion(-1)" @keydown.enter.prevent="handleIntentEnter"
               @keydown.esc.prevent="closeIntentSuggestions" />
-            <button v-if="intentSearchTerm" type="button" class="intent-search-clear" aria-label="Clear intent search"
+            <button v-if="intentSearchTerm" type="button"
+              class="intent-search-clear absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border-none bg-transparent text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              aria-label="Clear intent search"
               @click="clearIntentSearch">
               <i class="mdi mdi-close"></i>
             </button>
-            <ul v-if="showIntentSuggestions && suggestedIntentOptions.length > 0" class="intent-suggestion-list"
+            <ul
+              v-if="showIntentSuggestions && suggestedIntentOptions.length > 0"
+              class="intent-suggestion-list absolute left-0 right-0 top-[calc(100%+6px)] z-[15] m-0 max-h-[300px] list-none overflow-y-auto rounded-[10px] border border-[#d7e3db] bg-white p-1.5 shadow-[0_10px_20px_rgba(15,23,42,0.1)]"
               role="listbox">
               <li v-for="(option, index) in suggestedIntentOptions" :key="`intent-suggest-${option.value}`"
-                class="intent-suggestion-item" :class="{ active: index === activeIntentSuggestionIndex }" role="option"
+                class="intent-suggestion-item flex cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-[#eaf6ee]"
+                :class="{ 'bg-[#eaf6ee]': index === activeIntentSuggestionIndex }" role="option"
                 :aria-selected="index === activeIntentSuggestionIndex"
                 @mousedown.prevent="applyIntentSuggestion(option.label)">
-                <span class="intent-suggestion-label">{{ option.label }}</span>
-                <span class="intent-suggestion-meta">Class {{ option.value }}</span>
+                <span class="intent-suggestion-label overflow-hidden text-ellipsis whitespace-nowrap text-[0.88rem] text-slate-800">{{ option.label }}</span>
+                <span class="intent-suggestion-meta whitespace-nowrap text-[0.76rem] text-slate-500">Class {{ option.value }}</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div class="control">
-          <label for="metric-trigger" class="metric-label-row">
+        <div class="control grid min-w-0 grid-rows-[24px_38px] gap-1.5">
+          <label for="metric-trigger" class="metric-label-row m-0 flex min-h-6 items-center justify-between gap-2 text-[0.77rem] font-semibold text-[#5b6572]">
             <span>Metric</span>
-            <button type="button" class="metric-mode-toggle" :class="{ active: isMetricMultiMode }"
+            <button
+              type="button"
+              class="metric-mode-toggle min-h-6 rounded-full border border-[#cfdcd4] bg-white px-2.5 text-[0.72rem] font-semibold leading-none text-slate-600"
+              :class="
+                isMetricMultiMode
+                  ? 'border-green-800 bg-green-800 text-white'
+                  : ''
+              "
               @click.stop="toggleMetricMultiMode">
               Multiple
             </button>
           </label>
-          <div ref="metricDropdownRef" class="metric-select-dropdown">
-            <div id="metric-trigger" class="metric-select-trigger" :class="{ open: isMetricMenuOpen }" role="button"
+          <div ref="metricDropdownRef" class="metric-select-dropdown relative w-full">
+            <div id="metric-trigger"
+              class="metric-select-trigger inline-flex h-[38px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#cfdcd4] bg-white px-2.5 py-1 text-[0.9rem] text-slate-900 transition-[border-color,box-shadow] duration-150"
+              :class="{
+                'border-green-800 shadow-[0_0_0_2px_rgba(22,101,52,0.13)]':
+                  isMetricMenuOpen,
+              }" role="button"
               tabindex="0" aria-haspopup="listbox" :aria-expanded="isMetricMenuOpen" @click.stop="toggleMetricMenu"
               @keydown.enter.prevent="toggleMetricMenu" @keydown.space.prevent="toggleMetricMenu">
-              <div class="metric-chip-list">
-                <span v-if="!isMetricMultiMode" class="metric-single-label">
+              <div class="metric-chip-list flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap">
+                <span v-if="!isMetricMultiMode" class="metric-single-label whitespace-nowrap text-[0.9rem] font-normal text-slate-800">
                   {{ singleMetricLabel }}
                 </span>
                 <template v-else>
-                  <span v-for="metricKey in selectedMetrics" :key="`metric-chip-${metricKey}`" class="metric-chip">
-                    <span class="metric-chip-label">{{ getMetricLabel(metricKey) }}</span>
-                    <button type="button" class="metric-chip-remove" :aria-label="`Remove ${getMetricLabel(metricKey)}`"
+                  <span v-for="metricKey in selectedMetrics" :key="`metric-chip-${metricKey}`"
+                    class="metric-chip inline-flex max-w-none flex-none items-center gap-1 rounded-full border border-[#d7e3db] bg-[#f8fbf9] py-[2px] pl-2 pr-1.5 text-slate-800">
+                    <span class="metric-chip-label whitespace-nowrap text-[0.76rem]">{{ getMetricLabel(metricKey) }}</span>
+                    <button type="button"
+                      class="metric-chip-remove inline-flex h-4 w-4 items-center justify-center rounded-full border-none bg-transparent p-0 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
+                      :aria-label="`Remove ${getMetricLabel(metricKey)}`"
                       @mousedown.stop.prevent="removeMetric(metricKey)">
-                      <i class="mdi mdi-close" aria-hidden="true"></i>
+                      <i class="mdi mdi-close text-xs leading-none" aria-hidden="true"></i>
                     </button>
                   </span>
                 </template>
               </div>
 
-              <div class="metric-trigger-actions">
+              <div class="metric-trigger-actions inline-flex flex-none items-center gap-1.5 pt-px">
                 <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
               </div>
             </div>
 
-            <div v-if="isMetricMenuOpen" class="metric-select-menu" role="listbox"
+            <div v-if="isMetricMenuOpen"
+              class="metric-select-menu absolute left-0 right-0 top-[calc(100%+6px)] z-[18] rounded-[10px] border border-[#d7e3db] bg-white p-1.5 shadow-[0_10px_20px_rgba(15,23,42,0.1)]"
+              role="listbox"
               :aria-multiselectable="isMetricMultiMode ? 'true' : 'false'">
               <button v-for="option in metricOptions" :key="`metric-option-${option.value}`" type="button"
-                class="metric-select-option" :class="{ disabled: isMetricOptionDisabled(option.value) }"
+                class="metric-select-option inline-flex w-full items-center justify-between gap-2 rounded-lg border-none bg-transparent px-2.5 py-[7px] text-left text-[0.82rem] text-slate-800 transition-colors hover:bg-[#eaf6ee]"
+                :class="{
+                  'cursor-not-allowed opacity-50 hover:bg-transparent':
+                    isMetricOptionDisabled(option.value),
+                  'bg-[#f1f8f4]': isMetricSelected(option.value),
+                }"
                 :disabled="isMetricOptionDisabled(option.value)" :aria-selected="isMetricSelected(option.value)"
                 @mousedown.stop.prevent="toggleMetricOption(option.value)">
                 <span>{{ option.label }}</span>
-                <i class="mdi mdi-check option-check" :class="{ visible: isMetricSelected(option.value) }"
+                <i class="mdi mdi-check option-check text-base text-green-800"
+                  :class="{ 'opacity-100': isMetricSelected(option.value), 'opacity-0': !isMetricSelected(option.value) }"
                   aria-hidden="true"></i>
               </button>
             </div>
           </div>
         </div>
 
-        <div class="control">
-          <label for="sort-trigger">Sort</label>
-          <div ref="sortDropdownRef" class="filter-select-dropdown">
+        <div class="control grid min-w-0 grid-rows-[24px_38px] gap-1.5">
+          <label for="sort-trigger" class="m-0 inline-flex min-h-6 items-center text-[0.77rem] font-semibold text-[#5b6572]">Sort</label>
+          <div ref="sortDropdownRef" class="filter-select-dropdown relative w-full">
             <button id="sort-trigger" type="button" class="filter-select-trigger"
-              :class="{ open: isSortMenuOpen, disabled: isSortControlDisabled }" :disabled="isSortControlDisabled"
+              :class="[
+                'inline-flex h-[38px] w-full items-center justify-between rounded-lg border px-[11px] text-[0.88rem] transition-[border-color,box-shadow] duration-150',
+                isSortControlDisabled
+                  ? 'cursor-not-allowed border-slate-300 bg-slate-100 text-slate-400 shadow-none'
+                  : 'cursor-pointer border-[#cfdcd4] bg-white text-slate-900',
+                isSortMenuOpen && !isSortControlDisabled
+                  ? 'border-green-800 shadow-[0_0_0_2px_rgba(22,101,52,0.13)]'
+                  : '',
+              ]" :disabled="isSortControlDisabled"
               aria-haspopup="listbox" :aria-expanded="isSortMenuOpen" @click.stop="toggleSortMenu">
               <span>{{ selectedSortLabel }}</span>
               <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
             </button>
 
-            <div v-if="isSortMenuOpen" class="filter-select-menu" role="listbox">
+            <div v-if="isSortMenuOpen"
+              class="filter-select-menu absolute left-0 right-0 top-[calc(100%+6px)] z-[18] rounded-[10px] border border-[#d7e3db] bg-white p-1.5 shadow-[0_10px_20px_rgba(15,23,42,0.1)]"
+              role="listbox">
               <button v-for="option in sortOptions" :key="`sort-option-${option.value}`" type="button"
-                class="filter-select-option" :aria-selected="option.value === sortMode"
+                class="filter-select-option inline-flex w-full items-center justify-between gap-2 rounded-lg border-none bg-transparent px-2.5 py-[7px] text-left text-[0.82rem] text-slate-800 transition-colors hover:bg-[#eaf6ee]"
+                :class="{ 'bg-[#f1f8f4]': option.value === sortMode }" :aria-selected="option.value === sortMode"
                 @mousedown.stop.prevent="selectSortOption(option.value)">
                 <span>{{ option.label }}</span>
-                <i class="mdi mdi-check option-check" :class="{ visible: option.value === sortMode }"
+                <i class="mdi mdi-check option-check text-base text-green-800"
+                  :class="{ 'opacity-100': option.value === sortMode, 'opacity-0': option.value !== sortMode }"
                   aria-hidden="true"></i>
               </button>
             </div>
           </div>
         </div>
 
-        <div class="control">
-          <label for="focus-trigger">Focus</label>
-          <div ref="focusDropdownRef" class="filter-select-dropdown">
+        <div class="control grid min-w-0 grid-rows-[24px_38px] gap-1.5">
+          <label for="focus-trigger" class="m-0 inline-flex min-h-6 items-center text-[0.77rem] font-semibold text-[#5b6572]">Focus</label>
+          <div ref="focusDropdownRef" class="filter-select-dropdown relative w-full">
             <button id="focus-trigger" type="button" class="filter-select-trigger"
-              :class="{ open: isFocusMenuOpen, disabled: isFocusControlDisabled }" :disabled="isFocusControlDisabled"
+              :class="[
+                'inline-flex h-[38px] w-full items-center justify-between rounded-lg border px-[11px] text-[0.88rem] transition-[border-color,box-shadow] duration-150',
+                isFocusControlDisabled
+                  ? 'cursor-not-allowed border-slate-300 bg-slate-100 text-slate-400 shadow-none'
+                  : 'cursor-pointer border-[#cfdcd4] bg-white text-slate-900',
+                isFocusMenuOpen && !isFocusControlDisabled
+                  ? 'border-green-800 shadow-[0_0_0_2px_rgba(22,101,52,0.13)]'
+                  : '',
+              ]" :disabled="isFocusControlDisabled"
               aria-haspopup="listbox" :aria-expanded="isFocusMenuOpen" @click.stop="toggleFocusMenu">
               <span>{{ selectedFocusLabel }}</span>
               <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
             </button>
 
-            <div v-if="isFocusMenuOpen" class="filter-select-menu" role="listbox">
+            <div v-if="isFocusMenuOpen"
+              class="filter-select-menu absolute left-0 right-0 top-[calc(100%+6px)] z-[18] rounded-[10px] border border-[#d7e3db] bg-white p-1.5 shadow-[0_10px_20px_rgba(15,23,42,0.1)]"
+              role="listbox">
               <button v-for="option in focusOptions" :key="`focus-option-${option.value}`" type="button"
-                class="filter-select-option" :aria-selected="option.value === focusMode"
+                class="filter-select-option inline-flex w-full items-center justify-between gap-2 rounded-lg border-none bg-transparent px-2.5 py-[7px] text-left text-[0.82rem] text-slate-800 transition-colors hover:bg-[#eaf6ee]"
+                :class="{ 'bg-[#f1f8f4]': option.value === focusMode }" :aria-selected="option.value === focusMode"
                 @mousedown.stop.prevent="selectFocusOption(option.value)">
                 <span>{{ option.label }}</span>
-                <i class="mdi mdi-check option-check" :class="{ visible: option.value === focusMode }"
+                <i class="mdi mdi-check option-check text-base text-green-800"
+                  :class="{ 'opacity-100': option.value === focusMode, 'opacity-0': option.value !== focusMode }"
                   aria-hidden="true"></i>
               </button>
             </div>
           </div>
         </div>
 
-        <div v-if="!showHeader" class="control control-export">
-          <label for="dashboard-export-inline">Export</label>
-          <button id="dashboard-export-inline" type="button" class="dashboard-export-zip-btn inline-control-btn"
+        <div v-if="!showHeader" class="control control-export grid min-w-0 grid-rows-[24px_38px] gap-1.5">
+          <label for="dashboard-export-inline" class="m-0 inline-flex min-h-6 items-center text-[0.77rem] font-semibold text-[#5b6572]">Export</label>
+          <button id="dashboard-export-inline" type="button"
+            class="dashboard-export-zip-btn inline-control-btn inline-flex h-[38px] w-full min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[#cfdcd4] bg-white px-2.5 text-[0.82rem] font-bold text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1] disabled:cursor-wait disabled:opacity-65"
             :disabled="isExportingDashboardZip" @click.stop="exportDashboardChartsZip">
             <i class="mdi mdi-folder-zip-outline" aria-hidden="true"></i>
             <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download ZIP" }}</span>
@@ -155,141 +231,174 @@
       </div>
     </section>
 
-    <section class="distribution-grid">
-      <article class="chart-card primary-chart-card">
-        <div class="chart-card-header">
-          <div class="chart-card-title-row">
-            <h5>{{ distributionTitle }}</h5>
-            <button type="button" class="chart-export-button" aria-label="Export intent distribution chart as PNG"
+    <section class="distribution-grid grid items-stretch gap-3 grid-cols-2 max-[900px]:grid-cols-1">
+      <article class="chart-card primary-chart-card col-span-full overflow-visible rounded-xl border border-[#d7e3db] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
+        <div class="chart-card-header flex flex-col gap-1.5 border-b border-[#e7eee9] bg-[#f8fbf9] px-[14px] pb-2 pt-[11px]">
+          <div class="chart-card-title-row flex items-center justify-between gap-2">
+            <h5 class="m-0 text-[0.93rem] font-semibold text-green-900">{{ distributionTitle }}</h5>
+            <button
+              type="button"
+              class="chart-export-button relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#cfdcd4] bg-white text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1]"
+              aria-label="Export intent distribution chart as PNG"
               data-tooltip="Export PNG" @click.stop="exportChart('primary')">
               <i class="mdi mdi-export-variant" aria-hidden="true"></i>
             </button>
           </div>
-          <div v-if="showMetricLegend" class="metric-series-legend">
-            <span v-for="item in metricLegendItems" :key="`metric-legend-${item.key}`" class="metric-series-item">
-              <span class="metric-series-dot" :style="{ backgroundColor: item.color }"></span>
+          <div v-if="showMetricLegend" class="metric-series-legend flex flex-wrap gap-2.5">
+            <span v-for="item in metricLegendItems" :key="`metric-legend-${item.key}`"
+              class="metric-series-item inline-flex items-center gap-[5px] text-[0.75rem] text-slate-700">
+              <span class="metric-series-dot inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: item.color }"></span>
               <span>{{ item.label }}</span>
             </span>
           </div>
         </div>
-        <div class="chart-wrapper">
+        <div class="chart-wrapper relative min-h-0 overflow-x-auto overflow-y-visible px-2.5 pb-2 pt-2">
           <svg ref="primaryChartSvgRef" class="metrics-chart-svg"
             :viewBox="`0 0 ${primaryChart.width} ${primaryChart.height}`" :style="primaryChartSvgStyle"
             :preserveAspectRatio="isMultiMetricMode ? 'xMinYMin meet' : 'xMidYMid meet'" role="img"
             :aria-label="`${distributionTitle} chart`">
             <g v-for="grid in primaryChart.yTicks" :key="`primary-grid-${grid.ratio}`">
               <line :x1="primaryChart.paddingLeft" :x2="primaryChart.width - primaryChart.paddingRight" :y1="grid.y"
-                :y2="grid.y" class="chart-gridline" />
-              <text :x="6" :y="grid.y + 3" class="chart-y-tick">{{ grid.label }}</text>
+                :y2="grid.y" class="chart-gridline stroke-[#e8efea] [stroke-width:1]" />
+              <text :x="6" :y="grid.y + 3" class="chart-y-tick fill-slate-500 text-[9px]">{{ grid.label }}</text>
             </g>
 
             <line :x1="primaryChart.paddingLeft" :x2="primaryChart.width - primaryChart.paddingRight"
-              :y1="primaryChart.plotBottom" :y2="primaryChart.plotBottom" class="chart-axis" />
+              :y1="primaryChart.plotBottom" :y2="primaryChart.plotBottom" class="chart-axis stroke-[#8ea292] [stroke-width:1]" />
 
             <g v-for="bar in primaryChart.bars" :key="`primary-${bar.classId}-${bar.metricKey}`">
-              <rect :x="bar.x" :y="bar.y" :width="bar.width" :height="bar.height" class="chart-bar"
+              <rect :x="bar.x" :y="bar.y" :width="bar.width" :height="bar.height"
+                class="chart-bar cursor-pointer transition-opacity duration-200 hover:opacity-[0.82]"
                 :style="{ fill: bar.fill }" rx="3" @mouseenter="setHoveredBarInfo(bar.tooltip, $event)"
                 @mousemove="moveHoveredBarInfo($event)" @mouseleave="clearHoveredBarInfo"></rect>
             </g>
 
             <g v-for="tick in primaryChart.ticks" :key="`primary-tick-${tick.index}`">
               <text :x="tick.x" :y="primaryChart.height - 10"
-                :class="['chart-tick', { 'chart-tick-small': tick.small }]">
+                :class="[
+                  'chart-tick fill-slate-600 [text-anchor:middle] text-[10px]',
+                  { 'text-[8px]': tick.small },
+                ]">
                 {{ tick.label }}
               </text>
             </g>
           </svg>
-          <div v-if="hoveredBarInfo" class="chart-hover-popup"
+          <div
+            v-if="hoveredBarInfo"
+            class="chart-hover-popup pointer-events-none fixed z-[5] whitespace-pre-line rounded-lg bg-[rgba(15,23,42,0.92)] px-2 py-[5px] text-[0.72rem] leading-[1.25] text-white shadow-[0_4px_10px_rgba(15,23,42,0.2)] [transform:translate(-50%,-120%)]"
             :style="{ left: `${hoveredBarInfoX}px`, top: `${hoveredBarInfoY}px` }">
             {{ hoveredBarInfo }}
           </div>
         </div>
       </article>
 
-      <article v-if="showSecondaryCharts" class="chart-card">
-        <div class="chart-card-header">
-          <div class="chart-card-title-row">
-            <h5>{{ bubbleTitle }}</h5>
-            <button type="button" class="chart-export-button" aria-label="Export support vs metric chart as PNG"
+      <article
+        v-if="showSecondaryCharts"
+        class="chart-card overflow-visible rounded-xl border border-[#d7e3db] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
+      >
+        <div class="chart-card-header flex flex-col gap-1.5 border-b border-[#e7eee9] bg-[#f8fbf9] px-[14px] pb-2 pt-[11px]">
+          <div class="chart-card-title-row flex items-center justify-between gap-2">
+            <h5 class="m-0 text-[0.93rem] font-semibold text-green-900">{{ bubbleTitle }}</h5>
+            <button
+              type="button"
+              class="chart-export-button relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#cfdcd4] bg-white text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1]"
+              aria-label="Export support vs metric chart as PNG"
               data-tooltip="Export PNG" @click.stop="exportChart('bubble')">
               <i class="mdi mdi-export-variant" aria-hidden="true"></i>
             </button>
           </div>
         </div>
-        <div class="chart-wrapper">
-          <svg ref="bubbleChartSvgRef" class="metrics-chart-svg bubble-chart-svg"
+        <div class="chart-wrapper relative min-h-0 overflow-x-auto overflow-y-visible px-2.5 pb-2 pt-2">
+          <svg ref="bubbleChartSvgRef" class="metrics-chart-svg bubble-chart-svg block min-w-[560px]"
             :viewBox="`0 0 ${bubbleChart.width} ${bubbleChart.height}`" :style="bubbleChartSvgStyle" role="img"
             :aria-label="`${bubbleTitle} chart`">
             <g v-for="tick in bubbleChart.xTicks" :key="`bubble-x-grid-${tick.ratio}`">
               <line :x1="tick.x" :x2="tick.x" :y1="bubbleChart.paddingTop" :y2="bubbleChart.plotBottom"
-                class="chart-gridline chart-gridline-vertical" />
-              <text :x="tick.x" :y="bubbleChart.height - 10" class="chart-tick">
+                class="chart-gridline chart-gridline-vertical stroke-[#e8efea] [stroke-dasharray:3_3] [stroke-width:1]" />
+              <text :x="tick.x" :y="bubbleChart.height - 10" class="chart-tick fill-slate-600 [text-anchor:middle] text-[10px]">
                 {{ tick.label }}
               </text>
             </g>
 
             <g v-for="tick in bubbleChart.yTicks" :key="`bubble-y-grid-${tick.ratio}`">
               <line :x1="bubbleChart.paddingLeft" :x2="bubbleChart.width - bubbleChart.paddingRight" :y1="tick.y"
-                :y2="tick.y" class="chart-gridline" />
-              <text :x="6" :y="tick.y + 3" class="chart-y-tick">{{ tick.label }}</text>
+                :y2="tick.y" class="chart-gridline stroke-[#e8efea] [stroke-width:1]" />
+              <text :x="6" :y="tick.y + 3" class="chart-y-tick fill-slate-500 text-[9px]">{{ tick.label }}</text>
             </g>
 
             <line :x1="bubbleChart.paddingLeft" :x2="bubbleChart.width - bubbleChart.paddingRight"
-              :y1="bubbleChart.plotBottom" :y2="bubbleChart.plotBottom" class="chart-axis" />
+              :y1="bubbleChart.plotBottom" :y2="bubbleChart.plotBottom" class="chart-axis stroke-[#8ea292] [stroke-width:1]" />
 
             <line :x1="bubbleChart.paddingLeft" :x2="bubbleChart.paddingLeft" :y1="bubbleChart.paddingTop"
-              :y2="bubbleChart.plotBottom" class="chart-axis" />
+              :y2="bubbleChart.plotBottom" class="chart-axis stroke-[#8ea292] [stroke-width:1]" />
 
             <g v-for="point in bubbleChart.points" :key="`bubble-point-${point.classId}`">
-              <circle :cx="point.x" :cy="point.y" :r="point.radius" class="bubble-point" :style="{ fill: point.fill }"
+              <circle :cx="point.x" :cy="point.y" :r="point.radius"
+                class="bubble-point cursor-pointer stroke-white opacity-[0.85] transition-[transform,opacity] duration-100 [stroke-width:1] [transform-box:fill-box] hover:scale-125 hover:opacity-100"
+                :style="{ fill: point.fill }"
                 @mouseenter="setHoveredBarInfo(point.tooltip, $event)" @mousemove="moveHoveredBarInfo($event)"
                 @mouseleave="clearHoveredBarInfo" />
             </g>
           </svg>
-          <div v-if="hoveredBarInfo" class="chart-hover-popup"
+          <div
+            v-if="hoveredBarInfo"
+            class="chart-hover-popup pointer-events-none fixed z-[5] whitespace-pre-line rounded-lg bg-[rgba(15,23,42,0.92)] px-2 py-[5px] text-[0.72rem] leading-[1.25] text-white shadow-[0_4px_10px_rgba(15,23,42,0.2)] [transform:translate(-50%,-120%)]"
             :style="{ left: `${hoveredBarInfoX}px`, top: `${hoveredBarInfoY}px` }">
             {{ hoveredBarInfo }}
           </div>
         </div>
       </article>
 
-      <article v-if="showQualityChart" class="chart-card quality-distribution-card">
-        <div class="chart-card-header">
-          <div class="chart-card-title-row">
-            <h5>{{ qualityTitle }}</h5>
-            <button type="button" class="chart-export-button" aria-label="Export quality distribution chart as PNG"
+      <article
+        v-if="showQualityChart"
+        class="chart-card quality-distribution-card overflow-visible rounded-xl border border-[#d7e3db] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
+      >
+        <div class="chart-card-header flex flex-col gap-1.5 border-b border-[#e7eee9] bg-[#f8fbf9] px-[14px] pb-2 pt-[11px]">
+          <div class="chart-card-title-row flex items-center justify-between gap-2">
+            <h5 class="m-0 text-[0.93rem] font-semibold text-green-900">{{ qualityTitle }}</h5>
+            <button
+              type="button"
+              class="chart-export-button relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#cfdcd4] bg-white text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1]"
+              aria-label="Export quality distribution chart as PNG"
               data-tooltip="Export PNG" @click.stop="exportChart('quality')">
               <i class="mdi mdi-export-variant" aria-hidden="true"></i>
             </button>
           </div>
         </div>
-        <div class="quality-wrap">
-          <div class="quality-pie-layout">
-            <div class="quality-pie-frame">
-              <svg ref="qualityChartSvgRef" class="quality-pie-chart" viewBox="0 0 200 200" role="img"
+        <div class="quality-wrap p-3">
+          <div class="quality-pie-layout flex flex-col items-center gap-2.5 max-[900px]:items-start">
+            <div class="quality-pie-frame relative h-[200px] w-[200px]">
+              <svg ref="qualityChartSvgRef" class="quality-pie-chart block h-full w-full" viewBox="0 0 200 200" role="img"
                 :aria-label="`${qualityTitle} pie chart`">
                 <template v-if="qualityPieSegments.length > 0">
                   <g v-for="segment in qualityPieSegments" :key="`pie-segment-${segment.key}`">
-                    <circle v-if="segment.fullCircle" class="quality-pie-segment" cx="100" cy="100" r="88"
+                    <circle v-if="segment.fullCircle"
+                      class="quality-pie-segment origin-center cursor-pointer transition-[transform,opacity,filter] duration-150 [transform-box:fill-box] hover:scale-105 hover:opacity-100 hover:brightness-105"
+                      cx="100" cy="100" r="88"
                       :fill="segment.color" :style="segment.style"
                       @mouseenter="setHoveredQualityInfo(segment.tooltip, $event)"
                       @mousemove="moveHoveredQualityInfo($event)" @mouseleave="clearHoveredQualityInfo"></circle>
-                    <path v-else class="quality-pie-segment" :d="segment.d" :fill="segment.color" :style="segment.style"
+                    <path
+                      v-else
+                      class="quality-pie-segment origin-center cursor-pointer transition-[transform,opacity,filter] duration-150 [transform-box:fill-box] hover:scale-105 hover:opacity-100 hover:brightness-105"
+                      :d="segment.d" :fill="segment.color" :style="segment.style"
                       stroke="#ffffff" stroke-width="1.2" @mouseenter="setHoveredQualityInfo(segment.tooltip, $event)"
                       @mousemove="moveHoveredQualityInfo($event)" @mouseleave="clearHoveredQualityInfo"></path>
                   </g>
                 </template>
                 <circle v-else cx="100" cy="100" r="88" fill="#e5e7eb"></circle>
               </svg>
-              <div v-if="hoveredQualityInfo" class="quality-hover-popup"
+              <div v-if="hoveredQualityInfo"
+                class="quality-hover-popup pointer-events-none fixed z-[5] whitespace-nowrap rounded-lg bg-[rgba(15,23,42,0.92)] px-2 py-[5px] text-[0.72rem] leading-[1.25] text-white shadow-[0_4px_10px_rgba(15,23,42,0.2)] [transform:translate(-50%,-120%)]"
                 :style="{ left: `${hoveredQualityInfoX}px`, top: `${hoveredQualityInfoY}px` }">
                 {{ hoveredQualityInfo }}
               </div>
             </div>
 
-            <div class="quality-legend">
-              <div v-for="band in qualityLegendBands" :key="`legend-${band.key}`" class="quality-legend-item">
-                <span class="quality-dot" :style="{ backgroundColor: qualityBandColors[band.key] }"></span>
+            <div class="quality-legend flex w-full flex-nowrap items-center justify-center gap-3 overflow-x-auto whitespace-nowrap pb-0.5 max-[900px]:justify-start">
+              <div v-for="band in qualityLegendBands" :key="`legend-${band.key}`"
+                class="quality-legend-item flex flex-none items-center gap-[5px] text-[0.75rem] text-slate-700">
+                <span class="quality-dot inline-block h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: qualityBandColors[band.key] }"></span>
                 <span>{{ band.label }} ({{ band.count }}, {{ band.share.toFixed(1) }}%)</span>
               </div>
             </div>
@@ -2282,900 +2391,3 @@ const bubbleChartSvgStyle = computed(() => ({
   height: `${Math.max(280, Number(bubbleChart.value?.height || 280))}px`,
 }));
 </script>
-
-<style scoped>
-.metrics-dashboard {
-  --dash-surface: #ffffff;
-  --dash-surface-soft: #f8fbf9;
-  --dash-border: #d5e3d9;
-  --dash-primary: #166534;
-  --dash-gold: #f1c259;
-  --dash-text: #0f172a;
-  --dash-muted: #5b6572;
-  margin-bottom: 16px;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.dash-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #e1e9e3;
-}
-
-.dash-header h4 {
-  margin: 0;
-  font-size: 1.08rem;
-  color: var(--dash-primary);
-  font-weight: 800;
-}
-
-.dash-header-actions {
-  display: inline-flex;
-  align-items: center;
-}
-
-.dashboard-export-zip-btn {
-  min-height: 34px;
-  border: 1px solid #cfdcd4;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #166534;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 10px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.dashboard-export-zip-btn:hover:not(:disabled) {
-  border-color: #166534;
-  background: #eef7f1;
-}
-
-.dashboard-export-zip-btn:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
-.dashboard-export-zip-btn i {
-  font-size: 16px;
-  line-height: 1;
-}
-
-.kpi-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.kpi-card {
-  border: 1px solid #d7e3db;
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 12px 14px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-  cursor: default;
-  position: relative;
-  z-index: 1;
-  transform-origin: center center;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
-}
-
-.kpi-card:hover,
-.kpi-card:focus-within {
-  transform: scale(1.02);
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
-}
-
-.kpi-tooltip {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 8px);
-  min-width: 230px;
-  max-width: 300px;
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.94);
-  color: #ffffff;
-  font-size: 0.74rem;
-  line-height: 1.35;
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.25);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-3px);
-  transition: opacity 0.05s ease, transform 0.05s ease;
-  z-index: 40;
-}
-
-.kpi-card:hover .kpi-tooltip,
-.kpi-card:focus-within .kpi-tooltip {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.kpi-label {
-  margin: 0 0 6px;
-  color: var(--dash-muted);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.kpi-value {
-  margin: 0;
-  color: var(--dash-text);
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.control-panel {
-  border: 1px solid #d7e3db;
-  border-radius: 12px;
-  background: #f8fbf9;
-  padding: 12px;
-  margin-bottom: 14px;
-}
-
-.controls-grid {
-  display: grid;
-  grid-template-columns:
-    minmax(320px, 2.35fr) minmax(170px, 1fr) minmax(160px, 0.95fr) minmax(160px, 0.95fr) minmax(150px, 0.9fr);
-  gap: 12px;
-  align-items: start;
-}
-
-.control-export .dashboard-export-zip-btn.inline-control-btn {
-  width: 100%;
-  height: 38px;
-  min-height: 38px;
-  justify-content: center;
-}
-
-.distribution-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: stretch;
-}
-
-.primary-chart-card {
-  grid-column: 1 / -1;
-}
-
-.intent-search-control {
-  min-width: 0;
-}
-
-.intent-search-box {
-  position: relative;
-  width: 100%;
-}
-
-.control .intent-search-box input {
-  padding-left: 34px;
-  padding-right: 34px;
-}
-
-.intent-search-icon {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #6b7280;
-  font-size: 17px;
-  line-height: 1;
-  pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.intent-search-icon i {
-  font-size: inherit;
-  line-height: 1;
-}
-
-.intent-search-clear {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
-  border: none;
-  background: transparent;
-  border-radius: 999px;
-  color: #6b7280;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.intent-search-clear:hover {
-  background: #eef2f7;
-  color: #374151;
-}
-
-.intent-suggestion-list {
-  list-style: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  margin: 0;
-  padding: 6px;
-  border: 1px solid #d7e3db;
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.1);
-  z-index: 15;
-  max-height: 300px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #9ca3af transparent;
-}
-
-.intent-suggestion-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.intent-suggestion-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.intent-suggestion-list::-webkit-scrollbar-thumb {
-  background: #9ca3af;
-  border-radius: 999px;
-}
-
-.intent-suggestion-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.intent-suggestion-item:hover,
-.intent-suggestion-item.active {
-  background: #eaf6ee;
-}
-
-.intent-suggestion-label {
-  color: #1f2937;
-  font-size: 0.88rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.intent-suggestion-meta {
-  color: #6b7280;
-  font-size: 0.76rem;
-  white-space: nowrap;
-}
-
-.control {
-  min-width: 0;
-  display: grid;
-  grid-template-rows: 24px 38px;
-  gap: 6px;
-}
-
-.control label {
-  margin: 0;
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.77rem;
-  color: var(--dash-muted);
-  font-weight: 600;
-}
-
-.metric-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 24px;
-}
-
-.metric-mode-toggle {
-  border: 1px solid #cfdcd4;
-  background: #ffffff;
-  color: #4b5563;
-  border-radius: 999px;
-  min-height: 24px;
-  padding: 0 10px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  line-height: 1;
-}
-
-.metric-mode-toggle.active {
-  background: #166534;
-  color: #ffffff;
-  border-color: #166534;
-}
-
-.control input,
-.control select {
-  width: 100%;
-  height: 38px;
-  border: 1px solid #cfdcd4;
-  border-radius: 8px;
-  padding: 0 11px;
-  font-size: 0.9rem;
-  color: var(--dash-text);
-  background: #fff;
-  box-sizing: border-box;
-}
-
-.control input:focus,
-.control select:focus {
-  outline: none;
-  border-color: var(--dash-primary);
-  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.13);
-}
-
-.metric-select-dropdown {
-  position: relative;
-  width: 100%;
-}
-
-.metric-select-trigger {
-  width: 100%;
-  height: 38px;
-  border: 1px solid #cfdcd4;
-  border-radius: 8px;
-  background: #fff;
-  color: var(--dash-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 10px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  box-sizing: border-box;
-}
-
-.metric-select-trigger.open {
-  border-color: var(--dash-primary);
-  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.13);
-}
-
-.metric-chip-list {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-}
-
-.metric-chip-list::-webkit-scrollbar {
-  height: 4px;
-}
-
-.metric-chip-list::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 999px;
-}
-
-.metric-single-label {
-  font-size: 0.9rem;
-  font-weight: 400;
-  color: #1f2937;
-  white-space: nowrap;
-}
-
-.metric-select-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  border: 1px solid #d7e3db;
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.1);
-  padding: 6px;
-  z-index: 18;
-}
-
-.metric-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: none;
-  flex: 0 0 auto;
-  border: 1px solid #d7e3db;
-  background: #f8fbf9;
-  color: #1f2937;
-  border-radius: 999px;
-  padding: 2px 6px 2px 8px;
-}
-
-.metric-chip-label {
-  font-size: 0.76rem;
-  white-space: nowrap;
-}
-
-.metric-chip-remove {
-  width: 16px;
-  height: 16px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: #6b7280;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-}
-
-.metric-chip-remove:hover {
-  background: #e2e8f0;
-  color: #1f2937;
-}
-
-.metric-chip-remove i {
-  font-size: 12px;
-  line-height: 1;
-}
-
-.metric-trigger-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  padding-top: 1px;
-}
-
-.metric-select-option {
-  width: 100%;
-  border: none;
-  background: transparent;
-  border-radius: 8px;
-  padding: 7px 10px;
-  text-align: left;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: #1f2937;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.metric-select-option:hover {
-  background: #eaf6ee;
-}
-
-.metric-select-option:disabled,
-.metric-select-option.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background: transparent;
-}
-
-.metric-select-option[aria-selected="true"] {
-  background: #f1f8f4;
-}
-
-.option-check {
-  opacity: 0;
-  color: var(--dash-primary);
-  font-size: 16px;
-}
-
-.option-check.visible {
-  opacity: 1;
-}
-
-.filter-select-dropdown {
-  position: relative;
-  width: 100%;
-}
-
-.filter-select-trigger {
-  width: 100%;
-  height: 38px;
-  border: 1px solid #cfdcd4;
-  border-radius: 8px;
-  background: #fff;
-  color: var(--dash-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 11px;
-  font-size: 0.88rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.filter-select-trigger:disabled,
-.filter-select-trigger.disabled {
-  background: #f3f4f6;
-  border-color: #d1d5db;
-  color: #9ca3af;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-.filter-select-trigger.open {
-  border-color: var(--dash-primary);
-  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.13);
-}
-
-.filter-select-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  border: 1px solid #d7e3db;
-  border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.1);
-  padding: 6px;
-  z-index: 18;
-}
-
-.filter-select-option {
-  width: 100%;
-  border: none;
-  background: transparent;
-  border-radius: 8px;
-  padding: 7px 10px;
-  text-align: left;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: #1f2937;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.filter-select-option:hover {
-  background: #eaf6ee;
-}
-
-.filter-select-option[aria-selected="true"] {
-  background: #f1f8f4;
-}
-
-.chart-card {
-  border: 1px solid #d7e3db;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-  overflow: visible;
-}
-
-.quality-distribution-card {
-  overflow: visible;
-}
-
-.chart-card-header {
-  padding: 11px 14px 8px;
-  border-bottom: 1px solid #e7eee9;
-  background: #f8fbf9;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.chart-card-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.chart-card-header h5 {
-  margin: 0;
-  color: #14532d;
-  font-size: 0.93rem;
-}
-
-.chart-export-button {
-  width: 32px;
-  height: 32px;
-  border: 1px solid #cfdcd4;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #166534;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.chart-export-button:hover {
-  border-color: #166534;
-  background: #eef7f1;
-}
-
-.chart-export-button i {
-  font-size: 16px;
-  line-height: 1;
-}
-
-.chart-export-button[data-tooltip]:hover::after,
-.chart-export-button[data-tooltip]:focus-visible::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%);
-  background: #111827;
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  padding: 6px 8px;
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 80;
-}
-
-.metric-series-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.metric-series-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.75rem;
-  color: #334155;
-}
-
-.metric-series-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  display: inline-block;
-}
-
-.chart-wrapper {
-  min-height: 0;
-  padding: 8px 10px 8px;
-  position: relative;
-  overflow-x: auto;
-  overflow-y: visible;
-}
-
-.metrics-chart-svg {
-  display: block;
-}
-
-.bubble-chart-svg {
-  min-width: 560px;
-}
-
-.chart-axis {
-  stroke: #8ea292;
-  stroke-width: 1;
-}
-
-.chart-gridline {
-  stroke: #e8efea;
-  stroke-width: 1;
-}
-
-.chart-gridline-vertical {
-  stroke-dasharray: 3 3;
-}
-
-.chart-y-tick {
-  font-size: 9px;
-  fill: #6b7280;
-}
-
-.chart-bar {
-  cursor: pointer;
-  transition: opacity 0.18s ease;
-}
-
-.chart-bar:hover {
-  opacity: 0.82;
-}
-
-.bubble-point {
-  cursor: pointer;
-  opacity: 0.85;
-  stroke: #ffffff;
-  stroke-width: 1;
-  transform-origin: center center;
-  transform-box: fill-box;
-  transition: transform 0.08s ease, opacity 0.08s ease;
-}
-
-.bubble-point:hover {
-  opacity: 1;
-  transform: scale(1.28);
-  stroke-width: 1.6;
-}
-
-.chart-tick {
-  font-size: 10px;
-  fill: #4b5563;
-  text-anchor: middle;
-}
-
-.chart-tick-small {
-  font-size: 8px;
-}
-
-.chart-hover-popup {
-  position: fixed;
-  transform: translate(-50%, -120%);
-  background: rgba(15, 23, 42, 0.92);
-  color: #ffffff;
-  border-radius: 8px;
-  padding: 5px 8px;
-  font-size: 0.72rem;
-  line-height: 1.25;
-  white-space: pre-line;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
-  pointer-events: none;
-  z-index: 5;
-}
-
-.quality-wrap {
-  padding: 12px;
-}
-
-.quality-pie-layout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.quality-pie-frame {
-  width: 200px;
-  height: 200px;
-  position: relative;
-}
-
-.quality-pie-chart {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.quality-pie-segment {
-  cursor: pointer;
-  transition: transform 0.14s ease-in-out, opacity 0.08s ease-in-out, filter 0.08s ease-in-out;
-  transform-origin: center center;
-  transform-box: fill-box;
-}
-
-.quality-pie-segment:hover {
-  transform: translate(var(--slice-dx, 0px), var(--slice-dy, 0px)) scale(1.06);
-  filter: brightness(1.05);
-  opacity: 1;
-}
-
-.quality-hover-popup {
-  position: fixed;
-  transform: translate(-50%, -120%);
-  background: rgba(15, 23, 42, 0.92);
-  color: #ffffff;
-  border-radius: 8px;
-  padding: 5px 8px;
-  font-size: 0.72rem;
-  line-height: 1.25;
-  white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
-  pointer-events: none;
-  z-index: 5;
-}
-
-.quality-legend {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  white-space: nowrap;
-  padding-bottom: 2px;
-}
-
-.quality-legend-item {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.75rem;
-  flex: 0 0 auto;
-  color: #334155;
-}
-
-.quality-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  display: inline-block;
-}
-
-@media (max-width: 1200px) {
-  .kpi-row {
-    grid-template-columns: repeat(3, minmax(120px, 1fr));
-  }
-
-  .controls-grid {
-    grid-template-columns: repeat(2, minmax(150px, 1fr));
-  }
-
-  .intent-search-control {
-    grid-column: span 2;
-  }
-}
-
-@media (max-width: 900px) {
-  .kpi-row {
-    grid-template-columns: repeat(2, minmax(120px, 1fr));
-  }
-
-  .distribution-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .quality-pie-layout {
-    align-items: flex-start;
-  }
-
-  .quality-legend {
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 680px) {
-  .dash-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .kpi-row,
-  .controls-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .intent-search-control {
-    grid-column: auto;
-  }
-}
-</style>

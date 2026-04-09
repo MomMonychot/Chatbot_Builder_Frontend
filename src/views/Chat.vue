@@ -3,18 +3,16 @@
   <AppShell>
     <main class="chat-stage">
       <div class="page-header chat-page-header">
-        <div class="page-title-with-info">
-          <h1>Chat</h1>
-          <PageTitleInfo
-            aria-label="Chat page information"
-            title="Chat"
-            :lines="[
-              'Select dataset first, then model and version before sending a message.',
-              'Use New chat to start a clean conversation.',
-              'History panel supports rename, delete, and restore.',
-            ]"
-          />
-        </div>
+        <AppPageTitle
+          title="Chat"
+          info-aria-label="Chat page information"
+          info-title="Chat"
+          :info-lines="[
+            'Select dataset first, then model and version before sending a message.',
+            'Use New chat to start a clean conversation.',
+            'History panel supports rename, delete, and restore.',
+          ]"
+        />
         <div class="chat-header-controls">
           <button
             type="button"
@@ -310,7 +308,7 @@ import AppShell from "../components/AppShell.vue";
 import ChatMessageList from "../components/chat/ChatMessageList.vue";
 import ChatPromptComposer from "../components/chat/ChatPromptComposer.vue";
 import HistoryItemCard from "../components/chat/HistoryItemCard.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
+import AppPageTitle from "../components/ui/AppPageTitle.vue";
 import {
   fetchDatasetsApi,
   clearChatHistoryApi,

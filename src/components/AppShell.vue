@@ -1,30 +1,44 @@
 <!-- File: src/components/AppShell.vue | Purpose: AppShell reusable UI component. -->
 <template>
-  <section class="fsa-shell">
-    <header class="shell-page-header">
-      <div class="header-brand">
-        <img src="/logo.png" alt="FSA logo" class="sidebar-logo" />
+  <section
+    class="box-border flex h-screen flex-col overflow-hidden bg-[linear-gradient(150deg,var(--shell-bg-start),var(--shell-bg-end))] p-2.5 max-[768px]:p-2"
+  >
+    <header
+      class="mb-2.5 grid grid-cols-[70px_minmax(0,1fr)] items-center gap-0 max-[980px]:mb-1.5 max-[980px]:grid-cols-[56px_minmax(0,1fr)] max-[980px]:gap-2 max-[768px]:mb-1 max-[768px]:grid-cols-[52px_minmax(0,1fr)]"
+    >
+      <div
+        class="flex w-[70px] items-center justify-start px-2.5 py-0 max-[980px]:w-auto max-[980px]:justify-center max-[980px]:pr-1.5 max-[980px]:pl-0 max-[768px]:w-[52px] max-[768px]:justify-start max-[768px]:p-0"
+      >
+        <img
+          src="/logo.png"
+          alt="FSA logo"
+          class="h-[50px] w-[50px] rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.15)] max-[768px]:h-[42px] max-[768px]:w-[42px]"
+        />
       </div>
 
-      <div class="top-controls">
-        <p class="header-title">
-          <span class="header-title-full"
+      <div
+        class="relative z-20 flex min-w-0 w-full items-center justify-between gap-3 max-[980px]:overflow-visible max-[768px]:w-full max-[768px]:min-w-0 max-[768px]:justify-between max-[768px]:gap-2"
+      >
+        <p
+          class="m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-['NotoSans_Regular','mef1','Arial',sans-serif] text-[clamp(1rem,2vw,1.35rem)] font-bold tracking-[0.01em] text-[#f1c259] max-[768px]:order-0 max-[768px]:max-w-[calc(100%-112px)] max-[768px]:text-[1.01rem] max-[560px]:max-w-[calc(100%-102px)]"
+        >
+          <span class="max-[768px]:hidden"
             >Fintech Center of the Secretariat General of FSA</span
           >
-          <span class="header-title-short">FinTech of FSA</span>
+          <span class="hidden max-[768px]:inline">FinTech of FSA</span>
         </p>
-        <div class="header-actions-group">
+        <div class="inline-flex shrink-0 items-center gap-2">
           <button
             type="button"
-            class="header-login-btn clean-login-btn"
+            class="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-[0.45rem] rounded-xl border border-white bg-black/15 px-[1.05rem] text-[0.95rem] font-bold leading-none text-white transition-colors duration-150 hover:border-green-50 hover:bg-black/25 max-[980px]:min-h-9 max-[980px]:px-[0.95rem] max-[980px]:text-[0.92rem] max-[980px]:gap-[0.38rem] max-[768px]:min-h-9 max-[768px]:px-[0.85rem] max-[768px]:text-[0.92rem] max-[768px]:gap-[0.38rem] max-[560px]:min-h-[34px] max-[560px]:px-[0.72rem] max-[560px]:text-[0.88rem] max-[560px]:gap-[0.34rem]"
             aria-label="Log in"
           >
             <AppIcon name="profile" size="sm" />
-            <span>Log In</span>
+            <span class="leading-none">Log In</span>
           </button>
           <button
             type="button"
-            class="mobile-login-icon-btn clean-login-icon-btn"
+            class="hidden h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-white bg-black/15 text-white hover:bg-black/25"
             aria-label="Log in"
           >
             <AppIcon name="profile" size="md" />
@@ -33,7 +47,7 @@
       </div>
     </header>
 
-    <div class="fsa-layout">
+    <div class="grid min-h-0 flex-1 grid-cols-[110px_minmax(0,1fr)] max-[980px]:grid-cols-1 max-[980px]:grid-rows-[auto_minmax(0,1fr)] max-[980px]:content-start">
       <AppSidebar :show-login="false" />
       <slot />
     </div>
@@ -49,263 +63,3 @@
 import AppSidebar from "./AppSidebar.vue";
 import AppIcon from "./ui/AppIcon.vue";
 </script>
-
-<style scoped>
-.fsa-shell {
-  --bg-green: var(--shell-bg-start);
-  --bg-green-dark: var(--shell-bg-end);
-  --panel: #ffffff;
-  --white: #f6fff9;
-  --accent: #0b995a;
-  --accent-soft: #57b774;
-  --black: #121212;
-  height: 100vh;
-  background: linear-gradient(150deg, var(--bg-green), var(--bg-green-dark));
-  box-sizing: border-box;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.shell-page-header {
-  display: grid;
-  grid-template-columns: 70px 1fr;
-  align-items: center;
-  gap: 0;
-  margin-bottom: 10px;
-}
-
-.header-brand {
-  display: flex;
-  width: 70px;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 0 10px 0;
-}
-
-.sidebar-logo {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-}
-
-.top-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  margin-left: 0;
-  min-width: 0;
-  position: relative;
-  z-index: 20;
-}
-
-.header-actions-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-
-.header-login-btn {
-  min-height: 38px;
-  padding: 0 1.05rem;
-  border: 1px solid #ffffff;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.15);
-  color: #ffffff;
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  flex: 0 0 auto;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.header-login-btn :deep(.app-icon) {
-  font-size: 1.05rem;
-}
-
-.header-login-btn:hover {
-  background: rgba(0, 0, 0, 0.24);
-  border-color: #f0fdf4;
-}
-
-.mobile-login-icon-btn {
-  display: none !important;
-  width: 38px;
-  height: 38px;
-  border: 1px solid #ffffff;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.15);
-  color: #ffffff;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  cursor: pointer;
-}
-
-.mobile-login-icon-btn :deep(.app-icon) {
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.clean-login-btn span {
-  line-height: 1;
-}
-
-.clean-login-icon-btn {
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.clean-login-icon-btn:hover {
-  background: rgba(0, 0, 0, 0.24);
-}
-
-.header-title {
-  margin: 0;
-  color: #f1c259;
-  font-size: clamp(1rem, 2vw, 1.35rem);
-  font-weight: 700;
-  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.header-title-short {
-  display: none;
-}
-
-.fsa-layout {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 110px 1fr;
-}
-
-@media (max-width: 980px) {
-  .shell-page-header {
-    grid-template-columns: 56px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-
-  .header-brand {
-    width: auto;
-    justify-content: center;
-    padding: 0 6px 0 0;
-  }
-
-  .top-controls {
-    min-width: 0;
-    overflow: visible;
-  }
-
-  .fsa-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    align-content: start;
-  }
-
-  .header-login-btn {
-    display: inline-flex;
-    min-height: 36px;
-    padding: 0 0.95rem;
-    font-size: 0.92rem;
-    gap: 0.38rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .fsa-shell {
-    padding: 8px;
-    gap: 0;
-  }
-
-  .shell-page-header {
-    grid-template-columns: 52px minmax(0, 1fr);
-    margin-bottom: 4px;
-    gap: 8px;
-    align-items: center;
-  }
-
-  .header-brand {
-    width: 52px;
-    justify-content: flex-start;
-    padding: 0;
-  }
-
-  .sidebar-logo {
-    width: 42px;
-    height: 42px;
-  }
-
-  .top-controls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    width: 100%;
-    overflow: visible;
-  }
-
-  .header-title {
-    max-width: calc(100% - 112px);
-    font-size: 1.01rem;
-    flex: 1 1 auto;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    order: 0;
-  }
-
-  .header-title-full {
-    display: none;
-  }
-
-  .header-title-short {
-    display: inline;
-  }
-
-  .header-login-btn {
-    min-height: 36px;
-    padding: 0 0.85rem;
-    font-size: 0.92rem;
-    gap: 0.38rem;
-  }
-}
-
-@media (max-width: 560px) {
-  .header-login-btn {
-    display: inline-flex;
-    min-height: 34px;
-    padding: 0 0.72rem;
-    font-size: 0.88rem;
-    gap: 0.34rem;
-  }
-
-  .header-title {
-    max-width: calc(100% - 102px);
-  }
-
-  .header-login-btn :deep(.app-icon) {
-    font-size: 0.95rem;
-  }
-}
-</style>

@@ -1,15 +1,15 @@
 <!-- File: src/components/ui/PageTitleInfo.vue | Purpose: Clickable page-title info popover. -->
 <template>
-  <div ref="rootRef" class="page-title-info-wrap" @click.stop>
+  <div ref="rootRef" class="relative inline-flex shrink-0 items-center" @click.stop>
     <button
       ref="triggerRef"
       type="button"
-      class="page-title-info-trigger"
+      class="inline-flex h-5 w-5 min-w-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
       :aria-label="ariaLabel || title || 'Page information'"
       :aria-expanded="String(isOpen)"
       @click.stop="toggleOpen"
     >
-      <AppIcon name="info" />
+      <AppIcon name="info" size="sm" />
     </button>
   </div>
 
@@ -17,14 +17,20 @@
     <div
       v-if="isOpen"
       ref="popoverRef"
-      class="page-title-info-popover"
+      class="fixed z-[1400] w-[min(320px,calc(100vw-28px))] rounded-xl border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
       :style="popoverStyle"
       role="dialog"
       aria-live="polite"
     >
-      <p class="page-title-info-popover-title">{{ title }}</p>
-      <ul class="page-title-info-popover-list">
-        <li v-for="(line, index) in normalizedLines" :key="`info-line-${index}`">{{ line }}</li>
+      <p class="mb-2 text-[0.9rem] font-bold leading-[1.3] text-slate-900">{{ title }}</p>
+      <ul class="m-0 grid gap-1 pl-[18px]">
+        <li
+          v-for="(line, index) in normalizedLines"
+          :key="`info-line-${index}`"
+          class="text-[0.83rem] leading-[1.35] text-slate-700"
+        >
+          {{ line }}
+        </li>
       </ul>
     </div>
   </Teleport>
@@ -149,70 +155,3 @@ onUnmounted(() => {
   window.removeEventListener("scroll", syncPopoverPosition, true);
 });
 </script>
-
-<style scoped>
-.page-title-info-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-}
-
-.page-title-info-trigger {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  border: none;
-  background: transparent;
-  color: #64748b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.page-title-info-trigger :deep(.app-icon) {
-  font-size: 0.98rem;
-  line-height: 1;
-}
-
-.page-title-info-trigger:hover,
-.page-title-info-trigger:focus-visible {
-  color: #166534;
-  outline: none;
-}
-
-.page-title-info-popover {
-  position: fixed;
-  z-index: 1400;
-  width: min(320px, calc(100vw - 28px));
-  border: 1px solid #d1d5db;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
-  padding: 10px 12px;
-}
-
-.page-title-info-popover-title {
-  margin: 0 0 8px;
-  color: #0f172a;
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.page-title-info-popover-list {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 4px;
-}
-
-.page-title-info-popover-list li {
-  color: #334155;
-  font-size: 0.83rem;
-  line-height: 1.35;
-}
-</style>

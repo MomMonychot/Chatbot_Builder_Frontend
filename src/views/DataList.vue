@@ -12,20 +12,21 @@
                   Back
                 </button>
               </div>
-              <h1 class="top-title datalist-inline-title page-title-with-info">
-                <span class="page-title-text" :title="dbDetail.name">{{
-                  dbDetail.name
-                }}</span>
-                <PageTitleInfo
-                  aria-label="Data list page information"
-                  title="Data List"
-                  :lines="[
-                    'Manage intent tags for the current dataset.',
-                    'Search by intent or pattern and jump to matched location.',
-                    'Use import/export for dataset content updates.',
-                  ]"
-                />
-              </h1>
+              <AppPageTitle
+                root-tag="h1"
+                root-class="top-title datalist-inline-title page-title-with-info"
+                :show-heading-element="false"
+                :wrap-title-text-in-span="true"
+                :title="dbDetail.name"
+                :title-tooltip="dbDetail.name"
+                info-aria-label="Data list page information"
+                info-title="Data List"
+                :info-lines="[
+                  'Manage intent tags for the current dataset.',
+                  'Search by intent or pattern and jump to matched location.',
+                  'Use import/export for dataset content updates.',
+                ]"
+              />
               <div class="datalist-top-actions-right">
                 <div class="datalist-import-menu" @click.stop>
                   <input
@@ -262,20 +263,19 @@
                       {{ tag }}
                     </td>
                     <td class="table-actions">
-                      <button
-                        class="model-action-button"
+                      <AppIconActionButton
+                        icon="edit"
+                        :icon-only="false"
                         @click="openTagModal(dbName, tag)"
                         :aria-label="`Edit ${tag}`"
-                      >
-                        <AppIcon name="edit" />
-                      </button>
-                      <button
-                        class="model-action-button delete"
+                      />
+                      <AppIconActionButton
+                        icon="delete"
+                        :icon-only="false"
+                        variant="delete"
                         @click="handleDeleteTag(tag)"
                         :aria-label="`Delete ${tag}`"
-                      >
-                        <AppIcon name="delete" />
-                      </button>
+                      />
                     </td>
                   </tr>
                   <tr v-if="paginatedTags.length === 0">
@@ -340,7 +340,8 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
+import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
+import AppPageTitle from "../components/ui/AppPageTitle.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import {
   deleteDatasetIntentByTagApi,

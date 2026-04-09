@@ -62,6 +62,10 @@
   overflow: hidden;
 }
 
+.training-create-page-section {
+  margin: 0 0 1rem;
+}
+
 .training-jobs-head {
   display: flex;
   align-items: center;
@@ -97,6 +101,15 @@
 
 .training-jobs-table-wrap::-webkit-scrollbar {
   display: none;
+}
+
+.empty-training-jobs-message {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-top: 1px solid #e5e7eb;
+  color: #64748b;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 .training-jobs-table {
@@ -960,6 +973,22 @@
   overflow-y: auto;
   z-index: 2000;
 }
+
+.training-config-page {
+  position: relative;
+  width: 100%;
+}
+
+.training-config-page .modal-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
 .modal-content {
   background-color: white;
   border-radius: 0.5rem;
@@ -1505,6 +1534,11 @@
   min-width: 0;
   flex: 1;
   flex-shrink: 0;
+}
+
+.training-create-header-controls {
+  justify-content: flex-end;
+  flex: 0 0 auto;
 }
 
 .header-controls-toggle {

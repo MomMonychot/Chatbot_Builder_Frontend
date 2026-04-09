@@ -10,18 +10,16 @@
           class="page-header dataset-page-header"
           :class="{ 'filters-hidden': !isHeaderControlsVisible }"
         >
-          <div class="page-title-with-info">
-            <h1>Dataset</h1>
-            <PageTitleInfo
-              aria-label="Dataset page information"
-              title="Dataset"
-              :lines="[
-                'Create, duplicate, import, export, and delete datasets.',
-                'Search mode supports dataset, intent, and pattern.',
-                'Press Enter or click a suggestion to jump directly.',
-              ]"
-            />
-          </div>
+          <AppPageTitle
+            title="Dataset"
+            info-aria-label="Dataset page information"
+            info-title="Dataset"
+            :info-lines="[
+              'Create, duplicate, import, export, and delete datasets.',
+              'Search mode supports dataset, intent, and pattern.',
+              'Press Enter or click a suggestion to jump directly.',
+            ]"
+          />
           <div class="btn-container">
             <div
               v-show="isHeaderControlsVisible"
@@ -289,47 +287,44 @@
                 </p>
                 <div class="card-actions">
                   <!-- edit -->
-                  <button
-                    class="model-action-button icon-only-button"
+                  <AppIconActionButton
+                    icon="edit"
                     aria-label="Edit dataset"
-                    data-tooltip="Edit"
+                    tooltip="Edit"
                     @click.stop="openEditModal(data)"
-                  >
-                    <AppIcon name="edit" />
-                  </button>
+                  />
                   <!-- delete -->
-                  <button
-                    class="model-action-button delete icon-only-button"
+                  <AppIconActionButton
+                    icon="delete"
+                    variant="delete"
                     aria-label="Delete dataset"
-                    data-tooltip="Delete"
+                    tooltip="Delete"
                     @click.stop="handleDeleteDataset(data.name)"
-                  >
-                    <AppIcon name="delete" />
-                  </button>
-                  <button
-                    class="model-action-button action icon-only-button"
+                  />
+                  <AppIconActionButton
+                    icon="duplicate"
+                    variant="action"
                     aria-label="Duplicate dataset"
-                    data-tooltip="Duplicate"
+                    tooltip="Duplicate"
                     @click.stop="handleDuplicateDataset(data.name)"
-                  >
-                    <AppIcon name="duplicate" />
-                  </button>
+                  />
                   <div class="file-menu-wrapper export-menu" @click.stop>
-                    <button
-                      :class="[
-                        'model-action-button action menu-toggle icon-only-button export-trigger',
+                    <AppIconActionButton
+                      icon="export"
+                      variant="action"
+                      :menu-toggle="true"
+                      :extra-class="[
+                        'export-trigger',
                         {
                           'tooltip-hidden':
                             activeExportMenuKey === getDatasetFormatKey(data),
                         },
                       ]"
                       aria-label="Export dataset"
-                      data-tooltip="Export"
+                      tooltip="Export"
                       :disabled="isImporting || isExporting"
                       @click.stop="toggleExportMenu(getDatasetFormatKey(data))"
-                    >
-                      <AppIcon name="export" />
-                    </button>
+                    />
                     <div
                       v-if="activeExportMenuKey === getDatasetFormatKey(data)"
                       class="file-menu"
@@ -426,6 +421,8 @@ import { useRouter } from "vue-router";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
+import AppPageTitle from "../components/ui/AppPageTitle.vue";
 import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";

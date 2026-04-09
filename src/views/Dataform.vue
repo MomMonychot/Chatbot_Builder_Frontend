@@ -22,20 +22,20 @@
                   <AppIcon name="search" />
                 </button>
               </div>
-              <h1 class="top-title dataform-inline-title page-title-with-info">
-                <span class="page-title-text">{{
-                  isEditMode ? "Edit Intent" : "Add New Intent"
-                }}</span>
-                <PageTitleInfo
-                  aria-label="Data form page information"
-                  title="Data Form"
-                  :lines="[
-                    'Edit one intent: tag, context set/filter, and patterns.',
-                    'Switch response type between static and dynamic.',
-                    'Use quick presets and pattern search to work faster.',
-                  ]"
-                />
-              </h1>
+              <AppPageTitle
+                root-tag="h1"
+                root-class="top-title dataform-inline-title page-title-with-info"
+                :show-heading-element="false"
+                :wrap-title-text-in-span="true"
+                :title="isEditMode ? 'Edit Intent' : 'Add New Intent'"
+                info-aria-label="Data form page information"
+                info-title="Data Form"
+                :info-lines="[
+                  'Edit one intent: tag, context set/filter, and patterns.',
+                  'Switch response type between static and dynamic.',
+                  'Use quick presets and pattern search to work faster.',
+                ]"
+              />
               <div class="dataform-top-actions-right">
                 <button
                   class="dataform-header-action-button dataform-header-action-button--secondary"
@@ -572,7 +572,7 @@ import { useRoute, useRouter } from "vue-router";
 import TiptapEditor from "../components/ui/TiptapEditor.vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
+import AppPageTitle from "../components/ui/AppPageTitle.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import {

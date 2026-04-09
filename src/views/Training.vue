@@ -7,20 +7,35 @@
           class="page-header training-header"
           :class="{ 'filters-hidden': !isHeaderControlsVisible }"
         >
-          <div class="page-title-with-info">
-            <h1>Training Models</h1>
-            <PageTitleInfo
-              aria-label="Training page information"
-              title="Training"
-              :lines="[
-                'Start new training for a selected dataset and model type.',
-                'Use search and filter to find trained models quickly.',
-                'Training information section tracks running/completed jobs.',
-              ]"
-            />
-          </div>
+          <AppPageTitle
+            :title="trainingPageTitle"
+            info-aria-label="Training page information"
+            info-title="Training"
+            :info-lines="[
+              'Start new training for a selected dataset and model type.',
+              'Use search and filter to find trained models quickly.',
+              'Training information section tracks running/completed jobs.',
+            ]"
+          />
           <div class="header-action-slot">
-            <div v-show="isHeaderControlsVisible" class="header-controls-group">
+            <div
+              v-if="isTrainingCreatePage"
+              class="header-controls-group training-create-header-controls"
+            >
+              <button
+                type="button"
+                class="secondary-action-button"
+                :disabled="isStartingTraining"
+                @click="closeModal"
+              >
+                Back to Training
+              </button>
+            </div>
+            <div
+              v-else
+              v-show="isHeaderControlsVisible"
+              class="header-controls-group"
+            >
               <div class="header-search training-search-box">
                 <div class="training-search-controls-wrap">
                   <div class="training-search-controls">
@@ -142,7 +157,7 @@
               </button>
             </div>
             <PageTitleInfo
-              v-if="!isHeaderControlsVisible"
+              v-if="!isTrainingCreatePage && !isHeaderControlsVisible"
               class="header-controls-hidden-info"
               aria-label="Hidden header controls information"
               title="Controls hidden"
@@ -152,6 +167,7 @@
               ]"
             />
             <button
+              v-if="!isTrainingCreatePage"
               type="button"
               class="header-controls-toggle"
               :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
@@ -178,6 +194,7 @@
         <div class="content-wrapper">
           <div class="training-page">
             <section
+              v-if="!isTrainingCreatePage"
               class="trained-models-inline-section"
               aria-label="Trained models"
             >
@@ -332,31 +349,27 @@
                           {{ new Date(model.updated_at).toLocaleString() }}
                         </p>
                         <div class="trained-model-actions">
-                          <button
-                            type="button"
-                            class="model-action-button action icon-only-button"
+                          <AppIconActionButton
+                            icon="chat"
+                            variant="action"
                             @click.stop="goToChatWithModel(model)"
-                            @keydown.enter.stop
-                            @keydown.space.stop
+                            @keydown-enter.stop
+                            @keydown-space.stop
                             aria-label="Open in chat"
-                            data-tooltip="Chat"
-                          >
-                            <AppIcon name="chat" />
-                          </button>
-                          <button
-                            type="button"
-                            class="model-action-button delete icon-only-button"
+                            tooltip="Chat"
+                          />
+                          <AppIconActionButton
+                            icon="delete"
+                            variant="delete"
                             :disabled="
                               deletingModelId === resolveModelId(model)
                             "
                             @click.stop="deleteModel(model)"
-                            @keydown.enter.stop
-                            @keydown.space.stop
+                            @keydown-enter.stop
+                            @keydown-space.stop
                             aria-label="Delete model"
-                            data-tooltip="Delete"
-                          >
-                            <AppIcon name="delete" />
-                          </button>
+                            tooltip="Delete"
+                          />
                         </div>
                       </article>
                     </div>
@@ -469,31 +482,27 @@
                           {{ new Date(model.updated_at).toLocaleString() }}
                         </p>
                         <div class="trained-model-actions">
-                          <button
-                            type="button"
-                            class="model-action-button action icon-only-button"
+                          <AppIconActionButton
+                            icon="chat"
+                            variant="action"
                             @click.stop="goToChatWithModel(model)"
-                            @keydown.enter.stop
-                            @keydown.space.stop
+                            @keydown-enter.stop
+                            @keydown-space.stop
                             aria-label="Open in chat"
-                            data-tooltip="Chat"
-                          >
-                            <AppIcon name="chat" />
-                          </button>
-                          <button
-                            type="button"
-                            class="model-action-button delete icon-only-button"
+                            tooltip="Chat"
+                          />
+                          <AppIconActionButton
+                            icon="delete"
+                            variant="delete"
                             :disabled="
                               deletingModelId === resolveModelId(model)
                             "
                             @click.stop="deleteModel(model)"
-                            @keydown.enter.stop
-                            @keydown.space.stop
+                            @keydown-enter.stop
+                            @keydown-space.stop
                             aria-label="Delete model"
-                            data-tooltip="Delete"
-                          >
-                            <AppIcon name="delete" />
-                          </button>
+                            tooltip="Delete"
+                          />
                         </div>
                       </article>
                     </div>
@@ -503,7 +512,39 @@
             </section>
 
             <section
-              v-if="trainingJobs.length > 0"
+              v-if="isTrainingCreatePage"
+              class="training-create-page-section"
+              aria-label="Start new model training"
+            >
+              <TrainingConfigModal
+                :visible="showModal"
+                :as-page="true"
+                :model-name="modelName"
+                :selected-training-model="selectedTrainingModel"
+                :selected-dataset="selectedDataset"
+                :datasets="datasets"
+                :training-config="trainingConfig"
+                :training-model-options="trainingModelOptions"
+                :show-advanced-training-config="showAdvancedTrainingConfig"
+                :is-config-defaults-loading="isTrainingConfigPresetsLoading"
+                :is-starting="isStartingTraining"
+                @close="closeModal"
+                @start="startTraining"
+                @model-name-input="handleModelNameInput"
+                @model-change="handleTrainingModelChange"
+                @update:model-name="modelName = $event"
+                @update:selected-training-model="
+                  selectedTrainingModel = $event
+                "
+                @update:selected-dataset="handleTrainingDatasetChange"
+                @update:show-advanced-training-config="
+                  showAdvancedTrainingConfig = $event
+                "
+              />
+            </section>
+
+            <section
+              v-if="isTrainingCreatePage"
               class="training-jobs-section"
               aria-label="Training jobs"
             >
@@ -567,7 +608,15 @@
               </div>
 
               <div
-                v-if="!isTrainingInfoHidden"
+                v-if="!isTrainingInfoHidden && trainingJobs.length === 0"
+                class="empty-training-jobs-message"
+              >
+                No training history yet. Start a model training to track
+                progress here.
+              </div>
+
+              <div
+                v-else-if="!isTrainingInfoHidden"
                 id="training-info-content"
                 class="training-jobs-table-wrap"
               >
@@ -767,29 +816,6 @@
                 </table>
               </div>
             </section>
-
-            <TrainingConfigModal
-              :visible="showModal"
-              :model-name="modelName"
-              :selected-training-model="selectedTrainingModel"
-              :selected-dataset="selectedDataset"
-              :datasets="datasets"
-              :training-config="trainingConfig"
-              :training-model-options="trainingModelOptions"
-              :show-advanced-training-config="showAdvancedTrainingConfig"
-              :is-config-defaults-loading="isTrainingConfigPresetsLoading"
-              :is-starting="isStartingTraining"
-              @close="closeModal"
-              @start="startTraining"
-              @model-name-input="handleModelNameInput"
-              @model-change="handleTrainingModelChange"
-              @update:model-name="modelName = $event"
-              @update:selected-training-model="selectedTrainingModel = $event"
-              @update:selected-dataset="handleTrainingDatasetChange"
-              @update:show-advanced-training-config="
-                showAdvancedTrainingConfig = $event
-              "
-            />
           </div>
         </div>
       </div>
@@ -804,11 +830,13 @@
  * Created for: Manage end-to-end training lifecycle and persist training/recent-use state.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import TrainingConfigModal from "../components/training/TrainingConfigModal.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
+import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
+import AppPageTitle from "../components/ui/AppPageTitle.vue";
 import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import {
   clearTrainingJobsApi,
@@ -872,9 +900,11 @@ import {
 } from "../composables/trainingJobUtils";
 // MAX_RECENTLY_USED_MODELS: Local state/helper used by this page.
 const MAX_RECENTLY_USED_MODELS = 20;
+const TRAINING_NEW_ROUTE_NAME = "trainingNew";
 
 // router: Router instance used for navigation actions.
 const router = useRouter();
+const route = useRoute();
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog } = useAppDialog();
 
@@ -941,6 +971,11 @@ const isRecentlyUsedHidden = ref(false);
 const isTrainingInfoHidden = ref(false);
 // TRAINING_HEADER_CONTROLS_VISIBILITY_KEY: Storage key for persisted header controls visibility.
 const TRAINING_HEADER_CONTROLS_VISIBILITY_KEY = "trainingHeaderControlsVisible";
+
+const isTrainingCreatePage = computed(() => route.name === TRAINING_NEW_ROUTE_NAME);
+const trainingPageTitle = computed(() =>
+  isTrainingCreatePage.value ? "Train New Model" : "Training Models",
+);
 
 // Select options for training model family and trained-model filter.
 const trainingModelOptions = [
@@ -1278,7 +1313,7 @@ const recentlyUsedTotalCount = computed(
 );
 
 // Training information table metadata and ordering.
-const trainingJobsSectionTitle = "Training Information";
+const trainingJobsSectionTitle = "Training History";
 
 // orderedTrainingJobs: Computed value derived from reactive state.
 const orderedTrainingJobs = computed(() => {
@@ -2066,6 +2101,18 @@ onMounted(async () => {
   fetchTrainingConfigPresets();
   fetchTrainedModels();
   fetchDatasets();
+
+  if (isTrainingCreatePage.value) {
+    prepareTrainingFormForNewSession();
+  }
+});
+
+watch(isTrainingCreatePage, (isCreatePage) => {
+  if (isCreatePage) {
+    prepareTrainingFormForNewSession();
+    return;
+  }
+  showModal.value = false;
 });
 
 watch([trainedModels, datasets], () => {
@@ -2090,7 +2137,17 @@ function applyTrainingModelPreset(modelFamily, shouldAutoName = true) {
 }
 
 // openTrainingModal: Function handling page workflow.
-function openTrainingModal() {
+function resetTrainingFormState() {
+  modelName.value = "";
+  selectedDataset.value = "";
+  selectedTrainingModel.value = MODEL_TYPE_SGD;
+  showAdvancedTrainingConfig.value = false;
+  trainingConfig.value = cloneTrainingPreset(MODEL_TYPE_SGD);
+  isModelNameDirty.value = false;
+  autoGeneratedModelName.value = "";
+}
+
+function prepareTrainingFormForNewSession() {
   if (
     !isTrainingConfigPresetsReady.value &&
     !isTrainingConfigPresetsLoading.value
@@ -2098,11 +2155,18 @@ function openTrainingModal() {
     fetchTrainingConfigPresets();
   }
   showModal.value = true;
-  selectedDataset.value = "";
-  selectedTrainingModel.value = MODEL_TYPE_SGD;
-  showAdvancedTrainingConfig.value = false;
+  resetTrainingFormState();
   applyTrainingModelPreset(MODEL_TYPE_SGD, true);
   hydrateVisibleModalTrainingConfigIfNeeded();
+}
+
+// openTrainingModal: Function handling page workflow.
+function openTrainingModal() {
+  if (!isTrainingCreatePage.value) {
+    router.push({ name: TRAINING_NEW_ROUTE_NAME });
+    return;
+  }
+  prepareTrainingFormForNewSession();
 }
 
 // handleModelNameInput: Function handling page workflow.
@@ -2127,14 +2191,14 @@ function closeModal(force = false) {
   if (isStartingTraining.value && !force) {
     return;
   }
+  if (isTrainingCreatePage.value) {
+    resetTrainingFormState();
+    showModal.value = false;
+    router.push({ name: "training" });
+    return;
+  }
   showModal.value = false;
-  modelName.value = "";
-  selectedDataset.value = "";
-  selectedTrainingModel.value = MODEL_TYPE_SGD;
-  showAdvancedTrainingConfig.value = false;
-  trainingConfig.value = cloneTrainingPreset(MODEL_TYPE_SGD);
-  isModelNameDirty.value = false;
-  autoGeneratedModelName.value = "";
+  resetTrainingFormState();
 }
 
 // startTraining: Async function handling page workflow.
@@ -2229,7 +2293,13 @@ async function startTraining() {
       modelName: safeModelName,
       datasetName: dataset.name,
     });
-    closeModal(true);
+    if (isTrainingCreatePage.value) {
+      resetTrainingFormState();
+      showModal.value = true;
+      hydrateVisibleModalTrainingConfigIfNeeded();
+    } else {
+      closeModal(true);
+    }
 
     try {
       const response = await startTrainingApi(requestPayload);

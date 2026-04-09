@@ -12,20 +12,21 @@
                   Back
                 </button>
               </div>
-              <h1 class="top-title model-inline-title page-title-with-info">
-                <span class="page-title-text" :title="modelPageTitle">{{
-                  modelPageTitle
-                }}</span>
-                <PageTitleInfo
-                  aria-label="Model page information"
-                  title="Model"
-                  :lines="[
-                    'Inspect model details, configuration, and source dataset.',
-                    'Review performance dashboard and matrix data.',
-                    'Export report tables and chart images.',
-                  ]"
-                />
-              </h1>
+              <AppPageTitle
+                root-tag="h1"
+                root-class="top-title model-inline-title page-title-with-info"
+                :show-heading-element="false"
+                :wrap-title-text-in-span="true"
+                :title="modelPageTitle"
+                :title-tooltip="modelPageTitle"
+                info-aria-label="Model page information"
+                info-title="Model"
+                :info-lines="[
+                  'Inspect model details, configuration, and source dataset.',
+                  'Review performance dashboard and matrix data.',
+                  'Export report tables and chart images.',
+                ]"
+              />
               <div class="model-top-actions-right"></div>
             </div>
             <div v-if="isLoading">
@@ -42,23 +43,21 @@
                   <div class="model-details-header">
                     <h3>Model Details:</h3>
                     <div class="model-header-actions">
-                      <button
-                        class="model-action-button action icon-only-button"
+                      <AppIconActionButton
+                        icon="chat"
+                        variant="action"
                         aria-label="Use in chat"
-                        data-tooltip="Chat"
+                        tooltip="Chat"
                         @click="goToChatWithModel"
-                      >
-                        <AppIcon name="chat" />
-                      </button>
+                      />
 
-                      <button
-                        class="model-action-button delete icon-only-button"
+                      <AppIconActionButton
+                        icon="delete"
+                        variant="delete"
                         aria-label="Delete model"
-                        data-tooltip="Delete Model"
+                        tooltip="Delete Model"
                         @click="deleteModel"
-                      >
-                        <AppIcon name="delete" />
-                      </button>
+                      />
                     </div>
                   </div>
                   <div class="model-detail-grid">
@@ -595,7 +594,8 @@ import { computed, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
+import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
+import AppPageTitle from "../components/ui/AppPageTitle.vue";
 import IntentMetricsCharts from "../components/model/IntentMetricsCharts.vue";
 import {
   deleteModelApi,

@@ -1,18 +1,22 @@
 <!-- File: src/components/training/TrainingConfigModal.vue | Purpose: TrainingConfigModal reusable UI component. -->
 <template>
-  <div v-if="visible" class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-content">
+  <div
+    v-if="visible"
+    :class="asPage ? 'training-config-page' : 'modal-overlay'"
+    @click.self="handleContainerClick"
+  >
+    <div class="modal-content" :class="{ 'modal-content-page': asPage }">
       <div class="modal-header">
         <div class="modal-header-title-row">
           <h2>Start New Training</h2>
           <span
             ref="trainingStartInfoRef"
-            class="training-start-info-anchor dataset-search-help-wrap"
+            class="relative inline-flex shrink-0 items-center"
             @click.stop
           >
             <button
               type="button"
-              class="dataset-search-help-btn"
+              class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
               aria-label="Toggle start training help"
               :aria-expanded="showTrainingStartHint ? 'true' : 'false'"
               @click.stop="toggleTrainingStartHint"
@@ -21,10 +25,10 @@
             </button>
             <div
               v-if="showTrainingStartHint"
-              class="search-help-popover search-help-popover--training-start"
+              class="absolute right-0 top-[calc(100%+8px)] z-[290] w-[min(320px,calc(100vw-40px))] rounded-[10px] border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
             >
-              <p class="search-help-title">Start training</p>
-              <ul>
+              <p class="mb-2 text-[0.9rem] font-bold text-slate-900">Start training</p>
+              <ul class="m-0 grid gap-[5px] pl-[18px]">
                 <li>Select model type and dataset.</li>
                 <li>Set model display name for easier tracking.</li>
                 <li>Use Advanced Settings only when you need custom parameters.</li>
@@ -151,10 +155,10 @@
         <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel" aria-label="Hyperparameter configuration">
           <h3 class="hyperparameter-title training-config-title-row">
             <span class="training-config-title-text">Training Configuration</span>
-            <span ref="trainingConfigInfoRef" class="training-config-info-anchor dataset-search-help-wrap" @click.stop>
+            <span ref="trainingConfigInfoRef" class="relative ml-0 inline-flex shrink-0 items-center" @click.stop>
               <button
                 type="button"
-                class="dataset-search-help-btn"
+                class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
                 aria-label="Toggle training configuration info"
                 :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
                 @click.stop="toggleTrainingConfigHint"
@@ -163,11 +167,11 @@
               </button>
               <div
                 v-if="showTrainingConfigHint"
-                class="search-help-popover search-help-popover--training"
+                class="absolute left-0 top-[calc(100%+8px)] z-[290] w-[min(320px,calc(100vw-40px))] rounded-[10px] border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
               >
-                <p class="search-help-title">{{ trainingConfigHelp.title }}</p>
-                <ul>
-                  <li v-for="line in trainingConfigHelp.lines" :key="line">
+                <p class="mb-2 text-[0.9rem] font-bold text-slate-900">{{ trainingConfigHelp.title }}</p>
+                <ul class="m-0 grid gap-[5px] pl-[18px]">
+                  <li v-for="line in trainingConfigHelp.lines" :key="line" class="text-left text-[0.82rem] leading-[1.3] text-slate-700">
                     {{ line }}
                   </li>
                 </ul>
@@ -353,7 +357,9 @@
         </section>
       </div>
       <div class="modal-footer">
-        <button class="secondary-action-button" :disabled="isStarting" @click="$emit('close')">Cancel</button>
+        <button class="secondary-action-button" :disabled="isStarting" @click="$emit('close')">
+          {{ asPage ? "Back to Training" : "Cancel" }}
+        </button>
         <button class="primary-action-button" :disabled="isStarting" @click="$emit('start')">
           {{ isStarting ? "Starting..." : "Start Training" }}
         </button>
@@ -392,6 +398,7 @@ const props = defineProps({
   showAdvancedTrainingConfig: { type: Boolean, default: false },
   isConfigDefaultsLoading: { type: Boolean, default: false },
   isStarting: { type: Boolean, default: false },
+  asPage: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -404,6 +411,11 @@ const emit = defineEmits([
   'update:selectedDataset',
   'update:showAdvancedTrainingConfig',
 ]);
+
+const handleContainerClick = () => {
+  if (props.asPage) return;
+  emit("close");
+};
 
 const booleanSelectOptions = [
   { value: true, label: "True" },
@@ -701,105 +713,3 @@ onBeforeUnmount(() => {
   document.removeEventListener("click", handleDocumentClick);
 });
 </script>
-
-<style scoped>
-.modal-header-title-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.training-start-info-anchor {
-  display: inline-flex;
-  align-items: center;
-}
-
-.training-config-info-anchor {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0;
-}
-
-.training-config-title-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 8px;
-}
-
-.training-config-title-text {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1.2;
-}
-
-.dataset-search-help-btn {
-  width: auto;
-  min-width: 0;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #64748b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: color 0.15s ease;
-  margin-right: 0;
-  position: relative;
-  z-index: 5;
-  padding: 0;
-}
-
-.dataset-search-help-wrap {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.dataset-search-help-btn:hover,
-.dataset-search-help-btn:focus-visible {
-  background: transparent;
-  color: #166534;
-  outline: none;
-}
-
-.dataset-search-help-wrap .search-help-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 290;
-  width: min(320px, calc(100vw - 40px));
-  background: #ffffff;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
-  padding: 10px 12px;
-}
-
-.dataset-search-help-wrap .search-help-title {
-  margin: 0 0 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.dataset-search-help-wrap .search-help-popover ul {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 5px;
-}
-
-.dataset-search-help-wrap .search-help-popover li {
-  font-size: 0.82rem;
-  line-height: 1.3;
-  color: #334155;
-  text-align: left;
-}
-
-.search-help-popover--training-start {
-  left: auto;
-  right: 0;
-}
-</style>

@@ -1,11 +1,22 @@
 <template>
-  <div class="tiptap-editor-wrapper" :class="{ 'is-focused': isFocused }">
-    <div v-if="editor" class="tiptap-toolbar">
+  <div
+    class="mt-2.5 w-full overflow-hidden rounded-md border border-slate-300 bg-white transition-[border-color,box-shadow] duration-150"
+    :class="{
+      'border-green-800 shadow-[0_0_0_2px_rgba(22,101,52,0.2)]': isFocused,
+    }"
+  >
+    <div
+      v-if="editor"
+      class="flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
+    >
       <!-- Inline formatting -->
       <button
         type="button"
         @click="editor.chain().focus().toggleBold().run()"
-        :class="{ 'is-active': editor.isActive('bold') }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive('bold') ? toolbarIconButtonActiveClass : '',
+        ]"
         aria-label="Bold"
         title="Bold"
       >
@@ -14,7 +25,10 @@
       <button
         type="button"
         @click="editor.chain().focus().toggleItalic().run()"
-        :class="{ 'is-active': editor.isActive('italic') }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive('italic') ? toolbarIconButtonActiveClass : '',
+        ]"
         aria-label="Italic"
         title="Italic"
       >
@@ -23,7 +37,10 @@
       <button
         type="button"
         @click="editor.chain().focus().toggleUnderline().run()"
-        :class="{ 'is-active': editor.isActive('underline') }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive('underline') ? toolbarIconButtonActiveClass : '',
+        ]"
         aria-label="Underline"
         title="Underline"
       >
@@ -32,24 +49,27 @@
       <button
         type="button"
         @click="editor.chain().focus().toggleStrike().run()"
-        :class="{ 'is-active': editor.isActive('strike') }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive('strike') ? toolbarIconButtonActiveClass : '',
+        ]"
         aria-label="Strikethrough"
         title="Strikethrough"
       >
         <i class="mdi mdi-format-strikethrough-variant"></i>
       </button>
 
-      <div class="toolbar-divider"></div>
+      <div class="mx-1 h-5 w-px bg-slate-300"></div>
 
       <!-- Headings Dropdown -->
       <div
-        class="custom-dropdown"
-        :class="{ 'is-open': isHeadingMenuOpen }"
+        class="custom-dropdown relative inline-block"
         @click.stop="toggleHeadingMenu"
       >
         <button
           type="button"
-          class="dropdown-trigger"
+          class="inline-flex h-7 min-w-[110px] items-center justify-between gap-1.5 rounded border-none bg-transparent px-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-200 hover:text-slate-900"
+          :class="{ 'bg-slate-200 text-slate-900': isHeadingMenuOpen }"
           aria-haspopup="true"
           :aria-expanded="isHeadingMenuOpen"
           aria-label="Text Formatting"
@@ -58,49 +78,64 @@
           <i class="mdi mdi-chevron-down"></i>
         </button>
 
-        <div v-if="isHeadingMenuOpen" class="dropdown-menu">
+        <div
+          v-if="isHeadingMenuOpen"
+          class="absolute left-0 top-full z-50 mt-1 min-w-[155px] rounded-md border border-slate-300 bg-white p-1 shadow-md"
+        >
           <button
             type="button"
-            class="dropdown-item p-text"
+            class="block w-full rounded px-3 py-1.5 text-left text-base font-normal text-slate-800 transition-colors duration-150 hover:bg-slate-100"
             @click.stop="applyHeading('paragraph')"
-            :class="{ 'is-active': currentHeadingLevel === 'paragraph' }"
+            :class="{
+              'bg-emerald-100 text-emerald-800':
+                currentHeadingLevel === 'paragraph',
+            }"
           >
             Paragraph
           </button>
           <button
             type="button"
-            class="dropdown-item h1-text"
+            class="block w-full rounded px-3 py-1.5 text-left text-2xl font-bold text-slate-800 transition-colors duration-150 hover:bg-slate-100"
             @click.stop="applyHeading('1')"
-            :class="{ 'is-active': currentHeadingLevel === '1' }"
+            :class="{
+              'bg-emerald-100 text-emerald-800': currentHeadingLevel === '1',
+            }"
           >
             Heading 1
           </button>
           <button
             type="button"
-            class="dropdown-item h2-text"
+            class="block w-full rounded px-3 py-1.5 text-left text-xl font-bold text-slate-800 transition-colors duration-150 hover:bg-slate-100"
             @click.stop="applyHeading('2')"
-            :class="{ 'is-active': currentHeadingLevel === '2' }"
+            :class="{
+              'bg-emerald-100 text-emerald-800': currentHeadingLevel === '2',
+            }"
           >
             Heading 2
           </button>
           <button
             type="button"
-            class="dropdown-item h3-text"
+            class="block w-full rounded px-3 py-1.5 text-left text-[1.1em] font-bold text-slate-800 transition-colors duration-150 hover:bg-slate-100"
             @click.stop="applyHeading('3')"
-            :class="{ 'is-active': currentHeadingLevel === '3' }"
+            :class="{
+              'bg-emerald-100 text-emerald-800': currentHeadingLevel === '3',
+            }"
           >
             Heading 3
           </button>
         </div>
       </div>
 
-      <div class="toolbar-divider"></div>
+      <div class="mx-1 h-5 w-px bg-slate-300"></div>
 
       <!-- Lists -->
       <button
         type="button"
         @click="editor.chain().focus().toggleBulletList().run()"
-        :class="{ 'is-active': editor.isActive('bulletList') }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive('bulletList') ? toolbarIconButtonActiveClass : '',
+        ]"
         aria-label="Bullet List"
         title="Bullet List"
       >
@@ -109,20 +144,28 @@
       <button
         type="button"
         @click="editor.chain().focus().toggleOrderedList().run()"
-        :class="{ 'is-active': editor.isActive('orderedList') }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive('orderedList') ? toolbarIconButtonActiveClass : '',
+        ]"
         aria-label="Numbered List"
         title="Numbered List"
       >
         <i class="mdi mdi-format-list-numbered"></i>
       </button>
 
-      <div class="toolbar-divider"></div>
+      <div class="mx-1 h-5 w-px bg-slate-300"></div>
 
       <!-- Alignment -->
       <button
         type="button"
         @click="editor.chain().focus().setTextAlign('left').run()"
-        :class="{ 'is-active': editor.isActive({ textAlign: 'left' }) }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive({ textAlign: 'left' })
+            ? toolbarIconButtonActiveClass
+            : '',
+        ]"
         aria-label="Align Left"
         title="Align Left"
       >
@@ -131,7 +174,12 @@
       <button
         type="button"
         @click="editor.chain().focus().setTextAlign('center').run()"
-        :class="{ 'is-active': editor.isActive({ textAlign: 'center' }) }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive({ textAlign: 'center' })
+            ? toolbarIconButtonActiveClass
+            : '',
+        ]"
         aria-label="Align Center"
         title="Align Center"
       >
@@ -140,7 +188,12 @@
       <button
         type="button"
         @click="editor.chain().focus().setTextAlign('right').run()"
-        :class="{ 'is-active': editor.isActive({ textAlign: 'right' }) }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive({ textAlign: 'right' })
+            ? toolbarIconButtonActiveClass
+            : '',
+        ]"
         aria-label="Align Right"
         title="Align Right"
       >
@@ -149,20 +202,28 @@
       <button
         type="button"
         @click="editor.chain().focus().setTextAlign('justify').run()"
-        :class="{ 'is-active': editor.isActive({ textAlign: 'justify' }) }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive({ textAlign: 'justify' })
+            ? toolbarIconButtonActiveClass
+            : '',
+        ]"
         aria-label="Align Justify"
         title="Align Justify"
       >
         <i class="mdi mdi-format-align-justify"></i>
       </button>
 
-      <div class="toolbar-divider"></div>
+      <div class="mx-1 h-5 w-px bg-slate-300"></div>
 
       <!-- Links -->
       <button
         type="button"
         @click="setLink"
-        :class="{ 'is-active': editor.isActive('link') }"
+        :class="[
+          toolbarIconButtonClass,
+          editor.isActive('link') ? toolbarIconButtonActiveClass : '',
+        ]"
         aria-label="Insert Link"
         title="Insert Link"
       >
@@ -171,6 +232,7 @@
       <button
         type="button"
         @click="editor.chain().focus().unsetAllMarks().clearNodes().run()"
+        :class="toolbarIconButtonClass"
         aria-label="Clear Formatting"
         title="Clear Formatting"
       >
@@ -178,7 +240,10 @@
       </button>
     </div>
 
-    <editor-content :editor="editor" class="tiptap-content" />
+    <editor-content
+      :editor="editor"
+      class="p-0 [&_.tiptap]:box-border [&_.tiptap]:min-h-[100px] [&_.tiptap]:w-full [&_.tiptap]:px-3 [&_.tiptap]:py-2.5 [&_.tiptap]:font-inherit [&_.tiptap]:text-base [&_.tiptap]:leading-6 [&_.tiptap]:text-slate-800 [&_.tiptap]:outline-none [&_.tiptap_a]:cursor-pointer [&_.tiptap_a]:text-blue-600 [&_.tiptap_a]:underline [&_.tiptap_h1]:my-2 [&_.tiptap_h2]:my-2 [&_.tiptap_h3]:my-2 [&_.tiptap_ol]:my-2 [&_.tiptap_ol]:ml-[1.2em] [&_.tiptap_ol]:px-4 [&_.tiptap_p]:mb-2 [&_.tiptap_p]:mt-0 [&_.tiptap_ul]:my-2 [&_.tiptap_ul]:ml-[1.2em] [&_.tiptap_ul]:px-4 [&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none [&_.tiptap_p.is-editor-empty:first-child::before]:float-left [&_.tiptap_p.is-editor-empty:first-child::before]:h-0 [&_.tiptap_p.is-editor-empty:first-child::before]:text-slate-400 [&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]"
+    />
   </div>
 </template>
 
@@ -255,6 +320,9 @@ const { promptDialog } = useAppDialog();
 
 const isFocused = ref(false);
 const isHeadingMenuOpen = ref(false);
+const toolbarIconButtonClass =
+  "inline-flex h-7 w-7 items-center justify-center rounded border-none bg-transparent text-base text-slate-600 transition-all duration-150 ease-in-out hover:bg-slate-200 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50";
+const toolbarIconButtonActiveClass = "bg-emerald-100 text-emerald-800";
 
 const toggleHeadingMenu = () => {
   isHeadingMenuOpen.value = !isHeadingMenuOpen.value;
@@ -417,211 +485,3 @@ const setLink = async () => {
     .run();
 };
 </script>
-
-<style scoped>
-.tiptap-editor-wrapper {
-  margin-top: 10px;
-  width: 100%;
-  border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  background-color: #ffffff;
-  overflow: hidden;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-.tiptap-editor-wrapper.is-focused {
-  border-color: #166534;
-  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.2);
-}
-
-.tiptap-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 8px;
-  border-bottom: 1px solid #e5e7eb;
-  background-color: #f9fafb;
-}
-
-.tiptap-toolbar button:not(.dropdown-trigger):not(.dropdown-item) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: #4b5563;
-  cursor: pointer;
-  font-size: 16px;
-  transition: all 0.15s ease;
-}
-
-.tiptap-toolbar button:hover:not(:disabled) {
-  background-color: #e5e7eb;
-  color: #111827;
-}
-
-.tiptap-toolbar button.is-active {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-.tiptap-toolbar button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.custom-dropdown {
-  position: relative;
-  display: inline-block;
-}
-
-.dropdown-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  height: 28px;
-  min-width: 110px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: #4b5563;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.dropdown-trigger:hover,
-.custom-dropdown.is-open .dropdown-trigger {
-  background-color: #e5e7eb;
-  color: #111827;
-}
-
-.dropdown-trigger i {
-  font-size: 18px;
-}
-
-.dropdown-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 50;
-  min-width: 155px;
-  margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  padding: 4px;
-}
-
-.dropdown-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 6px 12px;
-  border: none;
-  background: transparent;
-  color: #1f2937;
-  cursor: pointer;
-  border-radius: 4px;
-  transition: background-color 0.15s ease;
-}
-
-.dropdown-item:hover {
-  background-color: #f3f4f6;
-}
-
-.dropdown-item.is-active {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-.h1-text {
-  font-size: 1.5em;
-  font-weight: 700;
-}
-
-.h2-text {
-  font-size: 1.25em;
-  font-weight: 700;
-}
-
-.h3-text {
-  font-size: 1.1em;
-  font-weight: 700;
-}
-
-.p-text {
-  font-size: 1em;
-  font-weight: 400;
-}
-
-.toolbar-divider {
-  width: 1px;
-  height: 20px;
-  background-color: #d1d5db;
-  margin: 0 4px;
-}
-
-.tiptap-content {
-  padding: 0;
-}
-
-:deep(.tiptap) {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  font-size: 1rem;
-  line-height: 1.5;
-  box-sizing: border-box;
-  color: #1f2937;
-  font-family: inherit;
-  min-height: 100px;
-  outline: none;
-}
-
-:deep(.tiptap p.is-editor-empty:first-child::before) {
-  color: #9ca3af;
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-}
-
-:deep(.tiptap p) {
-  margin: 0 0 0.5em 0;
-}
-
-:deep(.tiptap h1),
-:deep(.tiptap h2),
-:deep(.tiptap h3) {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-
-:deep(.tiptap ul),
-:deep(.tiptap ol) {
-  padding: 0 1rem;
-  margin: 0.5em 0 0.5em 1.2em;
-}
-
-:deep(.tiptap a) {
-  color: #2563eb;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-:deep(.tiptap > *:last-child) {
-  margin-bottom: 0;
-}
-</style>

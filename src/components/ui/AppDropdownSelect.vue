@@ -1,34 +1,54 @@
 <!-- File: src/components/ui/AppDropdownSelect.vue | Purpose: Reusable styled dropdown select. -->
 <template>
-  <div ref="rootRef" class="app-dropdown-select" :class="{ open: isOpen, disabled }" @click.stop>
+  <div
+    ref="rootRef"
+    class="relative z-[1] w-full"
+    :class="{ 'z-[var(--dropdown-z-index)]': isOpen, 'opacity-65': disabled }"
+    @click.stop
+  >
     <button
       type="button"
-      class="app-dropdown-select-trigger"
-      :class="{ open: isOpen }"
+      class="inline-flex min-h-[42px] w-full items-center justify-between gap-[0.65rem] rounded-md border border-[#d1d5db] bg-white px-3 py-2.5 text-left text-base leading-5 text-slate-800 transition duration-150 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-65 enabled:hover:border-[#adb5bd] enabled:hover:bg-[#f8f9fa] focus-visible:border-[#86b7fe] focus-visible:shadow-[0_0_0_0.2rem_rgba(13,110,253,0.25)] focus-visible:outline-none"
       :disabled="disabled"
       :aria-label="ariaLabel"
       aria-haspopup="listbox"
       :aria-expanded="isOpen ? 'true' : 'false'"
       @click.stop="toggleMenu"
     >
-      <span class="app-dropdown-select-label">{{ selectedLabel }}</span>
-      <i class="mdi mdi-chevron-down" aria-hidden="true" />
+      <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left">
+        {{ selectedLabel }}
+      </span>
+      <i
+        class="mdi mdi-chevron-down shrink-0 text-[1.05rem] text-[#495057] transition-transform duration-150"
+        :class="{ 'rotate-180': isOpen }"
+        aria-hidden="true"
+      />
     </button>
 
-    <div v-if="isOpen" class="app-dropdown-select-menu" role="listbox">
+    <div
+      v-if="isOpen"
+      class="absolute left-0 top-[calc(100%+6px)] z-[var(--dropdown-z-index)] max-h-[280px] w-full overflow-x-hidden overflow-y-auto rounded-[var(--dropdown-radius)] border border-[var(--dropdown-border)] bg-[var(--dropdown-bg)] p-[var(--dropdown-padding)] shadow-[var(--dropdown-shadow)]"
+      role="listbox"
+    >
       <button
         v-for="option in normalizedOptions"
         :key="`app-select-${option.key}`"
         type="button"
-        class="app-dropdown-select-option"
-        :class="{ active: isOptionSelected(option.value) }"
+        class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-[10px] rounded-[var(--dropdown-item-radius)] bg-transparent text-left text-[0.95rem] font-medium text-[var(--dropdown-item-hover-text)]"
+        :class="{
+          'bg-[var(--dropdown-item-hover-bg)]': isOptionSelected(option.value),
+        }"
+        :style="{ padding: 'var(--dropdown-item-padding)' }"
         :aria-selected="String(isOptionSelected(option.value))"
         @click.stop="selectOption(option.value)"
       >
-        <span class="app-dropdown-select-option-label">{{ option.label }}</span>
+        <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
+          {{ option.label }}
+        </span>
         <i
-          class="mdi mdi-check app-dropdown-select-option-check"
+          class="mdi mdi-check text-base text-[var(--dropdown-check-color)]"
           :class="{ visible: isOptionSelected(option.value) }"
+          :style="{ opacity: isOptionSelected(option.value) ? 1 : 0 }"
           aria-hidden="true"
         />
       </button>
@@ -145,129 +165,3 @@ onBeforeUnmount(() => {
   document.removeEventListener("click", handleDocumentClick);
 });
 </script>
-
-<style scoped>
-.app-dropdown-select {
-  position: relative;
-  width: 100%;
-  z-index: 1;
-}
-
-.app-dropdown-select.open {
-  z-index: var(--dropdown-z-index);
-}
-
-.app-dropdown-select-trigger {
-  width: 100%;
-  min-height: 42px;
-  border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  padding: 0.625rem 0.75rem;
-  font-size: 1rem;
-  line-height: 1.25;
-  color: #1f2937;
-  background: #ffffff;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease,
-    background-color 0.15s ease, color 0.15s ease;
-}
-
-.app-dropdown-select-trigger:hover:not(:disabled) {
-  border-color: #adb5bd;
-  background: #f8f9fa;
-}
-
-.app-dropdown-select-trigger:focus-visible {
-  outline: none;
-  border-color: #86b7fe;
-  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
-}
-
-.app-dropdown-select-trigger:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-  background: #f8f9fa;
-}
-
-.app-dropdown-select-trigger i {
-  color: #495057;
-  font-size: 1.05rem;
-  flex-shrink: 0;
-  transition: transform 0.15s ease;
-}
-
-.app-dropdown-select-trigger.open i {
-  transform: rotate(180deg);
-}
-
-.app-dropdown-select-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.app-dropdown-select-menu {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  z-index: var(--dropdown-z-index);
-  width: 100%;
-  max-height: 280px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  background: var(--dropdown-bg);
-  border: 1px solid var(--dropdown-border);
-  border-radius: var(--dropdown-radius);
-  padding: var(--dropdown-padding);
-  box-shadow: var(--dropdown-shadow);
-}
-
-.app-dropdown-select-option {
-  width: 100%;
-  border: none;
-  border-radius: var(--dropdown-item-radius);
-  background: transparent;
-  color: var(--dropdown-item-hover-text);
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  padding: var(--dropdown-item-padding);
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.app-dropdown-select-option:hover,
-.app-dropdown-select-option:focus-visible,
-.app-dropdown-select-option.active {
-  background: var(--dropdown-item-hover-bg);
-  outline: none;
-}
-
-.app-dropdown-select-option-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.app-dropdown-select-option-check {
-  font-size: 1rem;
-  color: var(--dropdown-check-color);
-  opacity: 0;
-}
-
-.app-dropdown-select-option-check.visible {
-  opacity: 1;
-}
-</style>

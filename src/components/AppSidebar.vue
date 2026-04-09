@@ -1,20 +1,30 @@
 <!-- File: src/components/AppSidebar.vue | Purpose: AppSidebar reusable UI component. -->
 <template>
-  <aside class="left-nav" aria-label="Primary Navigation">
-    <div class="sidebar-top">
-      <nav class="nav-list">
+  <aside
+    class="flex flex-col justify-between px-[10px] pb-3 max-[980px]:min-w-0 max-[980px]:flex-row max-[980px]:items-center max-[980px]:justify-start max-[980px]:gap-2.5 max-[980px]:px-2 max-[980px]:pb-2.5 max-[980px]:pt-2"
+    aria-label="Primary Navigation"
+  >
+    <div
+      class="flex w-full flex-col items-stretch gap-2 max-[980px]:min-w-0 max-[980px]:flex-1 max-[980px]:flex-row max-[980px]:items-center max-[980px]:gap-2.5 max-[980px]:overflow-x-auto max-[980px]:overflow-y-hidden"
+    >
+      <nav
+        class="mt-0 flex w-full flex-col items-stretch gap-2 p-0 max-[980px]:w-max max-[980px]:min-w-max max-[980px]:flex-row max-[980px]:items-center max-[980px]:flex-nowrap"
+      >
         <button
           v-for="item in sidebarItems"
           :key="item.id"
           type="button"
-          class="nav-item"
-          :class="{ active: currentSelectedItemId === item.id }"
+          class="flex w-full min-h-[72px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] border-0 bg-transparent px-1 py-[7px] text-[var(--white)] transition-[background-color,color,box-shadow] duration-150 hover:bg-white/15 max-[980px]:h-auto max-[980px]:w-20 max-[980px]:min-h-[58px] max-[980px]:shrink-0"
+          :class="{
+            'bg-white text-[#d2a64f] shadow-[0_8px_18px_rgba(15,23,42,0.2)]':
+              currentSelectedItemId === item.id,
+          }"
           @click="handleSelectItem(item.id)"
         >
-          <span class="nav-icon">
+          <span class="[&_.app-icon]:text-[1.5rem]">
             <AppIcon :name="resolveIconName(item)" size="lg" />
           </span>
-          <span class="nav-label">{{ item.label }}</span>
+          <span class="text-base font-bold leading-none">{{ item.label }}</span>
         </button>
       </nav>
     </div>
@@ -22,7 +32,7 @@
     <button
       v-if="props.showLogin"
       type="button"
-      class="login-btn"
+      class="w-full cursor-pointer rounded-[10px] border border-white bg-black/15 px-0 py-2 text-[0.9rem] font-bold text-white max-[980px]:hidden"
       @click="$emit('login')"
     >
       {{ props.loginLabel }}
@@ -158,132 +168,3 @@ const handleSelectItem = (itemId) => {
   router.push("/" + itemId);
 };
 </script>
-
-<style scoped>
-.left-nav {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: stretch;
-  padding: 0 10px 12px;
-}
-
-.sidebar-top {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.nav-list {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 0;
-  padding: 0;
-}
-
-.nav-item {
-  width: 100%;
-  min-height: 72px;
-  border: none;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--white);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 7px 4px;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.nav-item:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.nav-item.active {
-  background: #ffffff;
-  color: #d2a64f;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
-}
-
-.nav-icon :deep(.app-icon) {
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.nav-label {
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1;
-  font-family: inherit;
-}
-
-.login-btn {
-  width: 100%;
-  border: 1px solid #fff;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.15);
-  color: #fff;
-  font-size: 0.9rem;
-  font-weight: 700;
-  padding: 8px 0;
-  cursor: pointer;
-}
-
-@media (max-width: 980px) {
-  .left-nav {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 8px 8px 10px;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  .sidebar-top {
-    width: 100%;
-    flex: 1 1 auto;
-    min-width: 0;
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .nav-list {
-    flex-direction: row;
-    align-items: center;
-    margin-top: 0;
-    width: max-content;
-    min-width: max-content;
-    flex-wrap: nowrap;
-  }
-
-  .nav-item {
-    width: 80px;
-    min-height: 58px;
-    flex: 0 0 auto;
-  }
-
-  .login-btn {
-    display: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .login-btn {
-    display: none;
-  }
-}
-</style>

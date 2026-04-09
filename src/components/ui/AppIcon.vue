@@ -1,6 +1,10 @@
 <!-- File: src/components/ui/AppIcon.vue | Purpose: AppIcon reusable UI component. -->
 <template>
-  <i class="mdi app-icon" :class="[resolvedIconClass, sizeClass]" :aria-hidden="decorative ? 'true' : undefined" />
+  <i
+    class="mdi inline-flex items-center justify-center leading-none"
+    :class="[resolvedIconClass, sizeClass]"
+    :aria-hidden="decorative ? 'true' : undefined"
+  />
 </template>
 
 <script setup>
@@ -58,29 +62,8 @@ const resolvedIconClass = computed(() => {
 // sizeClass: Computed value derived from reactive state.
 const sizeClass = computed(() => {
   const normalizedSize = String(props.size ?? "md").trim().toLowerCase();
-  if (normalizedSize === "sm") return "app-icon--sm";
-  if (normalizedSize === "lg") return "app-icon--lg";
-  return "app-icon--md";
+  if (normalizedSize === "sm") return "text-[0.95rem]";
+  if (normalizedSize === "lg") return "text-[1.35rem]";
+  return "text-[1.12rem]";
 });
 </script>
-
-<style scoped>
-.app-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
-.app-icon--sm {
-  font-size: 0.95rem;
-}
-
-.app-icon--md {
-  font-size: 1.12rem;
-}
-
-.app-icon--lg {
-  font-size: 1.35rem;
-}
-</style>

@@ -1,24 +1,28 @@
 <!-- File: src/components/chat/HistoryItemCard.vue | Purpose: HistoryItemCard reusable UI component. -->
 <template>
-  <article class="history-item-card">
-    <div class="history-item-row">
+  <article class="relative w-full overflow-visible rounded-[10px] border border-[#e5e7eb] bg-white hover:border-[#cbd5e1]">
+    <div class="flex w-full items-stretch gap-0">
       <button
         v-if="!isEditing"
         type="button"
-        class="history-item"
+        class="flex min-w-0 flex-1 cursor-pointer flex-col gap-[0.2rem] rounded-none border-none bg-transparent px-[0.65rem] py-[0.6rem] text-left hover:bg-slate-50"
         :disabled="isActionInProgress"
         @click="$emit('select')"
       >
-        <span class="history-item-title">{{ entry.title }}</span>
-        <span class="history-item-time">{{ entry.updatedAtLabel }}</span>
+        <span class="block overflow-hidden text-ellipsis whitespace-nowrap text-[0.92rem] font-semibold leading-[1.25] text-slate-900">
+          {{ entry.title }}
+        </span>
+        <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] text-slate-400">
+          {{ entry.updatedAtLabel }}
+        </span>
       </button>
 
-      <div v-else class="history-item history-item-editing">
-        <div class="history-rename-row">
+      <div v-else class="flex min-w-0 flex-1 flex-col gap-[0.35rem] rounded-none border-none bg-transparent px-[0.65rem] py-[0.6rem] text-left">
+        <div class="flex items-center gap-0">
           <input
             :value="renameDraft"
             type="text"
-            class="history-rename-input"
+            class="h-8 min-w-0 flex-1 rounded-lg border border-[#cbd5e1] bg-white px-[0.55rem] font-inherit text-[0.88rem] text-slate-900 focus:border-slate-400 focus:outline-none"
             maxlength="120"
             aria-label="Rename conversation"
             @input="onDraftInput"
@@ -27,13 +31,15 @@
             @blur="$emit('cancel-rename')"
           />
         </div>
-        <span class="history-item-time">{{ entry.updatedAtLabel }}</span>
+        <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem] text-slate-400">
+          {{ entry.updatedAtLabel }}
+        </span>
       </div>
 
-      <div class="history-item-actions">
+      <div class="relative shrink-0 px-[0.28rem] pb-0 pt-[0.28rem]">
         <button
           type="button"
-          class="history-item-more"
+          class="grid h-[30px] w-[30px] min-w-[30px] place-items-center rounded-lg border-none bg-transparent text-slate-500 transition-colors duration-100 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-55"
           :disabled="isActionInProgress || isEditing"
           aria-label="History item actions"
           @click.stop="$emit('toggle-menu', $event)"
@@ -43,28 +49,28 @@
 
         <div
           v-if="isMenuOpen"
-          class="history-item-menu"
+          class="fixed z-[220] flex min-w-[132px] flex-col gap-0 rounded-[10px] border border-[#d1d5db] bg-white p-[2px] shadow-[0_10px_20px_rgba(15,23,42,0.14)]"
           :style="menuStyle"
           role="menu"
         >
           <button
             type="button"
-            class="history-item-menu-btn"
+            class="inline-flex min-h-8 w-full items-center justify-start gap-2 whitespace-nowrap rounded-lg border-none bg-transparent px-2 py-[6px] text-left text-[0.88rem] font-semibold leading-[1.2] text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-55"
             :disabled="isActionInProgress"
             role="menuitem"
             @click.stop="$emit('rename')"
           >
-            <i class="mdi mdi-pencil-outline" aria-hidden="true" />
+            <i class="mdi mdi-pencil-outline w-[14px] shrink-0 text-center text-[0.95rem]" aria-hidden="true" />
             Rename
           </button>
           <button
             type="button"
-            class="history-item-menu-btn danger"
+            class="inline-flex min-h-8 w-full items-center justify-start gap-2 whitespace-nowrap rounded-lg border-none bg-transparent px-2 py-[6px] text-left text-[0.88rem] font-semibold leading-[1.2] text-red-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-55"
             :disabled="isActionInProgress"
             role="menuitem"
             @click.stop="$emit('delete')"
           >
-            <i class="mdi mdi-delete-outline" aria-hidden="true" />
+            <i class="mdi mdi-delete-outline w-[14px] shrink-0 text-center text-[0.95rem]" aria-hidden="true" />
             Delete
           </button>
         </div>
@@ -122,181 +128,3 @@ const onDraftInput = (event) => {
   emit("update:renameDraft", event?.target?.value ?? "");
 };
 </script>
-
-<style scoped>
-.history-item {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  border-radius: 0;
-  padding: 0.6rem 0.65rem;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  cursor: pointer;
-}
-
-.history-item:hover {
-  background: #f9fafb;
-}
-
-.history-item-editing {
-  cursor: default;
-  gap: 0.35rem;
-}
-
-.history-rename-row {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-.history-rename-input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #111827;
-  font-size: 0.88rem;
-  padding: 0 0.55rem;
-  font-family: inherit;
-}
-
-.history-rename-input:focus {
-  outline: none;
-  border-color: #94a3b8;
-}
-
-.history-item-card {
-  width: 100%;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  border-radius: 10px;
-  overflow: visible;
-  position: relative;
-}
-
-.history-item-card:hover {
-  border-color: #cbd5e1;
-}
-
-.history-item-row {
-  width: 100%;
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-}
-
-.history-item-actions {
-  position: relative;
-  padding: 0.28rem 0.28rem 0 0;
-  flex-shrink: 0;
-}
-
-.history-item-more {
-  border: none;
-  border-radius: 8px;
-  min-width: 30px;
-  width: 30px;
-  height: 30px;
-  background: transparent;
-  color: #6b7280;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: color 120ms ease, background-color 120ms ease;
-}
-
-.history-item-more:hover:not(:disabled) {
-  color: #111827;
-  background: #f3f4f6;
-}
-
-.history-item-more:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.history-item-menu {
-  position: fixed;
-  min-width: 132px;
-  z-index: 220;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  padding: 2px;
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.14);
-}
-
-.history-item-menu-btn {
-  width: 100%;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #374151;
-  text-align: left;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.2;
-  min-height: 32px;
-  margin: 0;
-  padding: 6px 8px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.history-item-menu-btn i {
-  font-size: 0.95rem;
-  width: 14px;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.history-item-menu-btn:hover:not(:disabled) {
-  background: #f3f4f6;
-}
-
-.history-item-menu-btn.danger {
-  color: #b91c1c;
-}
-
-.history-item-menu-btn.danger:hover:not(:disabled) {
-  background: #fff1f2;
-}
-
-.history-item-menu-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.history-item-title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  word-break: normal;
-  font-size: 0.92rem;
-  color: #111827;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.history-item-time {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.74rem;
-  color: #9ca3af;
-}
-</style>
