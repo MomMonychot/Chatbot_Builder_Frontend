@@ -1348,7 +1348,6 @@ watch(
   { deep: true },
 );
 
-// toggleModelMenu: Helper function used by this page.
 const toggleDatasetMenu = () => {
   isDatasetMenuOpen.value = !isDatasetMenuOpen.value;
   if (isDatasetMenuOpen.value) {
@@ -1357,12 +1356,7 @@ const toggleDatasetMenu = () => {
   }
 };
 
-// toggleModelMenu: Helper function used by this page.
 const toggleModelMenu = () => {
-  if (!selectedDatasetName.value) {
-    isModelMenuOpen.value = false;
-    return;
-  }
   isModelMenuOpen.value = !isModelMenuOpen.value;
   if (isModelMenuOpen.value) {
     isDatasetMenuOpen.value = false;
