@@ -719,8 +719,6 @@ const selectedModelLabel = computed(() => {
   const matchedModel = availableChatModels.value.find(
     (model) => toModelIdString(model?.model_id) === selectedChatModelId.value,
   );
-  console.log("availableChatModels", availableChatModels);
-  console.log("matchedModel", matchedModel);
   if (!matchedModel) {
     return selectedModelFamily.value
       ? getModelTypeLabel(selectedModelFamily.value, { loose: true })
@@ -1361,11 +1359,6 @@ const toggleDatasetMenu = () => {
 };
 
 const toggleModelMenu = () => {
-  console.log("click trigger");
-  if (!selectedDatasetName.value) {
-    isModelMenuOpen.value = false;
-    return;
-  }
   isModelMenuOpen.value = !isModelMenuOpen.value;
   if (isModelMenuOpen.value) {
     isDatasetMenuOpen.value = false;
