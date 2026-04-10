@@ -24,7 +24,7 @@
             aria-label="Start new chat"
             @click="startNewChat"
           >
-            <i class="mdi mdi-square-edit-outline" aria-hidden="true" />
+            <AppIcon name="mdi-square-edit-outline" />
             <span>New chat</span>
           </button>
 
@@ -38,7 +38,7 @@
             aria-label="Open chat history"
             @click.stop="toggleHistoryPanel"
           >
-            <i class="mdi mdi-history" aria-hidden="true" />
+            <AppIcon name="mdi-history" />
             <span>History</span>
           </button>
 
@@ -70,7 +70,7 @@
                   aria-label="Close chat history"
                   @click="isHistoryPanelOpen = false"
                 >
-                  <i class="mdi mdi-close" aria-hidden="true" />
+                  <AppIcon name="mdi-close" />
                 </button>
               </div>
             </header>
@@ -164,7 +164,7 @@
                   @click="toggleDatasetMenu"
                 >
                   <span class="trigger-text">{{ selectedDatasetLabel }}</span>
-                  <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                  <AppIcon name="mdi-chevron-down" />
                 </button>
 
                 <div
@@ -188,10 +188,10 @@
                     @click.stop="selectDataset(option.value)"
                   >
                     <span class="option-title">{{ option.label }}</span>
-                    <i
-                      class="mdi mdi-check option-check"
+                    <AppIcon
+                      name="mdi-check"
+                      class="option-check"
                       :class="{ visible: option.value === selectedDatasetName }"
-                      aria-hidden="true"
                     />
                   </button>
                 </div>
@@ -211,7 +211,7 @@
                   <span class="trigger-text">{{
                     selectedChatModelId ? selectedModelLabel : "Model version"
                   }}</span>
-                  <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                  <AppIcon name="mdi-chevron-down" />
                 </button>
 
                 <div
@@ -254,10 +254,7 @@
                       <span class="option-copy">
                         <span class="option-title">{{ family.label }}</span>
                       </span>
-                      <i
-                        class="mdi mdi-chevron-right submenu-chevron"
-                        aria-hidden="true"
-                      />
+                      <AppIcon name="mdi-chevron-right" class="submenu-chevron" />
                     </div>
                   </div>
                   <div
@@ -281,8 +278,8 @@
                       @click.stop="
                         selectModelVersion(activeModelFamilyMenu.value, version.value)
                       "
-                    >
-                      <span class="version-option-copy">
+                      >
+                        <span class="version-option-copy">
                         <span class="version-option-model">{{
                           version.modelNameLabel
                         }}</span>
@@ -290,10 +287,10 @@
                           version.accuracyLabel
                         }}</span>
                       </span>
-                      <i
-                        class="mdi mdi-check option-check"
+                      <AppIcon
+                        name="mdi-check"
+                        class="option-check"
                         :class="{ visible: version.value === selectedChatModelId }"
-                        aria-hidden="true"
                       />
                     </button>
                   </div>
@@ -321,6 +318,7 @@ import ChatMessageList from "../components/chat/ChatMessageList.vue";
 import ChatPromptComposer from "../components/chat/ChatPromptComposer.vue";
 import HistoryItemCard from "../components/chat/HistoryItemCard.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import AppIcon from "../components/ui/AppIcon.vue";
 import {
   fetchDatasetsApi,
   clearChatHistoryApi,
@@ -333,11 +331,12 @@ import {
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import {
+  MODEL_TYPE_BILSTM,
   MODEL_TYPE_SGD,
   MODEL_TYPE_SVM,
   MODEL_TYPE_MNB,
-  MODEL_TYPE_XLMR,
   MODEL_TYPE_DNN,
+  formatModelDisplayName,
   getModelTypeLabel,
   normalizeModelTypeLoose,
 } from "../composables/modelType";
@@ -465,14 +464,14 @@ const modelFamilyOptions = [
     subtitle: "Multinomial Naive Bayes baseline for sparse text features",
   },
   {
-    value: MODEL_TYPE_XLMR,
-    label: "XLM-R",
-    subtitle: "Transformer model for multilingual language understanding",
+    value: MODEL_TYPE_DNN,
+    label: "MLP",
+    subtitle: "Feed-forward neural network classifier",
   },
   {
-    value: MODEL_TYPE_DNN,
-    label: "DNN",
-    subtitle: "Dense neural network on sentence embedding features",
+    value: MODEL_TYPE_BILSTM,
+    label: "BiLSTM",
+    subtitle: "Bidirectional LSTM sequence classifier",
   },
 ];
 
@@ -483,6 +482,12 @@ const modelFamilyOptionMap = new Map(
 // Version list is derived from selected model family.
 const formatVersionLabel = (label) =>
   `${label || ""}`.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+
+const resolveDisplayModelName = (model) =>
+  formatModelDisplayName(
+    model?.display_name ?? model?.model_name ?? model?.name ?? model?.model_id,
+    model?.model_type ?? model?.classifier,
+  );
 
 // classifyModelFamily: Helper function used by this page.
 const classifyModelFamily = (model) => {
@@ -607,9 +612,7 @@ const formatAccuracyLabel = (accuracyValue) =>
     : `Accuracy ${(accuracyValue * 100).toFixed(2)}%`;
 
 const resolveModelNameLabel = (model) =>
-  formatVersionLabel(
-    model?.display_name ?? model?.model_name ?? model?.name ?? model?.model_id,
-  );
+  formatVersionLabel(resolveDisplayModelName(model));
 
 const buildVersionOption = (model) => {
   const accuracy = resolveModelAccuracy(model);
@@ -617,7 +620,7 @@ const buildVersionOption = (model) => {
   return {
     value: toModelIdString(model?.model_id),
     label: formatVersionLabel(
-      model?.version || model?.display_name || model?.model_id,
+      model?.version || resolveDisplayModelName(model) || model?.model_id,
     ),
     modelNameLabel,
     accuracy,
@@ -739,7 +742,7 @@ const selectedModelLabel = computed(() => {
   });
   const versionLabel = formatVersionLabel(
     matchedModel?.version ||
-      matchedModel?.display_name ||
+      resolveDisplayModelName(matchedModel) ||
       matchedModel?.model_id,
   );
   return [familyLabel, versionLabel].filter(Boolean).join(" - ");
@@ -1048,7 +1051,9 @@ const resolveModelLabelById = (modelId) => {
   if (!matchedModel) {
     return "";
   }
-  return formatVersionLabel(matchedModel.display_name || matchedModel.model_id);
+  return formatVersionLabel(
+    resolveDisplayModelName(matchedModel) || matchedModel.model_id,
+  );
 };
 
 // attachHistoryModelMeta: Helper function used by this page.
@@ -1076,7 +1081,8 @@ const attachHistoryModelMeta = (entry) => {
       backendMeta.model_display_name ??
       "",
   ).trim();
-  const modelLabel = modelLabelRaw || resolveModelLabelById(modelId);
+  const modelLabelRawFormatted = formatModelDisplayName(modelLabelRaw, modelFamily);
+  const modelLabel = modelLabelRawFormatted || resolveModelLabelById(modelId);
   const modelFamilyLabel = getModelFamilyLabel(modelFamily);
   const modelSummary = [modelFamilyLabel, modelLabel]
     .filter(Boolean)

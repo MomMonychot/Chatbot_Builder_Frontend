@@ -22,24 +22,22 @@
         <p
           class="m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-['NotoSans_Regular','mef1','Arial',sans-serif] text-[clamp(1rem,2vw,1.35rem)] font-bold tracking-[0.01em] text-[#f1c259] max-[768px]:order-0 max-[768px]:max-w-[calc(100%-112px)] max-[768px]:text-[1.01rem] max-[560px]:max-w-[calc(100%-102px)]"
         >
-          <span class="max-[768px]:hidden"
-            >Fintech Center of the General Secretariat of FSA</span
-          >
-          <span class="hidden max-[768px]:inline">FinTech of FSA</span>
+          <span class="max-[768px]:hidden">{{ brandLabel }}</span>
+          <span class="hidden max-[768px]:inline">{{ brandLabelMobile }}</span>
         </p>
         <div class="inline-flex shrink-0 items-center gap-2">
           <button
             type="button"
             class="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-[0.45rem] rounded-xl border border-white bg-black/15 px-[1.05rem] text-[0.95rem] font-bold leading-none text-white transition-colors duration-150 hover:border-green-50 hover:bg-black/25 max-[980px]:min-h-9 max-[980px]:px-[0.95rem] max-[980px]:text-[0.92rem] max-[980px]:gap-[0.38rem] max-[768px]:min-h-9 max-[768px]:px-[0.85rem] max-[768px]:text-[0.92rem] max-[768px]:gap-[0.38rem] max-[560px]:min-h-[34px] max-[560px]:px-[0.72rem] max-[560px]:text-[0.88rem] max-[560px]:gap-[0.34rem]"
-            aria-label="Log in"
+            :aria-label="loginLabel"
           >
             <AppIcon name="profile" size="sm" />
-            <span class="leading-none">Log In</span>
+            <span class="leading-none">{{ loginLabel }}</span>
           </button>
           <button
             type="button"
             class="hidden h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-white bg-black/15 text-white hover:bg-black/25"
-            aria-label="Log in"
+            :aria-label="loginLabel"
           >
             <AppIcon name="profile" size="md" />
           </button>
@@ -60,6 +58,28 @@
  * Used by: Main feature pages (Chat, Dataset, DataList, Dataform, Training, Model).
  * Created for: Avoid duplicating shell layout code in each page.
  */
+import { computed, watchEffect } from "vue";
 import AppSidebar from "./AppSidebar.vue";
 import AppIcon from "./ui/AppIcon.vue";
+import { useLanguageStore } from "@/stores/language";
+
+const languageStore = useLanguageStore();
+
+const brandLabel = computed(() =>
+  languageStore.locale === "km"
+    ? "មជ្ឈមណ្ឌលហ្វីនធិច នៃអគ្គលេខាធិការដ្ឋាន ន.អ.ស.ហ."
+    : "Fintech Center of the General Secretariat of FSA",
+);
+
+const brandLabelMobile = computed(() =>
+  languageStore.locale === "km" ? "FTC ន.អ.ស.ហ." : "FinTech of FSA",
+);
+
+const loginLabel = computed(() =>
+  languageStore.locale === "km" ? "ចូលប្រើ" : "Log In",
+);
+
+watchEffect(() => {
+  document.documentElement.lang = languageStore.locale;
+});
 </script>

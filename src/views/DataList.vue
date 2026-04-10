@@ -6,12 +6,13 @@
         <div class="content-wrapper">
           <div class="data-list-page">
             <AppPageHeader
-              container-class="app-page-header"
-              left-class="app-page-header-left"
-              right-class="app-page-header-right datalist-top-actions-right"
-              title-class="app-page-title page-title-with-info"
+              container-class="app-page-header datalist-page-header"
+              left-class="app-page-header-left datalist-page-header-left"
+              right-class="app-page-header-right datalist-top-actions-right datalist-page-header-right"
+              title-class="app-page-title datalist-page-title"
               :title="dbDetail.name"
               :title-tooltip="dbDetail.name"
+              :show-info="false"
               info-aria-label="Data list page information"
               info-title="Data List"
               :info-lines="[
@@ -125,7 +126,7 @@
                         @click.stop="toggleIntentSearchModeMenu"
                       >
                         <span>{{ selectedIntentSearchMode.label }}</span>
-                        <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                        <AppIcon name="mdi-chevron-down" />
                       </button>
 
                       <div
@@ -141,13 +142,12 @@
                           @click.stop="selectIntentSearchMode(option.value)"
                         >
                           <span>{{ option.label }}</span>
-                          <i
-                            class="mdi mdi-check"
+                          <AppIcon
+                            name="mdi-check"
                             :class="{
                               visible: option.value === intentSearchMode,
                             }"
-                            aria-hidden="true"
-                          ></i>
+                          />
                         </button>
                       </div>
                     </div>
@@ -240,44 +240,50 @@
             </div>
             <!-- Table -->
             <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Intent</th>
-                    <th class="table-actions-column">&nbsp;</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="(tag, index) in paginatedTags"
-                    :key="index"
-                    :class="{ 'intent-row-focus': isFocusedIntentTag(tag) }"
-                    :ref="(el) => setIntentRowRef(tag, el)"
-                  >
-                    <td @click="openTagModal(dbName, tag)" class="intent-cell">
-                      {{ tag }}
-                    </td>
-                    <td class="table-actions">
+              <DataTable
+                class="data-table prime-data-table"
+                :value="paginatedTagRows"
+                data-key="tag"
+                :row-class="getTagRowClass"
+              >
+                <Column field="tag" header="Intent">
+                  <template #body="{ data }">
+                    <span
+                      class="intent-cell"
+                      :ref="(el) => setIntentRowRef(data.tag, el)"
+                      @click="openTagModal(dbName, data.tag)"
+                    >
+                      {{ data.tag }}
+                    </span>
+                  </template>
+                </Column>
+                <Column
+                  header=""
+                  class="table-actions-column"
+                  :header-style="{ width: '1%' }"
+                >
+                  <template #body="{ data }">
+                    <div class="table-actions">
                       <AppIconActionButton
                         icon="edit"
                         :icon-only="false"
-                        @click="openTagModal(dbName, tag)"
-                        :aria-label="`Edit ${tag}`"
+                        @click="openTagModal(dbName, data.tag)"
+                        :aria-label="`Edit ${data.tag}`"
                       />
                       <AppIconActionButton
                         icon="delete"
                         :icon-only="false"
                         variant="delete"
-                        @click="handleDeleteTag(tag)"
-                        :aria-label="`Delete ${tag}`"
+                        @click="handleDeleteTag(data.tag)"
+                        :aria-label="`Delete ${data.tag}`"
                       />
-                    </td>
-                  </tr>
-                  <tr v-if="paginatedTags.length === 0">
-                    <td colspan="2">No tags found.</td>
-                  </tr>
-                </tbody>
-              </table>
+                    </div>
+                  </template>
+                </Column>
+                <template #empty>
+                  No tags found.
+                </template>
+              </DataTable>
             </div>
 
             <div id="tag-pagination-controls" class="pagination-controls">
@@ -286,37 +292,15 @@
                 {{ filteredTags.length }} results
               </span>
 
-              <div class="pagination-buttons" v-if="totalPages > 1">
-                <button
-                  class="pagination-btn"
-                  :disabled="tagCurrentPage === 1"
-                  @click="goPrev"
-                  aria-label="Previous page"
-                >
-                  &lt;
-                </button>
-
-                <button
-                  v-for="i in visiblePages"
-                  :key="i"
-                  class="pagination-btn"
-                  :class="{ active: i === tagCurrentPage }"
-                  @click="tagCurrentPage = i"
-                  :aria-label="`Go to page ${i}`"
-                  :aria-current="i === tagCurrentPage ? 'page' : 'false'"
-                >
-                  {{ i }}
-                </button>
-
-                <button
-                  class="pagination-btn"
-                  :disabled="tagCurrentPage === totalPages"
-                  @click="goNext"
-                  aria-label="Next page"
-                >
-                  &gt;
-                </button>
-              </div>
+              <Paginator
+                v-if="totalPages > 1"
+                class="prime-paginator"
+                :first="startIndex"
+                :rows="tagsPerPage"
+                :total-records="filteredTags.length"
+                template="PrevPageLink PageLinks NextPageLink"
+                @page="onTagPageChange"
+              />
             </div>
           </div>
         </div>
@@ -338,6 +322,9 @@ import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
+import DataTable from "primevue/datatable";
+import Column from "primevue/column";
+import Paginator from "primevue/paginator";
 import {
   deleteDatasetIntentByTagApi,
   exportDatasetByNameApi,
@@ -572,6 +559,9 @@ const isFocusedIntentTag = (tag) =>
   isFocusedIntentActive.value &&
   normalizeSearchText(tag) === normalizeSearchText(focusedIntentTag.value);
 
+const getTagRowClass = (rowData) =>
+  isFocusedIntentTag(rowData?.tag) ? "intent-row-focus" : "";
+
 // clearFocusedIntentTimer: Helper function used by this page.
 const clearFocusedIntentTimer = () => {
   if (!focusedIntentHighlightTimer) {
@@ -691,8 +681,6 @@ const tagsPerPage = 10;
 const tagCurrentPage = ref(
   routePageQuery ?? parsePositiveInt(storedListState.page) ?? 1,
 );
-// maxVisiblePages: Local value/helper used by this page.
-const maxVisiblePages = 3;
 // tagSearchQuery: Reactive state bound to template behavior.
 const tagSearchQuery = ref(
   routeSearchQuery || String(storedListState.search ?? ""),
@@ -1265,6 +1253,19 @@ const paginatedTags = computed(() =>
   filteredTags.value.slice(startIndex.value, endIndex.value),
 );
 
+const paginatedTagRows = computed(() =>
+  paginatedTags.value.map((tag) => ({ tag })),
+);
+
+// onTagPageChange: Function handling paginator page workflow.
+const onTagPageChange = (event) => {
+  const pageIndex = Number(event?.page);
+  if (!Number.isFinite(pageIndex) || pageIndex < 0) {
+    return;
+  }
+  tagCurrentPage.value = pageIndex + 1;
+};
+
 // startItem: Computed value derived from reactive state.
 const startItem = computed(() =>
   filteredTags.value.length > 0 ? startIndex.value + 1 : 0,
@@ -1273,44 +1274,6 @@ const startItem = computed(() =>
 const endItem = computed(() =>
   Math.min(endIndex.value, filteredTags.value.length),
 );
-
-// Compute the sliding window of visible pages
-const visiblePages = computed(() => {
-  const total = totalPages.value;
-  const current = tagCurrentPage.value;
-  // State/helper used by this page.
-  let start, end;
-
-  if (total <= maxVisiblePages) {
-    start = 1;
-    end = total;
-  } else {
-    const buffer = Math.floor(maxVisiblePages / 2);
-    if (current - buffer <= 1) {
-      start = 1;
-      end = maxVisiblePages;
-    } else if (current + buffer >= total) {
-      start = total - maxVisiblePages + 1;
-      end = total;
-    } else {
-      start = current - buffer;
-      end = current + buffer;
-    }
-  }
-
-  const pages = [];
-  for (let i = start; i <= end; i++) pages.push(i);
-  return pages;
-});
-
-// Methods for previous/next buttons
-function goPrev() {
-  if (tagCurrentPage.value > 1) tagCurrentPage.value--;
-}
-// goNext: Function handling page workflow.
-function goNext() {
-  if (tagCurrentPage.value < totalPages.value) tagCurrentPage.value++;
-}
 
 // buildListQuery: Helper function used by this page.
 const buildListQuery = () => {
@@ -1509,7 +1472,7 @@ async function handleDeleteTag(tagName) {
 }
 // goBack: Helper function used by this page.
 const goBack = () => {
-  router.push("/");
+  router.push({ name: "data" });
 };
 </script>
 

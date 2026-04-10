@@ -22,7 +22,7 @@
         }"
       >
         <span class="assistant-avatar">
-          <i class="mdi mdi-robot-outline" aria-hidden="true" />
+          <AppIcon name="mdi-robot-outline" />
         </span>
         <div class="assistant-content">
           <p class="assistant-line">
@@ -54,7 +54,7 @@
               @load="$emit('map-frame-load')"
             />
             <div v-else class="assistant-map-fallback">
-              <i class="mdi mdi-map-marker-radius-outline" aria-hidden="true" />
+              <AppIcon name="mdi-map-marker-radius-outline" />
               <span>{{ message.map.label || "Map preview unavailable for this link" }}</span>
               <a
                 class="assistant-map-open"
@@ -74,7 +74,7 @@
   <div v-if="isSending" class="row assistant assistant-thinking-row">
     <div class="assistant-inline">
       <span class="assistant-avatar">
-        <i class="mdi mdi-robot-outline" aria-hidden="true" />
+        <AppIcon name="mdi-robot-outline" />
       </span>
       <div class="assistant-content">
         <p class="assistant-thinking-text" role="status" aria-live="polite">
@@ -96,6 +96,8 @@
  * Used by: src/views/Chat.vue
  * Created for: Split message rendering from Chat view for maintainability.
  */
+import AppIcon from "../ui/AppIcon.vue";
+
 defineProps({
   messages: {
     type: Array,

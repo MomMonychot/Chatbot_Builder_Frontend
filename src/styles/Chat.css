@@ -47,9 +47,9 @@
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.history-trigger i {
+.history-trigger .app-icon {
   font-size: 1.05rem;
-  color: #6b7280;
+  color: #334155;
 }
 
 .new-chat-trigger {
@@ -68,9 +68,9 @@
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.new-chat-trigger i {
+.new-chat-trigger .app-icon {
   font-size: 1.05rem;
-  color: #6b7280;
+  color: #334155;
 }
 
 .history-trigger:hover {
@@ -79,7 +79,7 @@
   color: #166534;
 }
 
-.history-trigger:hover i {
+.history-trigger:hover .app-icon {
   color: #15803d;
 }
 
@@ -89,7 +89,7 @@
   color: #166534;
 }
 
-.new-chat-trigger:hover:not(:disabled) i {
+.new-chat-trigger:hover:not(:disabled) .app-icon {
   color: #15803d;
 }
 
@@ -184,7 +184,7 @@
 .history-state-text {
   margin: 0.4rem 0.2rem;
   font-size: 0.88rem;
-  color: #6b7280;
+  color: #334155;
 }
 
 .history-state-text.error {
@@ -223,13 +223,13 @@
   white-space: nowrap;
 }
 
-.dropdown-trigger i {
+.dropdown-trigger .app-icon {
   font-size: 1.1rem;
-  color: #6b7280;
+  color: #334155;
   transition: transform 120ms ease;
 }
 
-.dropdown-trigger.open i {
+.dropdown-trigger.open .app-icon {
   transform: rotate(180deg);
 }
 
@@ -239,7 +239,7 @@
   color: #166534;
 }
 
-.dropdown-trigger:hover i {
+.dropdown-trigger:hover .app-icon {
   color: #15803d;
 }
 
@@ -294,7 +294,7 @@
   color: #166534;
 }
 
-.model-dropdown .dropdown-trigger:hover i {
+.model-dropdown .dropdown-trigger:hover .app-icon {
   color: #15803d;
 }
 
@@ -415,8 +415,8 @@
   color: #212529;
 }
 
-.model-version-dropdown .dropdown-trigger.model-version-trigger:hover i {
-  color: #495057;
+.model-version-dropdown .dropdown-trigger.model-version-trigger:hover .app-icon {
+  color: #334155;
 }
 
 .app-dropdown-menu {
@@ -462,7 +462,7 @@
 
 .submenu-chevron {
   justify-self: center;
-  color: #6b7280;
+  color: #334155;
   transition: color 120ms ease;
 }
 
@@ -543,7 +543,7 @@
 .version-option-accuracy {
   font-size: 0.76rem;
   line-height: 1.2;
-  color: #6b7280;
+  color: #334155;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -594,7 +594,7 @@
   cursor: default;
 }
 
-.dropdown-option i {
+.dropdown-option .app-icon {
   font-size: 1.2rem;
 }
 
@@ -628,7 +628,7 @@
 
 .option-subtitle {
   font-size: 0.84rem;
-  color: #6b7280;
+  color: #334155;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -639,7 +639,7 @@
 .model-option .option-copy,
 .model-option .option-title,
 .model-option .option-subtitle,
-.model-option i {
+.model-option .app-icon {
   pointer-events: none;
 }
 
@@ -706,7 +706,7 @@
 
 .welcome-text {
   margin: 0 auto;
-  color: #111827;
+  color: #166534;
   text-align: center;
   font-size: clamp(1.8rem, 2.5vw, 2.45rem);
   font-weight: 700;
@@ -848,7 +848,7 @@
   margin-top: 0;
 }
 
-.assistant-avatar i {
+.assistant-avatar .app-icon {
   font-size: 1.25rem;
 }
 
@@ -944,7 +944,7 @@
   font-size: 0.9rem;
 }
 
-.assistant-map-fallback i {
+.assistant-map-fallback .app-icon {
   font-size: 1.1rem;
   color: #0b995a;
 }
@@ -1095,38 +1095,55 @@
 .prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger {
   min-height: 40px;
   padding: 0 0.9rem;
-  border: 1px solid #b8dcc8;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: #ecf8f1;
+  background: transparent;
   color: #14532d;
   font-size: 0.9rem;
   font-weight: 500;
   box-shadow: none;
   gap: 6px;
   line-height: 1.2;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover,
 .prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover {
-  background: #ddf3e7;
-  border-color: #9fd8ba;
+  background: transparent;
+  border-color: transparent;
   color: #14532d;
 }
 
-.prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover i,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover i {
+.prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover .app-icon,
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover .app-icon {
   color: #166534;
 }
 
-.prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger i,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger i {
+.prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger .app-icon,
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger .app-icon {
   color: #4b5563;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:focus-visible,
 .prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:focus-visible {
-  border-color: #6fbf95;
-  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open,
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open {
+  border-color: transparent;
+  background: #ecf8f1;
+  box-shadow: none;
+}
+
+.prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open .app-icon,
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open .app-icon {
+  color: #166534;
 }
 
 .prompt-controls .prompt-dataset-dropdown .trigger-text,
@@ -1149,6 +1166,7 @@
   background: transparent;
   color: #111827;
   font-size: clamp(0.94rem, 0.18vw + 0.9rem, 1.02rem);
+  font-weight: 400 !important;
   line-height: 1.35;
   font-family: inherit;
   caret-color: #111827;
@@ -1214,8 +1232,9 @@
   flex-shrink: 0;
 }
 
-.send-btn i {
-  font-size: 1.08rem;
+.send-btn .app-icon {
+  font-size: 1.14rem;
+  stroke-width: 2.95 !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1224,19 +1243,13 @@
   line-height: 1;
 }
 
-.send-btn i::before {
-  display: block;
-  line-height: 1;
-}
-
 .send-btn .send-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transform: rotate(-90deg);
+  transform: none;
   transform-origin: center center;
-  position: relative;
-  top: 0.5px;
+  position: static;
 }
 
 .send-btn:hover:not(:disabled) {
@@ -1244,43 +1257,44 @@
 }
 
 .send-btn.is-ready {
-  background: #0b0b0d;
+  background: #15803d;
   color: #ffffff;
-  border-color: #0b0b0d;
+  border-color: #15803d;
   box-shadow:
-    0 6px 14px rgba(0, 0, 0, 0.28),
+    0 6px 14px rgba(21, 128, 61, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .send-btn.is-ready:hover:not(:disabled) {
-  background: #17171a;
-  border-color: #17171a;
+  background: #166534;
+  border-color: #166534;
   transform: translateY(-1px);
 }
 
-.send-btn.is-ready i {
+.send-btn.is-ready .app-icon {
   color: #ffffff;
 }
 
 .send-btn.cancel-btn {
-  background: #d9f3e5;
+  background: #15803d;
   width: 36px;
   height: 36px;
-  border: 1px solid #b3ddc3;
+  border: 1px solid #15803d;
   border-radius: 50%;
-  color: #166534;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.24);
 }
 
 .send-btn.cancel-btn:hover {
-  background: #bbf7d0;
-  border-color: #86efac;
+  background: #166534;
+  border-color: #166534;
 }
 
 .cancel-stop-icon {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: #374151;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: #ffffff;
   display: inline-block;
 }
 
@@ -1432,7 +1446,7 @@
     height: 32px;
   }
 
-  .send-btn i {
+  .send-btn .app-icon {
     font-size: 0.96rem;
   }
 
@@ -1465,8 +1479,8 @@
     display: none;
   }
 
-  .new-chat-trigger i,
-  .history-trigger i {
+  .new-chat-trigger .app-icon,
+  .history-trigger .app-icon {
     margin: 0;
   }
 

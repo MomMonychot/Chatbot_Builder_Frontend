@@ -37,7 +37,7 @@
         :disabled="!canSend"
         aria-label="Send message"
       >
-        <i class="mdi mdi-arrow-right send-icon" aria-hidden="true" />
+        <AppIcon name="mdi-arrow-up" class="send-icon" />
       </button>
       </div>
     </div>
@@ -51,6 +51,7 @@
  * Created for: Split prompt input logic from Chat view for cleaner structure.
  */
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import AppIcon from "../ui/AppIcon.vue";
 
 // props: Component props definition.
 const props = defineProps({

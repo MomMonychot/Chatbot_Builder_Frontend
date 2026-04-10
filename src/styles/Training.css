@@ -643,7 +643,7 @@
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.row-sort-button .mdi {
+.row-sort-button .app-icon {
   font-size: 1.02rem;
   line-height: 1;
 }
@@ -699,7 +699,7 @@
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
-.row-collapse-button .mdi {
+.row-collapse-button .app-icon {
   font-size: 1.15rem;
   line-height: 1;
 }
@@ -872,7 +872,7 @@
   border: 1px dashed #d1d5db;
   border-radius: 0.5rem;
   background-color: #f9fafb;
-  color: #6b7280;
+  color: #334155;
   font-size: 0.9rem;
   text-align: center;
   display: flex;
@@ -1039,7 +1039,7 @@
 }
 
 .modal-body .form-input::placeholder {
-  color: #6b7280;
+  color: #334155;
   opacity: 1;
 }
 
@@ -1090,14 +1090,14 @@
   box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
 }
 
-.modal-body .training-modal-main-trigger i {
-  color: #495057;
+.modal-body .training-modal-main-trigger .app-icon {
+  color: #334155;
   font-size: 1.05rem;
   flex-shrink: 0;
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
-.modal-body .training-modal-main-trigger.open i {
+.modal-body .training-modal-main-trigger.open .app-icon {
   transform: rotate(180deg);
 }
 
@@ -1158,10 +1158,55 @@
   white-space: nowrap;
 }
 
+.modal-body .training-modal-main-option-copy {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.modal-body .training-modal-model-option {
+  align-items: center;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.modal-body .training-modal-model-option .training-modal-main-option-label {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.modal-body .training-modal-main-option-description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.86rem;
+  line-height: 1.2;
+  font-weight: 400;
+  color: #6b7280;
+}
+
+.modal-body
+  .training-modal-model-option.active
+  .training-modal-main-option-description,
+.modal-body
+  .training-modal-model-option:hover
+  .training-modal-main-option-description,
+.modal-body
+  .training-modal-model-option:focus-visible
+  .training-modal-main-option-description {
+  color: #4b5563;
+}
+
 .modal-body .training-modal-main-option-check {
   font-size: 1rem;
   color: var(--dropdown-check-color);
   opacity: 0;
+  align-self: center;
 }
 
 .modal-body .training-modal-main-option-check.visible {
@@ -1199,7 +1244,7 @@
 }
 
 .advanced-config-leading {
-  color: #6b7280;
+  color: #334155;
   font-size: 1rem;
   flex-shrink: 0;
 }
@@ -1240,7 +1285,7 @@
   border-radius: 999px;
   border: 1px solid #d1d5db;
   background: #f9fafb;
-  color: #6b7280;
+  color: #334155;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
@@ -1253,7 +1298,7 @@
 }
 
 .advanced-config-chevron {
-  color: #6b7280;
+  color: #334155;
   font-size: 1.05rem;
   transition: transform 0.15s ease, color 0.15s ease;
   flex-shrink: 0;
@@ -1475,7 +1520,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid #c4cfdf;
+  border: 1px solid #c4cfdf;
   border-radius: inherit;
   pointer-events: none;
   z-index: 4;
@@ -1548,7 +1593,7 @@
   border: 1px solid #ced4da;
   border-radius: 0.5rem;
   background: #ffffff;
-  color: #495057;
+  color: #334155;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1557,7 +1602,7 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.header-controls-toggle i {
+.header-controls-toggle .app-icon {
   font-size: 1.2rem;
   line-height: 1;
 }
@@ -1580,7 +1625,7 @@
   justify-content: flex-end;
   gap: 10px;
   margin-left: 0;
-  min-width: calc(42px + 10px + 20px);
+  /* min-width: calc(42px + 10px + 20px); */
   flex-shrink: 0;
 }
 
@@ -1591,6 +1636,10 @@
   justify-content: center;
   width: 20px;
   min-width: 20px;
+  height: 20px;
+  min-height: 20px;
+  line-height: 0;
+  align-self: center;
   margin-right: 0;
 }
 
@@ -1645,13 +1694,13 @@
   text-overflow: ellipsis;
 }
 
-.filter-trigger i {
-  color: #6c757d;
+.filter-trigger .app-icon {
+  color: #334155;
   font-size: 1.05rem;
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
-.filter-trigger.open i {
+.filter-trigger.open .app-icon {
   transform: rotate(180deg);
 }
 
@@ -1661,8 +1710,8 @@
   color: #212529;
 }
 
-.filter-trigger:hover i {
-  color: #495057;
+.filter-trigger:hover .app-icon {
+  color: #334155;
 }
 
 .filter-trigger:focus-visible {

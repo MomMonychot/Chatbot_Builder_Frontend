@@ -49,7 +49,7 @@
                         @click.stop="toggleDatasetSearchModeMenu"
                       >
                         <span>{{ selectedDatasetSearchMode.label }}</span>
-                        <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+                        <AppIcon name="mdi-chevron-down" />
                       </button>
 
                       <div
@@ -67,13 +67,12 @@
                           @click.stop="selectDatasetSearchMode(option.value)"
                         >
                           <span>{{ option.label }}</span>
-                          <i
-                            class="mdi mdi-check"
+                          <AppIcon
+                            name="mdi-check"
                             :class="{
                               visible: option.value === datasetSearchMode,
                             }"
-                            aria-hidden="true"
-                          ></i>
+                          />
                         </button>
                       </div>
                     </div>
@@ -223,12 +222,8 @@
                 "
                 @click="toggleHeaderControlsVisibility"
               >
-                <i
-                  class="mdi"
-                  :class="
-                    isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'
-                  "
-                  aria-hidden="true"
+                <AppIcon
+                  :name="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'"
                 />
               </button>
             </div>

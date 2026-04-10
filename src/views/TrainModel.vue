@@ -72,7 +72,7 @@
                     <span class="filter-trigger-text">
                       {{ selectedTrainedModelFilterLabel }}
                     </span>
-                    <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                    <AppIcon name="mdi-chevron-down" />
                   </button>
 
                   <div
@@ -96,12 +96,12 @@
                       <span class="filter-option-label">{{
                         option.label
                       }}</span>
-                      <i
-                        class="mdi mdi-check filter-option-check"
+                      <AppIcon
+                        name="mdi-check"
+                        class="filter-option-check"
                         :class="{
                           visible: option.value === trainedModelTypeFilter,
                         }"
-                        aria-hidden="true"
                       />
                     </button>
                   </div>
@@ -123,7 +123,7 @@
                     <span class="filter-trigger-text">
                       {{ selectedTrainedModelDatasetFilterLabel }}
                     </span>
-                    <i class="mdi mdi-chevron-down" aria-hidden="true" />
+                    <AppIcon name="mdi-chevron-down" />
                   </button>
 
                   <div
@@ -147,12 +147,12 @@
                       <span class="filter-option-label">{{
                         option.label
                       }}</span>
-                      <i
-                        class="mdi mdi-check filter-option-check"
+                      <AppIcon
+                        name="mdi-check"
+                        class="filter-option-check"
                         :class="{
                           visible: option.value === trainedModelDatasetFilter,
                         }"
-                        aria-hidden="true"
                       />
                     </button>
                   </div>
@@ -162,39 +162,38 @@
                 Train New Model
               </button>
             </div>
-            <PageTitleInfo
-              v-if="!isTrainingCreatePage && !isHeaderControlsVisible"
-              class="header-controls-hidden-info"
-              aria-label="Hidden header controls information"
-              title="Controls hidden"
-              :lines="[
-                'Search, model filter, dataset filter, and Train New Model are hidden.',
-                'Click the menu icon to show these controls again.',
-              ]"
-            />
-            <button
-              v-if="!isTrainingCreatePage"
-              type="button"
-              class="header-controls-toggle"
-              :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
-              :aria-label="
-                isHeaderControlsVisible
-                  ? 'Hide search and filters'
-                  : 'Show search and filters'
-              "
-              :title="
-                isHeaderControlsVisible
-                  ? 'Hide search and filters'
-                  : 'Show search and filters'
-              "
-              @click="toggleHeaderControlsVisibility"
-            >
-              <i
-                class="mdi"
-                :class="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'"
-                aria-hidden="true"
+            <div v-if="!isTrainingCreatePage" class="training-header-toggle-group">
+              <PageTitleInfo
+                v-if="!isHeaderControlsVisible"
+                class="header-controls-hidden-info"
+                aria-label="Hidden header controls information"
+                title="Controls hidden"
+                :lines="[
+                  'Search, model filter, dataset filter, and Train New Model are hidden.',
+                  'Click the menu icon to show these controls again.',
+                ]"
               />
-            </button>
+              <button
+                type="button"
+                class="header-controls-toggle"
+                :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
+                :aria-label="
+                  isHeaderControlsVisible
+                    ? 'Hide search and filters'
+                    : 'Show search and filters'
+                "
+                :title="
+                  isHeaderControlsVisible
+                    ? 'Hide search and filters'
+                    : 'Show search and filters'
+                "
+                @click="toggleHeaderControlsVisibility"
+              >
+                <AppIcon
+                  :name="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'"
+                />
+              </button>
+            </div>
           </div>
         </div>
         <div class="content-wrapper">
@@ -261,14 +260,12 @@
                         :aria-label="`Sort by date (${selectedTrainedModelSortLabel}). Click to switch.`"
                         @click.stop="toggleTrainedModelDateSort"
                       >
-                        <i
-                          class="mdi"
-                          :class="
+                        <AppIcon
+                          :name="
                             trainedModelDateSort === 'newest'
                               ? 'mdi-sort-descending'
                               : 'mdi-sort-ascending'
                           "
-                          aria-hidden="true"
                         />
                       </button>
                       <span
@@ -288,14 +285,12 @@
                         :aria-expanded="String(!isTrainedModelsHidden)"
                         aria-controls="trained-models-content"
                       >
-                        <i
-                          class="mdi"
-                          :class="
+                        <AppIcon
+                          :name="
                             isTrainedModelsHidden
                               ? 'mdi-chevron-right'
                               : 'mdi-chevron-down'
                           "
-                          aria-hidden="true"
                         />
                       </button>
                     </div>
@@ -327,19 +322,10 @@
                         @keydown.space.prevent="goToModelDetail(model)"
                       >
                         <h3
-                          v-if="model.display_name"
                           class="trained-model-name"
-                          :title="model.display_name"
+                          :title="getTrainedModelPrimaryLabel(model)"
                         >
-                          {{ model.display_name }}
-                        </h3>
-                        <h3
-                          v-else
-                          class="trained-model-name"
-                          :title="`${getModelTypeLabel(model.model_type)} ${resolveModelId(model)}`"
-                        >
-                          {{ getModelTypeLabel(model.model_type) }}
-                          {{ resolveModelId(model) }}
+                          {{ getTrainedModelPrimaryLabel(model) }}
                         </h3>
                         <p class="trained-model-dataset-line">
                           <strong>Dataset:</strong>
@@ -422,14 +408,12 @@
                         :aria-expanded="String(!isRecentlyUsedHidden)"
                         aria-controls="recently-used-content"
                       >
-                        <i
-                          class="mdi"
-                          :class="
+                        <AppIcon
+                          :name="
                             isRecentlyUsedHidden
                               ? 'mdi-chevron-right'
                               : 'mdi-chevron-down'
                           "
-                          aria-hidden="true"
                         />
                       </button>
                     </div>
@@ -460,19 +444,10 @@
                         @keydown.space.prevent="goToModelDetail(model)"
                       >
                         <h3
-                          v-if="model.display_name"
                           class="trained-model-name"
-                          :title="model.display_name"
+                          :title="getTrainedModelPrimaryLabel(model)"
                         >
-                          {{ model.display_name }}
-                        </h3>
-                        <h3
-                          v-else
-                          class="trained-model-name"
-                          :title="`${getModelTypeLabel(model.model_type)} ${resolveModelId(model)}`"
-                        >
-                          {{ getModelTypeLabel(model.model_type) }}
-                          {{ resolveModelId(model) }}
+                          {{ getTrainedModelPrimaryLabel(model) }}
                         </h3>
                         <p class="trained-model-dataset-line">
                           <strong>Dataset:</strong>
@@ -600,14 +575,12 @@
                     :aria-expanded="String(!isTrainingInfoHidden)"
                     aria-controls="training-info-content"
                   >
-                    <i
-                      class="mdi"
-                      :class="
+                    <AppIcon
+                      :name="
                         isTrainingInfoHidden
                           ? 'mdi-chevron-right'
                           : 'mdi-chevron-down'
                       "
-                      aria-hidden="true"
                     />
                   </button>
                 </div>
@@ -759,20 +732,17 @@
                                 }"
                               >
                                 <span class="training-progress-stepper-dot">
-                                  <i
+                                  <AppIcon
                                     v-if="step.status === 'complete'"
-                                    class="mdi mdi-check"
-                                    aria-hidden="true"
+                                    name="mdi-check"
                                   />
-                                  <i
+                                  <AppIcon
                                     v-else-if="step.status === 'error'"
-                                    class="mdi mdi-close"
-                                    aria-hidden="true"
+                                    name="mdi-close"
                                   />
-                                  <i
+                                  <AppIcon
                                     v-else-if="step.status === 'warning'"
-                                    class="mdi mdi-alert"
-                                    aria-hidden="true"
+                                    name="mdi-alert"
                                   />
                                 </span>
                                 <span class="training-progress-stepper-label">{{
@@ -859,11 +829,12 @@ import {
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import {
+  MODEL_TYPE_BILSTM,
   MODEL_TYPE_SGD,
   MODEL_TYPE_SVM,
   MODEL_TYPE_MNB,
-  MODEL_TYPE_XLMR,
   MODEL_TYPE_DNN,
+  formatModelDisplayName,
   getModelTypeLabel,
 } from "../composables/modelType";
 import {
@@ -993,11 +964,31 @@ const trainingPageTitle = computed(() =>
 
 // Select options for training model family and trained-model filter.
 const trainingModelOptions = [
-  { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
-  { value: MODEL_TYPE_SVM, label: "SVM" },
-  { value: MODEL_TYPE_MNB, label: "MNB" },
-  { value: MODEL_TYPE_XLMR, label: "XLM-R" },
-  { value: MODEL_TYPE_DNN, label: "DNN" },
+  {
+    value: MODEL_TYPE_SGD,
+    label: "SGDClassifier",
+    description: "Linear baseline for fast intent classification on TF-IDF features.",
+  },
+  {
+    value: MODEL_TYPE_SVM,
+    label: "SVM",
+    description: "Margin-based classifier that is strong on sparse text features.",
+  },
+  {
+    value: MODEL_TYPE_MNB,
+    label: "MNB",
+    description: "Naive Bayes baseline optimized for token-count style vectors.",
+  },
+  {
+    value: MODEL_TYPE_DNN,
+    label: "MLP",
+    description: "Feed-forward dense neural network (MLP) implemented with PyTorch.",
+  },
+  {
+    value: MODEL_TYPE_BILSTM,
+    label: "BiLSTM",
+    description: "Bidirectional LSTM sequence model implemented with PyTorch.",
+  },
 ];
 
 // trainedModelFilterOptions: Constant options/config data for this page.
@@ -1006,8 +997,8 @@ const trainedModelFilterOptions = [
   { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
   { value: MODEL_TYPE_SVM, label: "SVM" },
   { value: MODEL_TYPE_MNB, label: "MNB" },
-  { value: MODEL_TYPE_XLMR, label: "XLM-R" },
-  { value: MODEL_TYPE_DNN, label: "DNN" },
+  { value: MODEL_TYPE_DNN, label: "MLP" },
+  { value: MODEL_TYPE_BILSTM, label: "BiLSTM" },
 ];
 
 // trainedModelDatasetFilterOptions: Computed value derived from reactive state.
@@ -1061,8 +1052,8 @@ const trainingConfigPresets = ref({
   [MODEL_TYPE_SGD]: createEmptyTrainingPreset(MODEL_TYPE_SGD),
   [MODEL_TYPE_SVM]: createEmptyTrainingPreset(MODEL_TYPE_SVM),
   [MODEL_TYPE_MNB]: createEmptyTrainingPreset(MODEL_TYPE_MNB),
-  [MODEL_TYPE_XLMR]: createEmptyTrainingPreset(MODEL_TYPE_XLMR),
   [MODEL_TYPE_DNN]: createEmptyTrainingPreset(MODEL_TYPE_DNN),
+  [MODEL_TYPE_BILSTM]: createEmptyTrainingPreset(MODEL_TYPE_BILSTM),
 });
 const isTrainingConfigPresetsReady = ref(false);
 const isTrainingConfigPresetsLoading = ref(false);
@@ -1177,13 +1168,29 @@ function createDefaultTrainingModelName(modelFamily = MODEL_TYPE_SGD) {
   const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD)
     .trim()
     .toLowerCase();
+  const displayFamily =
+    normalizedFamily === MODEL_TYPE_DNN ? "mlp" : normalizedFamily;
   const versionText =
     String(trainingConfig.value?.version || "").trim() || "1.0";
   return (
-    sanitizeTrainingModelName(`${normalizedFamily}-v${versionText}`) ||
-    `${normalizedFamily}-v${versionText}`
+    sanitizeTrainingModelName(`${displayFamily}-v${versionText}`) ||
+    `${displayFamily}-v${versionText}`
   );
 }
+
+const getFormattedModelDisplayName = (model) =>
+  formatModelDisplayName(
+    model?.display_name ?? "",
+    model?.model_type ?? model?.classifier,
+  );
+
+const getTrainedModelPrimaryLabel = (model) => {
+  const displayName = getFormattedModelDisplayName(model);
+  if (displayName) {
+    return displayName;
+  }
+  return `${getModelTypeLabel(model?.model_type)} ${resolveModelId(model)}`.trim();
+};
 
 const isUsingAutoModelName = () =>
   !isModelNameDirty.value ||
@@ -1260,6 +1267,7 @@ const filteredTrainedModels = computed(() => {
 
     const searchableValues = [
       model.display_name,
+      getFormattedModelDisplayName(model),
       model.model_type,
       model.dataset_name,
       resolveModelId(model),
@@ -1540,6 +1548,7 @@ const patchTrainingJob = (localId, patch) => {
 const createTrainingJob = ({
   modelName: rawModelName,
   datasetName: rawDatasetName,
+  modelType: rawModelType,
 }) => {
   const localId = createJobLocalId();
   const startedAt = Date.now();
@@ -1549,7 +1558,10 @@ const createTrainingJob = ({
   const job = {
     localId,
     taskId: "",
-    modelName: String(rawModelName || "").trim(),
+    modelName: formatModelDisplayName(
+      String(rawModelName || "").trim(),
+      rawModelType,
+    ),
     datasetName: String(rawDatasetName || "").trim(),
     state: initialState,
     stage: initialStage,
@@ -1780,7 +1792,10 @@ const normalizeTrainingJobRecord = (item) => {
   return {
     localId: taskId || createJobLocalId(),
     taskId,
-    modelName: String(item?.model_name ?? item?.modelName ?? "").trim(),
+    modelName: formatModelDisplayName(
+      String(item?.model_name ?? item?.modelName ?? "").trim(),
+      item?.model_type ?? item?.modelType,
+    ),
     datasetName: String(item?.dataset_name ?? item?.datasetName ?? "").trim(),
     state,
     stage: String(item?.stage || "").trim(),
@@ -2244,7 +2259,11 @@ async function startTraining() {
   const safeModelName =
     sanitizeTrainingModelName(modelName.value) ||
     createDefaultTrainingModelName(selectedTrainingModel.value);
-  modelName.value = safeModelName;
+  const formattedModelName = formatModelDisplayName(
+    safeModelName,
+    selectedTrainingModel.value,
+  );
+  modelName.value = formattedModelName;
 
   const requestConfig = JSON.parse(JSON.stringify(trainingConfig.value));
   requestConfig.version =
@@ -2257,7 +2276,7 @@ async function startTraining() {
 
   const requestPayload = {
     dataset_name: dataset.name,
-    display_name: safeModelName,
+    display_name: formattedModelName,
     model_type: selectedTrainingModel.value,
     framework: requestConfig.framework,
     data_config: requestConfig.data_config || {},
@@ -2304,8 +2323,9 @@ async function startTraining() {
     }
 
     const localJobId = createTrainingJob({
-      modelName: safeModelName,
+      modelName: formattedModelName,
       datasetName: dataset.name,
+      modelType: selectedTrainingModel.value,
     });
     if (isTrainingCreatePage.value) {
       resetTrainingFormState();
@@ -2639,7 +2659,7 @@ onUnmounted(() => {
 async function deleteModel(model) {
   const modelId = resolveModelId(model);
   const modelName = model.display_name
-    ? model.display_name
+    ? formatModelDisplayName(model.display_name, model.model_type)
     : `${getModelTypeLabel(model.model_type)} ${modelId}`;
 
   if (!modelId) {

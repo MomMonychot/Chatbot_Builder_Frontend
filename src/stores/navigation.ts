@@ -10,8 +10,8 @@ export const useNavStore = defineStore(
   "navigation",
   () => {
     const savedPaths = ref<SavedPaths>({
-      data: '/',
-      training: '/training'
+      data: '/dataset',
+      training: '/train-model'
     })
     // 2. Action: Update a specific category
     function setPath(category: keyof SavedPaths, path:string) {

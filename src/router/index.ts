@@ -7,10 +7,11 @@ const router = createRouter({
     // view routes
     {
       path: '/',
+      redirect: { name: 'trainModel' },
+    },
+    {
+      path: '/dataset',
       name:'data',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
       component: () => import('../views/Dataset.vue'),
     },
     {
@@ -87,7 +88,7 @@ router.afterEach((to) => {
   const navStore = useNavStore();
   const head = to.path.split("/")[1];
 
-  const dataHeads = ['', 'data-list', 'data-form'];
+  const dataHeads = ['dataset', 'data-list', 'data-form'];
   const trainingHeads = ['training', 'train-model', 'model'];
 
   if (dataHeads.includes(head)) {

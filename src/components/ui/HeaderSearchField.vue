@@ -1,7 +1,7 @@
 <!-- File: src/components/ui/HeaderSearchField.vue | Purpose: HeaderSearchField reusable UI component. -->
 <template>
   <label
-    class="inline-flex min-h-[42px] w-full items-center gap-2.5 rounded-[18px] border-2 border-[#c4cfdf] bg-white px-3.5 box-border"
+    class="header-search-field inline-flex min-h-[42px] w-full items-center gap-2.5 rounded-[18px] border border-[#c4cfdf] bg-white px-3.5 box-border"
     :class="{
       'has-leading-icon': showLeadingIcon,
       'has-trailing-button': showTrailingSearchButton,
@@ -21,7 +21,7 @@
     <input
       :value="modelValue"
       type="search"
-      class="min-w-0 flex-1 border-none bg-transparent p-0 text-[0.95rem] leading-[1.3] text-slate-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-75"
+      class="header-search-input min-w-0 flex-1 border-none bg-transparent p-0 text-[0.95rem] leading-[1.3] text-slate-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-75"
       :placeholder="placeholder"
       :disabled="disabled"
       @input="$emit('update:modelValue', $event.target.value)"
@@ -35,7 +35,7 @@
     <button
       v-if="showTrailingSearchButton"
       type="button"
-      class="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border-0 bg-transparent text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:bg-slate-100 focus-visible:text-slate-700 focus-visible:outline-none"
+      class="header-search-action inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border-0 bg-transparent text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:bg-slate-100 focus-visible:text-slate-700 focus-visible:outline-none"
       :aria-label="trailingButtonAriaLabel"
       @mousedown.prevent
       @click="$emit('search-click')"

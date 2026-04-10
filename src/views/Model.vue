@@ -6,12 +6,13 @@
         <div class="content-wrapper">
           <div class="model-page">
             <AppPageHeader
-              container-class="app-page-header"
-              left-class="app-page-header-left model-top-actions-left"
-              right-class="app-page-header-right model-top-actions-right"
-              title-class="app-page-title page-title-with-info"
+              container-class="app-page-header model-page-header"
+              left-class="app-page-header-left model-top-actions-left model-page-header-left"
+              right-class="app-page-header-right model-top-actions-right model-page-header-right"
+              title-class="app-page-title model-page-title"
               :title="modelPageTitle"
               :title-tooltip="modelPageTitle"
+              :show-info="false"
               info-aria-label="Model page information"
               info-title="Model"
               :info-lines="[
@@ -68,20 +69,6 @@
                       </span>
                     </p>
                     <p class="model-detail-item">
-                      <strong>Oversampler:</strong>
-                      {{ resolvedOversamplerLabel }}
-                    </p>
-                    <p class="model-detail-item">
-                      <strong>Classifier:</strong>
-                      {{
-                        getModelTypeLabel(
-                          fullTrainingConfiguration.model_type ||
-                            model.model_type ||
-                            "N/A",
-                        )
-                      }}
-                    </p>
-                    <p class="model-detail-item">
                       <strong>Version:</strong>
                       {{
                         fullTrainingConfiguration.version ||
@@ -128,7 +115,7 @@
                           aria-label="Close configuration details"
                           @click="closeConfigurationDetailsModal"
                         >
-                          <i class="mdi mdi-close" aria-hidden="true"></i>
+                          <AppIcon name="mdi-close" />
                         </button>
                       </div>
                       <p class="model-config-modal-subtitle">
@@ -228,7 +215,7 @@
                   >
                     <h3>Performance Dashboard</h3>
                     <span class="section-toggle-icon" aria-hidden="true">
-                      <i class="mdi mdi-chevron-down"></i>
+                      <AppIcon name="mdi-chevron-down" />
                     </span>
                   </div>
 
@@ -255,7 +242,7 @@
                   >
                     <h3>Performance Matrix</h3>
                     <span class="section-toggle-icon" aria-hidden="true">
-                      <i class="mdi mdi-chevron-down"></i>
+                      <AppIcon name="mdi-chevron-down" />
                     </span>
                   </div>
 
@@ -283,10 +270,7 @@
                             "
                             @click="handlePerformanceSummaryExportPng"
                           >
-                            <i
-                              class="mdi mdi-export-variant"
-                              aria-hidden="true"
-                            ></i>
+                            <AppIcon name="mdi-export-variant" />
                           </button>
                         </span>
                       </div>
@@ -321,7 +305,7 @@
                         <p><strong>Performance Details:</strong></p>
                         <div class="performance-table-toolbar">
                           <div class="performance-search-input">
-                            <i class="mdi mdi-magnify" aria-hidden="true"></i>
+                            <AppIcon name="mdi-magnify" />
                             <input
                               v-model.trim="performanceSearchQuery"
                               type="text"
@@ -343,10 +327,7 @@
                               <span>{{
                                 selectedPerformanceSortOptionLabel
                               }}</span>
-                              <i
-                                class="mdi mdi-chevron-down"
-                                aria-hidden="true"
-                              ></i>
+                              <AppIcon name="mdi-chevron-down" />
                             </button>
 
                             <div
@@ -366,14 +347,13 @@
                                 "
                               >
                                 <span>{{ option.label }}</span>
-                                <i
-                                  class="mdi mdi-check"
+                                <AppIcon
+                                  name="mdi-check"
                                   :class="{
                                     visible:
                                       option.value === performanceSortKey,
                                   }"
-                                  aria-hidden="true"
-                                ></i>
+                                />
                               </button>
                             </div>
                           </div>
@@ -401,15 +381,9 @@
                               :disabled="!canExportPerformance"
                               @click.stop="togglePerformanceExportMenu"
                             >
-                              <i
-                                class="mdi mdi-export-variant"
-                                aria-hidden="true"
-                              ></i>
+                              <AppIcon name="mdi-export-variant" />
                               Export
-                              <i
-                                class="mdi mdi-chevron-down"
-                                aria-hidden="true"
-                              ></i>
+                              <AppIcon name="mdi-chevron-down" />
                             </button>
 
                             <div
@@ -601,6 +575,7 @@ import { getApiErrorMessage } from "../composables/apiError";
 import { downloadBlob } from "../composables/fileDownload";
 import {
   MODEL_TYPE_SGD,
+  formatModelDisplayName,
   getModelTypeLabel,
   normalizeModelType,
 } from "../composables/modelType";
@@ -616,7 +591,6 @@ import {
   normalizePerformanceSearchQuery,
   parseMetricsPayload,
   resolveModelIdentifier,
-  resolveOversamplerLabel,
   resolveTotalIntentCount,
   sortPerformanceRows,
   toFiniteNumber,
@@ -701,10 +675,20 @@ const confusionTopKOptions = [5, 10, 20, 30];
 // Canonical model id from route; guards empty/invalid ids.
 const routeModelId = computed(() => normalizeModelId(route.params.id));
 
+const resolveDisplayModelName = (rawName, rawType) =>
+  formatModelDisplayName(rawName, rawType);
+
+const resolveModelDisplayLabel = (modelValue) =>
+  resolveDisplayModelName(
+    modelValue?.display_name || modelValue?.name || "",
+    modelValue?.model_type,
+  );
+
 // modelPageTitle: Computed value derived from reactive state.
 const modelPageTitle = computed(() => {
-  if (model.value?.display_name) {
-    return model.value.display_name;
+  const displayLabel = resolveModelDisplayLabel(model.value);
+  if (displayLabel) {
+    return displayLabel;
   }
   if (model.value) {
     return `${getModelTypeLabel(model.value.model_type)} ${model.value.model_id}`;
@@ -741,7 +725,7 @@ const hasTrainingConfiguration = computed(() => {
 // configurationModalSubtitle: Computed value derived from reactive state.
 const configurationModalSubtitle = computed(() => {
   const modelLabel =
-    model.value?.display_name ||
+    resolveModelDisplayLabel(model.value) ||
     model.value?.model_id ||
     resolveModelIdentifier(model.value, routeModelId.value) ||
     "N/A";
@@ -749,11 +733,6 @@ const configurationModalSubtitle = computed(() => {
     fullTrainingConfiguration.value?.version || model.value?.version || "N/A";
   return `Model: ${modelLabel} • Version: ${versionLabel}`;
 });
-
-// resolvedOversamplerLabel: Computed value derived from reactive state.
-const resolvedOversamplerLabel = computed(() =>
-  resolveOversamplerLabel(fullTrainingConfiguration.value, model.value),
-);
 
 // totalIntentCount: Computed value derived from reactive state.
 const totalIntentCount = computed(() =>
@@ -1807,7 +1786,7 @@ async function deleteModel() {
     routeModelId.value,
   );
   const modelLabel =
-    model.value?.display_name ||
+    resolveModelDisplayLabel(model.value) ||
     model.value?.name ||
     `${getModelTypeLabel(model.value?.model_type)} ${modelIdentifier}`.trim() ||
     "this model";

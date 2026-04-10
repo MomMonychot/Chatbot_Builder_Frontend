@@ -20,7 +20,7 @@
         aria-label="Bold"
         title="Bold"
       >
-        <i class="mdi mdi-format-bold"></i>
+        <AppIcon name="mdi-format-bold" />
       </button>
       <button
         type="button"
@@ -32,7 +32,7 @@
         aria-label="Italic"
         title="Italic"
       >
-        <i class="mdi mdi-format-italic"></i>
+        <AppIcon name="mdi-format-italic" />
       </button>
       <button
         type="button"
@@ -44,7 +44,7 @@
         aria-label="Underline"
         title="Underline"
       >
-        <i class="mdi mdi-format-underline"></i>
+        <AppIcon name="mdi-format-underline" />
       </button>
       <button
         type="button"
@@ -56,7 +56,7 @@
         aria-label="Strikethrough"
         title="Strikethrough"
       >
-        <i class="mdi mdi-format-strikethrough-variant"></i>
+        <AppIcon name="mdi-format-strikethrough-variant" />
       </button>
 
       <div class="mx-1 h-5 w-px bg-slate-300"></div>
@@ -75,7 +75,7 @@
           aria-label="Text Formatting"
         >
           <span>{{ headingLabel }}</span>
-          <i class="mdi mdi-chevron-down"></i>
+          <AppIcon name="mdi-chevron-down" />
         </button>
 
         <div
@@ -139,7 +139,7 @@
         aria-label="Bullet List"
         title="Bullet List"
       >
-        <i class="mdi mdi-format-list-bulleted"></i>
+        <AppIcon name="mdi-format-list-bulleted" />
       </button>
       <button
         type="button"
@@ -151,7 +151,7 @@
         aria-label="Numbered List"
         title="Numbered List"
       >
-        <i class="mdi mdi-format-list-numbered"></i>
+        <AppIcon name="mdi-format-list-numbered" />
       </button>
 
       <div class="mx-1 h-5 w-px bg-slate-300"></div>
@@ -169,7 +169,7 @@
         aria-label="Align Left"
         title="Align Left"
       >
-        <i class="mdi mdi-format-align-left"></i>
+        <AppIcon name="mdi-format-align-left" />
       </button>
       <button
         type="button"
@@ -183,7 +183,7 @@
         aria-label="Align Center"
         title="Align Center"
       >
-        <i class="mdi mdi-format-align-center"></i>
+        <AppIcon name="mdi-format-align-center" />
       </button>
       <button
         type="button"
@@ -197,7 +197,7 @@
         aria-label="Align Right"
         title="Align Right"
       >
-        <i class="mdi mdi-format-align-right"></i>
+        <AppIcon name="mdi-format-align-right" />
       </button>
       <button
         type="button"
@@ -211,7 +211,7 @@
         aria-label="Align Justify"
         title="Align Justify"
       >
-        <i class="mdi mdi-format-align-justify"></i>
+        <AppIcon name="mdi-format-align-justify" />
       </button>
 
       <div class="mx-1 h-5 w-px bg-slate-300"></div>
@@ -227,7 +227,7 @@
         aria-label="Insert Link"
         title="Insert Link"
       >
-        <i class="mdi mdi-link"></i>
+        <AppIcon name="mdi-link" />
       </button>
       <button
         type="button"
@@ -236,7 +236,7 @@
         aria-label="Clear Formatting"
         title="Clear Formatting"
       >
-        <i class="mdi mdi-format-clear"></i>
+        <AppIcon name="mdi-format-clear" />
       </button>
     </div>
 
@@ -257,6 +257,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import Link from "@tiptap/extension-link";
 import { watch, onBeforeUnmount, ref, computed, onMounted } from "vue";
 import { useAppDialog } from "../../composables/useAppDialog";
+import AppIcon from "./AppIcon.vue";
 
 // custom extension so that when user press backspace at the first of list item,
 // it will delete the item from list

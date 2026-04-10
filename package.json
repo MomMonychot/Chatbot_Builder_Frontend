@@ -14,6 +14,7 @@
     "verify": "npm run lint && npm run test:smoke"
   },
   "dependencies": {
+    "@primeuix/themes": "^2.0.3",
     "@tiptap/extension-link": "^3.22.1",
     "@tiptap/extension-placeholder": "^3.22.1",
     "@tiptap/extension-text-align": "^3.22.1",
@@ -21,8 +22,11 @@
     "@tiptap/starter-kit": "^3.22.1",
     "@tiptap/vue-3": "^3.22.1",
     "axios": "^1.11.0",
+    "lucide-vue-next": "^1.0.0",
     "pinia": "^3.0.4",
     "pinia-plugin-persistedstate": "^4.7.1",
+    "primeicons": "^7.0.0",
+    "primevue": "^4.5.5",
     "sweetalert2": "^11.26.23",
     "vue": "^3.5.12",
     "vue-router": "^4.4.5",
@@ -30,7 +34,6 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.2",
-    "@mdi/font": "^7.4.47",
     "@tsconfig/node22": "^22.0.0",
     "@types/node": "^22.9.0",
     "@vitejs/plugin-vue": "^6.0.0",

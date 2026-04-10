@@ -5,15 +5,15 @@
  */
 import {
   MODEL_TYPE_DNN,
+  MODEL_TYPE_BILSTM,
   MODEL_TYPE_MNB,
   MODEL_TYPE_SGD,
   MODEL_TYPE_SVM,
-  MODEL_TYPE_XLMR,
   normalizeModelType as normalizeModelTypeBase,
   normalizeModelTypeLoose,
 } from "./modelType";
 
-const PYTORCH_MODEL_TYPES = new Set([MODEL_TYPE_XLMR, MODEL_TYPE_DNN]);
+const PYTORCH_MODEL_TYPES = new Set([MODEL_TYPE_BILSTM, MODEL_TYPE_DNN]);
 
 const isPytorchModelFamily = (modelKey) =>
   PYTORCH_MODEL_TYPES.has(
@@ -84,7 +84,7 @@ export const normalizeTrainingPresetCollection = (payload) => {
     [MODEL_TYPE_SGD]: normalizeTrainingPresetPayload(source[MODEL_TYPE_SGD], MODEL_TYPE_SGD),
     [MODEL_TYPE_SVM]: normalizeTrainingPresetPayload(source[MODEL_TYPE_SVM], MODEL_TYPE_SVM),
     [MODEL_TYPE_MNB]: normalizeTrainingPresetPayload(source[MODEL_TYPE_MNB], MODEL_TYPE_MNB),
-    [MODEL_TYPE_XLMR]: normalizeTrainingPresetPayload(source[MODEL_TYPE_XLMR], MODEL_TYPE_XLMR),
+    [MODEL_TYPE_BILSTM]: normalizeTrainingPresetPayload(source[MODEL_TYPE_BILSTM], MODEL_TYPE_BILSTM),
     [MODEL_TYPE_DNN]: normalizeTrainingPresetPayload(source[MODEL_TYPE_DNN], MODEL_TYPE_DNN),
   };
 };
@@ -106,8 +106,8 @@ const MODEL_NAME_PREFIX_MAP = {
   [MODEL_TYPE_SGD]: "sgd-model",
   [MODEL_TYPE_SVM]: "svm-model",
   [MODEL_TYPE_MNB]: "mnb-model",
-  [MODEL_TYPE_XLMR]: "xlmr-model",
-  [MODEL_TYPE_DNN]: "dnn-model",
+  [MODEL_TYPE_BILSTM]: "bilstm-model",
+  [MODEL_TYPE_DNN]: "mlp-model",
 };
 
 export function createDefaultModelName(modelFamily = MODEL_TYPE_SGD) {

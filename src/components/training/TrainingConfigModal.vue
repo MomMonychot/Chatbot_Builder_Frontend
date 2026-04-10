@@ -6,7 +6,7 @@
     @click.self="handleContainerClick"
   >
     <div class="modal-content" :class="{ 'modal-content-page': asPage }">
-      <div class="modal-header">
+      <div v-if="!asPage" class="modal-header">
         <div class="modal-header-title-row">
           <h2>Start New Training</h2>
           <span
@@ -60,23 +60,31 @@
               @click.stop="toggleTrainingModelMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingModelLabel }}</span>
-              <i class="mdi mdi-chevron-down" aria-hidden="true" />
+              <AppIcon name="mdi-chevron-down" />
             </button>
             <div v-if="isTrainingModelMenuOpen" class="training-modal-main-menu" role="listbox">
               <button
                 v-for="option in trainingModelOptions"
                 :key="`training-model-option-${option.value}`"
                 type="button"
-                class="training-modal-main-option"
+                class="training-modal-main-option training-modal-model-option"
                 :class="{ active: String(option.value) === String(selectedTrainingModel) }"
                 :aria-selected="String(String(option.value) === String(selectedTrainingModel))"
                 @click.stop="selectTrainingModel(option.value)"
               >
-                <span class="training-modal-main-option-label">{{ option.label }}</span>
-                <i
-                  class="mdi mdi-check training-modal-main-option-check"
+                <span class="training-modal-main-option-copy">
+                  <span class="training-modal-main-option-label">{{ option.label }}</span>
+                  <span
+                    v-if="String(option.description || '').trim()"
+                    class="training-modal-main-option-description"
+                  >
+                    ({{ option.description }})
+                  </span>
+                </span>
+                <AppIcon
+                  name="mdi-check"
+                  class="training-modal-main-option-check"
                   :class="{ visible: String(option.value) === String(selectedTrainingModel) }"
-                  aria-hidden="true"
                 />
               </button>
             </div>
@@ -100,7 +108,7 @@
               @click.stop="toggleTrainingDatasetMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingDatasetLabel }}</span>
-              <i class="mdi mdi-chevron-down" aria-hidden="true" />
+              <AppIcon name="mdi-chevron-down" />
             </button>
             <div v-if="isTrainingDatasetMenuOpen" class="training-modal-main-menu" role="listbox">
               <button
@@ -111,10 +119,10 @@
                 @click.stop="selectTrainingDataset('')"
               >
                 <span class="training-modal-main-option-label">-- Please select a dataset --</span>
-                <i
-                  class="mdi mdi-check training-modal-main-option-check"
+                <AppIcon
+                  name="mdi-check"
+                  class="training-modal-main-option-check"
                   :class="{ visible: String(selectedDataset || '') === '' }"
-                  aria-hidden="true"
                 />
               </button>
               <button
@@ -127,10 +135,10 @@
                 @click.stop="selectTrainingDataset(d.id)"
               >
                 <span class="training-modal-main-option-label">{{ d.name }}</span>
-                <i
-                  class="mdi mdi-check training-modal-main-option-check"
+                <AppIcon
+                  name="mdi-check"
+                  class="training-modal-main-option-check"
                   :class="{ visible: String(d.id) === String(selectedDataset) }"
-                  aria-hidden="true"
                 />
               </button>
             </div>
@@ -144,11 +152,11 @@
         <div class="advanced-config-toggle-wrap">
           <button type="button" class="advanced-config-toggle" :class="{ open: showAdvancedTrainingConfig }" @click="toggleAdvanced">
             <span class="advanced-config-toggle-main">
-              <i class="mdi mdi-tune-variant advanced-config-leading" aria-hidden="true" />
+              <AppIcon name="mdi-tune-variant" class="advanced-config-leading" />
               <span class="advanced-config-toggle-label">{{ showAdvancedTrainingConfig ? "Hide Advanced Settings" : "Advanced Settings" }}</span>
             </span>
             <span class="advanced-config-toggle-state" :class="{ active: showAdvancedTrainingConfig }">{{ showAdvancedTrainingConfig ? "On" : "Default" }}</span>
-            <i class="mdi mdi-chevron-down advanced-config-chevron" aria-hidden="true" />
+            <AppIcon name="mdi-chevron-down" class="advanced-config-chevron" />
           </button>
         </div>
 
@@ -328,7 +336,7 @@
               <label>Optimizer</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.optimizer"
-                :options="xlmrOptimizerOptions"
+                :options="bilstmOptimizerOptions"
                 aria-label="Optimizer"
               />
             </div>
@@ -347,6 +355,49 @@
             <div class="form-group compact">
               <label>Gradient Clipping</label>
               <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
+            </div>
+          </div>
+
+          <div v-if="isSklearnModelSelected" class="hyperparameter-grid">
+            <p class="config-section-title">Imbalance Strategy</p>
+            <div class="form-group compact">
+              <label>Strategy</label>
+              <AppDropdownSelect
+                :model-value="selectedImbalanceStrategy"
+                :options="imbalanceStrategyOptions"
+                aria-label="Imbalance strategy"
+                @update:model-value="handleImbalanceStrategyChange"
+              />
+            </div>
+
+            <div v-if="selectedImbalanceStrategy === 'oversampler'" class="form-group compact">
+              <label>Oversampler</label>
+              <AppDropdownSelect
+                :model-value="selectedOversamplerAlgorithm"
+                :options="oversamplerAlgorithmOptions"
+                aria-label="Oversampler algorithm"
+                @update:model-value="handleOversamplerAlgorithmChange"
+              />
+            </div>
+
+            <div v-if="selectedImbalanceStrategy === 'undersampler'" class="form-group compact">
+              <label>Undersampler</label>
+              <AppDropdownSelect
+                :model-value="selectedUndersamplerAlgorithm"
+                :options="undersamplerAlgorithmOptions"
+                aria-label="Undersampler algorithm"
+                @update:model-value="handleUndersamplerAlgorithmChange"
+              />
+            </div>
+
+            <div v-if="selectedImbalanceStrategy === 'hybridsampler'" class="form-group compact">
+              <label>Hybridsampler</label>
+              <AppDropdownSelect
+                :model-value="selectedHybridsamplerAlgorithm"
+                :options="hybridsamplerAlgorithmOptions"
+                aria-label="Hybrid sampler algorithm"
+                @update:model-value="handleHybridsamplerAlgorithmChange"
+              />
             </div>
           </div>
 
@@ -427,7 +478,7 @@ const dnnOptimizerOptions = [
   { value: "adamw", label: "adamw" },
 ];
 
-const xlmrOptimizerOptions = [
+const bilstmOptimizerOptions = [
   { value: "adamw", label: "adamw" },
   { value: "adam", label: "adam" },
 ];
@@ -435,6 +486,35 @@ const xlmrOptimizerOptions = [
 const schedulerOptions = [
   { value: "linear", label: "linear" },
   { value: "cosine", label: "cosine" },
+];
+
+const sklearnModelFamilies = new Set(["sgdclassifier", "svm", "mnb"]);
+
+const imbalanceStrategyOptions = [
+  { value: "none", label: "none" },
+  { value: "oversampler", label: "oversampler" },
+  { value: "undersampler", label: "undersampler" },
+  { value: "hybridsampler", label: "hybridsampler" },
+];
+
+const oversamplerAlgorithmOptions = [
+  { value: "smote", label: "smote" },
+  { value: "adasyn", label: "adasyn" },
+  { value: "borderlinesmote", label: "borderlinesmote" },
+  { value: "svmsmote", label: "svmsmote" },
+  { value: "kmeanssmote", label: "kmeanssmote" },
+];
+
+const undersamplerAlgorithmOptions = [
+  { value: "randomundersampler", label: "randomundersampler" },
+  { value: "nearmiss", label: "nearmiss" },
+  { value: "tomeklinks", label: "tomeklinks" },
+  { value: "editednearestneighbours", label: "editednearestneighbours" },
+];
+
+const hybridsamplerAlgorithmOptions = [
+  { value: "smotetomek", label: "smotetomek" },
+  { value: "smoteenn", label: "smoteenn" },
 ];
 
 const onModelNameInput = (event) => {
@@ -561,6 +641,12 @@ const ensureSection = (sectionName) => {
   return props.trainingConfig[sectionName];
 };
 
+const isSklearnModelSelected = computed(() =>
+  sklearnModelFamilies.has(
+    String(props.selectedTrainingModel || "").trim().toLowerCase(),
+  ),
+);
+
 const readConfigField = (sectionName, key) => {
   const section = props.trainingConfig?.[sectionName];
   if (!isConfigObject(section)) return "";
@@ -590,6 +676,104 @@ const writeBooleanField = (sectionName, key, rawValue) => {
     return;
   }
   section[key] = String(rawValue).trim().toLowerCase() === "true";
+};
+
+const normalizeImbalanceStrategy = (rawValue) => {
+  const normalized = String(rawValue || "").trim().toLowerCase();
+  if (normalized === "hybrid") {
+    return "hybridsampler";
+  }
+  if (imbalanceStrategyOptions.some((option) => option.value === normalized)) {
+    return normalized;
+  }
+  return "none";
+};
+
+const selectedImbalanceStrategy = computed(() =>
+  normalizeImbalanceStrategy(readConfigField("data_config", "imbalance_strategy")),
+);
+
+const selectedOversamplerAlgorithm = computed(() => {
+  const rawValue = String(readConfigField("data_config", "oversampler") || "")
+    .trim()
+    .toLowerCase();
+  if (oversamplerAlgorithmOptions.some((option) => option.value === rawValue)) {
+    return rawValue;
+  }
+  return oversamplerAlgorithmOptions[0].value;
+});
+
+const selectedUndersamplerAlgorithm = computed(() => {
+  const rawValue = String(readConfigField("data_config", "undersampler") || "")
+    .trim()
+    .toLowerCase();
+  if (
+    undersamplerAlgorithmOptions.some((option) => option.value === rawValue)
+  ) {
+    return rawValue;
+  }
+  return undersamplerAlgorithmOptions[0].value;
+});
+
+const selectedHybridsamplerAlgorithm = computed(() => {
+  const rawValue = String(readConfigField("data_config", "hybridsampler") || "")
+    .trim()
+    .toLowerCase();
+  if (
+    hybridsamplerAlgorithmOptions.some((option) => option.value === rawValue)
+  ) {
+    return rawValue;
+  }
+  return hybridsamplerAlgorithmOptions[0].value;
+});
+
+const handleImbalanceStrategyChange = (rawValue) => {
+  const strategy = normalizeImbalanceStrategy(rawValue);
+  const section = ensureSection("data_config");
+  section.imbalance_strategy = strategy;
+
+  if (strategy === "oversampler") {
+    section.oversampler = selectedOversamplerAlgorithm.value;
+    delete section.undersampler;
+    delete section.hybridsampler;
+    return;
+  }
+
+  if (strategy === "undersampler") {
+    section.undersampler = selectedUndersamplerAlgorithm.value;
+    delete section.oversampler;
+    delete section.hybridsampler;
+    return;
+  }
+
+  if (strategy === "hybridsampler") {
+    section.hybridsampler = selectedHybridsamplerAlgorithm.value;
+    delete section.oversampler;
+    delete section.undersampler;
+    return;
+  }
+
+  delete section.oversampler;
+  delete section.undersampler;
+  delete section.hybridsampler;
+};
+
+const handleOversamplerAlgorithmChange = (rawValue) => {
+  const section = ensureSection("data_config");
+  section.oversampler = String(rawValue || "").trim().toLowerCase();
+  section.imbalance_strategy = "oversampler";
+};
+
+const handleUndersamplerAlgorithmChange = (rawValue) => {
+  const section = ensureSection("data_config");
+  section.undersampler = String(rawValue || "").trim().toLowerCase();
+  section.imbalance_strategy = "undersampler";
+};
+
+const handleHybridsamplerAlgorithmChange = (rawValue) => {
+  const section = ensureSection("data_config");
+  section.hybridsampler = String(rawValue || "").trim().toLowerCase();
+  section.imbalance_strategy = "hybridsampler";
 };
 
 const trainingConfigHelp = computed(() => {
@@ -626,7 +810,7 @@ const trainingConfigHelp = computed(() => {
 
   if (modelType === "dnn") {
     return {
-      title: "Training controls (DNN)",
+      title: "Training controls (MLP)",
       lines: [
         "Learning Rate: update step size; smaller is more stable, larger trains faster.",
         "Batch Size: samples per update; larger uses more memory.",
@@ -638,9 +822,9 @@ const trainingConfigHelp = computed(() => {
   }
 
   return {
-    title: "Training controls (XLM-R)",
+    title: "Training controls (BiLSTM)",
     lines: [
-      "Learning Rate: keep small for transformer fine-tuning.",
+      "Learning Rate: keep small for stable sequence-model training.",
       "Batch Size: larger is faster but needs more memory.",
       "Epochs: full passes over training data.",
       "Weight Decay: regularization to reduce overfitting.",

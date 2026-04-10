@@ -17,9 +17,9 @@
         <div v-for="(step, stepIndex) in stepItems" :key="`training-step-${stepIndex}`"
           class="training-progress-stepper-item" :class="`is-${step.status}`">
           <span class="training-progress-stepper-dot">
-            <i v-if="step.status === 'complete'" class="mdi mdi-check" aria-hidden="true" />
-            <i v-else-if="step.status === 'error'" class="mdi mdi-close" aria-hidden="true" />
-            <i v-else-if="step.status === 'warning'" class="mdi mdi-stop" aria-hidden="true" />
+            <AppIcon v-if="step.status === 'complete'" name="mdi-check" />
+            <AppIcon v-else-if="step.status === 'error'" name="mdi-close" />
+            <AppIcon v-else-if="step.status === 'warning'" name="mdi-stop" />
           </span>
           <span class="training-progress-stepper-label">{{ step.label }}</span>
         </div>
@@ -50,6 +50,7 @@
 <script setup>
 import { ref } from "vue";
 import { useClickOutside } from "../../composables/useClickOutside";
+import AppIcon from "../ui/AppIcon.vue";
 
 /**
  * Purpose: Render training progress popup with stepper and action buttons.

@@ -4,12 +4,12 @@
     <button
       ref="triggerRef"
       type="button"
-      class="inline-flex h-5 w-5 min-w-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
+      class="inline-flex h-5 w-5 min-w-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-600 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
       :aria-label="ariaLabel || title || 'Page information'"
       :aria-expanded="String(isOpen)"
       @click.stop="toggleOpen"
     >
-      <AppIcon name="info" size="sm" />
+      <AppIcon name="info" size="sm" :stroke-width="3" />
     </button>
   </div>
 

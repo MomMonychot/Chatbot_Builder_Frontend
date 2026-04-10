@@ -14,10 +14,18 @@
           v-for="item in sidebarItems"
           :key="item.id"
           type="button"
-          class="flex w-full min-h-[72px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] border-0 bg-transparent px-1 py-[7px] text-[var(--white)] transition-[background-color,color,box-shadow] duration-150 hover:bg-white/15 max-[980px]:h-auto max-[980px]:w-20 max-[980px]:min-h-[58px] max-[980px]:shrink-0"
+          class="flex w-full min-h-[72px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] border-0 bg-transparent px-1 py-[7px] transition-[background-color,color,box-shadow] duration-150 max-[980px]:h-auto max-[980px]:w-20 max-[980px]:min-h-[58px] max-[980px]:shrink-0"
           :class="{
-            'bg-white text-[#d2a64f] shadow-[0_8px_18px_rgba(15,23,42,0.2)]':
+            'bg-white shadow-[0_8px_18px_rgba(15,23,42,0.2)]':
               currentSelectedItemId === item.id,
+            'text-white hover:bg-white/15':
+              currentSelectedItemId !== item.id,
+          }"
+          :style="{
+            color:
+              currentSelectedItemId === item.id
+                ? 'var(--brand-gold)'
+                : undefined,
           }"
           @click="handleSelectItem(item.id)"
         >
@@ -29,14 +37,35 @@
       </nav>
     </div>
 
-    <button
-      v-if="props.showLogin"
-      type="button"
-      class="w-full cursor-pointer rounded-[10px] border border-white bg-black/15 px-0 py-2 text-[0.9rem] font-bold text-white max-[980px]:hidden"
-      @click="$emit('login')"
-    >
-      {{ props.loginLabel }}
-    </button>
+    <div class="flex w-full flex-col gap-2 max-[980px]:w-auto max-[980px]:flex-row max-[980px]:items-center">
+      <button
+        type="button"
+        class="group relative inline-flex h-[38px] w-full max-w-[88px] shrink-0 items-center self-center overflow-hidden rounded-full border border-white/55 bg-white/18 p-0 text-white transition-colors duration-150 hover:bg-white/24 max-[980px]:hidden"
+        :aria-label="languageButtonAriaLabel"
+        @click="toggleLanguage"
+      >
+        <span
+          class="pointer-events-none absolute inset-y-0 left-0 w-1/2 p-[3px] transition-transform duration-200"
+          :class="languageStore.locale === 'km' ? 'translate-x-full' : 'translate-x-0'"
+          aria-hidden="true"
+        >
+          <span class="block h-full w-full rounded-full bg-white shadow-[0_3px_8px_rgba(15,23,42,0.18)]" />
+        </span>
+        <span class="relative z-10 grid h-full w-full grid-cols-2 text-center text-[0.9rem] font-semibold leading-none">
+          <span class="flex items-center justify-center" :class="languageStore.locale === 'en' ? 'text-slate-700' : 'text-white/95'">EN</span>
+          <span class="flex items-center justify-center" :class="languageStore.locale === 'km' ? 'text-slate-700' : 'text-white/95'">KH</span>
+        </span>
+      </button>
+
+      <button
+        v-if="props.showLogin"
+        type="button"
+        class="w-full cursor-pointer rounded-[10px] border border-white bg-black/15 px-0 py-2 text-[0.9rem] font-bold text-white max-[980px]:hidden"
+        @click="$emit('login')"
+      >
+        {{ props.loginLabel }}
+      </button>
+    </div>
   </aside>
 </template>
 
@@ -50,6 +79,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppIcon from "./ui/AppIcon.vue";
 import { useNavStore } from "@/stores/navigation";
+import { useLanguageStore } from "@/stores/language";
 
 // emit: Event emitter for this component.
 const emit = defineEmits(["navigate", "login"]);
@@ -75,22 +105,27 @@ const route = useRoute();
 const router = useRouter();
 // navStore: Local value/helper used by this component.
 const navStore = useNavStore();
+// languageStore: Local value/helper used by this component.
+const languageStore = useLanguageStore();
+
+const SIDEBAR_LABELS = {
+  data: { en: "Data", km: "ទិន្នន័យ" },
+  training: { en: "Training", km: "បណ្តុះបណ្តាល" },
+  chat: { en: "Chat", km: "ជជែក" },
+};
 
 // defaultSidebarItems: Constant options/config data for this component.
 const defaultSidebarItems = [
   {
     id: "data",
-    label: "Data",
     iconName: "data",
   },
   {
     id: "training",
-    label: "Training",
     iconName: "training",
   },
   {
     id: "chat",
-    label: "Chat",
     iconName: "chat",
   },
 ];
@@ -106,18 +141,49 @@ const resolveIconName = (item) => {
 
 // sidebarItems: Computed value derived from reactive state.
 const sidebarItems = computed(() => {
-  return Array.isArray(props.items) && props.items.length > 0
-    ? props.items
-    : defaultSidebarItems;
+  const sourceItems =
+    Array.isArray(props.items) && props.items.length > 0
+      ? props.items
+      : defaultSidebarItems;
+
+  return sourceItems.map((item) => {
+    const labelMap = SIDEBAR_LABELS[item.id];
+    const localizedLabel = labelMap
+      ? labelMap[languageStore.locale] || labelMap.en
+      : String(item?.label ?? "");
+    return {
+      ...item,
+      label: localizedLabel,
+    };
+  });
 });
+
+const languageButtonAriaLabel = computed(() => {
+  return languageStore.locale === "km"
+    ? "ប្ដូរភាសាទៅ English"
+    : "Switch language to Khmer";
+});
+
+const toggleLanguage = () => {
+  languageStore.toggleLocale();
+};
 
 // currentSelectedItemId: Computed value derived from reactive state.
 const currentSelectedItemId = computed(() => {
   const segment = String(route.path ?? "").split("/")[1] ?? "";
-  if (segment === "" || segment === "data-list" || segment === "data-form") {
+  if (
+    segment === "" ||
+    segment === "dataset" ||
+    segment === "data-list" ||
+    segment === "data-form"
+  ) {
     return "data";
   }
-  if (segment === "model" || segment === "train-model") {
+  if (
+    segment === "training" ||
+    segment === "model" ||
+    segment === "train-model"
+  ) {
     return "training";
   }
   return segment;
@@ -127,7 +193,7 @@ const currentSelectedItemId = computed(() => {
 const handleSelectItem = (itemId) => {
   emit("navigate", itemId);
 
-  const defaults = { data: "/", training: "/training", chat: "/chat" };
+  const defaults = { data: "/dataset", training: "/train-model", chat: "/chat" };
 
   // Clicking the currently active feature tab should reset to its root page.
   if (itemId === currentSelectedItemId.value) {
@@ -150,8 +216,8 @@ const handleSelectItem = (itemId) => {
       : "";
 
   const redirectConfig = {
-    data: { allowed: ["data-list", "data-form"], fallback: "/" },
-    training: { allowed: ["model", "train-model"], fallback: "/training" },
+    data: { allowed: ["dataset", "data-list", "data-form"], fallback: "/dataset" },
+    training: { allowed: ["training", "model", "train-model"], fallback: "/train-model" },
   };
 
   const config = redirectConfig[itemId];

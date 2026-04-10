@@ -44,7 +44,7 @@
           aria-label="History item actions"
           @click.stop="$emit('toggle-menu', $event)"
         >
-          <i class="mdi mdi-dots-horizontal" aria-hidden="true" />
+          <AppIcon name="mdi-dots-horizontal" />
         </button>
 
         <div
@@ -60,7 +60,7 @@
             role="menuitem"
             @click.stop="$emit('rename')"
           >
-            <i class="mdi mdi-pencil-outline w-[14px] shrink-0 text-center text-[0.95rem]" aria-hidden="true" />
+            <AppIcon name="mdi-pencil-outline" class="w-[14px] shrink-0 text-center text-[0.95rem]" />
             Rename
           </button>
           <button
@@ -70,7 +70,7 @@
             role="menuitem"
             @click.stop="$emit('delete')"
           >
-            <i class="mdi mdi-delete-outline w-[14px] shrink-0 text-center text-[0.95rem]" aria-hidden="true" />
+            <AppIcon name="mdi-delete-outline" class="w-[14px] shrink-0 text-center text-[0.95rem]" />
             Delete
           </button>
         </div>
@@ -85,6 +85,8 @@
  * Used by: src/views/Chat.vue
  * Created for: Keep history card UI/actions reusable and isolated.
  */
+import AppIcon from "../ui/AppIcon.vue";
+
 const props = defineProps({
   entry: {
     type: Object,

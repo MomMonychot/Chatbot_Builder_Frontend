@@ -7,11 +7,12 @@
           <div class="data-form-page">
             <!-- Page Header -->
             <AppPageHeader
-              container-class="app-page-header"
-              left-class="app-page-header-left dataform-top-actions-left"
-              right-class="app-page-header-right dataform-top-actions-right"
-              title-class="app-page-title page-title-with-info"
+              container-class="app-page-header dataform-page-header"
+              left-class="app-page-header-left dataform-top-actions-left dataform-page-header-left"
+              right-class="app-page-header-right dataform-top-actions-right dataform-page-header-right"
+              title-class="app-page-title dataform-page-title"
               :title="isEditMode ? 'Edit Intent' : 'Add New Intent'"
+              :show-info="false"
               info-aria-label="Data form page information"
               info-title="Data Form"
               :info-lines="[
@@ -173,10 +174,9 @@
                               @click.stop="selectQuestionPreset('')"
                             >
                               <span>Default order</span>
-                              <i
-                                class="mdi mdi-check"
+                              <AppIcon
+                                name="mdi-check"
                                 :class="{ visible: !selectedQuestionPresetId }"
-                                aria-hidden="true"
                               />
                             </button>
                             <button
@@ -190,13 +190,12 @@
                               @click.stop="selectQuestionPreset(preset.id)"
                             >
                               <span>{{ preset.label }}</span>
-                              <i
-                                class="mdi mdi-check"
+                              <AppIcon
+                                name="mdi-check"
                                 :class="{
                                   visible:
                                     preset.id === selectedQuestionPresetId,
                                 }"
-                                aria-hidden="true"
                               />
                             </button>
                           </div>
