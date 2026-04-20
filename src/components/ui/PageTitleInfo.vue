@@ -5,7 +5,7 @@
       ref="triggerRef"
       type="button"
       class="inline-flex h-5 w-5 min-w-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-600 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
-      :aria-label="ariaLabel || title || 'Page information'"
+      :aria-label="resolvedAriaLabel"
       :aria-expanded="String(isOpen)"
       @click.stop="toggleOpen"
     >
@@ -22,7 +22,7 @@
       role="dialog"
       aria-live="polite"
     >
-      <p class="mb-2 text-[0.9rem] font-bold leading-[1.3] text-slate-900">{{ title }}</p>
+      <p class="mb-2 text-[0.9rem] font-bold leading-[1.3] text-slate-900">{{ resolvedTitle }}</p>
       <ul class="m-0 grid gap-1 pl-[18px]">
         <li
           v-for="(line, index) in normalizedLines"
@@ -43,13 +43,16 @@
  * Created for: Provide consistent clickable help text without large modal.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "./AppIcon.vue";
+
+const { t } = useI18n();
 
 // props: Component props definition.
 const props = defineProps({
   title: {
     type: String,
-    default: "Information",
+    default: "",
   },
   lines: {
     type: Array,
@@ -80,6 +83,11 @@ const normalizedLines = computed(() =>
   (Array.isArray(props.lines) ? props.lines : [])
     .map((line) => String(line ?? "").trim())
     .filter(Boolean)
+);
+
+const resolvedTitle = computed(() => props.title || t("common.information"));
+const resolvedAriaLabel = computed(
+  () => props.ariaLabel || props.title || t("page.information"),
 );
 
 // updatePopoverPosition: Keep popover directly below trigger and inside viewport.

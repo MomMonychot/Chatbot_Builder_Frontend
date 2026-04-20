@@ -26,21 +26,21 @@
       </div>
 
       <div class="training-progress-meta">
-        <p class="training-progress-meta-line">Task ID: {{ taskId || '-' }}</p>
-        <p v-if="progress !== null" class="training-progress-meta-line">Progress: {{ progress }}%</p>
-        <p class="training-progress-meta-line">Elapsed: {{ elapsedLabel }}</p>
+        <p class="training-progress-meta-line">{{ t("training.taskId") }}: {{ taskId || '-' }}</p>
+        <p v-if="progress !== null" class="training-progress-meta-line">{{ t("training.progress") }}: {{ progress }}%</p>
+        <p class="training-progress-meta-line">{{ t("training.elapsed") }}: {{ elapsedLabel }}</p>
       </div>
 
       <div class="training-progress-actions">
         <button v-if="isActive" type="button" class="secondary-action-button danger-action-button"
           :disabled="state === 'canceling' || !taskId" @click="$emit('cancel')">
-          {{ state === 'canceling' ? 'Canceling...' : 'Cancel' }}
+          {{ state === 'canceling' ? t("common.canceling") : t("common.cancel") }}
         </button>
         <button v-if="isActive" type="button" class="secondary-action-button" @click="$emit('hide')">
-          Run in background
+          {{ t("common.runInBackground") }}
         </button>
         <button v-else type="button" class="primary-action-button" @click="$emit('close')">
-          Close
+          {{ t("common.close") }}
         </button>
       </div>
     </section>
@@ -49,6 +49,7 @@
 
 <script setup>
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useClickOutside } from "../../composables/useClickOutside";
 import AppIcon from "../ui/AppIcon.vue";
 
@@ -73,6 +74,8 @@ const props = defineProps({
   isActive: { type: Boolean, default: false },
   state: { type: String, default: 'idle' },
 });
+
+const { t } = useI18n();
 
 // emit: Event emitter for this component.
 const emit = defineEmits(['overlay-click', 'cancel', 'hide', 'close']);

@@ -1,17 +1,21 @@
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
+import {
+  normalizeLocale as normalizeI18nLocale,
+  setI18nLocale,
+  type AppLocale,
+} from "@/i18n";
 
-export type UiLocale = "en" | "km";
+export type UiLocale = AppLocale;
 
 const normalizeLocale = (rawValue: unknown): UiLocale => {
-  const normalized = String(rawValue ?? "").trim().toLowerCase();
-  return normalized === "km" ? "km" : "en";
+  return normalizeI18nLocale(rawValue);
 };
 
 export const useLanguageStore = defineStore(
   "language",
   () => {
-    const locale = ref<UiLocale>("en");
+    const locale = ref<UiLocale>(setI18nLocale("en"));
 
     const isKhmer = computed(() => locale.value === "km");
 
@@ -22,6 +26,14 @@ export const useLanguageStore = defineStore(
     const toggleLocale = () => {
       locale.value = locale.value === "km" ? "en" : "km";
     };
+
+    watch(
+      locale,
+      (nextLocale) => {
+        setI18nLocale(nextLocale);
+      },
+      { immediate: true },
+    );
 
     return {
       locale,
@@ -34,4 +46,3 @@ export const useLanguageStore = defineStore(
     persist: true,
   },
 );
-

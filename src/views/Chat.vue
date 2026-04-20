@@ -143,7 +143,6 @@
           v-model="newMessage"
           :is-sending="isSending"
           :has-selected-model="Boolean(selectedChatModelId)"
-          placeholder="Ask me anything"
           @submit="sendMessage"
           @cancel="cancelSendMessage"
           @input="handlePromptInput"
@@ -172,6 +171,7 @@
                   class="dropdown-menu dark-menu app-dropdown-menu"
                   role="listbox"
                 >
+                  <div class="dropdown-menu-title">Datasets</div>
                   <button
                     v-if="datasetOptions.length === 0"
                     type="button"
@@ -219,6 +219,7 @@
                   class="dropdown-menu dark-menu version-menu model-version-menu app-dropdown-menu app-dropdown-menu-right"
                   role="listbox"
                 >
+                  <div class="dropdown-menu-title">Models</div>
                   <button
                     v-if="!selectedDatasetName"
                     type="button"
@@ -262,6 +263,7 @@
                     class="dropdown-menu model-version-submenu dark-menu app-dropdown-menu"
                     role="listbox"
                   >
+                    <div class="dropdown-menu-title">Versions</div>
                     <button
                       v-if="activeModelFamilyMenu.versions.length === 0"
                       type="button"

@@ -17,8 +17,8 @@
           toolbarIconButtonClass,
           editor.isActive('bold') ? toolbarIconButtonActiveClass : '',
         ]"
-        aria-label="Bold"
-        title="Bold"
+        :aria-label="t('editor.bold')"
+        :title="t('editor.bold')"
       >
         <AppIcon name="mdi-format-bold" />
       </button>
@@ -29,8 +29,8 @@
           toolbarIconButtonClass,
           editor.isActive('italic') ? toolbarIconButtonActiveClass : '',
         ]"
-        aria-label="Italic"
-        title="Italic"
+        :aria-label="t('editor.italic')"
+        :title="t('editor.italic')"
       >
         <AppIcon name="mdi-format-italic" />
       </button>
@@ -41,8 +41,8 @@
           toolbarIconButtonClass,
           editor.isActive('underline') ? toolbarIconButtonActiveClass : '',
         ]"
-        aria-label="Underline"
-        title="Underline"
+        :aria-label="t('editor.underline')"
+        :title="t('editor.underline')"
       >
         <AppIcon name="mdi-format-underline" />
       </button>
@@ -53,8 +53,8 @@
           toolbarIconButtonClass,
           editor.isActive('strike') ? toolbarIconButtonActiveClass : '',
         ]"
-        aria-label="Strikethrough"
-        title="Strikethrough"
+        :aria-label="t('editor.strikethrough')"
+        :title="t('editor.strikethrough')"
       >
         <AppIcon name="mdi-format-strikethrough-variant" />
       </button>
@@ -72,7 +72,7 @@
           :class="{ 'bg-slate-200 text-slate-900': isHeadingMenuOpen }"
           aria-haspopup="true"
           :aria-expanded="isHeadingMenuOpen"
-          aria-label="Text Formatting"
+          :aria-label="t('editor.textFormatting')"
         >
           <span>{{ headingLabel }}</span>
           <AppIcon name="mdi-chevron-down" />
@@ -91,7 +91,7 @@
                 currentHeadingLevel === 'paragraph',
             }"
           >
-            Paragraph
+            {{ t("editor.paragraph") }}
           </button>
           <button
             type="button"
@@ -101,7 +101,7 @@
               'bg-emerald-100 text-emerald-800': currentHeadingLevel === '1',
             }"
           >
-            Heading 1
+            {{ t("editor.heading1") }}
           </button>
           <button
             type="button"
@@ -111,7 +111,7 @@
               'bg-emerald-100 text-emerald-800': currentHeadingLevel === '2',
             }"
           >
-            Heading 2
+            {{ t("editor.heading2") }}
           </button>
           <button
             type="button"
@@ -121,7 +121,7 @@
               'bg-emerald-100 text-emerald-800': currentHeadingLevel === '3',
             }"
           >
-            Heading 3
+            {{ t("editor.heading3") }}
           </button>
         </div>
       </div>
@@ -136,8 +136,8 @@
           toolbarIconButtonClass,
           editor.isActive('bulletList') ? toolbarIconButtonActiveClass : '',
         ]"
-        aria-label="Bullet List"
-        title="Bullet List"
+        :aria-label="t('editor.bulletList')"
+        :title="t('editor.bulletList')"
       >
         <AppIcon name="mdi-format-list-bulleted" />
       </button>
@@ -148,8 +148,8 @@
           toolbarIconButtonClass,
           editor.isActive('orderedList') ? toolbarIconButtonActiveClass : '',
         ]"
-        aria-label="Numbered List"
-        title="Numbered List"
+        :aria-label="t('editor.numberedList')"
+        :title="t('editor.numberedList')"
       >
         <AppIcon name="mdi-format-list-numbered" />
       </button>
@@ -166,8 +166,8 @@
             ? toolbarIconButtonActiveClass
             : '',
         ]"
-        aria-label="Align Left"
-        title="Align Left"
+        :aria-label="t('editor.alignLeft')"
+        :title="t('editor.alignLeft')"
       >
         <AppIcon name="mdi-format-align-left" />
       </button>
@@ -180,8 +180,8 @@
             ? toolbarIconButtonActiveClass
             : '',
         ]"
-        aria-label="Align Center"
-        title="Align Center"
+        :aria-label="t('editor.alignCenter')"
+        :title="t('editor.alignCenter')"
       >
         <AppIcon name="mdi-format-align-center" />
       </button>
@@ -194,8 +194,8 @@
             ? toolbarIconButtonActiveClass
             : '',
         ]"
-        aria-label="Align Right"
-        title="Align Right"
+        :aria-label="t('editor.alignRight')"
+        :title="t('editor.alignRight')"
       >
         <AppIcon name="mdi-format-align-right" />
       </button>
@@ -208,8 +208,8 @@
             ? toolbarIconButtonActiveClass
             : '',
         ]"
-        aria-label="Align Justify"
-        title="Align Justify"
+        :aria-label="t('editor.alignJustify')"
+        :title="t('editor.alignJustify')"
       >
         <AppIcon name="mdi-format-align-justify" />
       </button>
@@ -224,8 +224,8 @@
           toolbarIconButtonClass,
           editor.isActive('link') ? toolbarIconButtonActiveClass : '',
         ]"
-        aria-label="Insert Link"
-        title="Insert Link"
+        :aria-label="t('editor.insertLink')"
+        :title="t('editor.insertLink')"
       >
         <AppIcon name="mdi-link" />
       </button>
@@ -233,8 +233,8 @@
         type="button"
         @click="editor.chain().focus().unsetAllMarks().clearNodes().run()"
         :class="toolbarIconButtonClass"
-        aria-label="Clear Formatting"
-        title="Clear Formatting"
+        :aria-label="t('editor.clearFormatting')"
+        :title="t('editor.clearFormatting')"
       >
         <AppIcon name="mdi-format-clear" />
       </button>
@@ -256,6 +256,7 @@ import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
 import Link from "@tiptap/extension-link";
 import { watch, onBeforeUnmount, ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { useAppDialog } from "../../composables/useAppDialog";
 import AppIcon from "./AppIcon.vue";
 
@@ -317,6 +318,7 @@ const props = defineProps({
 
 const emit = defineEmits(["update:modelValue"]);
 
+const { t } = useI18n();
 const { promptDialog } = useAppDialog();
 
 const isFocused = ref(false);
@@ -401,10 +403,10 @@ const currentHeadingLevel = computed(() => {
 
 const headingLabel = computed(() => {
   const val = currentHeadingLevel.value;
-  if (val === "1") return "Heading 1";
-  if (val === "2") return "Heading 2";
-  if (val === "3") return "Heading 3";
-  return "Paragraph";
+  if (val === "1") return t("editor.heading1");
+  if (val === "2") return t("editor.heading2");
+  if (val === "3") return t("editor.heading3");
+  return t("editor.paragraph");
 });
 
 // custom function for applying heading on text
@@ -460,12 +462,12 @@ const applyHeading = (value) => {
 
 const setLink = async () => {
   const previousUrl = editor.value.getAttributes("link").href || "";
-  const url = await promptDialog("Enter the link URL:", {
-    title: "Insert Link",
+  const url = await promptDialog(t("editor.enterLinkUrl"), {
+    title: t("editor.insertLink"),
     input: "url",
     inputValue: previousUrl,
     inputPlaceholder: "https://",
-    confirmText: "Save",
+    confirmText: t("common.save"),
     variant: "info",
   });
 

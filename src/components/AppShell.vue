@@ -59,25 +59,19 @@
  * Created for: Avoid duplicating shell layout code in each page.
  */
 import { computed, watchEffect } from "vue";
+import { useI18n } from "vue-i18n";
 import AppSidebar from "./AppSidebar.vue";
 import AppIcon from "./ui/AppIcon.vue";
 import { useLanguageStore } from "@/stores/language";
 
 const languageStore = useLanguageStore();
+const { t } = useI18n();
 
-const brandLabel = computed(() =>
-  languageStore.locale === "km"
-    ? "មជ្ឈមណ្ឌលហ្វីនធិច នៃអគ្គលេខាធិការដ្ឋាន ន.អ.ស.ហ."
-    : "Fintech Center of the General Secretariat of FSA",
-);
+const brandLabel = computed(() => t("app.brand.full"));
 
-const brandLabelMobile = computed(() =>
-  languageStore.locale === "km" ? "FTC ន.អ.ស.ហ." : "FinTech of FSA",
-);
+const brandLabelMobile = computed(() => t("app.brand.mobile"));
 
-const loginLabel = computed(() =>
-  languageStore.locale === "km" ? "ចូលប្រើ" : "Log In",
-);
+const loginLabel = computed(() => t("common.logIn"));
 
 watchEffect(() => {
   document.documentElement.lang = languageStore.locale;

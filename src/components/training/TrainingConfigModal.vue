@@ -8,7 +8,7 @@
     <div class="modal-content" :class="{ 'modal-content-page': asPage }">
       <div v-if="!asPage" class="modal-header">
         <div class="modal-header-title-row">
-          <h2>Start New Training</h2>
+          <h2>{{ t("training.startNewTraining") }}</h2>
           <span
             ref="trainingStartInfoRef"
             class="relative inline-flex shrink-0 items-center"
@@ -17,7 +17,7 @@
             <button
               type="button"
               class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
-              aria-label="Toggle start training help"
+              :aria-label="t('training.toggleStartTrainingHelp')"
               :aria-expanded="showTrainingStartHint ? 'true' : 'false'"
               @click.stop="toggleTrainingStartHint"
             >
@@ -27,11 +27,9 @@
               v-if="showTrainingStartHint"
               class="absolute right-0 top-[calc(100%+8px)] z-[290] w-[min(320px,calc(100vw-40px))] rounded-[10px] border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
             >
-              <p class="mb-2 text-[0.9rem] font-bold text-slate-900">Start training</p>
+              <p class="mb-2 text-[0.9rem] font-bold text-slate-900">{{ t("training.startTrainingHelp") }}</p>
               <ul class="m-0 grid gap-[5px] pl-[18px]">
-                <li>Select model type and dataset.</li>
-                <li>Set model display name for easier tracking.</li>
-                <li>Use Advanced Settings only when you need custom parameters.</li>
+                <li v-for="line in startTrainingHelpLines" :key="line">{{ line }}</li>
               </ul>
             </div>
           </span>
@@ -39,11 +37,11 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>Model Display Name</label>
-          <input :value="modelName" class="form-input" placeholder="Set a name for your model" @input="onModelNameInput" />
+          <label>{{ t("training.modelDisplayName") }}</label>
+          <input :value="modelName" class="form-input" :placeholder="t('training.modelDisplayNamePlaceholder')" @input="onModelNameInput" />
         </div>
         <div class="form-group">
-          <label>Select Model</label>
+          <label>{{ t("training.selectModel") }}</label>
           <div
             ref="trainingModelDropdownRef"
             class="training-modal-main-dropdown"
@@ -56,7 +54,7 @@
               :class="{ open: isTrainingModelMenuOpen }"
               aria-haspopup="listbox"
               :aria-expanded="isTrainingModelMenuOpen ? 'true' : 'false'"
-              aria-label="Select model"
+              :aria-label="t('training.selectModelAria')"
               @click.stop="toggleTrainingModelMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingModelLabel }}</span>
@@ -91,7 +89,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label>Select Dataset</label>
+          <label>{{ t("training.selectDataset") }}</label>
           <div
             ref="trainingDatasetDropdownRef"
             class="training-modal-main-dropdown"
@@ -104,7 +102,7 @@
               :class="{ open: isTrainingDatasetMenuOpen }"
               aria-haspopup="listbox"
               :aria-expanded="isTrainingDatasetMenuOpen ? 'true' : 'false'"
-              aria-label="Select dataset"
+              :aria-label="t('training.selectDatasetAria')"
               @click.stop="toggleTrainingDatasetMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingDatasetLabel }}</span>
@@ -118,7 +116,7 @@
                 :aria-selected="String(String(selectedDataset || '') === '')"
                 @click.stop="selectTrainingDataset('')"
               >
-                <span class="training-modal-main-option-label">-- Please select a dataset --</span>
+                <span class="training-modal-main-option-label">{{ t("training.selectDatasetPlaceholder") }}</span>
                 <AppIcon
                   name="mdi-check"
                   class="training-modal-main-option-check"
@@ -145,29 +143,29 @@
           </div>
         </div>
         <div class="form-group">
-          <label>Description</label>
-          <input v-model.trim="trainingConfig.description" class="form-input" placeholder="Describe this training setup" />
+          <label>{{ t("training.description") }}</label>
+          <input v-model.trim="trainingConfig.description" class="form-input" :placeholder="t('training.descriptionPlaceholder')" />
         </div>
 
         <div class="advanced-config-toggle-wrap">
           <button type="button" class="advanced-config-toggle" :class="{ open: showAdvancedTrainingConfig }" @click="toggleAdvanced">
             <span class="advanced-config-toggle-main">
               <AppIcon name="mdi-tune-variant" class="advanced-config-leading" />
-              <span class="advanced-config-toggle-label">{{ showAdvancedTrainingConfig ? "Hide Advanced Settings" : "Advanced Settings" }}</span>
+              <span class="advanced-config-toggle-label">{{ showAdvancedTrainingConfig ? t("training.hideAdvancedSettings") : t("training.advancedSettings") }}</span>
             </span>
-            <span class="advanced-config-toggle-state" :class="{ active: showAdvancedTrainingConfig }">{{ showAdvancedTrainingConfig ? "On" : "Default" }}</span>
+            <span class="advanced-config-toggle-state" :class="{ active: showAdvancedTrainingConfig }">{{ showAdvancedTrainingConfig ? t("training.on") : t("training.defaultState") }}</span>
             <AppIcon name="mdi-chevron-down" class="advanced-config-chevron" />
           </button>
         </div>
 
-        <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel" aria-label="Hyperparameter configuration">
+        <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel" :aria-label="t('training.hyperparameterConfiguration')">
           <h3 class="hyperparameter-title training-config-title-row">
-            <span class="training-config-title-text">Training Configuration</span>
+            <span class="training-config-title-text">{{ t("training.trainingConfiguration") }}</span>
             <span ref="trainingConfigInfoRef" class="relative ml-0 inline-flex shrink-0 items-center" @click.stop>
               <button
                 type="button"
                 class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
-                aria-label="Toggle training configuration info"
+                :aria-label="t('training.trainingConfigInfo')"
                 :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
                 @click.stop="toggleTrainingConfigHint"
               >
@@ -189,7 +187,7 @@
           <div style="border-top: 2px dashed #d7dde5; margin: 10px 0 16px;"></div>
 
           <div v-if="selectedTrainingModel === 'sgdclassifier'" class="hyperparameter-grid">
-            <p v-if="sgdModelConfigEntries.length > 0" class="config-section-title">Model Config</p>
+            <p v-if="sgdModelConfigEntries.length > 0" class="config-section-title">{{ t("training.modelConfig") }}</p>
             <template v-for="entry in sgdModelConfigEntries" :key="`sgd-model-${entry.key}`">
               <div class="form-group compact">
                 <label>{{ entry.label }}</label>
@@ -218,7 +216,7 @@
               </div>
             </template>
 
-            <p v-if="sgdTrainingConfigEntries.length > 0" class="config-section-title">Training Config</p>
+            <p v-if="sgdTrainingConfigEntries.length > 0" class="config-section-title">{{ t("training.trainingConfig") }}</p>
             <template v-for="entry in sgdTrainingConfigEntries" :key="`sgd-training-${entry.key}`">
               <div class="form-group compact">
                 <label>{{ entry.label }}</label>
@@ -251,168 +249,173 @@
               v-if="isConfigDefaultsLoading"
               class="config-hint"
             >
-              Loading SGD defaults...
+              {{ t("training.loadingSgdDefaults") }}
             </p>
             <p
               v-else-if="sgdModelConfigEntries.length === 0 && sgdTrainingConfigEntries.length === 0"
               class="config-hint"
             >
-              No editable SGD fields were returned by backend defaults.
+              {{ t("training.noEditableSgdFields") }}
             </p>
           </div>
 
           <div v-else-if="selectedTrainingModel === 'svm'" class="hyperparameter-grid">
             <div class="form-group compact">
-              <label>Max Iter</label>
+              <label>{{ t("training.maxIter") }}</label>
               <input v-model.number="trainingConfig.training_config.max_iter" class="form-input" type="number" min="1" />
             </div>
           </div>
 
           <div v-else-if="selectedTrainingModel === 'mnb'" class="hyperparameter-grid">
-            <p class="config-hint">MNB uses backend defaults and does not need training hyperparameters.</p>
+            <p class="config-hint">{{ t("training.mnbDefaultsHint") }}</p>
           </div>
 
           <div v-else-if="selectedTrainingModel === 'dnn'" class="hyperparameter-grid">
             <div class="form-group compact">
-              <label>Optimizer</label>
+              <label>{{ t("training.optimizer") }}</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.optimizer"
                 :options="dnnOptimizerOptions"
-                aria-label="Optimizer"
+                :aria-label="t('training.optimizer')"
               />
             </div>
             <div class="form-group compact">
-              <label>Learning Rate</label>
+              <label>{{ t("training.learningRate") }}</label>
               <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
             </div>
             <div class="form-group compact">
-              <label>Batch Size</label>
+              <label>{{ t("training.batchSize") }}</label>
               <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>Epochs</label>
+              <label>{{ t("training.epochs") }}</label>
               <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>Early Stopping</label>
+              <label>{{ t("training.earlyStopping") }}</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.early_stopping"
                 :options="booleanSelectOptions"
-                aria-label="Early Stopping"
+                :aria-label="t('training.earlyStopping')"
               />
             </div>
             <div class="form-group compact">
-              <label>Early Stopping Patience</label>
+              <label>{{ t("training.earlyStoppingPatience") }}</label>
               <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>Gradient Clipping</label>
+              <label>{{ t("training.gradientClipping") }}</label>
               <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
             </div>
           </div>
 
           <div v-else class="hyperparameter-grid">
             <div class="form-group compact">
-              <label>Learning Rate</label>
+              <label>{{ t("training.learningRate") }}</label>
               <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
             </div>
             <div class="form-group compact">
-              <label>Batch Size</label>
+              <label>{{ t("training.batchSize") }}</label>
               <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>Epochs</label>
+              <label>{{ t("training.epochs") }}</label>
               <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>Weight Decay</label>
+              <label>{{ t("training.weightDecay") }}</label>
               <input v-model.number="trainingConfig.training_config.weight_decay" class="form-input" type="number" min="0" step="0.01" />
             </div>
             <div class="form-group compact">
-              <label>Warmup Ratio</label>
+              <label>{{ t("training.warmupRatio") }}</label>
               <input v-model.number="trainingConfig.training_config.warmup_ratio" class="form-input" type="number" min="0" max="1" step="0.01" />
             </div>
             <div class="form-group compact">
-              <label>Optimizer</label>
+              <label>{{ t("training.optimizer") }}</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.optimizer"
                 :options="bilstmOptimizerOptions"
-                aria-label="Optimizer"
+                :aria-label="t('training.optimizer')"
               />
             </div>
             <div class="form-group compact">
-              <label>Scheduler</label>
+              <label>{{ t("training.scheduler") }}</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.scheduler"
                 :options="schedulerOptions"
-                aria-label="Scheduler"
+                :aria-label="t('training.scheduler')"
               />
             </div>
             <div class="form-group compact">
-              <label>Early Stopping Patience</label>
+              <label>{{ t("training.earlyStoppingPatience") }}</label>
               <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>Gradient Clipping</label>
+              <label>{{ t("training.gradientClipping") }}</label>
               <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
             </div>
           </div>
 
           <div v-if="isSklearnModelSelected" class="hyperparameter-grid">
-            <p class="config-section-title">Imbalance Strategy</p>
+            <p class="config-section-title">{{ t("training.imbalanceStrategy") }}</p>
             <div class="form-group compact">
-              <label>Strategy</label>
+              <label>{{ t("training.strategy") }}</label>
               <AppDropdownSelect
                 :model-value="selectedImbalanceStrategy"
                 :options="imbalanceStrategyOptions"
-                aria-label="Imbalance strategy"
+                :aria-label="t('training.imbalanceStrategy')"
                 @update:model-value="handleImbalanceStrategyChange"
               />
             </div>
 
             <div v-if="selectedImbalanceStrategy === 'oversampler'" class="form-group compact">
-              <label>Oversampler</label>
+              <label>{{ t("training.oversampler") }}</label>
               <AppDropdownSelect
                 :model-value="selectedOversamplerAlgorithm"
                 :options="oversamplerAlgorithmOptions"
-                aria-label="Oversampler algorithm"
+                :aria-label="t('training.oversamplerAlgorithm')"
                 @update:model-value="handleOversamplerAlgorithmChange"
               />
             </div>
 
             <div v-if="selectedImbalanceStrategy === 'undersampler'" class="form-group compact">
-              <label>Undersampler</label>
+              <label>{{ t("training.undersampler") }}</label>
               <AppDropdownSelect
                 :model-value="selectedUndersamplerAlgorithm"
                 :options="undersamplerAlgorithmOptions"
-                aria-label="Undersampler algorithm"
+                :aria-label="t('training.undersamplerAlgorithm')"
                 @update:model-value="handleUndersamplerAlgorithmChange"
               />
             </div>
 
             <div v-if="selectedImbalanceStrategy === 'hybridsampler'" class="form-group compact">
-              <label>Hybridsampler</label>
+              <label>{{ t("training.hybridsampler") }}</label>
               <AppDropdownSelect
                 :model-value="selectedHybridsamplerAlgorithm"
                 :options="hybridsamplerAlgorithmOptions"
-                aria-label="Hybrid sampler algorithm"
+                :aria-label="t('training.hybridSamplerAlgorithm')"
                 @update:model-value="handleHybridsamplerAlgorithmChange"
               />
             </div>
           </div>
 
           <div class="form-group compact config-version-group">
-            <label>Version</label>
+            <label>{{ t("training.version") }}</label>
             <input v-model.trim="trainingConfig.version" class="form-input" type="text" />
           </div>
         </section>
       </div>
       <div class="modal-footer">
-        <button class="secondary-action-button" :disabled="isStarting" @click="$emit('close')">
-          {{ asPage ? "Back to Training" : "Cancel" }}
+        <button
+          v-if="!asPage"
+          class="secondary-action-button"
+          :disabled="isStarting"
+          @click="$emit('close')"
+        >
+          {{ t("common.cancel") }}
         </button>
         <button class="primary-action-button" :disabled="isStarting" @click="$emit('start')">
-          {{ isStarting ? "Starting..." : "Start Training" }}
+          {{ isStarting ? t("training.starting") : t("training.startTraining") }}
         </button>
       </div>
     </div>
@@ -426,9 +429,11 @@
  * Created for: Extract training form UI from page-level logic.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../ui/AppIcon.vue";
 import AppDropdownSelect from "../ui/AppDropdownSelect.vue";
 
+const { t, tm } = useI18n();
 const showTrainingConfigHint = ref(false);
 const showTrainingStartHint = ref(false);
 const trainingConfigInfoRef = ref(null);
@@ -462,6 +467,15 @@ const emit = defineEmits([
   'update:selectedDataset',
   'update:showAdvancedTrainingConfig',
 ]);
+
+const getArrayMessage = (key) => {
+  const value = tm(key);
+  return Array.isArray(value) ? value.map((line) => String(line)) : [];
+};
+
+const startTrainingHelpLines = computed(() =>
+  getArrayMessage("training.startTrainingHelpLines"),
+);
 
 const handleContainerClick = () => {
   if (props.asPage) return;
@@ -528,18 +542,18 @@ const selectedTrainingModelLabel = computed(() => {
   const matched = props.trainingModelOptions.find(
     (option) => String(option?.value ?? "") === selectedValue
   );
-  return String(matched?.label ?? "Select model").trim() || "Select model";
+  return String(matched?.label ?? t("training.selectModel")).trim() || t("training.selectModel");
 });
 
 const selectedTrainingDatasetLabel = computed(() => {
   const selectedValue = String(props.selectedDataset ?? "").trim();
   if (!selectedValue) {
-    return "-- Please select a dataset --";
+    return t("training.selectDatasetPlaceholder");
   }
   const matched = props.datasets.find(
     (dataset) => String(dataset?.id ?? "") === selectedValue
   );
-  return String(matched?.name ?? "-- Please select a dataset --").trim() || "-- Please select a dataset --";
+  return String(matched?.name ?? t("training.selectDatasetPlaceholder")).trim() || t("training.selectDatasetPlaceholder");
 });
 
 const closePrimaryDropdownMenus = () => {
@@ -781,57 +795,35 @@ const trainingConfigHelp = computed(() => {
 
   if (modelType === "sgdclassifier") {
     return {
-      title: "Training controls (SGDClassifier)",
-      lines: [
-        "Fields are loaded from backend defaults for SGDClassifier.",
-        "Model Config and Training Config sections map directly to backend payload sections.",
-        "Edit only the parameters you want to override from backend defaults.",
-      ],
+      title: t("training.configHelp.sgd.title"),
+      lines: getArrayMessage("training.configHelp.sgd.lines"),
     };
   }
 
   if (modelType === "svm") {
     return {
-      title: "Training controls (SVM)",
-      lines: [
-        "Max Iter: maximum optimizer iterations. Increase if model does not converge.",
-      ],
+      title: t("training.configHelp.svm.title"),
+      lines: getArrayMessage("training.configHelp.svm.lines"),
     };
   }
 
   if (modelType === "mnb") {
     return {
-      title: "Training controls (MNB)",
-      lines: [
-        "No extra training hyperparameters are required for MNB in this form.",
-      ],
+      title: t("training.configHelp.mnb.title"),
+      lines: getArrayMessage("training.configHelp.mnb.lines"),
     };
   }
 
   if (modelType === "dnn") {
     return {
-      title: "Training controls (MLP)",
-      lines: [
-        "Learning Rate: update step size; smaller is more stable, larger trains faster.",
-        "Batch Size: samples per update; larger uses more memory.",
-        "Epochs: full passes over training data.",
-        "Early Stopping + Patience: stop when validation stops improving.",
-        "Gradient Clipping: prevents unstable gradient spikes.",
-      ],
+      title: t("training.configHelp.dnn.title"),
+      lines: getArrayMessage("training.configHelp.dnn.lines"),
     };
   }
 
   return {
-    title: "Training controls (BiLSTM)",
-    lines: [
-      "Learning Rate: keep small for stable sequence-model training.",
-      "Batch Size: larger is faster but needs more memory.",
-      "Epochs: full passes over training data.",
-      "Weight Decay: regularization to reduce overfitting.",
-      "Warmup Ratio + Scheduler: stabilize optimization at early steps.",
-      "Early Stopping Patience: stop when validation no longer improves.",
-      "Gradient Clipping: improves training stability.",
-    ],
+    title: t("training.configHelp.bilstm.title"),
+    lines: getArrayMessage("training.configHelp.bilstm.lines"),
   };
 });
 

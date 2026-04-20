@@ -1444,8 +1444,18 @@
   padding-bottom: 8px;
 }
 
+.page-header.training-header.training-create-layout {
+  --training-create-back-width: 86px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+
 .page-header.training-header.filters-hidden {
   grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.page-header.training-header.training-create-layout.filters-hidden {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 
 /* .training-header::after {
@@ -1466,6 +1476,49 @@
   font-weight: 700;
   line-height: 1.15;
   flex-shrink: 0;
+}
+
+.training-create-header-left,
+.training-create-header-center,
+.training-create-header-right {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.training-create-header-left {
+  justify-content: flex-start;
+}
+
+.training-create-header-center {
+  justify-content: center;
+}
+
+.training-create-header-center .app-page-title {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+
+.training-create-header-center .app-page-title h1 {
+  text-align: center;
+}
+
+.training-create-header-right {
+  justify-content: flex-end;
+}
+
+.training-create-back-button {
+  min-width: var(--training-create-back-width);
+}
+
+.training-create-back-spacer {
+  min-width: var(--training-create-back-width);
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
 }
 
 .page-header.training-header .header-search {
@@ -1580,11 +1633,6 @@
   min-width: 0;
   flex: 1;
   flex-shrink: 0;
-}
-
-.training-create-header-controls {
-  justify-content: flex-end;
-  flex: 0 0 auto;
 }
 
 .header-controls-toggle {
@@ -1885,6 +1933,11 @@
   .page-header.training-header.filters-hidden {
     grid-template-columns: max-content minmax(0, 1fr);
   }
+
+  .page-header.training-header.training-create-layout,
+  .page-header.training-header.training-create-layout.filters-hidden {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 980px) {
@@ -1904,6 +1957,13 @@
     gap: 10px;
     align-items: flex-start;
     min-height: 0;
+  }
+
+  .page-header.training-header.training-create-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    flex-wrap: nowrap;
   }
 
   .page-header.training-header .header-search {

@@ -12,7 +12,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  /* gap: 12px; */
   overflow: visible;
   min-height: 0;
 }
@@ -254,6 +254,20 @@
   z-index: 45;
   border-radius: 16px;
   padding: 8px;
+}
+
+.dropdown-menu-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 6px 10px 4px;
+  border: none;
+  color: #8b909a;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  pointer-events: none;
 }
 
 .dark-menu {
@@ -970,8 +984,8 @@
   border: 1px solid #d1d9e5;
   border-radius: 30px;
   background: #f7f9fc;
-  padding: 12px 14px 12px 16px;
-  min-height: 126px;
+  padding: 9px 12px 9px 14px;
+  min-height: 104px;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -986,15 +1000,15 @@
 }
 
 .prompt-card:focus-within {
-  border-color: #a9b7cc;
+  border-color: #d1d9e5;
   box-shadow:
-    0 10px 24px rgba(15, 23, 42, 0.1),
-    0 0 0 3px rgba(22, 163, 74, 0.12);
+    0 5px 14px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .prompt-top {
   width: 100%;
-  min-height: 60px;
+  min-height: 44px;
   flex: 1;
   display: flex;
   align-items: flex-start;
@@ -1159,29 +1173,36 @@
 .prompt-input {
   display: block;
   width: 100%;
-  min-height: 56px;
-  max-height: 136px;
-  padding: 0;
+  min-height: 42px;
+  max-height: 120px;
+  padding: 8px 4px 0;
   border: none;
   background: transparent;
   color: #111827;
   font-size: clamp(0.94rem, 0.18vw + 0.9rem, 1.02rem);
   font-weight: 400 !important;
-  line-height: 1.35;
+  line-height: 1.28;
   font-family: inherit;
   caret-color: #111827;
   flex: 1;
   resize: none;
   overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: normal;
   box-sizing: border-box;
 }
 
+.prompt-input::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
 .prompt-input.multiline {
-  line-height: 1.35;
-  padding: 0;
+  line-height: 1.28;
+  padding: 8px 4px 0;
 }
 
 .prompt-input::placeholder {
@@ -1215,8 +1236,8 @@
 }
 
 .send-btn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border: 1px solid #b8d7c4;
   border-radius: 50%;
   background: #deece4;
@@ -1233,7 +1254,7 @@
 }
 
 .send-btn .app-icon {
-  font-size: 1.14rem;
+  font-size: 1.02rem;
   stroke-width: 2.95 !important;
   display: inline-flex;
   align-items: center;
@@ -1401,14 +1422,14 @@
 
 @media (max-width: 768px) {
   .prompt-card {
-    min-height: 114px;
-    padding: 10px 10px 10px 12px;
+    min-height: 96px;
+    padding: 8px 9px 8px 11px;
     border-radius: 22px;
   }
 
   .prompt-input {
-    min-height: 48px;
-    max-height: 118px;
+    min-height: 38px;
+    max-height: 108px;
     font-size: 0.98rem;
   }
 
@@ -1437,17 +1458,17 @@
   }
 
   .send-btn {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
 
   .send-btn.cancel-btn {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
   }
 
   .send-btn .app-icon {
-    font-size: 0.96rem;
+    font-size: 0.88rem;
   }
 
   .prompt-actions {

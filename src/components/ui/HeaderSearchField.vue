@@ -6,7 +6,7 @@
       'has-leading-icon': showLeadingIcon,
       'has-trailing-button': showTrailingSearchButton,
     }"
-    :aria-label="ariaLabel"
+    :aria-label="resolvedAriaLabel"
   >
     <span
       v-if="showLeadingIcon"
@@ -22,7 +22,7 @@
       :value="modelValue"
       type="search"
       class="header-search-input min-w-0 flex-1 border-none bg-transparent p-0 text-[0.95rem] leading-[1.3] text-slate-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-75"
-      :placeholder="placeholder"
+      :placeholder="resolvedPlaceholder"
       :disabled="disabled"
       @input="$emit('update:modelValue', $event.target.value)"
       @keydown.enter.prevent="$emit('enter')"
@@ -36,7 +36,7 @@
       v-if="showTrailingSearchButton"
       type="button"
       class="header-search-action inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border-0 bg-transparent text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:bg-slate-100 focus-visible:text-slate-700 focus-visible:outline-none"
-      :aria-label="trailingButtonAriaLabel"
+      :aria-label="resolvedTrailingButtonAriaLabel"
       @mousedown.prevent
       @click="$emit('search-click')"
     >
@@ -54,18 +54,23 @@
  * Used by: src/views/Dataset.vue and src/views/Training.vue
  * Created for: Keep search control style/behavior consistent.
  */
-defineProps({
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
+const props = defineProps({
   modelValue: {
     type: String,
     default: "",
   },
   placeholder: {
     type: String,
-    default: "Search",
+    default: "",
   },
   ariaLabel: {
     type: String,
-    default: "Search",
+    default: "",
   },
   disabled: {
     type: Boolean,
@@ -81,9 +86,15 @@ defineProps({
   },
   trailingButtonAriaLabel: {
     type: String,
-    default: "Run search",
+    default: "",
   },
 });
+
+const resolvedPlaceholder = computed(() => props.placeholder || t("common.search"));
+const resolvedAriaLabel = computed(() => props.ariaLabel || t("common.search"));
+const resolvedTrailingButtonAriaLabel = computed(
+  () => props.trailingButtonAriaLabel || t("common.search"),
+);
 
 defineEmits([
   "update:modelValue",

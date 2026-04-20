@@ -6,9 +6,9 @@
       :options="normalizedOptions"
       option-label="label"
       option-value="value"
-      :placeholder="placeholder || 'Select'"
+      :placeholder="resolvedPlaceholder"
       :disabled="disabled"
-      :aria-label="ariaLabel"
+      :aria-label="resolvedAriaLabel"
       append-to="body"
       class="app-dropdown-select"
       overlay-class="app-dropdown-select-panel"
@@ -20,7 +20,10 @@
 
 <script setup>
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import Dropdown from "primevue/dropdown";
+
+const { t } = useI18n();
 
 const props = defineProps({
   modelValue: {
@@ -37,7 +40,7 @@ const props = defineProps({
   },
   ariaLabel: {
     type: String,
-    default: "Select option",
+    default: "",
   },
   disabled: {
     type: Boolean,
@@ -50,9 +53,14 @@ const emit = defineEmits(["update:modelValue", "change"]);
 const normalizedOptions = computed(() =>
   (Array.isArray(props.options) ? props.options : []).map((option, index) => ({
     value: option?.value,
-    label: String(option?.label ?? option?.value ?? "").trim() || "Option",
+    label: String(option?.label ?? option?.value ?? "").trim() || t("common.option"),
     key: `${index}-${String(option?.value ?? "")}`,
   })),
+);
+
+const resolvedPlaceholder = computed(() => props.placeholder || t("common.select"));
+const resolvedAriaLabel = computed(
+  () => props.ariaLabel || t("common.selectOption"),
 );
 
 const handleUpdateModelValue = (value) => {

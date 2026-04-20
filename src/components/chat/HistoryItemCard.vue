@@ -24,7 +24,7 @@
             type="text"
             class="h-8 min-w-0 flex-1 rounded-lg border border-[#cbd5e1] bg-white px-[0.55rem] font-inherit text-[0.88rem] text-slate-900 focus:border-slate-400 focus:outline-none"
             maxlength="120"
-            aria-label="Rename conversation"
+            :aria-label="t('chat.renameConversation')"
             @input="onDraftInput"
             @keydown.enter.prevent="$emit('save-rename')"
             @keydown.esc.prevent="$emit('cancel-rename')"
@@ -41,7 +41,7 @@
           type="button"
           class="grid h-[30px] w-[30px] min-w-[30px] place-items-center rounded-lg border-none bg-transparent text-slate-500 transition-colors duration-100 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-55"
           :disabled="isActionInProgress || isEditing"
-          aria-label="History item actions"
+          :aria-label="t('chat.historyItemActions')"
           @click.stop="$emit('toggle-menu', $event)"
         >
           <AppIcon name="mdi-dots-horizontal" />
@@ -61,7 +61,7 @@
             @click.stop="$emit('rename')"
           >
             <AppIcon name="mdi-pencil-outline" class="w-[14px] shrink-0 text-center text-[0.95rem]" />
-            Rename
+            {{ t("common.rename") }}
           </button>
           <button
             type="button"
@@ -71,7 +71,7 @@
             @click.stop="$emit('delete')"
           >
             <AppIcon name="mdi-delete-outline" class="w-[14px] shrink-0 text-center text-[0.95rem]" />
-            Delete
+            {{ t("common.delete") }}
           </button>
         </div>
       </div>
@@ -86,6 +86,9 @@
  * Created for: Keep history card UI/actions reusable and isolated.
  */
 import AppIcon from "../ui/AppIcon.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
   entry: {

@@ -1,7 +1,7 @@
 <!-- File: src/components/chat/ChatPromptComposer.vue | Purpose: ChatPromptComposer reusable UI component. -->
 <template>
   <form class="prompt-card" @submit.prevent="$emit('submit')">
-    <label for="chat-input-field" class="sr-only">Ask me anything</label>
+    <label for="chat-input-field" class="sr-only">{{ resolvedPlaceholder }}</label>
     <div class="prompt-top">
       <textarea
         ref="textareaRef"
@@ -9,8 +9,8 @@
         :value="modelValue"
         class="prompt-input"
         rows="1"
-        :placeholder="placeholder"
-        :aria-label="placeholder"
+        :placeholder="resolvedPlaceholder"
+        :aria-label="resolvedPlaceholder"
         @input="onInput"
         @keydown="$emit('keydown', $event)"
       />
@@ -24,7 +24,7 @@
         v-if="isSending"
         type="button"
         class="send-btn cancel-btn"
-        aria-label="Cancel request"
+        :aria-label="t('chat.cancelRequest')"
         @click="$emit('cancel')"
       >
         <span class="cancel-stop-icon" aria-hidden="true" />
@@ -35,7 +35,7 @@
         class="send-btn"
         :class="{ 'is-ready': canSend }"
         :disabled="!canSend"
-        aria-label="Send message"
+        :aria-label="t('chat.sendMessage')"
       >
         <AppIcon name="mdi-arrow-up" class="send-icon" />
       </button>
@@ -51,6 +51,7 @@
  * Created for: Split prompt input logic from Chat view for cleaner structure.
  */
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../ui/AppIcon.vue";
 
 // props: Component props definition.
@@ -69,12 +70,14 @@ const props = defineProps({
   },
   placeholder: {
     type: String,
-    default: "Ask me anything",
+    default: "",
   },
 });
 
 // emit: Event emitter for this component.
 const emit = defineEmits(["update:modelValue", "input", "keydown", "submit", "cancel"]);
+
+const { t } = useI18n();
 
 // textareaRef: Reactive state bound to template behavior.
 const textareaRef = ref(null);
@@ -84,6 +87,10 @@ const PROMPT_INPUT_MAX_LINES = 5;
 // canSend: Computed value derived from reactive state.
 const canSend = computed(
   () => String(props.modelValue || "").trim().length > 0 && props.hasSelectedModel
+);
+
+const resolvedPlaceholder = computed(
+  () => String(props.placeholder || "").trim() || t("chat.askAnything"),
 );
 
 // onInput: Helper function used by this component.

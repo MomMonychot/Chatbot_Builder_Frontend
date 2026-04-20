@@ -6,11 +6,11 @@
         v-if="showBackButton"
         type="button"
         :class="backButtonClass"
-        :aria-label="backAriaLabel"
+        :aria-label="resolvedBackAriaLabel"
         @click="$emit('back')"
       >
         <AppIcon name="back" />
-        <span>{{ backLabel }}</span>
+        <span>{{ resolvedBackLabel }}</span>
       </button>
       <slot name="left" />
       <AppPageTitle
@@ -21,7 +21,7 @@
         :title="title"
         :title-tooltip="resolvedTitleTooltip"
         :show-info="showInfo"
-        :info-aria-label="infoAriaLabel"
+        :info-aria-label="resolvedInfoAriaLabel"
         :info-title="resolvedInfoTitle"
         :info-lines="infoLines"
       />
@@ -40,10 +40,12 @@
  * Created for: Keep title/back/action layout consistent and reusable.
  */
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "./AppIcon.vue";
 import AppPageTitle from "./AppPageTitle.vue";
 
 defineEmits(["back"]);
+const { t } = useI18n();
 
 const props = defineProps({
   containerClass: {
@@ -76,7 +78,7 @@ const props = defineProps({
   },
   infoAriaLabel: {
     type: String,
-    default: "Page information",
+    default: "",
   },
   infoTitle: {
     type: String,
@@ -92,11 +94,11 @@ const props = defineProps({
   },
   backLabel: {
     type: String,
-    default: "Back",
+    default: "",
   },
   backAriaLabel: {
     type: String,
-    default: "Go back",
+    default: "",
   },
   backButtonClass: {
     type: [String, Array, Object],
@@ -106,4 +108,11 @@ const props = defineProps({
 
 const resolvedInfoTitle = computed(() => props.infoTitle || props.title);
 const resolvedTitleTooltip = computed(() => props.titleTooltip || props.title);
+const resolvedBackLabel = computed(() => props.backLabel || t("common.back"));
+const resolvedBackAriaLabel = computed(
+  () => props.backAriaLabel || t("common.goBack"),
+);
+const resolvedInfoAriaLabel = computed(
+  () => props.infoAriaLabel || t("page.information"),
+);
 </script>

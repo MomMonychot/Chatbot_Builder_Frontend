@@ -5,17 +5,18 @@
  */
 import { reactive, readonly } from "vue";
 import Swal from "sweetalert2";
+import { translate } from "../i18n";
 
 const normalizeText = (value) => String(value ?? "").trim();
 
 const defaultState = () => ({
   visible: false,
-  title: "Notice",
+  title: translate("common.notice"),
   message: "",
   variant: "info",
-  confirmText: "OK",
+  confirmText: translate("common.ok"),
   denyText: "",
-  cancelText: "Cancel",
+  cancelText: translate("common.cancel"),
   showDeny: false,
   showCancel: false,
 });
@@ -59,21 +60,21 @@ const swal = Swal.mixin({
 });
 
 const buildDialogOptions = ({
-  title = "Notice",
+  title = translate("common.notice"),
   message = "",
   variant = "info",
-  confirmText = "OK",
+  confirmText = translate("common.ok"),
   denyText = "",
-  cancelText = "Cancel",
+  cancelText = translate("common.cancel"),
   showDeny = false,
   showCancel = false,
 } = {}) => ({
-  title: normalizeText(title) || "Notice",
+  title: normalizeText(title) || translate("common.notice"),
   text: normalizeText(message),
   icon: toSwalIcon(variant),
-  confirmButtonText: normalizeText(confirmText) || "OK",
-  denyButtonText: normalizeText(denyText) || "Other option",
-  cancelButtonText: normalizeText(cancelText) || "Cancel",
+  confirmButtonText: normalizeText(confirmText) || translate("common.ok"),
+  denyButtonText: normalizeText(denyText) || translate("common.otherOption"),
+  cancelButtonText: normalizeText(cancelText) || translate("common.cancel"),
   showDenyButton: Boolean(showDeny),
   showCancelButton: Boolean(showCancel),
 });
@@ -110,7 +111,7 @@ const alertDialog = async (message, options = {}) => {
     message,
     showCancel: false,
     showDeny: false,
-    confirmText: options.confirmText || "OK",
+    confirmText: options.confirmText || translate("common.ok"),
   });
 };
 
@@ -120,8 +121,8 @@ const confirmDialog = async (message, options = {}) => {
     message,
     showCancel: true,
     showDeny: false,
-    confirmText: options.confirmText || "Confirm",
-    cancelText: options.cancelText || "Cancel",
+    confirmText: options.confirmText || translate("common.confirm"),
+    cancelText: options.cancelText || translate("common.cancel"),
   });
   return Boolean(result?.isConfirmed);
 };
@@ -132,9 +133,9 @@ const choiceDialog = async (message, options = {}) => {
     message,
     showCancel: true,
     showDeny: true,
-    confirmText: options.confirmText || "Confirm",
-    denyText: options.denyText || "Other option",
-    cancelText: options.cancelText || "Cancel",
+    confirmText: options.confirmText || translate("common.confirm"),
+    denyText: options.denyText || translate("common.otherOption"),
+    cancelText: options.cancelText || translate("common.cancel"),
   });
   if (result?.isConfirmed) {
     return "confirm";
@@ -150,8 +151,8 @@ const promptDialog = async (message, options = {}) => {
     ...options,
     message,
     showCancel: true,
-    confirmText: options.confirmText || "OK",
-    cancelText: options.cancelText || "Cancel",
+    confirmText: options.confirmText || translate("common.ok"),
+    cancelText: options.cancelText || translate("common.cancel"),
   });
   
   swalOptions.input = options.input || "text";

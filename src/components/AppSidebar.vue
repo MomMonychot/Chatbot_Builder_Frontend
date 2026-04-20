@@ -2,7 +2,7 @@
 <template>
   <aside
     class="flex flex-col justify-between px-[10px] pb-3 max-[980px]:min-w-0 max-[980px]:flex-row max-[980px]:items-center max-[980px]:justify-start max-[980px]:gap-2.5 max-[980px]:px-2 max-[980px]:pb-2.5 max-[980px]:pt-2"
-    aria-label="Primary Navigation"
+    :aria-label="t('navigation.primary')"
   >
     <div
       class="flex w-full flex-col items-stretch gap-2 max-[980px]:min-w-0 max-[980px]:flex-1 max-[980px]:flex-row max-[980px]:items-center max-[980px]:gap-2.5 max-[980px]:overflow-x-auto max-[980px]:overflow-y-hidden"
@@ -45,15 +45,15 @@
         @click="toggleLanguage"
       >
         <span
-          class="pointer-events-none absolute inset-y-0 left-0 w-1/2 p-[3px] transition-transform duration-200"
+          class="pointer-events-none absolute bottom-[3px] left-[3px] top-[3px] w-[calc(50%_-_3px)] transition-transform duration-200"
           :class="languageStore.locale === 'km' ? 'translate-x-full' : 'translate-x-0'"
           aria-hidden="true"
         >
           <span class="block h-full w-full rounded-full bg-white shadow-[0_3px_8px_rgba(15,23,42,0.18)]" />
         </span>
         <span class="relative z-10 grid h-full w-full grid-cols-2 text-center text-[0.9rem] font-semibold leading-none">
-          <span class="flex items-center justify-center" :class="languageStore.locale === 'en' ? 'text-slate-700' : 'text-white/95'">EN</span>
-          <span class="flex items-center justify-center" :class="languageStore.locale === 'km' ? 'text-slate-700' : 'text-white/95'">KH</span>
+          <span class="flex translate-x-[2px] items-center justify-center" :class="languageStore.locale === 'en' ? 'text-slate-700' : 'text-white/95'">EN</span>
+          <span class="flex -translate-x-[2px] items-center justify-center" :class="languageStore.locale === 'km' ? 'text-slate-700' : 'text-white/95'">KH</span>
         </span>
       </button>
 
@@ -63,7 +63,7 @@
         class="w-full cursor-pointer rounded-[10px] border border-white bg-black/15 px-0 py-2 text-[0.9rem] font-bold text-white max-[980px]:hidden"
         @click="$emit('login')"
       >
-        {{ props.loginLabel }}
+        {{ resolvedLoginLabel }}
       </button>
     </div>
   </aside>
@@ -77,6 +77,7 @@
  */
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 import AppIcon from "./ui/AppIcon.vue";
 import { useNavStore } from "@/stores/navigation";
 import { useLanguageStore } from "@/stores/language";
@@ -91,7 +92,7 @@ const props = defineProps({
   },
   loginLabel: {
     type: String,
-    default: "Log In",
+    default: "",
   },
   items: {
     type: Array,
@@ -107,12 +108,7 @@ const router = useRouter();
 const navStore = useNavStore();
 // languageStore: Local value/helper used by this component.
 const languageStore = useLanguageStore();
-
-const SIDEBAR_LABELS = {
-  data: { en: "Data", km: "ទិន្នន័យ" },
-  training: { en: "Training", km: "បណ្តុះបណ្តាល" },
-  chat: { en: "Chat", km: "ជជែក" },
-};
+const { t, te } = useI18n();
 
 // defaultSidebarItems: Constant options/config data for this component.
 const defaultSidebarItems = [
@@ -147,9 +143,10 @@ const sidebarItems = computed(() => {
       : defaultSidebarItems;
 
   return sourceItems.map((item) => {
-    const labelMap = SIDEBAR_LABELS[item.id];
-    const localizedLabel = labelMap
-      ? labelMap[languageStore.locale] || labelMap.en
+    const itemId = String(item?.id ?? "");
+    const translationKey = `navigation.${itemId}`;
+    const localizedLabel = itemId && te(translationKey)
+      ? t(translationKey)
       : String(item?.label ?? "");
     return {
       ...item,
@@ -160,9 +157,11 @@ const sidebarItems = computed(() => {
 
 const languageButtonAriaLabel = computed(() => {
   return languageStore.locale === "km"
-    ? "ប្ដូរភាសាទៅ English"
-    : "Switch language to Khmer";
+    ? t("navigation.switchToEnglish")
+    : t("navigation.switchToKhmer");
 });
+
+const resolvedLoginLabel = computed(() => props.loginLabel || t("common.logIn"));
 
 const toggleLanguage = () => {
   languageStore.toggleLocale();

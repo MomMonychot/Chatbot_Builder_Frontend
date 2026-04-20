@@ -25,7 +25,7 @@
 
     <PageTitleInfo
       v-if="showInfo"
-      :aria-label="infoAriaLabel"
+      :aria-label="resolvedInfoAriaLabel"
       :title="resolvedInfoTitle"
       :lines="infoLines"
     />
@@ -41,7 +41,10 @@
  * Created for: Keep title and inline info style structure consistent and reusable.
  */
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import PageTitleInfo from "./PageTitleInfo.vue";
+
+const { t } = useI18n();
 
 const props = defineProps({
   title: {
@@ -82,7 +85,7 @@ const props = defineProps({
   },
   infoAriaLabel: {
     type: String,
-    default: "Page information",
+    default: "",
   },
   infoTitle: {
     type: String,
@@ -96,5 +99,7 @@ const props = defineProps({
 
 const resolvedInfoTitle = computed(() => props.infoTitle || props.title);
 const resolvedTitleTooltip = computed(() => props.titleTooltip || props.title);
+const resolvedInfoAriaLabel = computed(
+  () => props.infoAriaLabel || t("page.information"),
+);
 </script>
-

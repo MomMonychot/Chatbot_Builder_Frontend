@@ -5,196 +5,198 @@
       <div class="main-container">
         <div
           class="page-header app-page-header training-header"
-          :class="{ 'filters-hidden': !isHeaderControlsVisible }"
+          :class="[
+            { 'filters-hidden': !isHeaderControlsVisible },
+            { 'training-create-layout': isTrainingCreatePage },
+          ]"
         >
           <template v-if="isTrainingCreatePage">
-            <div class="app-page-title page-title-with-info">
-              <h1>{{ trainingPageTitle }}</h1>
-            </div>
-          </template>
-          <AppPageTitle
-            v-else
-            root-class="app-page-title page-title-with-info"
-            :title="trainingPageTitle"
-            info-aria-label="Training page information"
-            info-title="Training"
-            :info-lines="[
-              'Use search and filter to find trained models quickly.',
-              'Training information section tracks running/completed jobs.',
-            ]"
-          />
-          <div class="header-action-slot">
-            <div
-              v-if="isTrainingCreatePage"
-              class="header-controls-group training-create-header-controls"
-            >
+            <div class="training-create-header-left">
               <button
                 type="button"
-                class="secondary-action-button"
+                class="secondary-action-button training-create-back-button"
                 :disabled="isStartingTraining"
                 @click="closeModal"
               >
-                Back to Train Model
+                Back
               </button>
             </div>
-            <div
-              v-else
-              v-show="isHeaderControlsVisible"
-              class="header-controls-group"
-            >
-              <div class="header-search training-search-box">
-                <div class="training-search-controls-wrap">
-                  <div class="training-search-controls">
-                    <HeaderSearchField
-                      v-model="trainedModelSearchQuery"
-                      aria-label="Search training models"
-                      placeholder="Search trained models"
-                      :show-leading-icon="false"
-                      :show-trailing-search-button="true"
-                      trailing-button-aria-label="Search training models"
-                    />
-                  </div>
-                </div>
+            <div class="training-create-header-center">
+              <div class="app-page-title page-title-with-info">
+                <h1>{{ trainingPageTitle }}</h1>
               </div>
-              <div class="header-filter-controls">
-                <div
-                  ref="trainedModelFilterDropdownRef"
-                  class="model-type-filter"
-                >
-                  <button
-                    type="button"
-                    class="filter-trigger"
-                    :class="{ open: isTrainedModelFilterMenuOpen }"
-                    aria-haspopup="listbox"
-                    :aria-expanded="isTrainedModelFilterMenuOpen"
-                    @click="toggleTrainedModelFilterMenu"
-                  >
-                    <span class="filter-trigger-text">
-                      {{ selectedTrainedModelFilterLabel }}
-                    </span>
-                    <AppIcon name="mdi-chevron-down" />
-                  </button>
-
-                  <div
-                    v-if="isTrainedModelFilterMenuOpen"
-                    class="filter-menu"
-                    role="listbox"
-                  >
-                    <button
-                      v-for="option in trainedModelFilterOptions"
-                      :key="option.value"
-                      type="button"
-                      class="filter-option"
-                      :class="{
-                        active: option.value === trainedModelTypeFilter,
-                      }"
-                      :aria-selected="
-                        String(option.value === trainedModelTypeFilter)
-                      "
-                      @click.stop="selectTrainedModelFilter(option.value)"
-                    >
-                      <span class="filter-option-label">{{
-                        option.label
-                      }}</span>
-                      <AppIcon
-                        name="mdi-check"
-                        class="filter-option-check"
-                        :class="{
-                          visible: option.value === trainedModelTypeFilter,
-                        }"
-                      />
-                    </button>
-                  </div>
-                </div>
-                <div
-                  ref="datasetFilterDropdownRef"
-                  class="model-type-filter dataset-sort-filter"
-                >
-                  <button
-                    type="button"
-                    class="filter-trigger dataset-sort-trigger"
-                    :class="{ open: isDatasetFilterMenuOpen }"
-                    aria-haspopup="listbox"
-                    :aria-expanded="isDatasetFilterMenuOpen"
-                    :title="`Filter by dataset: ${selectedTrainedModelDatasetFilterLabel}`"
-                    :aria-label="`Filter by dataset (${selectedTrainedModelDatasetFilterLabel})`"
-                    @click="toggleDatasetFilterMenu"
-                  >
-                    <span class="filter-trigger-text">
-                      {{ selectedTrainedModelDatasetFilterLabel }}
-                    </span>
-                    <AppIcon name="mdi-chevron-down" />
-                  </button>
-
-                  <div
-                    v-if="isDatasetFilterMenuOpen"
-                    class="filter-menu"
-                    role="listbox"
-                  >
-                    <button
-                      v-for="option in trainedModelDatasetFilterOptions"
-                      :key="option.value"
-                      type="button"
-                      class="filter-option"
-                      :class="{
-                        active: option.value === trainedModelDatasetFilter,
-                      }"
-                      :aria-selected="
-                        String(option.value === trainedModelDatasetFilter)
-                      "
-                      @click.stop="selectDatasetFilter(option.value)"
-                    >
-                      <span class="filter-option-label">{{
-                        option.label
-                      }}</span>
-                      <AppIcon
-                        name="mdi-check"
-                        class="filter-option-check"
-                        :class="{
-                          visible: option.value === trainedModelDatasetFilter,
-                        }"
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <button class="primary-action-button" @click="openTrainingModal">
-                Train New Model
-              </button>
             </div>
-            <div v-if="!isTrainingCreatePage" class="training-header-toggle-group">
-              <PageTitleInfo
-                v-if="!isHeaderControlsVisible"
-                class="header-controls-hidden-info"
-                aria-label="Hidden header controls information"
-                title="Controls hidden"
-                :lines="[
-                  'Search, model filter, dataset filter, and Train New Model are hidden.',
-                  'Click the menu icon to show these controls again.',
-                ]"
-              />
-              <button
-                type="button"
-                class="header-controls-toggle"
-                :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
-                :aria-label="
-                  isHeaderControlsVisible
-                    ? 'Hide search and filters'
-                    : 'Show search and filters'
-                "
-                :title="
-                  isHeaderControlsVisible
-                    ? 'Hide search and filters'
-                    : 'Show search and filters'
-                "
-                @click="toggleHeaderControlsVisibility"
-              >
-                <AppIcon
-                  :name="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'"
+            <div class="training-create-header-right" aria-hidden="true">
+              <span class="training-create-back-spacer">Back</span>
+            </div>
+          </template>
+          <template v-else>
+            <AppPageTitle
+              root-class="app-page-title page-title-with-info"
+              :title="trainingPageTitle"
+              info-aria-label="Training page information"
+              info-title="Training"
+              :info-lines="[
+                'Use search and filter to find trained models quickly.',
+                'Training information section tracks running/completed jobs.',
+              ]"
+            />
+            <div class="header-action-slot">
+              <div v-show="isHeaderControlsVisible" class="header-controls-group">
+                <div class="header-search training-search-box">
+                  <div class="training-search-controls-wrap">
+                    <div class="training-search-controls">
+                      <HeaderSearchField
+                        v-model="trainedModelSearchQuery"
+                        aria-label="Search training models"
+                        placeholder="Search trained models"
+                        :show-leading-icon="false"
+                        :show-trailing-search-button="true"
+                        trailing-button-aria-label="Search training models"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div class="header-filter-controls">
+                  <div
+                    ref="trainedModelFilterDropdownRef"
+                    class="model-type-filter"
+                  >
+                    <button
+                      type="button"
+                      class="filter-trigger"
+                      :class="{ open: isTrainedModelFilterMenuOpen }"
+                      aria-haspopup="listbox"
+                      :aria-expanded="isTrainedModelFilterMenuOpen"
+                      @click="toggleTrainedModelFilterMenu"
+                    >
+                      <span class="filter-trigger-text">
+                        {{ selectedTrainedModelFilterLabel }}
+                      </span>
+                      <AppIcon name="mdi-chevron-down" />
+                    </button>
+
+                    <div
+                      v-if="isTrainedModelFilterMenuOpen"
+                      class="filter-menu"
+                      role="listbox"
+                    >
+                      <button
+                        v-for="option in trainedModelFilterOptions"
+                        :key="option.value"
+                        type="button"
+                        class="filter-option"
+                        :class="{
+                          active: option.value === trainedModelTypeFilter,
+                        }"
+                        :aria-selected="
+                          String(option.value === trainedModelTypeFilter)
+                        "
+                        @click.stop="selectTrainedModelFilter(option.value)"
+                      >
+                        <span class="filter-option-label">{{
+                          option.label
+                        }}</span>
+                        <AppIcon
+                          name="mdi-check"
+                          class="filter-option-check"
+                          :class="{
+                            visible: option.value === trainedModelTypeFilter,
+                          }"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    ref="datasetFilterDropdownRef"
+                    class="model-type-filter dataset-sort-filter"
+                  >
+                    <button
+                      type="button"
+                      class="filter-trigger dataset-sort-trigger"
+                      :class="{ open: isDatasetFilterMenuOpen }"
+                      aria-haspopup="listbox"
+                      :aria-expanded="isDatasetFilterMenuOpen"
+                      :title="`Filter by dataset: ${selectedTrainedModelDatasetFilterLabel}`"
+                      :aria-label="`Filter by dataset (${selectedTrainedModelDatasetFilterLabel})`"
+                      @click="toggleDatasetFilterMenu"
+                    >
+                      <span class="filter-trigger-text">
+                        {{ selectedTrainedModelDatasetFilterLabel }}
+                      </span>
+                      <AppIcon name="mdi-chevron-down" />
+                    </button>
+
+                    <div
+                      v-if="isDatasetFilterMenuOpen"
+                      class="filter-menu"
+                      role="listbox"
+                    >
+                      <button
+                        v-for="option in trainedModelDatasetFilterOptions"
+                        :key="option.value"
+                        type="button"
+                        class="filter-option"
+                        :class="{
+                          active: option.value === trainedModelDatasetFilter,
+                        }"
+                        :aria-selected="
+                          String(option.value === trainedModelDatasetFilter)
+                        "
+                        @click.stop="selectDatasetFilter(option.value)"
+                      >
+                        <span class="filter-option-label">{{
+                          option.label
+                        }}</span>
+                        <AppIcon
+                          name="mdi-check"
+                          class="filter-option-check"
+                          :class="{
+                            visible: option.value === trainedModelDatasetFilter,
+                          }"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <button class="primary-action-button" @click="openTrainingModal">
+                  Train New Model
+                </button>
+              </div>
+              <div class="training-header-toggle-group">
+                <PageTitleInfo
+                  v-if="!isHeaderControlsVisible"
+                  class="header-controls-hidden-info"
+                  aria-label="Hidden header controls information"
+                  title="Controls hidden"
+                  :lines="[
+                    'Search, model filter, dataset filter, and Train New Model are hidden.',
+                    'Click the menu icon to show these controls again.',
+                  ]"
                 />
-              </button>
+                <button
+                  type="button"
+                  class="header-controls-toggle"
+                  :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
+                  :aria-label="
+                    isHeaderControlsVisible
+                      ? 'Hide search and filters'
+                      : 'Show search and filters'
+                  "
+                  :title="
+                    isHeaderControlsVisible
+                      ? 'Hide search and filters'
+                      : 'Show search and filters'
+                  "
+                  @click="toggleHeaderControlsVisibility"
+                >
+                  <AppIcon
+                    :name="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'"
+                  />
+                </button>
+              </div>
             </div>
-          </div>
+          </template>
         </div>
         <div class="content-wrapper">
           <div class="training-page">
