@@ -18,7 +18,8 @@
       }"
     >
       <section
-        class="rounded-2xl border border-[#d1d5db] bg-white px-[18px] py-4 font-['NotoSans_Regular','mef1','Arial',sans-serif] [text-rendering:optimizeLegibility] [-webkit-font-smoothing:antialiased] shadow-[0_22px_46px_rgba(15,23,42,0.24)]"
+        class="rounded-2xl border border-[#d1d5db] bg-white px-[18px] py-4 [text-rendering:optimizeLegibility] [-webkit-font-smoothing:antialiased] shadow-[0_22px_46px_rgba(15,23,42,0.24)]"
+        style="font-family: var(--app-font-family)"
         role="dialog"
         aria-modal="true"
         :aria-label="dialogState.title"

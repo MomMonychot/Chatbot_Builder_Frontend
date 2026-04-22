@@ -1,5 +1,16 @@
 :root {
-  --app-font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  --app-font-family-en: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  --app-font-family-km:
+    "Khmer OS Siemreap",
+    "Khmer OS Siem Reap",
+    "Khmer OS Battambang",
+    "Battambang",
+    "Noto Sans Khmer",
+    "NotoSans_Regular",
+    "mef1",
+    "Arial",
+    sans-serif;
+  --app-font-family: var(--app-font-family-en);
 
   --shell-bg-start: rgb(22, 101, 52);
   --shell-bg-end: #52b16a;

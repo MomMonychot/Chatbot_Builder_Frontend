@@ -1451,9 +1451,11 @@ async function exportPerformanceDetailsPng() {
     resolveModelIdentifier(model.value, routeModelId.value) || "model";
   const exportedAt = new Date().toLocaleString();
   context.fillStyle = "#111827";
-  context.font = "700 20px 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font =
+    "700 20px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillText(t("modelPage.performanceDetails"), paddingX, paddingY + 24);
-  context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font =
+    "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillStyle = "#4b5563";
   context.fillText(
     `Model: ${modelIdentifier} • Exported: ${exportedAt}`,
@@ -1481,7 +1483,8 @@ async function exportPerformanceDetailsPng() {
     }
 
     context.fillStyle = "#111827";
-    context.font = "700 14px 'NotoSans_Regular', mef1, Arial, sans-serif";
+    context.font =
+      "700 14px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
     const headerTextWidth = context.measureText(column.label).width;
     const headerTextX =
       column.align === "center"
@@ -1519,7 +1522,8 @@ async function exportPerformanceDetailsPng() {
       }
 
       context.fillStyle = "#1f2937";
-      context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
+      context.font =
+        "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
       if (column.align === "center") {
         const valueWidth = context.measureText(cellValue).width;
         const textX = cellX + (column.width - valueWidth) / 2;
@@ -1593,9 +1597,11 @@ async function exportPerformanceSummaryPng() {
     resolveModelIdentifier(model.value, routeModelId.value) || "model";
   const exportedAt = new Date().toLocaleString();
   context.fillStyle = "#111827";
-  context.font = "700 20px 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font =
+    "700 20px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillText(t("modelPage.performanceSummary"), paddingX, paddingY + 24);
-  context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font =
+    "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
   context.fillStyle = "#4b5563";
   context.fillText(
     `Model: ${modelIdentifier} • Exported: ${exportedAt}`,
@@ -1623,7 +1629,8 @@ async function exportPerformanceSummaryPng() {
     }
 
     context.fillStyle = "#111827";
-    context.font = "700 14px 'NotoSans_Regular', mef1, Arial, sans-serif";
+    context.font =
+      "700 14px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
     const headerTextWidth = context.measureText(column.label).width;
     const headerTextX =
       column.align === "center"
@@ -1666,7 +1673,8 @@ async function exportPerformanceSummaryPng() {
       }
 
       context.fillStyle = "#1f2937";
-      context.font = "500 13px 'NotoSans_Regular', mef1, Arial, sans-serif";
+      context.font =
+        "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
       if (column.align === "center") {
         const valueWidth = context.measureText(cellValue).width;
         const textX = cellX + (column.width - valueWidth) / 2;

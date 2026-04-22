@@ -22,7 +22,8 @@
         />
       </div>
       <div
-        class="mx-2.5 mb-[15px] mt-[-15px] text-center text-[#c3973f] [font-family:'NotoSans_Regular','mef1','Arial',sans-serif,'Times New Roman',TimesNewRomanPSMT,'Times New Roman Bold',TimesNewRomanPS-BoldMT,'Times New Roman Italic']"
+        class="mx-2.5 mb-[15px] mt-[-15px] text-center text-[#c3973f]"
+        style="font-family: var(--app-font-family)"
       >
         <h3 class="text-lg" v-if="isSidebarOpen">Fintech Center of FSA</h3>
         <h4 class="text-lg" v-else>FTC</h4>

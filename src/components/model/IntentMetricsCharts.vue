@@ -910,7 +910,10 @@ const appendSvgText = (
   textNode.setAttribute("fill", fill);
   textNode.setAttribute("font-size", String(fontSize));
   textNode.setAttribute("font-weight", String(fontWeight));
-  textNode.setAttribute("font-family", "'NotoSans_Regular','mef1','Arial',sans-serif");
+  textNode.setAttribute(
+    "font-family",
+    "'Khmer OS Siemreap','Khmer OS Battambang','Battambang','NotoSans_Regular','mef1','Arial',sans-serif",
+  );
   textNode.setAttribute("text-anchor", String(textAnchor));
   textNode.textContent = String(text || "");
   parent.appendChild(textNode);

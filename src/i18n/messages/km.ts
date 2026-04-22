@@ -167,7 +167,7 @@ export default {
     card: {
       numberOfIntent: "ចំនួនចេតនា",
       date: "កាលបរិច្ឆេទ",
-      lastUpdate: "អាប់ដេតចុងក្រោយ",
+      lastUpdate: "កំណែចុងក្រោយ",
       edit: "កែប្រែ",
       delete: "លុប",
       duplicate: "ចម្លង",

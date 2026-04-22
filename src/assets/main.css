@@ -22,6 +22,10 @@ select {
     font-family: var(--app-font-family);
 }
 
+html[lang="km"] {
+    --app-font-family: var(--app-font-family-km);
+}
+
 .content-wrapper {
     background-color: var(--shell-panel-bg);
     padding: 2rem;

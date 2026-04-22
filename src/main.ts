@@ -24,4 +24,8 @@ app.use(PrimeVue, {
   },
 })
 
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = String(i18n.global.locale.value || 'en')
+}
+
 app.mount('#app')

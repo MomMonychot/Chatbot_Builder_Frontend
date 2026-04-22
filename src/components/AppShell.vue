@@ -20,7 +20,8 @@
         class="relative z-20 flex min-w-0 w-full items-center justify-between gap-3 max-[980px]:overflow-visible max-[768px]:w-full max-[768px]:min-w-0 max-[768px]:justify-between max-[768px]:gap-2"
       >
         <p
-          class="m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-['NotoSans_Regular','mef1','Arial',sans-serif] text-[clamp(1rem,2vw,1.35rem)] font-bold tracking-[0.01em] text-[#f1c259] max-[768px]:order-0 max-[768px]:max-w-[calc(100%-112px)] max-[768px]:text-[1.01rem] max-[560px]:max-w-[calc(100%-102px)]"
+          class="m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1rem,2vw,1.35rem)] font-bold tracking-[0.01em] text-[#f1c259] max-[768px]:order-0 max-[768px]:max-w-[calc(100%-112px)] max-[768px]:text-[1.01rem] max-[560px]:max-w-[calc(100%-102px)]"
+          :style="{ fontFamily: brandFontFamily }"
         >
           <span class="max-[768px]:hidden">{{ brandLabel }}</span>
           <span class="hidden max-[768px]:inline">{{ brandLabelMobile }}</span>
@@ -72,6 +73,12 @@ const brandLabel = computed(() => t("app.brand.full"));
 const brandLabelMobile = computed(() => t("app.brand.mobile"));
 
 const loginLabel = computed(() => t("common.logIn"));
+
+const brandFontFamily = computed(() =>
+  languageStore.locale === "km"
+    ? '"Khmer Moul", "Khmer OS Muol", "Khmer OS Muol Light", "Khmer OS Siemreap", "Khmer OS Battambang", "Battambang", "Noto Sans Khmer", sans-serif'
+    : "var(--app-font-family)",
+);
 
 watchEffect(() => {
   document.documentElement.lang = languageStore.locale;
