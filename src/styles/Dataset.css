@@ -128,7 +128,7 @@
   min-height: calc(var(--search-height) - 4px);
   background: transparent;
   box-shadow: none;
-  padding: 0 4px 0 10px;
+  padding: 0 0 0 10px;
   gap: 8px;
 }
 
@@ -153,9 +153,9 @@
 .dataset-search-mode-menu {
   flex: 0 0 auto;
   position: relative;
-  margin-left: 3px;
+  /* margin-left: 3px;
   margin-right: 8px;
-  padding-right: 10px;
+  padding-right: 10px; */
   z-index: 2;
 }
 
@@ -209,8 +209,9 @@
   top: calc(100% + 8px);
   left: 0;
   right: auto;
-  width: 100%;
-  min-width: 100%;
+  width: max-content;
+  min-width: max(100%, 176px);
+  max-width: min(320px, calc(100vw - 48px));
   border-radius: var(--dropdown-radius);
   z-index: var(--dropdown-z-index);
   border: 1px solid var(--dropdown-border);
@@ -224,11 +225,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  white-space: nowrap;
   border-radius: var(--dropdown-item-radius);
   padding: var(--dropdown-item-padding);
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--dropdown-item-hover-text);
+}
+
+.dataset-search-mode-option > span {
+  white-space: nowrap;
 }
 
 .dataset-search-mode-option .app-icon {

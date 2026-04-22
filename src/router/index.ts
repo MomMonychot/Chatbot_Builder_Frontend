@@ -38,7 +38,6 @@ const router = createRouter({
       path: '/train-model',
       name:'trainModel',
       component: () => import('../views/TrainModel.vue'),
-      props: { pageMode: 'models' },
     },
     {
       path: '/training/new',

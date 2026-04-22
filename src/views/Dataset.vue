@@ -15,13 +15,13 @@
           left-class="app-page-header-left"
           right-class="app-page-header-right"
           title-class="app-page-title page-title-with-info"
-          title="Dataset"
-          info-aria-label="Dataset page information"
-          info-title="Dataset"
+          :title="t('datasetPage.pageTitle')"
+          :info-aria-label="t('page.information')"
+          :info-title="t('datasetPage.pageTitle')"
           :info-lines="[
-            'Create, duplicate, import, export, and delete datasets.',
-            'Search mode supports dataset, intent, and pattern.',
-            'Press Enter or click a suggestion to jump directly.',
+            t('datasetPage.pageInfo1'),
+            t('datasetPage.pageInfo2'),
+            t('datasetPage.pageInfo3'),
           ]"
         >
           <template #right>
@@ -84,7 +84,7 @@
                       :disabled="isDeepSearchingDatasets"
                       :show-leading-icon="false"
                       :show-trailing-search-button="true"
-                      trailing-button-aria-label="Search dataset"
+                      :trailing-button-aria-label="t('datasetPage.searchDatasetAria')"
                       @search-click="handleDatasetSearchEnter"
                       @enter="handleDatasetSearchEnter"
                       @focus="openDatasetSearchSuggestions"
@@ -100,7 +100,7 @@
                     v-if="isDatasetSearchSuggestionLoading"
                     class="dataset-search-popup-state"
                   >
-                    Searching...
+                    {{ t("datasetPage.searchPopup.searching") }}
                   </div>
                   <button
                     v-for="(item, index) in datasetSearchSuggestions"
@@ -115,7 +115,10 @@
                     <span class="dataset-search-popup-primary">{{
                       item.primary
                     }}</span>
-                    <span class="dataset-search-popup-secondary">{{
+                    <span
+                      v-if="String(item.secondary || '').trim()"
+                      class="dataset-search-popup-secondary"
+                    >{{
                       item.secondary
                     }}</span>
                   </button>
@@ -127,7 +130,7 @@
                     "
                     class="dataset-search-popup-state"
                   >
-                    No matches found.
+                    {{ t("common.noMatchesFound") }}
                   </div>
                 </div>
               </div>
@@ -137,7 +140,7 @@
                   :disabled="isImporting || isExporting"
                   @click.stop="toggleTemplateMenu"
                 >
-                  Template
+                  {{ t("datasetPage.template") }}
                   <AppIcon name="export" />
                 </button>
                 <div
@@ -149,32 +152,32 @@
                     :disabled="isImporting || isExporting"
                     @click.stop="downloadTemplateFile('json')"
                   >
-                    JSON
+                    {{ t("common.json") }}
                   </button>
                   <button
                     class="file-menu-item"
                     :disabled="isImporting || isExporting"
                     @click.stop="downloadTemplateFile('xlsx')"
                   >
-                    Excel
+                    {{ t("common.excel") }}
                   </button>
                   <button
                     class="file-menu-item"
                     :disabled="isImporting || isExporting"
                     @click.stop="downloadTemplateFile('csv')"
                   >
-                    CSV
+                    {{ t("common.csv") }}
                   </button>
                 </div>
               </div>
               <div class="file-menu-wrapper import-menu-wrapper" @click.stop>
                 <button
                   class="model-action-button action menu-toggle import-support-tooltip"
-                  data-tooltip="Supports: json, xlsx, csv"
+                  :data-tooltip="t('datasetPage.importSupportTooltip')"
                   :disabled="isImporting || isExporting"
                   @click.stop="triggerImportDataset"
                 >
-                  {{ isImporting ? "Importing..." : "Import" }}
+                  {{ isImporting ? t("common.importing") : t("common.import") }}
                   <AppIcon name="import" />
                 </button>
               </div>
@@ -188,22 +191,22 @@
               <button
                 id="add-new-dataset-btn"
                 class="add-dataset-button green-700"
-                aria-label="Create dataset"
+                :aria-label="t('datasetPage.createDataset')"
                 @click="addnewDataset"
               >
-                Create Dataset
+                {{ t("datasetPage.createDataset") }}
               </button>
             </div>
             <div class="dataset-header-toggle-group">
               <PageTitleInfo
                 v-if="!isHeaderControlsVisible"
                 class="dataset-header-hidden-info"
-                aria-label="Dataset controls information"
-                title="Dataset controls"
+                :aria-label="t('page.information')"
+                :title="t('datasetPage.controlsTitle')"
                 :lines="[
-                  'Search supports Dataset, Intent, and Pattern modes.',
-                  'Use Template/Import for json, xlsx, or csv files.',
-                  'Menu button hides or shows search and action controls.',
+                  t('datasetPage.controlsInfo1'),
+                  t('datasetPage.controlsInfo2'),
+                  t('datasetPage.controlsInfo3'),
                 ]"
               />
               <button
@@ -212,13 +215,13 @@
                 :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
                 :aria-label="
                   isHeaderControlsVisible
-                    ? 'Hide search and actions'
-                    : 'Show search and actions'
+                    ? t('datasetPage.hideControls')
+                    : t('datasetPage.showControls')
                 "
                 :title="
                   isHeaderControlsVisible
-                    ? 'Hide search and actions'
-                    : 'Show search and actions'
+                    ? t('datasetPage.hideControls')
+                    : t('datasetPage.showControls')
                 "
                 @click="toggleHeaderControlsVisibility"
               >
@@ -252,7 +255,7 @@
                 v-if="datasets.length === 0"
                 class="empty-trained-models-message"
               >
-                No dataset yet. Start create a new dataset to begin.
+                {{ t("datasetPage.emptyState") }}
               </div>
               <div
                 v-else-if="filteredDatasets.length === 0"
@@ -277,36 +280,43 @@
                   {{ data.name }}
                 </h3>
                 <p>
-                  <strong>Number of Intent:</strong> {{ data.intent_count }}
+                  <strong>{{ t("datasetPage.card.numberOfIntent") }}:</strong>
+                  {{ formatLocalizedNumber(data.intent_count) }}
                 </p>
                 <p>
-                  <strong>Date:</strong>
-                  {{ new Date(data.last_update).toLocaleDateString() }}
+                  <strong>{{ t("datasetPage.card.date") }}:</strong>
+                  {{ formatLocalizedDate(data.last_update) }}
                 </p>
                 <p>
-                  <strong>Last Update:</strong> {{ data.last_update_human }}
+                  <strong>{{ t("datasetPage.card.lastUpdate") }}:</strong>
+                  {{
+                    formatLocalizedRelativeTime(
+                      data.last_update,
+                      data.last_update_human,
+                    )
+                  }}
                 </p>
                 <div class="card-actions">
                   <!-- edit -->
                   <AppIconActionButton
                     icon="edit"
-                    aria-label="Edit dataset"
-                    tooltip="Edit"
+                    :aria-label="t('datasetPage.card.edit')"
+                    :tooltip="t('datasetPage.card.edit')"
                     @click.stop="openEditModal(data)"
                   />
                   <!-- delete -->
                   <AppIconActionButton
                     icon="delete"
                     variant="delete"
-                    aria-label="Delete dataset"
-                    tooltip="Delete"
+                    :aria-label="t('datasetPage.card.delete')"
+                    :tooltip="t('datasetPage.card.delete')"
                     @click.stop="handleDeleteDataset(data.name)"
                   />
                   <AppIconActionButton
                     icon="duplicate"
                     variant="action"
-                    aria-label="Duplicate dataset"
-                    tooltip="Duplicate"
+                    :aria-label="t('datasetPage.card.duplicate')"
+                    :tooltip="t('datasetPage.card.duplicate')"
                     @click.stop="handleDuplicateDataset(data.name)"
                   />
                   <div class="file-menu-wrapper export-menu" @click.stop>
@@ -321,8 +331,8 @@
                             activeExportMenuKey === getDatasetFormatKey(data),
                         },
                       ]"
-                      aria-label="Export dataset"
-                      tooltip="Export"
+                      :aria-label="t('datasetPage.card.export')"
+                      :tooltip="t('datasetPage.card.export')"
                       :disabled="isImporting || isExporting"
                       @click.stop="toggleExportMenu(getDatasetFormatKey(data))"
                     />
@@ -335,21 +345,21 @@
                         :disabled="isImporting || isExporting"
                         @click.stop="chooseExportFormat(data.name, 'json')"
                       >
-                        JSON
+                        {{ t("common.json") }}
                       </button>
                       <button
                         class="file-menu-item"
                         :disabled="isImporting || isExporting"
                         @click.stop="chooseExportFormat(data.name, 'xlsx')"
                       >
-                        Excel
+                        {{ t("common.excel") }}
                       </button>
                       <button
                         class="file-menu-item"
                         :disabled="isImporting || isExporting"
                         @click.stop="chooseExportFormat(data.name, 'csv')"
                       >
-                        CSV
+                        {{ t("common.csv") }}
                       </button>
                     </div>
                   </div>
@@ -364,11 +374,17 @@
             @click.self="closeModal"
           >
             <div ref="modalContentRef" class="modal-content">
-              <h2>{{ editingDataset ? "Edit Dataset" : "Add New Dataset" }}</h2>
+              <h2>
+                {{
+                  editingDataset
+                    ? t("datasetPage.modal.editTitle")
+                    : t("datasetPage.modal.addTitle")
+                }}
+              </h2>
               <form @submit.prevent="handleSubmit">
                 <div class="form-group">
                   <label for="datasetName"
-                    >Dataset Name
+                    >{{ t("datasetPage.modal.datasetName") }}
                     <RequiredMark />
                   </label>
                   <input
@@ -376,30 +392,34 @@
                     v-model="newDatasetName"
                     type="text"
                     required
-                    placeholder="Enter dataset name"
+                    :placeholder="t('datasetPage.modal.datasetNamePlaceholder')"
                   />
                 </div>
                 <div class="form-group">
-                  <label for="datasetDescription">Description</label>
+                  <label for="datasetDescription">{{
+                    t("datasetPage.modal.description")
+                  }}</label>
                   <textarea
                     id="datasetDescription"
                     v-model="newDatasetDescription"
                     rows="4"
-                    placeholder="Enter a brief description (optional)"
+                    :placeholder="t('datasetPage.modal.descriptionPlaceholder')"
                   ></textarea>
                 </div>
                 <div class="modal-actions">
                   <button type="button" class="cancel-btn" @click="closeModal">
-                    Cancel
+                    {{ t("common.cancel") }}
                   </button>
                   <button
                     type="submit"
                     class="submit-btn green-700"
                     :disabled="isSubmitting"
                   >
-                    <span v-if="isSubmitting">Saving...</span>
+                    <span v-if="isSubmitting">{{
+                      t("datasetPage.modal.saving")
+                    }}</span>
                     <span v-else>{{
-                      editingDataset ? "Update" : "Create"
+                      editingDataset ? t("common.update") : t("common.create")
                     }}</span>
                   </button>
                 </div>
@@ -420,6 +440,7 @@
  */
 import { useRouter } from "vue-router";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
@@ -467,6 +488,7 @@ import { API_BASE_URL } from "../config/api";
 
 // router: Router instance used for navigation actions.
 const router = useRouter();
+const { t, locale } = useI18n();
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog, choiceDialog } = useAppDialog();
 
@@ -536,26 +558,26 @@ const DATASET_SEARCH_SUGGESTION_LIMIT = 80;
 let datasetSearchDebounceTimer = null;
 
 // Search mode controls which backend suggestion domain is queried.
-const datasetSearchModeOptions = [
+const datasetSearchModeOptions = computed(() => [
   {
     value: "dataset",
-    label: "Dataset",
-    placeholder: "Search datasets",
-    ariaLabel: "Search datasets",
+    label: t("datasetPage.searchMode.dataset"),
+    placeholder: t("datasetPage.searchMode.datasetPlaceholder"),
+    ariaLabel: t("datasetPage.searchMode.datasetAria"),
   },
   {
     value: "intent",
-    label: "Intent",
-    placeholder: "Search intent tags",
-    ariaLabel: "Search intent tags",
+    label: t("datasetPage.searchMode.intent"),
+    placeholder: t("datasetPage.searchMode.intentPlaceholder"),
+    ariaLabel: t("datasetPage.searchMode.intentAria"),
   },
   {
     value: "pattern",
-    label: "Pattern",
-    placeholder: "Search patterns",
-    ariaLabel: "Search patterns",
+    label: t("datasetPage.searchMode.pattern"),
+    placeholder: t("datasetPage.searchMode.patternPlaceholder"),
+    ariaLabel: t("datasetPage.searchMode.patternAria"),
   },
-];
+]);
 
 // toggleHeaderControlsVisibility: Helper function used by this page.
 const toggleHeaderControlsVisibility = () => {
@@ -615,16 +637,18 @@ const restoreHeaderControlsVisibility = () => {
 
 // Derived UI labels/visibility for search and operation progress popup.
 const selectedDatasetSearchMode = computed(() => {
-  const matchedOption = datasetSearchModeOptions.find(
+  const matchedOption = datasetSearchModeOptions.value.find(
     (option) => option.value === datasetSearchMode.value,
   );
-  return matchedOption || datasetSearchModeOptions[0];
+  return matchedOption || datasetSearchModeOptions.value[0];
 });
 
 // datasetSearchPlaceholder: Computed value derived from reactive state.
 const datasetSearchPlaceholder = computed(() => {
   if (isDeepSearchingDatasets.value) {
-    return `Searching ${selectedDatasetSearchMode.value.label.toLowerCase()}...`;
+    return t("datasetPage.searchPopup.stateSearching", {
+      mode: selectedDatasetSearchMode.value.label,
+    });
   }
   return selectedDatasetSearchMode.value.placeholder;
 });
@@ -687,7 +711,10 @@ const filteredDatasets = computed(() => {
       dataset.name,
       dataset.description,
       dataset.last_update_human,
+      formatLocalizedDate(dataset.last_update),
+      formatLocalizedRelativeTime(dataset.last_update, dataset.last_update_human),
       String(dataset.intent_count ?? ""),
+      formatLocalizedNumber(dataset.intent_count),
     ];
 
     return searchableValues.some((value) =>
@@ -698,23 +725,131 @@ const filteredDatasets = computed(() => {
   });
 });
 
+const isKhmerLocale = () => String(locale.value || "").toLowerCase() === "km";
+
+const KHMER_DIGIT_MAP = {
+  "0": "០",
+  "1": "១",
+  "2": "២",
+  "3": "៣",
+  "4": "៤",
+  "5": "៥",
+  "6": "៦",
+  "7": "៧",
+  "8": "៨",
+  "9": "៩",
+};
+
+const toKhmerDigits = (value) =>
+  String(value ?? "").replace(/[0-9]/g, (digit) => KHMER_DIGIT_MAP[digit] || digit);
+
+const getUiLocaleTag = () => (isKhmerLocale() ? "km-KH-u-nu-khmr" : "en-US");
+
+const formatLocalizedNumber = (value) => {
+  const numericValue = Number(value);
+  if (!Number.isFinite(numericValue)) {
+    return String(value ?? "");
+  }
+  const formatted = new Intl.NumberFormat(getUiLocaleTag()).format(numericValue);
+  return isKhmerLocale() ? toKhmerDigits(formatted) : formatted;
+};
+
+const formatLocalizedDate = (value) => {
+  if (!value) {
+    return "";
+  }
+  const dateValue = new Date(value);
+  if (Number.isNaN(dateValue.getTime())) {
+    return String(value);
+  }
+  if (isKhmerLocale()) {
+    const month = String(dateValue.getMonth() + 1).padStart(2, "0");
+    const day = String(dateValue.getDate()).padStart(2, "0");
+    const year = String(dateValue.getFullYear());
+    return toKhmerDigits(`${month}/${day}/${year}`);
+  }
+  return new Intl.DateTimeFormat(getUiLocaleTag()).format(dateValue);
+};
+
+const KHMER_RELATIVE_UNITS = {
+  second: "វិនាទី",
+  minute: "នាទី",
+  hour: "ម៉ោង",
+  day: "ថ្ងៃ",
+  week: "សប្ដាហ៍",
+  month: "ខែ",
+  year: "ឆ្នាំ",
+};
+
+const formatKhmerRelativeTime = (roundedDuration, unit) => {
+  const absValue = Math.max(0, Math.abs(Math.round(roundedDuration)));
+  const numberText = toKhmerDigits(absValue);
+  const unitText = KHMER_RELATIVE_UNITS[unit] || KHMER_RELATIVE_UNITS.day;
+  if (roundedDuration <= 0) {
+    return `${numberText} ${unitText}មុន`;
+  }
+  return `ក្នុង ${numberText} ${unitText}`;
+};
+
+const formatLocalizedRelativeTime = (value, fallbackValue = "") => {
+  if (!value) {
+    return String(fallbackValue ?? "");
+  }
+  const timestamp = new Date(value).getTime();
+  if (Number.isNaN(timestamp)) {
+    return String(fallbackValue ?? "");
+  }
+
+  const diffSeconds = Math.round((timestamp - Date.now()) / 1000);
+  const divisions = [
+    { amount: 60, unit: "second" },
+    { amount: 60, unit: "minute" },
+    { amount: 24, unit: "hour" },
+    { amount: 7, unit: "day" },
+    { amount: 4.34524, unit: "week" },
+    { amount: 12, unit: "month" },
+    { amount: Number.POSITIVE_INFINITY, unit: "year" },
+  ];
+
+  let duration = diffSeconds;
+  let unit = "second";
+
+  for (const division of divisions) {
+    if (Math.abs(duration) < division.amount) {
+      unit = division.unit;
+      break;
+    }
+    duration /= division.amount;
+  }
+
+  const roundedDuration = Math.round(duration);
+  if (isKhmerLocale()) {
+    return formatKhmerRelativeTime(roundedDuration, unit);
+  }
+  return new Intl.RelativeTimeFormat(getUiLocaleTag(), {
+    numeric: "always",
+  }).format(roundedDuration, unit);
+};
+
 // datasetSearchEmptyMessage: Computed value derived from reactive state.
 const datasetSearchEmptyMessage = computed(() => {
   const searchMode = datasetSearchMode.value;
   const query = String(datasetSearchQuery.value || "").trim();
   if (!query) {
-    return "No datasets match your search.";
+    return t("datasetPage.searchPopup.stateNoDatasets");
   }
   if (isDeepSearchingDatasets.value) {
-    return `Searching ${selectedDatasetSearchMode.value.label.toLowerCase()}...`;
+    return t("datasetPage.searchPopup.stateSearching", {
+      mode: selectedDatasetSearchMode.value.label,
+    });
   }
   if (searchMode === "dataset") {
-    return `No dataset matched "${query}".`;
+    return t("datasetPage.searchPopup.noDatasetMatch", { query });
   }
   if (searchMode === "intent") {
-    return `No intent tag matched "${query}".`;
+    return t("datasetPage.searchPopup.noIntentMatch", { query });
   }
-  return `No pattern matched "${query}".`;
+  return t("datasetPage.searchPopup.noPatternMatch", { query });
 });
 
 // normalizeSearchText: Helper function used by this page.
@@ -735,7 +870,7 @@ const buildDatasetSuggestionItem = (datasetName) => ({
   datasetName,
   tagName: "",
   primary: datasetName,
-  secondary: "Dataset",
+  secondary: "",
   path: datasetName,
 });
 
@@ -745,7 +880,9 @@ const buildIntentSuggestionItem = (datasetName, tagName) => ({
   datasetName,
   tagName,
   primary: tagName,
-  secondary: `Dataset: ${datasetName}`,
+  secondary: t("datasetPage.searchPopup.datasetIntentSecondary", {
+    dataset: datasetName,
+  }),
   path: `${datasetName}/${tagName}`,
 });
 
@@ -756,7 +893,10 @@ const buildPatternSuggestionItem = (datasetName, tagName, pattern) => ({
   tagName,
   pattern,
   primary: pattern,
-  secondary: `Dataset: ${datasetName} | Intent: ${tagName}`,
+  secondary: t("datasetPage.searchPopup.datasetPatternSecondary", {
+    dataset: datasetName,
+    tag: tagName,
+  }),
   path: `${datasetName}/${tagName}#${normalizeSearchText(pattern).slice(0, 120)}`,
 });
 
@@ -1046,12 +1186,12 @@ const handleDatasetSearchEnter = async () => {
 
     const noMatchMessage =
       searchMode === "intent"
-        ? `No intent tag matched "${queryText}".`
+        ? t("datasetPage.searchPopup.noIntentMatch", { query: queryText })
         : searchMode === "pattern"
-          ? `No pattern matched "${queryText}".`
-          : `No dataset matched "${queryText}".`;
+          ? t("datasetPage.searchPopup.noPatternMatch", { query: queryText })
+          : t("datasetPage.searchPopup.noDatasetMatch", { query: queryText });
     await alertDialog(noMatchMessage, {
-      title: "Search Dataset",
+      title: t("datasetPage.searchPopup.title"),
       variant: "warning",
     });
   } finally {
@@ -1255,10 +1395,10 @@ const resolveImportTargetDatasetName = async ({
       await alertDialog(
         getApiErrorMessage(
           error,
-          "Dataset import preview failed. Please check file structure.",
+          t("datasetPage.dialogs.importPreviewFailed"),
         ),
         {
-          title: "Import Dataset",
+          title: t("datasetPage.dialogs.importTitle"),
           variant: "error",
         },
       );
@@ -1273,9 +1413,9 @@ const resolveImportTargetDatasetName = async ({
 
   if (previewPayload && !isPreviewImportContentValid(previewPayload)) {
     await alertDialog(
-      "Invalid or empty import content. Please use a valid dataset file with intents/patterns/responses.",
+      t("datasetPage.dialogs.invalidImportContent"),
       {
-        title: "Import Dataset",
+        title: t("datasetPage.dialogs.importTitle"),
         variant: "warning",
       },
     );
@@ -1284,12 +1424,14 @@ const resolveImportTargetDatasetName = async ({
 
   if (!datasetExists) {
     const confirmedCreateNew = await confirmDialog(
-      `Are you sure you want to import as new dataset "${targetDatasetName}"?`,
+      t("datasetPage.dialogs.importConfirm", {
+        dataset: targetDatasetName,
+      }),
       {
-        title: "Import Dataset",
+        title: t("datasetPage.dialogs.importTitle"),
         variant: "warning",
-        confirmText: "Import",
-        cancelText: "Cancel",
+        confirmText: t("datasetPage.dialogs.importAction"),
+        cancelText: t("common.cancel"),
       },
     );
     if (!confirmedCreateNew) {
@@ -1307,21 +1449,25 @@ const resolveImportTargetDatasetName = async ({
   );
 
   const conflictChoice = await choiceDialog(conflictMessage, {
-    title: `Dataset "${targetDatasetName}" already exists`,
+    title: t("datasetPage.dialogs.datasetExistsTitle", {
+      dataset: targetDatasetName,
+    }),
     variant: "warning",
-    confirmText: "Update",
-    denyText: "Create new",
-    cancelText: "Cancel",
+    confirmText: t("common.update"),
+    denyText: t("datasetPage.dialogs.createNewAction"),
+    cancelText: t("common.cancel"),
   });
 
   if (conflictChoice === "confirm") {
     const confirmedUpdate = await confirmDialog(
-      `Are you sure you want to update dataset "${targetDatasetName}"?`,
+      t("datasetPage.dialogs.updateConfirm", {
+        dataset: targetDatasetName,
+      }),
       {
-        title: "Import Dataset",
+        title: t("datasetPage.dialogs.importTitle"),
         variant: "warning",
-        confirmText: "Update",
-        cancelText: "Cancel",
+        confirmText: t("common.update"),
+        cancelText: t("common.cancel"),
       },
     );
     if (!confirmedUpdate) {
@@ -1336,12 +1482,14 @@ const resolveImportTargetDatasetName = async ({
 
   if (conflictChoice === "deny") {
     const confirmedCreate = await confirmDialog(
-      `Are you sure you want to create new dataset from "${targetDatasetName}"?`,
+      t("datasetPage.dialogs.createNewConfirm", {
+        dataset: targetDatasetName,
+      }),
       {
-        title: "Import Dataset",
+        title: t("datasetPage.dialogs.importTitle"),
         variant: "warning",
-        confirmText: "Create new",
-        cancelText: "Cancel",
+        confirmText: t("datasetPage.dialogs.createNewAction"),
+        cancelText: t("common.cancel"),
       },
     );
     if (!confirmedCreate) {
@@ -1522,12 +1670,12 @@ async function updateDatasetMetadataByName(datasetName, payload) {
 // handleDeleteDataset: Async function handling page workflow.
 async function handleDeleteDataset(dbName) {
   const confirmed = await confirmDialog(
-    "Are you sure you want to delete this dataset?",
+    t("datasetPage.dialogs.deleteConfirm"),
     {
-      title: "Delete Dataset",
+      title: t("datasetPage.dialogs.deleteTitle"),
       variant: "warning",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -1536,17 +1684,17 @@ async function handleDeleteDataset(dbName) {
 
   try {
     await deleteDatasetByNameApi(dbName);
-    await alertDialog("Dataset deleted successfully!", {
-      title: "Delete Dataset",
+    await alertDialog(t("datasetPage.dialogs.deleteSuccess"), {
+      title: t("datasetPage.dialogs.deleteTitle"),
       variant: "success",
     });
     await fetchDatasets();
   } catch (error) {
     console.error("Dataset deletion failed:", error);
     await alertDialog(
-      getApiErrorMessage(error, "Dataset deletion failed. Please try again."),
+      getApiErrorMessage(error, t("datasetPage.dialogs.deleteFailed")),
       {
-        title: "Delete Dataset",
+        title: t("datasetPage.dialogs.deleteTitle"),
         variant: "error",
       },
     );
@@ -1571,8 +1719,8 @@ function openEditModal(dataset) {
 async function handleSubmit() {
   if (isSubmitting.value) return;
   if (!newDatasetName.value) {
-    await alertDialog("Dataset name is required.", {
-      title: "Dataset",
+    await alertDialog(t("datasetPage.dialogs.nameRequired"), {
+      title: t("datasetPage.dialogs.datasetTitle"),
       variant: "warning",
     });
     return;
@@ -1590,8 +1738,8 @@ async function handleSubmit() {
     ).trim();
 
     if (!normalizedDatasetName) {
-      await alertDialog("Dataset name is invalid.", {
-        title: "Dataset",
+      await alertDialog(t("datasetPage.dialogs.nameInvalid"), {
+        title: t("datasetPage.dialogs.datasetTitle"),
         variant: "warning",
       });
       return;
@@ -1609,10 +1757,10 @@ async function handleSubmit() {
     newDatasetName.value = normalizedDatasetName;
     newDatasetDescription.value = normalizedDescription;
 
-    let successMessage = "Dataset created successfully!";
+    let successMessage = t("datasetPage.dialogs.created");
 
     if (isEditMode) {
-      successMessage = "Dataset updated successfully!";
+      successMessage = t("datasetPage.dialogs.updated");
       const sourceName = String(editingDataset.value.name || "").trim();
       const isRename = sourceName !== normalizedDatasetName;
 
@@ -1630,15 +1778,15 @@ async function handleSubmit() {
     await fetchDatasets();
     closeModal();
     await alertDialog(successMessage, {
-      title: "Dataset",
+      title: t("datasetPage.dialogs.datasetTitle"),
       variant: "success",
     });
   } catch (error) {
     console.error("Failed to save dataset:", error);
     await alertDialog(
-      getApiErrorMessage(error, "Failed to save dataset. Please try again."),
+      getApiErrorMessage(error, t("datasetPage.dialogs.saveFailed")),
       {
-        title: "Dataset",
+        title: t("datasetPage.dialogs.datasetTitle"),
         variant: "error",
       },
     );
@@ -1657,12 +1805,12 @@ function goPageDetail(name, queryText = "") {
 // handleDuplicateDataset: Async function handling page workflow.
 async function handleDuplicateDataset(dbName) {
   const confirmed = await confirmDialog(
-    "Are you sure you want to duplicate this dataset?",
+    t("datasetPage.dialogs.duplicateConfirm"),
     {
-      title: "Duplicate Dataset",
+      title: t("datasetPage.dialogs.duplicateTitle"),
       variant: "warning",
-      confirmText: "Duplicate",
-      cancelText: "Cancel",
+      confirmText: t("datasetPage.dialogs.duplicateAction"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -1673,23 +1821,23 @@ async function handleDuplicateDataset(dbName) {
     const res = await duplicateDatasetByNameApi(dbName);
 
     if (res.status >= 200 && res.status < 300) {
-      await alertDialog("Dataset duplicated successfully!", {
-        title: "Duplicate Dataset",
+      await alertDialog(t("datasetPage.dialogs.duplicateSuccess"), {
+        title: t("datasetPage.dialogs.duplicateTitle"),
         variant: "success",
       });
       await fetchDatasets();
     } else {
-      await alertDialog("Dataset duplication failed.", {
-        title: "Duplicate Dataset",
+      await alertDialog(t("datasetPage.dialogs.duplicateFailed"), {
+        title: t("datasetPage.dialogs.duplicateTitle"),
         variant: "error",
       });
     }
   } catch (error) {
     console.error("Dataset duplication failed:", error);
     await alertDialog(
-      getApiErrorMessage(error, "Dataset duplication failed."),
+      getApiErrorMessage(error, t("datasetPage.dialogs.duplicateFailed")),
       {
-        title: "Duplicate Dataset",
+        title: t("datasetPage.dialogs.duplicateTitle"),
         variant: "error",
       },
     );
@@ -1699,8 +1847,8 @@ async function handleDuplicateDataset(dbName) {
 // handleExportDataset: Async function handling page workflow.
 async function handleExportDataset(dbName, exportFormat = "json") {
   if (isImporting.value) {
-    await alertDialog("Please wait for the current import to finish.", {
-      title: "Export Dataset",
+    await alertDialog(t("datasetPage.dialogs.exportWaitImport"), {
+      title: t("datasetPage.dialogs.exportTitle"),
       variant: "warning",
     });
     return;
@@ -1713,15 +1861,18 @@ async function handleExportDataset(dbName, exportFormat = "json") {
     ? exportFormat
     : "json";
   const exportFormatLabel =
-    normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
+    normalizedFormat === "xlsx" ? t("common.excel") : normalizedFormat.toUpperCase();
 
   const confirmed = await confirmDialog(
-    `Export "${dbName}" as ${exportFormatLabel}?`,
+    t("datasetPage.dialogs.exportConfirm", {
+      dataset: dbName,
+      format: exportFormatLabel,
+    }),
     {
-      title: "Export Dataset",
+      title: t("datasetPage.dialogs.exportTitle"),
       variant: "warning",
-      confirmText: "Export",
-      cancelText: "Cancel",
+      confirmText: t("common.export"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -1752,9 +1903,9 @@ async function handleExportDataset(dbName, exportFormat = "json") {
   } catch (error) {
     console.error("Dataset export failed:", error);
     await alertDialog(
-      getApiErrorMessage(error, "Dataset export failed. Please try again."),
+      getApiErrorMessage(error, t("datasetPage.dialogs.exportFailed")),
       {
-        title: "Export Dataset",
+        title: t("datasetPage.dialogs.exportTitle"),
         variant: "error",
       },
     );
@@ -1807,9 +1958,9 @@ async function downloadTemplateFile(format = "json") {
   } catch (error) {
     console.error("Template download failed:", error);
     await alertDialog(
-      getApiErrorMessage(error, "Template download failed. Please try again."),
+      getApiErrorMessage(error, t("datasetPage.dialogs.templateFailed")),
       {
-        title: "Download Template",
+        title: t("datasetPage.dialogs.templateTitle"),
         variant: "error",
       },
     );
@@ -1860,8 +2011,8 @@ async function handleImportDataset(event) {
     if (input) {
       input.value = "";
     }
-    await alertDialog("Unsupported file type. Please use JSON, CSV, or XLSX.", {
-      title: "Import Dataset",
+    await alertDialog(t("datasetPage.dialogs.unsupportedFileType"), {
+      title: t("datasetPage.dialogs.importTitle"),
       variant: "error",
     });
     return;
@@ -1879,13 +2030,10 @@ async function handleImportDataset(event) {
       if (input) {
         input.value = "";
       }
-      await alertDialog(
-        "Invalid JSON file. Please check file content and try again.",
-        {
-          title: "Import Dataset",
-          variant: "error",
-        },
-      );
+      await alertDialog(t("datasetPage.dialogs.invalidJson"), {
+        title: t("datasetPage.dialogs.importTitle"),
+        variant: "error",
+      });
       return;
     }
   }
@@ -1924,22 +2072,26 @@ async function handleImportDataset(event) {
 
     await fetchDatasets();
     const successMessageParts = [
-      `Dataset "${importedDatasetName}" imported successfully!`,
+      t("datasetPage.dialogs.importSuccess", {
+        dataset: importedDatasetName,
+      }),
     ];
     if (importSuccessSummary) {
       successMessageParts.push(importSuccessSummary);
     }
     await alertDialog(successMessageParts.join("\n\n"), {
-      title: "Import Dataset",
+      title: t("datasetPage.dialogs.importTitle"),
       variant: "success",
     });
   } catch (error) {
     console.error("Dataset import failed:", error);
     const fallbackMessage = !error?.response
-      ? `Cannot connect to backend (${API_BASE_URL}). Please check backend server and CORS configuration.`
-      : "Dataset import failed. Please check the file structure and try again.";
+      ? t("datasetPage.dialogs.importBackendUnavailable", {
+          url: API_BASE_URL,
+        })
+      : t("datasetPage.dialogs.importFailed");
     await alertDialog(getApiErrorMessage(error, fallbackMessage), {
-      title: "Import Dataset",
+      title: t("datasetPage.dialogs.importTitle"),
       variant: "error",
     });
   } finally {

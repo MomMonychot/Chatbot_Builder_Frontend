@@ -308,7 +308,7 @@
   min-height: calc(var(--search-height) - 6px);
   background: transparent;
   box-shadow: none;
-  padding: 0 4px 0 10px;
+  padding: 0 0 0 10px;
   gap: 8px;
 }
 
@@ -398,9 +398,9 @@
 .datalist-search-mode-menu {
   position: relative;
   flex-shrink: 0;
-  margin-left: 3px;
+  /* margin-left: 3px;
   margin-right: 8px;
-  padding-right: 10px;
+  padding-right: 10px; */
   z-index: 2;
 }
 
@@ -451,8 +451,9 @@
   top: calc(100% + 8px);
   left: 0;
   z-index: 140;
-  width: 100%;
-  min-width: 100%;
+  width: max-content;
+  min-width: max(100%, 176px);
+  max-width: min(320px, calc(100vw - 48px));
   border: 1px solid var(--dropdown-border);
   border-radius: var(--dropdown-radius);
   background: var(--dropdown-bg);
@@ -470,10 +471,15 @@
   font-size: 0.9rem;
   font-weight: 500;
   line-height: 1.25;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
+}
+
+.datalist-search-mode-option > span {
+  white-space: nowrap;
 }
 
 .datalist-search-mode-option .app-icon {

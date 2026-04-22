@@ -18,7 +18,7 @@
                 :disabled="isStartingTraining"
                 @click="closeModal"
               >
-                Back
+                {{ t("common.back") }}
               </button>
             </div>
             <div class="training-create-header-center">
@@ -27,19 +27,16 @@
               </div>
             </div>
             <div class="training-create-header-right" aria-hidden="true">
-              <span class="training-create-back-spacer">Back</span>
+              <span class="training-create-back-spacer">{{ t("common.back") }}</span>
             </div>
           </template>
           <template v-else>
             <AppPageTitle
               root-class="app-page-title page-title-with-info"
               :title="trainingPageTitle"
-              info-aria-label="Training page information"
-              info-title="Training"
-              :info-lines="[
-                'Use search and filter to find trained models quickly.',
-                'Training information section tracks running/completed jobs.',
-              ]"
+              :info-aria-label="t('page.information')"
+              :info-title="t('trainModelPage.infoTitle')"
+              :info-lines="translateList('trainModelPage.infoLines')"
             />
             <div class="header-action-slot">
               <div v-show="isHeaderControlsVisible" class="header-controls-group">
@@ -48,11 +45,13 @@
                     <div class="training-search-controls">
                       <HeaderSearchField
                         v-model="trainedModelSearchQuery"
-                        aria-label="Search training models"
-                        placeholder="Search trained models"
+                        :aria-label="t('trainModelPage.searchModels')"
+                        :placeholder="t('trainModelPage.searchModels')"
                         :show-leading-icon="false"
                         :show-trailing-search-button="true"
-                        trailing-button-aria-label="Search training models"
+                        :trailing-button-aria-label="
+                          t('trainModelPage.searchModels')
+                        "
                       />
                     </div>
                   </div>
@@ -117,8 +116,16 @@
                       :class="{ open: isDatasetFilterMenuOpen }"
                       aria-haspopup="listbox"
                       :aria-expanded="isDatasetFilterMenuOpen"
-                      :title="`Filter by dataset: ${selectedTrainedModelDatasetFilterLabel}`"
-                      :aria-label="`Filter by dataset (${selectedTrainedModelDatasetFilterLabel})`"
+                      :title="
+                        t('trainModelPage.filterByDataset', {
+                          label: selectedTrainedModelDatasetFilterLabel,
+                        })
+                      "
+                      :aria-label="
+                        t('trainModelPage.filterByDatasetAria', {
+                          label: selectedTrainedModelDatasetFilterLabel,
+                        })
+                      "
                       @click="toggleDatasetFilterMenu"
                     >
                       <span class="filter-trigger-text">
@@ -160,19 +167,16 @@
                   </div>
                 </div>
                 <button class="primary-action-button" @click="openTrainingModal">
-                  Train New Model
+                  {{ t("trainModelPage.trainNewModel") }}
                 </button>
               </div>
               <div class="training-header-toggle-group">
                 <PageTitleInfo
                   v-if="!isHeaderControlsVisible"
                   class="header-controls-hidden-info"
-                  aria-label="Hidden header controls information"
-                  title="Controls hidden"
-                  :lines="[
-                    'Search, model filter, dataset filter, and Train New Model are hidden.',
-                    'Click the menu icon to show these controls again.',
-                  ]"
+                  :aria-label="t('trainModelPage.hiddenControlsTitle')"
+                  :title="t('trainModelPage.hiddenControlsTitle')"
+                  :lines="translateList('trainModelPage.hiddenControlsLines')"
                 />
                 <button
                   type="button"
@@ -180,13 +184,13 @@
                   :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
                   :aria-label="
                     isHeaderControlsVisible
-                      ? 'Hide search and filters'
-                      : 'Show search and filters'
+                      ? t('trainModelPage.hideControls')
+                      : t('trainModelPage.showControls')
                   "
                   :title="
                     isHeaderControlsVisible
-                      ? 'Hide search and filters'
-                      : 'Show search and filters'
+                      ? t('trainModelPage.hideControls')
+                      : t('trainModelPage.showControls')
                   "
                   @click="toggleHeaderControlsVisibility"
                 >
@@ -203,7 +207,7 @@
             <section
               v-if="!isTrainingCreatePage"
               class="trained-models-inline-section"
-              aria-label="Trained models"
+              :aria-label="t('trainModelPage.trainedModels')"
             >
               <div
                 v-if="isLoadingModels"
@@ -229,14 +233,14 @@
                   class="retry-load-button"
                   @click="fetchTrainedModels"
                 >
-                  Retry
+                  {{ t("trainModelPage.retry") }}
                 </button>
               </div>
               <div
                 v-else-if="trainedModels.length === 0"
                 class="empty-trained-models-message"
               >
-                No models trained yet. Start a new training session to begin.
+                {{ t("trainModelPage.noModelsYet") }}
               </div>
               <div v-else class="trained-model-rows">
                 <div class="trained-model-row-block">
@@ -251,15 +255,23 @@
                       :aria-expanded="String(!isTrainedModelsHidden)"
                       aria-controls="trained-models-content"
                     >
-                      <h2>Trained Models</h2>
+                      <h2>{{ t("trainModelPage.trainedModels") }}</h2>
                     </button>
                     <div class="trained-model-row-head-actions">
                       <button
                         type="button"
                         class="row-sort-button"
-                        :title="`Sort by date: ${selectedTrainedModelSortLabel}`"
+                        :title="
+                          t('trainModelPage.sortByDate', {
+                            label: selectedTrainedModelSortLabel,
+                          })
+                        "
                         v-if="!isTrainedModelsHidden"
-                        :aria-label="`Sort by date (${selectedTrainedModelSortLabel}). Click to switch.`"
+                        :aria-label="
+                          t('trainModelPage.sortByDateAria', {
+                            label: selectedTrainedModelSortLabel,
+                          })
+                        "
                         @click.stop="toggleTrainedModelDateSort"
                       >
                         <AppIcon
@@ -273,7 +285,7 @@
                       <span
                         v-if="!isTrainedModelsHidden"
                         class="trained-model-row-count"
-                        >{{ filteredTrainedModels.length }}</span
+                        >{{ formatLocalizedNumber(filteredTrainedModels.length) }}</span
                       >
                       <button
                         type="button"
@@ -281,8 +293,8 @@
                         @click="toggleTrainedModelsVisibility"
                         :aria-label="
                           isTrainedModelsHidden
-                            ? 'Show trained models'
-                            : 'Hide trained models'
+                            ? t('trainModelPage.showTrainedModels')
+                            : t('trainModelPage.hideTrainedModels')
                         "
                         :aria-expanded="String(!isTrainedModelsHidden)"
                         aria-controls="trained-models-content"
@@ -305,7 +317,7 @@
                     id="trained-models-content"
                     class="empty-trained-models-message inline-empty"
                   >
-                    No training models match your search.
+                    {{ t("trainModelPage.noModelsMatch") }}
                   </div>
                   <div
                     v-else-if="!isTrainedModelsHidden"
@@ -330,7 +342,7 @@
                           {{ getTrainedModelPrimaryLabel(model) }}
                         </h3>
                         <p class="trained-model-dataset-line">
-                          <strong>Dataset:</strong>
+                          <strong>{{ t("trainModelPage.dataset") }}:</strong>
                           <span
                             class="trained-model-dataset-value"
                             :title="model.dataset_name"
@@ -339,8 +351,8 @@
                           </span>
                         </p>
                         <p>
-                          <strong>Created:</strong>
-                          {{ new Date(model.updated_at).toLocaleString() }}
+                          <strong>{{ t("trainModelPage.created") }}:</strong>
+                          {{ formatLocalizedDateTime(model.updated_at) }}
                         </p>
                         <div class="trained-model-actions">
                           <AppIconActionButton
@@ -349,8 +361,8 @@
                             @click.stop="goToChatWithModel(model)"
                             @keydown-enter.stop
                             @keydown-space.stop
-                            aria-label="Open in chat"
-                            tooltip="Chat"
+                            :aria-label="t('trainModelPage.openInChat')"
+                            :tooltip="t('trainModelPage.chat')"
                           />
                           <AppIconActionButton
                             icon="delete"
@@ -361,8 +373,8 @@
                             @click.stop="deleteModel(model)"
                             @keydown-enter.stop
                             @keydown-space.stop
-                            aria-label="Delete model"
-                            tooltip="Delete"
+                            :aria-label="t('trainModelPage.deleteModel')"
+                            :tooltip="t('common.delete')"
                           />
                         </div>
                       </article>
@@ -381,13 +393,13 @@
                       :aria-expanded="String(!isRecentlyUsedHidden)"
                       aria-controls="recently-used-content"
                     >
-                      <h2>Recently Used</h2>
+                      <h2>{{ t("trainModelPage.recentlyUsed") }}</h2>
                     </button>
                     <div class="trained-model-row-head-actions">
                       <span
                         v-if="!isRecentlyUsedHidden"
                         class="trained-model-row-count"
-                        >{{ recentlyUsedTotalCount }}</span
+                        >{{ formatLocalizedNumber(recentlyUsedTotalCount) }}</span
                       >
                       <button
                         v-if="!isRecentlyUsedHidden"
@@ -396,7 +408,7 @@
                         :disabled="recentlyUsedTotalCount === 0"
                         @click="clearRecentlyUsedModels"
                       >
-                        Clear
+                        {{ t("trainModelPage.clear") }}
                       </button>
                       <button
                         type="button"
@@ -404,8 +416,8 @@
                         @click="toggleRecentlyUsedVisibility"
                         :aria-label="
                           isRecentlyUsedHidden
-                            ? 'Show recently used models'
-                            : 'Hide recently used models'
+                            ? t('trainModelPage.showRecentlyUsed')
+                            : t('trainModelPage.hideRecentlyUsed')
                         "
                         :aria-expanded="String(!isRecentlyUsedHidden)"
                         aria-controls="recently-used-content"
@@ -427,7 +439,7 @@
                     id="recently-used-content"
                     class="empty-trained-models-message inline-empty"
                   >
-                    No recently used models yet.
+                    {{ t("trainModelPage.noRecentlyUsed") }}
                   </div>
                   <div
                     v-else-if="!isRecentlyUsedHidden"
@@ -452,7 +464,7 @@
                           {{ getTrainedModelPrimaryLabel(model) }}
                         </h3>
                         <p class="trained-model-dataset-line">
-                          <strong>Dataset:</strong>
+                          <strong>{{ t("trainModelPage.dataset") }}:</strong>
                           <span
                             class="trained-model-dataset-value"
                             :title="model.dataset_name"
@@ -461,8 +473,8 @@
                           </span>
                         </p>
                         <p>
-                          <strong>Created:</strong>
-                          {{ new Date(model.updated_at).toLocaleString() }}
+                          <strong>{{ t("trainModelPage.created") }}:</strong>
+                          {{ formatLocalizedDateTime(model.updated_at) }}
                         </p>
                         <div class="trained-model-actions">
                           <AppIconActionButton
@@ -471,8 +483,8 @@
                             @click.stop="goToChatWithModel(model)"
                             @keydown-enter.stop
                             @keydown-space.stop
-                            aria-label="Open in chat"
-                            tooltip="Chat"
+                            :aria-label="t('trainModelPage.openInChat')"
+                            :tooltip="t('trainModelPage.chat')"
                           />
                           <AppIconActionButton
                             icon="delete"
@@ -483,8 +495,8 @@
                             @click.stop="deleteModel(model)"
                             @keydown-enter.stop
                             @keydown-space.stop
-                            aria-label="Delete model"
-                            tooltip="Delete"
+                            :aria-label="t('trainModelPage.deleteModel')"
+                            :tooltip="t('common.delete')"
                           />
                         </div>
                       </article>
@@ -497,7 +509,7 @@
             <section
               v-if="isTrainingCreatePage"
               class="training-create-page-section"
-              aria-label="Start new model training"
+              :aria-label="t('trainModelPage.startTrainingAria')"
             >
               <TrainingConfigModal
                 :visible="showModal"
@@ -529,7 +541,7 @@
             <section
               v-if="isTrainingCreatePage"
               class="training-jobs-section"
-              aria-label="Training jobs"
+              :aria-label="t('trainModelPage.jobsAria')"
             >
               <div
                 class="training-jobs-head"
@@ -555,7 +567,7 @@
                     class="secondary-action-button compact"
                     @click="clearCompletedTrainingJobs"
                   >
-                    Clear Completed
+                    {{ t("trainModelPage.clearCompleted") }}
                   </button>
                   <button
                     v-if="!isTrainingInfoHidden && !hasActiveTrainingJobs"
@@ -563,7 +575,7 @@
                     class="secondary-action-button compact"
                     @click="clearTrainingJobsHistory"
                   >
-                    Clear History
+                    {{ t("trainModelPage.clearHistory") }}
                   </button>
                   <button
                     type="button"
@@ -571,8 +583,8 @@
                     @click="toggleTrainingInfoVisibility"
                     :aria-label="
                       isTrainingInfoHidden
-                        ? 'Show training information'
-                        : 'Hide training information'
+                        ? t('trainModelPage.showTrainingInfo')
+                        : t('trainModelPage.hideTrainingInfo')
                     "
                     :aria-expanded="String(!isTrainingInfoHidden)"
                     aria-controls="training-info-content"
@@ -592,8 +604,7 @@
                 v-if="!isTrainingInfoHidden && trainingJobs.length === 0"
                 class="empty-training-jobs-message"
               >
-                No training history yet. Start a model training to track
-                progress here.
+                {{ t("trainModelPage.noTrainingHistory") }}
               </div>
 
               <div
@@ -604,13 +615,13 @@
                 <table class="training-jobs-table">
                   <thead>
                     <tr>
-                      <th>Model</th>
-                      <th>Dataset</th>
-                      <th>Status</th>
-                      <th>Progress</th>
-                      <th>Elapsed</th>
-                      <th>Started</th>
-                      <th>Actions</th>
+                      <th>{{ t("trainModelPage.table.model") }}</th>
+                      <th>{{ t("trainModelPage.table.dataset") }}</th>
+                      <th>{{ t("trainModelPage.table.status") }}</th>
+                      <th>{{ t("trainModelPage.table.progress") }}</th>
+                      <th>{{ t("trainModelPage.table.elapsed") }}</th>
+                      <th>{{ t("trainModelPage.table.started") }}</th>
+                      <th>{{ t("trainModelPage.table.actions") }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -673,8 +684,8 @@
                             >
                               {{
                                 isJobDetailsOpen(job.localId)
-                                  ? "Hide"
-                                  : "Details"
+                                  ? t("trainModelPage.actions.hide")
+                                  : t("trainModelPage.actions.details")
                               }}
                             </button>
                             <button
@@ -688,8 +699,8 @@
                             >
                               {{
                                 job.state === "canceling"
-                                  ? "Canceling..."
-                                  : "Cancel"
+                                  ? t("trainModelPage.actions.canceling")
+                                  : t("trainModelPage.actions.cancel")
                               }}
                             </button>
                             <button
@@ -698,7 +709,7 @@
                               class="secondary-action-button compact job-remove-button"
                               @click="removeTrainingJob(job.localId)"
                             >
-                              Delete
+                              {{ t("trainModelPage.actions.delete") }}
                             </button>
                           </div>
                         </td>
@@ -754,14 +765,15 @@
                             </div>
                             <div class="job-details-meta">
                               <p class="job-details-meta-line">
-                                <strong>Task ID:</strong>
+                                <strong>{{ t("trainModelPage.table.taskId") }}:</strong>
                                 {{ job.taskId || "-" }}
                               </p>
                               <p
                                 v-if="job.error"
                                 class="job-details-meta-line error"
                               >
-                                <strong>Error:</strong> {{ job.error }}
+                                <strong>{{ t("trainModelPage.table.error") }}:</strong>
+                                {{ job.error }}
                               </p>
                             </div>
                             <div
@@ -771,7 +783,9 @@
                               "
                               class="job-history-block"
                             >
-                              <p class="job-history-title">Timeline</p>
+                              <p class="job-history-title">
+                                {{ t("trainModelPage.table.timeline") }}
+                              </p>
                               <ul class="job-history-list">
                                 <li
                                   v-for="(entry, entryIndex) in job.history"
@@ -808,6 +822,7 @@
  * Created for: Manage end-to-end training lifecycle and persist training/recent-use state.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import TrainingConfigModal from "../components/training/TrainingConfigModal.vue";
@@ -864,11 +879,11 @@ import {
 import {
   TRAINING_ACTIVE_STATES,
   TRAINING_TERMINAL_STATES,
-  formatElapsedLabel,
-  formatHistoryTime,
-  formatJobProgress,
+  formatElapsedLabel as formatElapsedLabelRaw,
+  formatHistoryTime as formatHistoryTimeRaw,
+  formatJobProgress as formatJobProgressRaw,
   formatJobStage,
-  formatJobStart,
+  formatJobStart as formatJobStartRaw,
   getJobStateLabel,
   getJobStepItems,
   getJobStepLineWidth,
@@ -882,16 +897,84 @@ const MAX_RECENTLY_USED_MODELS = 20;
 const TRAINING_ROUTE_NAME = "training";
 const TRAIN_MODEL_ROUTE_NAME = "trainModel";
 
-const props = defineProps({
-  pageMode: {
-    type: String,
-    default: "models",
-    validator: (value) => ["models", "training"].includes(String(value)),
-  },
-});
+const VIEW_MODE = "models";
 
 // router: Router instance used for navigation actions.
 const router = useRouter();
+const { t, tm, rt, locale } = useI18n();
+const translateList = (key) => {
+  const value = tm(key);
+  return Array.isArray(value) ? value.map((item) => rt(item)) : [];
+};
+
+const isKhmerLocale = computed(
+  () => String(locale.value || "").toLowerCase() === "km",
+);
+
+const KHMER_DIGIT_MAP = {
+  "0": "០",
+  "1": "១",
+  "2": "២",
+  "3": "៣",
+  "4": "៤",
+  "5": "៥",
+  "6": "៦",
+  "7": "៧",
+  "8": "៨",
+  "9": "៩",
+};
+
+const toKhmerDigits = (value) =>
+  String(value ?? "").replace(/[0-9]/g, (digit) => KHMER_DIGIT_MAP[digit] || digit);
+
+const formatLocalizedNumber = (value) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return String(value ?? "");
+  }
+
+  if (isKhmerLocale.value) {
+    return toKhmerDigits(parsed);
+  }
+  return new Intl.NumberFormat("en-US").format(parsed);
+};
+
+const formatLocalizedDateTime = (value) => {
+  if (!value) {
+    return "-";
+  }
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.getTime())) {
+    return String(value);
+  }
+
+  if (isKhmerLocale.value) {
+    const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
+    const day = String(parsedDate.getDate()).padStart(2, "0");
+    const year = String(parsedDate.getFullYear());
+    const hours = String(parsedDate.getHours()).padStart(2, "0");
+    const minutes = String(parsedDate.getMinutes()).padStart(2, "0");
+    const seconds = String(parsedDate.getSeconds()).padStart(2, "0");
+    return toKhmerDigits(`${month}/${day}/${year}, ${hours}:${minutes}:${seconds}`);
+  }
+
+  return parsedDate.toLocaleString("en-US");
+};
+
+const localizeNumericText = (value) =>
+  isKhmerLocale.value ? toKhmerDigits(value) : String(value ?? "");
+
+const formatJobProgress = (value) => localizeNumericText(formatJobProgressRaw(value));
+const formatElapsedLabel = (seconds) =>
+  localizeNumericText(formatElapsedLabelRaw(seconds));
+const formatJobStart = (timestamp) =>
+  isKhmerLocale.value
+    ? formatLocalizedDateTime(timestamp)
+    : formatJobStartRaw(timestamp);
+const formatHistoryTime = (timestamp) =>
+  isKhmerLocale.value
+    ? localizeNumericText(formatHistoryTimeRaw(timestamp))
+    : formatHistoryTimeRaw(timestamp);
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog } = useAppDialog();
 
@@ -959,49 +1042,47 @@ const isTrainingInfoHidden = ref(false);
 // TRAINING_HEADER_CONTROLS_VISIBILITY_KEY: Storage key for persisted header controls visibility.
 const TRAINING_HEADER_CONTROLS_VISIBILITY_KEY = "trainingHeaderControlsVisible";
 
-const isTrainingCreatePage = computed(() => props.pageMode === "training");
-const trainingPageTitle = computed(() =>
-  isTrainingCreatePage.value ? "Start New Training" : "Train Model",
-);
+const isTrainingCreatePage = computed(() => VIEW_MODE === "training");
+const trainingPageTitle = computed(() => t("trainModelPage.modelsTitle"));
 
 // Select options for training model family and trained-model filter.
-const trainingModelOptions = [
+const trainingModelOptions = computed(() => [
   {
     value: MODEL_TYPE_SGD,
     label: "SGDClassifier",
-    description: "Linear baseline for fast intent classification on TF-IDF features.",
+    description: t("trainModelPage.modelOptions.sgd"),
   },
   {
     value: MODEL_TYPE_SVM,
     label: "SVM",
-    description: "Margin-based classifier that is strong on sparse text features.",
+    description: t("trainModelPage.modelOptions.svm"),
   },
   {
     value: MODEL_TYPE_MNB,
     label: "MNB",
-    description: "Naive Bayes baseline optimized for token-count style vectors.",
+    description: t("trainModelPage.modelOptions.mnb"),
   },
   {
     value: MODEL_TYPE_DNN,
     label: "MLP",
-    description: "Feed-forward dense neural network (MLP) implemented with PyTorch.",
+    description: t("trainModelPage.modelOptions.mlp"),
   },
   {
     value: MODEL_TYPE_BILSTM,
     label: "BiLSTM",
-    description: "Bidirectional LSTM sequence model implemented with PyTorch.",
+    description: t("trainModelPage.modelOptions.bilstm"),
   },
-];
+]);
 
 // trainedModelFilterOptions: Constant options/config data for this page.
-const trainedModelFilterOptions = [
-  { value: "all", label: "All Models" },
+const trainedModelFilterOptions = computed(() => [
+  { value: "all", label: t("trainModelPage.allModels") },
   { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
   { value: MODEL_TYPE_SVM, label: "SVM" },
   { value: MODEL_TYPE_MNB, label: "MNB" },
   { value: MODEL_TYPE_DNN, label: "MLP" },
   { value: MODEL_TYPE_BILSTM, label: "BiLSTM" },
-];
+]);
 
 // trainedModelDatasetFilterOptions: Computed value derived from reactive state.
 const trainedModelDatasetFilterOptions = computed(() => {
@@ -1023,22 +1104,24 @@ const trainedModelDatasetFilterOptions = computed(() => {
   );
 
   return [
-    { value: "all", label: "All Datasets" },
+    { value: "all", label: t("trainModelPage.allDatasets") },
     ...uniqueDatasetNames.map((name) => ({ value: name, label: name })),
   ];
 });
 
 // selectedTrainedModelFilterLabel: Computed value derived from reactive state.
 const selectedTrainedModelFilterLabel = computed(() => {
-  const active = trainedModelFilterOptions.find(
+  const active = trainedModelFilterOptions.value.find(
     (option) => option.value === trainedModelTypeFilter.value,
   );
-  return active ? active.label : "All Models";
+  return active ? active.label : t("trainModelPage.allModels");
 });
 
 // selectedTrainedModelSortLabel: Computed value derived from reactive state.
 const selectedTrainedModelSortLabel = computed(() => {
-  return trainedModelDateSort.value === "oldest" ? "Oldest" : "Newest";
+  return trainedModelDateSort.value === "oldest"
+    ? t("trainModelPage.oldest")
+    : t("trainModelPage.newest");
 });
 
 // selectedTrainedModelDatasetFilterLabel: Computed value derived from reactive state.
@@ -1046,7 +1129,7 @@ const selectedTrainedModelDatasetFilterLabel = computed(() => {
   const active = trainedModelDatasetFilterOptions.value.find(
     (option) => option.value === trainedModelDatasetFilter.value,
   );
-  return active ? active.label : "All Datasets";
+  return active ? active.label : t("trainModelPage.allDatasets");
 });
 
 // Backend defaults normalized into editable config presets per model family.
@@ -1337,7 +1420,9 @@ const recentlyUsedTotalCount = computed(
 );
 
 // Training information table metadata and ordering.
-const trainingJobsSectionTitle = "Training History";
+const trainingJobsSectionTitle = computed(() =>
+  t("trainModelPage.trainingHistory"),
+);
 
 // orderedTrainingJobs: Computed value derived from reactive state.
 const orderedTrainingJobs = computed(() => {
@@ -1555,7 +1640,7 @@ const createTrainingJob = ({
   const localId = createJobLocalId();
   const startedAt = Date.now();
   const initialState = "starting";
-  const initialStage = "Preparing training request...";
+  const initialStage = t("trainModelPage.stages.preparingRequest");
 
   const job = {
     localId,
@@ -1596,20 +1681,20 @@ const removeTrainingJob = async (localId) => {
   }
 
   if (isTrainingJobActive(target)) {
-    await alertDialog("This training job is still running. Cancel it first.", {
-      title: "Training Information",
+    await alertDialog(t("trainModelPage.dialogs.runningDeleteBlocked"), {
+      title: t("trainModelPage.dialogs.infoTitle"),
       variant: "warning",
     });
     return;
   }
 
   const confirmed = await confirmDialog(
-    "Delete this training row from history?",
+    t("trainModelPage.dialogs.deleteRowConfirm"),
     {
-      title: "Training Information",
+      title: t("trainModelPage.dialogs.infoTitle"),
       variant: "warning",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -1627,10 +1712,10 @@ const removeTrainingJob = async (localId) => {
       await alertDialog(
         getApiErrorMessage(
           error,
-          "Unable to delete this training row right now.",
+          t("trainModelPage.dialogs.deleteRowFailed"),
         ),
         {
-          title: "Training Information",
+          title: t("trainModelPage.dialogs.infoTitle"),
           variant: "error",
         },
       );
@@ -1663,12 +1748,15 @@ const clearCompletedTrainingJobs = async () => {
   }
 
   const confirmed = await confirmDialog(
-    `Clear ${removableJobs.length} completed training job${removableJobs.length > 1 ? "s" : ""}?`,
+    t("trainModelPage.dialogs.clearCompletedConfirm", {
+      count: formatLocalizedNumber(removableJobs.length),
+      suffix: removableJobs.length > 1 ? "s" : "",
+    }),
     {
-      title: "Training Information",
+      title: t("trainModelPage.dialogs.infoTitle"),
       variant: "warning",
-      confirmText: "Clear",
-      cancelText: "Cancel",
+      confirmText: t("trainModelPage.clear"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -1685,10 +1773,10 @@ const clearCompletedTrainingJobs = async () => {
     await alertDialog(
       getApiErrorMessage(
         error,
-        "Unable to clear completed training rows right now.",
+        t("trainModelPage.dialogs.clearCompletedFailed"),
       ),
       {
-        title: "Training Information",
+        title: t("trainModelPage.dialogs.infoTitle"),
         variant: "error",
       },
     );
@@ -1711,11 +1799,11 @@ const clearTrainingJobsHistory = async () => {
     return;
   }
 
-  const confirmed = await confirmDialog("Clear all training history rows?", {
-    title: "Training Information",
+  const confirmed = await confirmDialog(t("trainModelPage.dialogs.clearHistoryConfirm"), {
+    title: t("trainModelPage.dialogs.infoTitle"),
     variant: "warning",
-    confirmText: "Clear All",
-    cancelText: "Cancel",
+    confirmText: t("common.clearAll"),
+    cancelText: t("common.cancel"),
   });
   if (!confirmed) {
     return;
@@ -1726,9 +1814,9 @@ const clearTrainingJobsHistory = async () => {
   } catch (error) {
     console.error("Failed to clear training job history from backend:", error);
     await alertDialog(
-      getApiErrorMessage(error, "Unable to clear training history right now."),
+      getApiErrorMessage(error, t("trainModelPage.dialogs.clearHistoryFailed")),
       {
-        title: "Training Information",
+        title: t("trainModelPage.dialogs.infoTitle"),
         variant: "error",
       },
     );
@@ -1962,11 +2050,11 @@ const clearRecentlyUsedModels = async () => {
     return;
   }
 
-  const confirmed = await confirmDialog("Clear recently used models?", {
-    title: "Recently Used",
+  const confirmed = await confirmDialog(t("trainModelPage.dialogs.clearRecentlyUsedConfirm"), {
+    title: t("trainModelPage.recentlyUsed"),
     variant: "warning",
-    confirmText: "Clear",
-    cancelText: "Cancel",
+    confirmText: t("trainModelPage.clear"),
+    cancelText: t("common.cancel"),
   });
 
   if (!confirmed) {
@@ -1990,7 +2078,7 @@ const fetchTrainedModels = async () => {
     trainedModels.value = [];
     trainedModelsLoadError.value = getApiErrorMessage(
       error,
-      "Unable to load training models. Please check backend connection and retry.",
+      t("trainModelPage.dialogs.loadModelsFailed"),
     );
   } finally {
     isLoadingModels.value = false;
@@ -2239,8 +2327,8 @@ async function startTraining() {
   }
 
   if (!selectedTrainingModel.value || !selectedDataset.value) {
-    await alertDialog("Please select a model type and dataset.", {
-      title: "Start Training",
+    await alertDialog(t("trainModelPage.dialogs.selectionRequired"), {
+      title: t("trainModelPage.dialogs.startTitle"),
       variant: "warning",
     });
     return;
@@ -2251,8 +2339,8 @@ async function startTraining() {
   );
 
   if (!dataset) {
-    await alertDialog("Selected dataset was not found.", {
-      title: "Start Training",
+    await alertDialog(t("trainModelPage.dialogs.selectedDatasetMissing"), {
+      title: t("trainModelPage.dialogs.startTitle"),
       variant: "error",
     });
     return;
@@ -2274,7 +2362,10 @@ async function startTraining() {
 
   const trainingDescription =
     String(requestConfig.description || "").trim() ||
-    `${getModelTypeLabel(selectedTrainingModel.value)} model trained with ${dataset.name}`;
+    t("trainModelPage.dialogs.defaultDescription", {
+      model: getModelTypeLabel(selectedTrainingModel.value),
+      dataset: dataset.name,
+    });
 
   const requestPayload = {
     dataset_name: dataset.name,
@@ -2302,10 +2393,10 @@ async function startTraining() {
         const detailText =
           issues.length > 0
             ? issues.join("\n")
-            : "Training preflight failed. Please check worker and dataset readiness.";
+            : t("trainModelPage.dialogs.preflightFailed");
 
         await alertDialog(detailText, {
-          title: "Training Preflight",
+          title: t("trainModelPage.dialogs.preflightTitle"),
           variant: "warning",
         });
         return;
@@ -2314,10 +2405,10 @@ async function startTraining() {
       await alertDialog(
         getApiErrorMessage(
           error,
-          "Unable to validate training readiness before start.",
+          t("trainModelPage.dialogs.preflightUnavailable"),
         ),
         {
-          title: "Training Preflight",
+          title: t("trainModelPage.dialogs.preflightTitle"),
           variant: "error",
         },
       );
@@ -2342,13 +2433,13 @@ async function startTraining() {
 
       const taskId = String(response?.data?.task_id ?? "").trim();
       if (!taskId) {
-        throw new Error("Training task ID was not returned by backend.");
+        throw new Error(t("trainModelPage.dialogs.taskIdMissing"));
       }
 
       patchTrainingJob(localJobId, {
         taskId,
         state: "pending",
-        stage: "Training request accepted. Waiting for backend worker...",
+        stage: t("trainModelPage.stages.requestAccepted"),
         progress: 12,
       });
       startPollingTrainingJob(localJobId);
@@ -2358,7 +2449,7 @@ async function startTraining() {
         state: "error",
         stage: getApiErrorMessage(
           error,
-          `Failed to start training for "${safeModelName}". Please check configuration and try again.`,
+          t("trainModelPage.dialogs.startFailed", { model: safeModelName }),
         ),
         progress: 100,
         error: getApiErrorMessage(error, ""),
@@ -2405,8 +2496,8 @@ function startPollingTrainingJob(localId) {
           state: "success",
           stage: completedAfterCancel
             ? backendStage ||
-              "Training completed before cancel could stop the worker."
-            : backendStage || "Training completed successfully.",
+              t("trainModelPage.stages.completedBeforeCancel")
+            : backendStage || t("trainModelPage.stages.completed"),
           cancelRequested: false,
           progress: 100,
         });
@@ -2422,8 +2513,8 @@ function startPollingTrainingJob(localId) {
         patchTrainingJob(localId, {
           state: isCancelRequested ? "canceling" : "pending",
           stage: isCancelRequested
-            ? backendStage || "Cancel requested. Waiting for worker..."
-            : backendStage || "Training job is queued. Waiting for worker...",
+            ? backendStage || t("trainModelPage.stages.cancelRequested")
+            : backendStage || t("trainModelPage.stages.queued"),
           progress:
             backendProgress ?? (isCancelRequested ? currentJob.progress : 20),
         });
@@ -2441,8 +2532,8 @@ function startPollingTrainingJob(localId) {
         patchTrainingJob(localId, {
           state: isCancelRequested ? "canceling" : "running",
           stage: isCancelRequested
-            ? backendStage || "Cancel requested. Waiting for worker..."
-            : backendStage || "Training is running. Please wait...",
+            ? backendStage || t("trainModelPage.stages.cancelRequested")
+            : backendStage || t("trainModelPage.stages.running"),
           progress:
             backendProgress ?? (isCancelRequested ? currentJob.progress : 65),
         });
@@ -2456,7 +2547,7 @@ function startPollingTrainingJob(localId) {
       ) {
         patchTrainingJob(localId, {
           state: "canceling",
-          stage: backendStage || "Cancel requested. Waiting for worker...",
+          stage: backendStage || t("trainModelPage.stages.cancelRequested"),
           cancelRequested: true,
           progress: backendProgress ?? currentJob.progress,
         });
@@ -2466,7 +2557,7 @@ function startPollingTrainingJob(localId) {
       if (status === "REVOKED") {
         patchTrainingJob(localId, {
           state: "canceled",
-          stage: backendStage || "Training canceled.",
+          stage: backendStage || t("trainModelPage.stages.canceled"),
           cancelRequested: false,
           progress: backendProgress ?? currentJob.progress ?? 0,
         });
@@ -2485,10 +2576,12 @@ function startPollingTrainingJob(localId) {
         patchTrainingJob(localId, {
           state: looksCanceled ? "canceled" : "failure",
           stage: looksCanceled
-            ? backendStage || "Training canceled."
+            ? backendStage || t("trainModelPage.stages.canceled")
             : errorDetails
-              ? `Training failed: ${errorDetails}`
-              : backendStage || "Training failed. Please check backend logs.",
+              ? t("trainModelPage.stages.failedWithError", {
+                  error: errorDetails,
+                })
+              : backendStage || t("trainModelPage.stages.failedLogs"),
           cancelRequested: false,
           progress: backendProgress ?? 100,
           error: errorDetails || "",
@@ -2500,7 +2593,7 @@ function startPollingTrainingJob(localId) {
       if (status === "ERROR") {
         patchTrainingJob(localId, {
           state: "error",
-          stage: backendStage || "Training failed. Please check backend logs.",
+          stage: backendStage || t("trainModelPage.stages.failedLogs"),
           cancelRequested: false,
           progress: backendProgress ?? 100,
         });
@@ -2511,16 +2604,18 @@ function startPollingTrainingJob(localId) {
       patchTrainingJob(localId, {
         state: isCancelRequested ? "canceling" : "running",
         stage: isCancelRequested
-          ? backendStage || "Cancel requested. Waiting for worker..."
-          : backendStage || `Current status: ${status || "UNKNOWN"}`,
+          ? backendStage || t("trainModelPage.stages.cancelRequested")
+          : backendStage ||
+            t("trainModelPage.stages.currentStatus", {
+              status: status || "UNKNOWN",
+            }),
         progress: backendProgress ?? currentJob.progress,
       });
     } catch (error) {
       console.error("Error fetching training status:", error);
       patchTrainingJob(localId, {
         state: "error",
-        stage:
-          "Unable to fetch training progress from backend. Please try again later.",
+        stage: t("trainModelPage.stages.progressFetchFailed"),
         progress: currentJob.progress ?? 100,
         error: getApiErrorMessage(error, ""),
       });
@@ -2550,13 +2645,13 @@ async function cancelTrainingJob(localId, options = {}) {
   if (!skipConfirm) {
     const confirmed = await confirmDialog(
       force
-        ? "Cancel this training now? This sends a hard cancel request to the worker."
-        : "Are you sure you want to cancel this training task?",
+        ? t("trainModelPage.dialogs.cancelNow")
+        : t("trainModelPage.dialogs.cancelConfirm"),
       {
-        title: "Cancel Training",
+        title: t("trainModelPage.dialogs.cancelTitle"),
         variant: "warning",
-        confirmText: "Cancel Task",
-        cancelText: "Keep Running",
+        confirmText: t("trainModelPage.dialogs.cancelTask"),
+        cancelText: t("trainModelPage.dialogs.keepRunning"),
       },
     );
     if (!confirmed) {
@@ -2566,7 +2661,7 @@ async function cancelTrainingJob(localId, options = {}) {
 
   patchTrainingJob(localId, {
     state: "canceling",
-    stage: force ? "Sending cancel request..." : "Sending cancel request...",
+    stage: t("trainModelPage.stages.sendingCancel"),
     cancelRequested: true,
     progress: target.progress,
   });
@@ -2575,7 +2670,7 @@ async function cancelTrainingJob(localId, options = {}) {
     const response = await cancelTrainingApi(taskId, { force });
     const status = String(response?.data?.status ?? "").toUpperCase();
     const message = String(response?.data?.message ?? "").trim();
-    const stageText = message || "Cancel requested. Waiting for worker...";
+    const stageText = message || t("trainModelPage.stages.cancelRequested");
 
     if (
       status === "REVOKED" ||
@@ -2584,7 +2679,7 @@ async function cancelTrainingJob(localId, options = {}) {
     ) {
       patchTrainingJob(localId, {
         state: "canceled",
-        stage: "Training canceled.",
+        stage: t("trainModelPage.stages.canceled"),
         cancelRequested: false,
         progress: target.progress ?? 0,
       });
@@ -2595,7 +2690,7 @@ async function cancelTrainingJob(localId, options = {}) {
     if (status === "SUCCESS") {
       patchTrainingJob(localId, {
         state: "success",
-        stage: "Training completed before cancel could stop the worker.",
+        stage: t("trainModelPage.stages.completedBeforeCancel"),
         cancelRequested: false,
         progress: 100,
       });
@@ -2607,7 +2702,7 @@ async function cancelTrainingJob(localId, options = {}) {
     if (status === "FAILURE" || status === "ERROR") {
       patchTrainingJob(localId, {
         state: "failure",
-        stage: stageText || "Training failed while processing cancel request.",
+        stage: stageText || t("trainModelPage.stages.failedCancel"),
         cancelRequested: false,
         progress: target.progress ?? 100,
       });
@@ -2627,12 +2722,10 @@ async function cancelTrainingJob(localId, options = {}) {
     await alertDialog(
       getApiErrorMessage(
         error,
-        force
-          ? "Unable to cancel this training task right now. Please try again."
-          : "Unable to cancel training task right now. Please try again.",
+        t("trainModelPage.dialogs.cancelFailed"),
       ),
       {
-        title: "Cancel Training",
+        title: t("trainModelPage.dialogs.cancelTitle"),
         variant: "error",
       },
     );
@@ -2640,8 +2733,8 @@ async function cancelTrainingJob(localId, options = {}) {
       state: String(target.state || "running").toLowerCase(),
       stage:
         String(target.state || "").toLowerCase() === "pending"
-          ? "Training job is queued. Waiting for worker..."
-          : "Training is still running. Please wait...",
+          ? t("trainModelPage.stages.queued")
+          : t("trainModelPage.stages.stillRunning"),
       cancelRequested: false,
       progress: target.progress,
       error: getApiErrorMessage(error, ""),
@@ -2665,20 +2758,20 @@ async function deleteModel(model) {
     : `${getModelTypeLabel(model.model_type)} ${modelId}`;
 
   if (!modelId) {
-    await alertDialog("Model ID is missing.", {
-      title: "Delete Model",
+    await alertDialog(t("trainModelPage.dialogs.modelIdMissing"), {
+      title: t("trainModelPage.dialogs.deleteModelTitle"),
       variant: "error",
     });
     return;
   }
 
   const confirmed = await confirmDialog(
-    `Are you sure you want to delete "${modelName}"?`,
+    t("trainModelPage.dialogs.deleteModelConfirm", { model: modelName }),
     {
-      title: "Delete Model",
+      title: t("trainModelPage.dialogs.deleteModelTitle"),
       variant: "warning",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -2706,16 +2799,19 @@ async function deleteModel(model) {
       (trainedModel) => resolveModelId(trainedModel) !== modelId,
     );
     pruneRecentlyUsedModelIds();
-    await alertDialog(`Model "${modelName}" deleted successfully.`, {
-      title: "Delete Model",
+    await alertDialog(t("trainModelPage.dialogs.deleteModelSuccess", { model: modelName }), {
+      title: t("trainModelPage.dialogs.deleteModelTitle"),
       variant: "success",
     });
   } catch (error) {
     console.error("Error deleting model:", error);
     await alertDialog(
-      getApiErrorMessage(error, `Failed to delete model "${modelName}".`),
+      getApiErrorMessage(
+        error,
+        t("trainModelPage.dialogs.deleteModelFailed", { model: modelName }),
+      ),
       {
-        title: "Delete Model",
+        title: t("trainModelPage.dialogs.deleteModelTitle"),
         variant: "error",
       },
     );
@@ -2791,4 +2887,4 @@ function goToChatWithModel(model) {
   });
 }
 </script>
-<style src="../styles/Training.css"></style>
+<style src="../styles/TrainModel.css"></style>

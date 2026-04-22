@@ -158,14 +158,14 @@
           </button>
         </div>
 
-        <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel" :aria-label="t('training.hyperparameterConfiguration')">
+        <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel" aria-label="Hyperparameter configuration">
           <h3 class="hyperparameter-title training-config-title-row">
-            <span class="training-config-title-text">{{ t("training.trainingConfiguration") }}</span>
+            <span class="training-config-title-text">Training Configuration</span>
             <span ref="trainingConfigInfoRef" class="relative ml-0 inline-flex shrink-0 items-center" @click.stop>
               <button
                 type="button"
                 class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
-                :aria-label="t('training.trainingConfigInfo')"
+                aria-label="Toggle training configuration info"
                 :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
                 @click.stop="toggleTrainingConfigHint"
               >
@@ -187,7 +187,7 @@
           <div style="border-top: 2px dashed #d7dde5; margin: 10px 0 16px;"></div>
 
           <div v-if="selectedTrainingModel === 'sgdclassifier'" class="hyperparameter-grid">
-            <p v-if="sgdModelConfigEntries.length > 0" class="config-section-title">{{ t("training.modelConfig") }}</p>
+            <p v-if="sgdModelConfigEntries.length > 0" class="config-section-title">Model Config</p>
             <template v-for="entry in sgdModelConfigEntries" :key="`sgd-model-${entry.key}`">
               <div class="form-group compact">
                 <label>{{ entry.label }}</label>
@@ -216,7 +216,7 @@
               </div>
             </template>
 
-            <p v-if="sgdTrainingConfigEntries.length > 0" class="config-section-title">{{ t("training.trainingConfig") }}</p>
+            <p v-if="sgdTrainingConfigEntries.length > 0" class="config-section-title">Training Config</p>
             <template v-for="entry in sgdTrainingConfigEntries" :key="`sgd-training-${entry.key}`">
               <div class="form-group compact">
                 <label>{{ entry.label }}</label>
@@ -249,158 +249,158 @@
               v-if="isConfigDefaultsLoading"
               class="config-hint"
             >
-              {{ t("training.loadingSgdDefaults") }}
+              Loading SGD defaults...
             </p>
             <p
               v-else-if="sgdModelConfigEntries.length === 0 && sgdTrainingConfigEntries.length === 0"
               class="config-hint"
             >
-              {{ t("training.noEditableSgdFields") }}
+              No editable SGD fields were returned by backend defaults.
             </p>
           </div>
 
           <div v-else-if="selectedTrainingModel === 'svm'" class="hyperparameter-grid">
             <div class="form-group compact">
-              <label>{{ t("training.maxIter") }}</label>
+              <label>Max Iter</label>
               <input v-model.number="trainingConfig.training_config.max_iter" class="form-input" type="number" min="1" />
             </div>
           </div>
 
           <div v-else-if="selectedTrainingModel === 'mnb'" class="hyperparameter-grid">
-            <p class="config-hint">{{ t("training.mnbDefaultsHint") }}</p>
+            <p class="config-hint">MNB uses backend defaults and does not need training hyperparameters.</p>
           </div>
 
           <div v-else-if="selectedTrainingModel === 'dnn'" class="hyperparameter-grid">
             <div class="form-group compact">
-              <label>{{ t("training.optimizer") }}</label>
+              <label>Optimizer</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.optimizer"
                 :options="dnnOptimizerOptions"
-                :aria-label="t('training.optimizer')"
+                aria-label="Optimizer"
               />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.learningRate") }}</label>
+              <label>Learning Rate</label>
               <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.batchSize") }}</label>
+              <label>Batch Size</label>
               <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.epochs") }}</label>
+              <label>Epochs</label>
               <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.earlyStopping") }}</label>
+              <label>Early Stopping</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.early_stopping"
                 :options="booleanSelectOptions"
-                :aria-label="t('training.earlyStopping')"
+                aria-label="Early Stopping"
               />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.earlyStoppingPatience") }}</label>
+              <label>Early Stopping Patience</label>
               <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.gradientClipping") }}</label>
+              <label>Gradient Clipping</label>
               <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
             </div>
           </div>
 
           <div v-else class="hyperparameter-grid">
             <div class="form-group compact">
-              <label>{{ t("training.learningRate") }}</label>
+              <label>Learning Rate</label>
               <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.batchSize") }}</label>
+              <label>Batch Size</label>
               <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.epochs") }}</label>
+              <label>Epochs</label>
               <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.weightDecay") }}</label>
+              <label>Weight Decay</label>
               <input v-model.number="trainingConfig.training_config.weight_decay" class="form-input" type="number" min="0" step="0.01" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.warmupRatio") }}</label>
+              <label>Warmup Ratio</label>
               <input v-model.number="trainingConfig.training_config.warmup_ratio" class="form-input" type="number" min="0" max="1" step="0.01" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.optimizer") }}</label>
+              <label>Optimizer</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.optimizer"
                 :options="bilstmOptimizerOptions"
-                :aria-label="t('training.optimizer')"
+                aria-label="Optimizer"
               />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.scheduler") }}</label>
+              <label>Scheduler</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.scheduler"
                 :options="schedulerOptions"
-                :aria-label="t('training.scheduler')"
+                aria-label="Scheduler"
               />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.earlyStoppingPatience") }}</label>
+              <label>Early Stopping Patience</label>
               <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
             </div>
             <div class="form-group compact">
-              <label>{{ t("training.gradientClipping") }}</label>
+              <label>Gradient Clipping</label>
               <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
             </div>
           </div>
 
           <div v-if="isSklearnModelSelected" class="hyperparameter-grid">
-            <p class="config-section-title">{{ t("training.imbalanceStrategy") }}</p>
+            <p class="config-section-title">Imbalance Strategy</p>
             <div class="form-group compact">
-              <label>{{ t("training.strategy") }}</label>
+              <label>Strategy</label>
               <AppDropdownSelect
                 :model-value="selectedImbalanceStrategy"
                 :options="imbalanceStrategyOptions"
-                :aria-label="t('training.imbalanceStrategy')"
+                aria-label="Imbalance Strategy"
                 @update:model-value="handleImbalanceStrategyChange"
               />
             </div>
 
             <div v-if="selectedImbalanceStrategy === 'oversampler'" class="form-group compact">
-              <label>{{ t("training.oversampler") }}</label>
+              <label>Oversampler</label>
               <AppDropdownSelect
                 :model-value="selectedOversamplerAlgorithm"
                 :options="oversamplerAlgorithmOptions"
-                :aria-label="t('training.oversamplerAlgorithm')"
+                aria-label="Oversampler algorithm"
                 @update:model-value="handleOversamplerAlgorithmChange"
               />
             </div>
 
             <div v-if="selectedImbalanceStrategy === 'undersampler'" class="form-group compact">
-              <label>{{ t("training.undersampler") }}</label>
+              <label>Undersampler</label>
               <AppDropdownSelect
                 :model-value="selectedUndersamplerAlgorithm"
                 :options="undersamplerAlgorithmOptions"
-                :aria-label="t('training.undersamplerAlgorithm')"
+                aria-label="Undersampler algorithm"
                 @update:model-value="handleUndersamplerAlgorithmChange"
               />
             </div>
 
             <div v-if="selectedImbalanceStrategy === 'hybridsampler'" class="form-group compact">
-              <label>{{ t("training.hybridsampler") }}</label>
+              <label>Hybridsampler</label>
               <AppDropdownSelect
                 :model-value="selectedHybridsamplerAlgorithm"
                 :options="hybridsamplerAlgorithmOptions"
-                :aria-label="t('training.hybridSamplerAlgorithm')"
+                aria-label="Hybrid sampler algorithm"
                 @update:model-value="handleHybridsamplerAlgorithmChange"
               />
             </div>
           </div>
 
           <div class="form-group compact config-version-group">
-            <label>{{ t("training.version") }}</label>
+            <label>Version</label>
             <input v-model.trim="trainingConfig.version" class="form-input" type="text" />
           </div>
         </section>
@@ -476,6 +476,51 @@ const getArrayMessage = (key) => {
 const startTrainingHelpLines = computed(() =>
   getArrayMessage("training.startTrainingHelpLines"),
 );
+
+const TECHNICAL_CONFIG_HELP = {
+  sgdclassifier: {
+    title: "Training controls (SGDClassifier)",
+    lines: [
+      "Fields are loaded from backend defaults for SGDClassifier.",
+      "Model Config and Training Config sections map directly to backend payload sections.",
+      "Edit only the parameters you want to override from backend defaults.",
+    ],
+  },
+  svm: {
+    title: "Training controls (SVM)",
+    lines: [
+      "Max Iter: maximum optimizer iterations. Increase if model does not converge.",
+    ],
+  },
+  mnb: {
+    title: "Training controls (MNB)",
+    lines: [
+      "No extra training hyperparameters are required for MNB in this form.",
+    ],
+  },
+  dnn: {
+    title: "Training controls (MLP)",
+    lines: [
+      "Learning Rate: update step size; smaller is more stable, larger trains faster.",
+      "Batch Size: samples per update; larger uses more memory.",
+      "Epochs: full passes over training data.",
+      "Early Stopping + Patience: stop when validation stops improving.",
+      "Gradient Clipping: prevents unstable gradient spikes.",
+    ],
+  },
+  bilstm: {
+    title: "Training controls (BiLSTM)",
+    lines: [
+      "Learning Rate: keep small for stable sequence-model training.",
+      "Batch Size: larger is faster but needs more memory.",
+      "Epochs: full passes over training data.",
+      "Weight Decay: regularization to reduce overfitting.",
+      "Warmup Ratio + Scheduler: stabilize optimization at early steps.",
+      "Early Stopping Patience: stop when validation no longer improves.",
+      "Gradient Clipping: improves training stability.",
+    ],
+  },
+};
 
 const handleContainerClick = () => {
   if (props.asPage) return;
@@ -792,39 +837,7 @@ const handleHybridsamplerAlgorithmChange = (rawValue) => {
 
 const trainingConfigHelp = computed(() => {
   const modelType = String(props.selectedTrainingModel || "").trim().toLowerCase();
-
-  if (modelType === "sgdclassifier") {
-    return {
-      title: t("training.configHelp.sgd.title"),
-      lines: getArrayMessage("training.configHelp.sgd.lines"),
-    };
-  }
-
-  if (modelType === "svm") {
-    return {
-      title: t("training.configHelp.svm.title"),
-      lines: getArrayMessage("training.configHelp.svm.lines"),
-    };
-  }
-
-  if (modelType === "mnb") {
-    return {
-      title: t("training.configHelp.mnb.title"),
-      lines: getArrayMessage("training.configHelp.mnb.lines"),
-    };
-  }
-
-  if (modelType === "dnn") {
-    return {
-      title: t("training.configHelp.dnn.title"),
-      lines: getArrayMessage("training.configHelp.dnn.lines"),
-    };
-  }
-
-  return {
-    title: t("training.configHelp.bilstm.title"),
-    lines: getArrayMessage("training.configHelp.bilstm.lines"),
-  };
+  return TECHNICAL_CONFIG_HELP[modelType] || TECHNICAL_CONFIG_HELP.bilstm;
 });
 
 const handleDocumentClick = (event) => {

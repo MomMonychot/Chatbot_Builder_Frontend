@@ -10,7 +10,7 @@
     >
       <div>
         <h4 class="m-0 text-[1.08rem] font-extrabold text-green-800">
-          Performance Dashboard
+          {{ t("modelPage.performanceDashboard") }}
         </h4>
       </div>
       <div class="dash-header-actions inline-flex items-center">
@@ -417,6 +417,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { downloadBlob } from "../../composables/fileDownload";
 import { useClickOutside } from "../../composables/useClickOutside";
 import { createStoredZipBlob } from "../../composables/zipBlob";
@@ -441,6 +442,7 @@ const props = defineProps({
     default: true,
   },
 });
+const { t } = useI18n();
 
 // intentSearchTerm: Reactive state bound to template behavior.
 const intentSearchTerm = ref("");

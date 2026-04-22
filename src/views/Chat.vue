@@ -7,13 +7,13 @@
         left-class="app-page-header-left"
         right-class="app-page-header-right chat-header-controls"
         title-class="app-page-title page-title-with-info"
-        title="Chat"
-        info-aria-label="Chat page information"
-        info-title="Chat"
+        :title="t('chat.pageTitle')"
+        :info-aria-label="t('page.information')"
+        :info-title="t('chat.pageTitle')"
         :info-lines="[
-          'Select dataset first, then model and version before sending a message.',
-          'Use New chat to start a clean conversation.',
-          'History panel supports rename, delete, and restore.',
+          t('chat.datasetSelectorInfo1'),
+          t('chat.datasetSelectorInfo2'),
+          t('chat.datasetSelectorInfo3'),
         ]"
       >
         <template #right>
@@ -21,11 +21,11 @@
             type="button"
             class="new-chat-trigger"
             :disabled="isSending"
-            aria-label="Start new chat"
+            :aria-label="t('chat.startNewChat')"
             @click="startNewChat"
           >
             <AppIcon name="mdi-square-edit-outline" />
-            <span>New chat</span>
+            <span>{{ t("chat.newChat") }}</span>
           </button>
 
           <button
@@ -35,11 +35,11 @@
             :class="{ open: isHistoryPanelOpen }"
             :aria-expanded="isHistoryPanelOpen"
             aria-controls="chat-history-panel"
-            aria-label="Open chat history"
+            :aria-label="t('chat.openHistory')"
             @click.stop="toggleHistoryPanel"
           >
             <AppIcon name="mdi-history" />
-            <span>History</span>
+            <span>{{ t("chat.history") }}</span>
           </button>
 
           <section
@@ -47,10 +47,10 @@
             id="chat-history-panel"
             ref="historyPanelRef"
             class="history-panel"
-            aria-label="Chat history"
+            :aria-label="t('chat.historyPanelTitle')"
           >
             <header class="history-panel-header">
-              <h2>Chat History</h2>
+              <h2>{{ t("chat.historyPanelTitle") }}</h2>
               <div class="history-header-actions">
                 <button
                   type="button"
@@ -62,12 +62,12 @@
                   "
                   @click="clearAllHistory"
                 >
-                  Clear all
+                  {{ t("chat.clearAllHistory") }}
                 </button>
                 <button
                   type="button"
                   class="history-close-btn"
-                  aria-label="Close chat history"
+                  :aria-label="t('chat.closeHistory')"
                   @click="isHistoryPanelOpen = false"
                 >
                   <AppIcon name="mdi-close" />
@@ -81,7 +81,7 @@
               @click="handleHistoryPanelBodyClick"
             >
               <p v-if="isHistoryLoading" class="history-state-text">
-                Loading history...
+                {{ t("chat.loadingHistory") }}
               </p>
               <p v-else-if="historyLoadError" class="history-state-text error">
                 {{ historyLoadError }}
@@ -90,7 +90,7 @@
                 v-else-if="chatHistoryItems.length === 0"
                 class="history-state-text"
               >
-                No chat history yet.
+                {{ t("chat.noHistoryYet") }}
               </p>
 
               <template v-else>
@@ -171,14 +171,16 @@
                   class="dropdown-menu dark-menu app-dropdown-menu"
                   role="listbox"
                 >
-                  <div class="dropdown-menu-title">Datasets</div>
+                  <div class="dropdown-menu-title">
+                    {{ t("chat.datasetMenuTitle") }}
+                  </div>
                   <button
                     v-if="datasetOptions.length === 0"
                     type="button"
                     class="dropdown-option dropdown-item"
                     disabled
                   >
-                    No dataset available
+                    {{ t("chat.noDatasetAvailable") }}
                   </button>
                   <button
                     v-for="option in datasetOptions"
@@ -209,7 +211,7 @@
                   @click="toggleModelMenu"
                 >
                   <span class="trigger-text">{{
-                    selectedChatModelId ? selectedModelLabel : "Model version"
+                    selectedChatModelId ? selectedModelLabel : t("chat.modelVersion")
                   }}</span>
                   <AppIcon name="mdi-chevron-down" />
                 </button>
@@ -219,14 +221,16 @@
                   class="dropdown-menu dark-menu version-menu model-version-menu app-dropdown-menu app-dropdown-menu-right"
                   role="listbox"
                 >
-                  <div class="dropdown-menu-title">Models</div>
+                  <div class="dropdown-menu-title">
+                    {{ t("chat.modelMenuTitle") }}
+                  </div>
                   <button
                     v-if="!selectedDatasetName"
                     type="button"
                     class="dropdown-option dropdown-item"
                     disabled
                   >
-                    Select dataset first
+                    {{ t("chat.selectDatasetFirst") }}
                   </button>
                   <button
                     v-else-if="modelFamilyMenus.length === 0"
@@ -234,7 +238,7 @@
                     class="dropdown-option dropdown-item"
                     disabled
                   >
-                    No model available
+                    {{ t("chat.noModelAvailable") }}
                   </button>
                   <div
                     v-for="family in modelFamilyMenus"
@@ -263,14 +267,16 @@
                     class="dropdown-menu model-version-submenu dark-menu app-dropdown-menu"
                     role="listbox"
                   >
-                    <div class="dropdown-menu-title">Versions</div>
+                    <div class="dropdown-menu-title">
+                      {{ t("chat.versionsMenuTitle") }}
+                    </div>
                     <button
                       v-if="activeModelFamilyMenu.versions.length === 0"
                       type="button"
                       class="dropdown-option dropdown-item"
                       disabled
                     >
-                      No version available
+                      {{ t("chat.noVersionAvailable") }}
                     </button>
                     <button
                       v-for="version in activeModelFamilyMenu.versions"
@@ -314,6 +320,7 @@
  * rendering to child components.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import ChatMessageList from "../components/chat/ChatMessageList.vue";
@@ -374,6 +381,7 @@ const { alertDialog, confirmDialog } = useAppDialog();
 const route = useRoute();
 // router: Router instance used for navigation actions.
 const router = useRouter();
+const { t } = useI18n();
 
 // Template refs and UI dropdown/panel toggles.
 const chatPromptComposerRef = ref(null);
@@ -449,36 +457,36 @@ const normalizeModelFamilyValue = (rawValue, defaultValue = "") =>
   normalizeModelTypeLoose(rawValue, { defaultValue });
 
 // modelFamilyOptions: Constant options/config data for this page.
-const modelFamilyOptions = [
+const modelFamilyOptions = computed(() => [
   {
     value: MODEL_TYPE_SGD,
     label: "SGDClassifier",
-    subtitle: "Fast baseline for classic intent classification",
+    subtitle: t("chat.family.sgdSubtitle"),
   },
   {
     value: MODEL_TYPE_SVM,
     label: "SVM",
-    subtitle: "Classical margin-based text intent classifier",
+    subtitle: t("chat.family.svmSubtitle"),
   },
   {
     value: MODEL_TYPE_MNB,
     label: "MNB",
-    subtitle: "Multinomial Naive Bayes baseline for sparse text features",
+    subtitle: t("chat.family.mnbSubtitle"),
   },
   {
     value: MODEL_TYPE_DNN,
     label: "MLP",
-    subtitle: "Feed-forward neural network classifier",
+    subtitle: t("chat.family.mlpSubtitle"),
   },
   {
     value: MODEL_TYPE_BILSTM,
     label: "BiLSTM",
-    subtitle: "Bidirectional LSTM sequence classifier",
+    subtitle: t("chat.family.bilstmSubtitle"),
   },
-];
+]);
 
-const modelFamilyOptionMap = new Map(
-  modelFamilyOptions.map((option) => [option.value, option]),
+const modelFamilyOptionMap = computed(
+  () => new Map(modelFamilyOptions.value.map((option) => [option.value, option])),
 );
 
 // Version list is derived from selected model family.
@@ -610,8 +618,8 @@ const resolveModelAccuracy = (model) => {
 
 const formatAccuracyLabel = (accuracyValue) =>
   accuracyValue === null
-    ? "Accuracy N/A"
-    : `Accuracy ${(accuracyValue * 100).toFixed(2)}%`;
+    ? t("chat.accuracyNa")
+    : t("chat.accuracyValue", { value: (accuracyValue * 100).toFixed(2) });
 
 const resolveModelNameLabel = (model) =>
   formatVersionLabel(resolveDisplayModelName(model));
@@ -668,7 +676,7 @@ const datasetOptions = computed(() => {
 // selectedDatasetLabel: Computed value derived from reactive state.
 const selectedDatasetLabel = computed(() => {
   if (!selectedDatasetName.value) {
-    return "Dataset";
+    return t("chat.datasetLabel");
   }
   return selectedDatasetName.value;
 });
@@ -697,7 +705,7 @@ const modelFamilyMenus = computed(() => {
 
   return Array.from(groupedByFamily.entries())
     .map(([family, models]) => {
-      const optionMeta = modelFamilyOptionMap.get(family);
+      const optionMeta = modelFamilyOptionMap.value.get(family);
       const versions = models
         .map((model) => buildVersionOption(model))
         .filter((entry) => Boolean(entry.value))
@@ -706,7 +714,7 @@ const modelFamilyMenus = computed(() => {
       return {
         value: family,
         label: optionMeta?.label || getModelTypeLabel(family, { loose: true }),
-        subtitle: optionMeta?.subtitle || "Intent classifier",
+        subtitle: optionMeta?.subtitle || t("chat.family.genericSubtitle"),
         versions,
       };
     })
@@ -737,7 +745,7 @@ const selectedModelLabel = computed(() => {
   if (!matchedModel) {
     return selectedModelFamily.value
       ? getModelTypeLabel(selectedModelFamily.value, { loose: true })
-      : "Model version";
+      : t("chat.modelVersion");
   }
   const familyLabel = getModelTypeLabel(classifyModelFamily(matchedModel), {
     loose: true,
@@ -1448,7 +1456,7 @@ const openHistoryPanel = async () => {
     console.error("Failed to load chat history:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not load history from backend.",
+      t("chat.historyLoadFailed"),
     );
   } finally {
     isHistoryLoading.value = false;
@@ -1590,7 +1598,7 @@ const saveHistoryRename = async (entry) => {
     const nowIso = new Date().toISOString();
     const renamed = await renameHistoryByIdRemote(historyId, nextTitle);
     if (!renamed) {
-      historyLoadError.value = "Could not rename the selected history.";
+      historyLoadError.value = t("chat.historyRenameFailed");
       return;
     }
     chatHistoryItems.value = sortHistoryItems(
@@ -1610,7 +1618,7 @@ const saveHistoryRename = async (entry) => {
     console.error("Failed to rename history entry:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not rename the selected history.",
+      t("chat.historyRenameFailed"),
     );
   } finally {
     isHistoryActionInProgress.value = false;
@@ -1627,11 +1635,11 @@ const deleteHistoryEntry = async (entry) => {
     cancelHistoryRename();
   }
 
-  const confirmed = await confirmDialog("Delete this conversation history?", {
-    title: "Chat History",
+  const confirmed = await confirmDialog(t("chat.deleteHistoryConfirm"), {
+    title: t("chat.historyPanelTitle"),
     variant: "warning",
-    confirmText: "Delete",
-    cancelText: "Cancel",
+    confirmText: t("common.delete"),
+    cancelText: t("common.cancel"),
   });
   if (!confirmed) {
     return;
@@ -1642,7 +1650,7 @@ const deleteHistoryEntry = async (entry) => {
   try {
     const deleted = await deleteHistoryByIdRemote(entry.id);
     if (!deleted) {
-      historyLoadError.value = "Could not delete the selected history.";
+      historyLoadError.value = t("chat.historyDeleteFailed");
       return;
     }
 
@@ -1656,7 +1664,7 @@ const deleteHistoryEntry = async (entry) => {
     console.error("Failed to delete history entry:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not delete the selected history.",
+      t("chat.historyDeleteFailed"),
     );
   } finally {
     isHistoryActionInProgress.value = false;
@@ -1671,11 +1679,11 @@ const clearAllHistory = async () => {
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
 
-  const confirmed = await confirmDialog("Clear all chat history?", {
-    title: "Chat History",
+  const confirmed = await confirmDialog(t("chat.clearHistoryConfirm"), {
+    title: t("chat.historyPanelTitle"),
     variant: "warning",
-    confirmText: "Clear all",
-    cancelText: "Cancel",
+    confirmText: t("chat.clearAllHistory"),
+    cancelText: t("common.cancel"),
   });
   if (!confirmed) {
     return;
@@ -1686,7 +1694,7 @@ const clearAllHistory = async () => {
   try {
     const cleared = await clearAllHistoryRemote();
     if (!cleared) {
-      historyLoadError.value = "Could not clear chat history.";
+      historyLoadError.value = t("chat.historyClearFailed");
       return;
     }
 
@@ -1695,15 +1703,15 @@ const clearAllHistory = async () => {
     newMessage.value = "";
     currentConversationId.value = "";
     clearStoredChatSession();
-    await alertDialog("All chat history has been cleared.", {
-      title: "Chat History",
+    await alertDialog(t("chat.historyCleared"), {
+      title: t("chat.historyPanelTitle"),
       variant: "success",
     });
   } catch (error) {
     console.error("Failed to clear all history:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not clear chat history.",
+      t("chat.historyClearFailed"),
     );
   } finally {
     isHistoryActionInProgress.value = false;
@@ -1741,7 +1749,7 @@ const applyHistoryConversation = async (entry) => {
     console.error("Failed to load history conversation details:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not load selected conversation.",
+      t("chat.historyLoadFailed"),
     );
   }
 
@@ -1755,8 +1763,8 @@ const applyHistoryConversation = async (entry) => {
 
   if (!Array.isArray(historyMessages) || historyMessages.length === 0) {
     historyLoadError.value = detailFetchFailed
-      ? "Could not load selected conversation."
-      : "Selected history has no messages yet.";
+      ? t("chat.historyLoadFailed")
+      : t("chat.historyNoMessages");
     return;
   }
 
@@ -1961,29 +1969,30 @@ const resolveMissingSelectionWarning = () => {
 
   if (!hasDataset) {
     return {
-      title: "Selection Required",
-      message:
-        "Please select dataset, model, and version before sending a message.",
+      title: t("chat.selectionRequiredTitle"),
+      message: t("chat.selectionRequiredMessage"),
     };
   }
 
   if (modelsForSelectedDataset.value.length === 0) {
     return {
-      title: "No Trained Model",
-      message: `Dataset "${selectedDatasetName.value}" has no trained model yet. Please train a model first.`,
+      title: t("chat.noTrainedModelTitle"),
+      message: t("chat.noTrainedModelMessage", {
+        dataset: selectedDatasetName.value,
+      }),
     };
   }
 
   if (!hasModelFamily) {
     return {
-      title: "Model Required",
-      message: "Please select a model before sending a message.",
+      title: t("chat.modelRequiredTitle"),
+      message: t("chat.modelRequiredMessage"),
     };
   }
 
   return {
-    title: "Version Required",
-    message: "Please select a model version before sending a message.",
+    title: t("chat.versionRequiredTitle"),
+    message: t("chat.versionRequiredMessage"),
   };
 };
 
@@ -2003,7 +2012,7 @@ const sendMessage = async () => {
     await alertDialog(missingSelectionWarning.message, {
       title: missingSelectionWarning.title,
       icon: "warning",
-      confirmButtonText: "OK",
+      confirmButtonText: t("common.ok"),
     });
     return;
   }

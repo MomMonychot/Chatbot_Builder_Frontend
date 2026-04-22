@@ -13,12 +13,12 @@
               :title="dbDetail.name"
               :title-tooltip="dbDetail.name"
               :show-info="false"
-              info-aria-label="Data list page information"
-              info-title="Data List"
+              :info-aria-label="t('page.information')"
+              :info-title="t('dataListPage.infoTitle')"
               :info-lines="[
-                'Manage intent tags for the current dataset.',
-                'Search by intent or pattern and jump to matched location.',
-                'Use import/export for dataset content updates.',
+                t('dataListPage.pageInfo1'),
+                t('dataListPage.pageInfo2'),
+                t('dataListPage.pageInfo3'),
               ]"
               :show-back-button="true"
               @back="goBack"
@@ -36,10 +36,10 @@
                     type="button"
                     class="secondary-action-button datalist-import-trigger"
                     :disabled="isImporting || isExporting"
-                    title="Supports: json, xlsx, csv"
+                    :title="t('dataListPage.importSupportTooltip')"
                     @click.stop="triggerImportDataset"
                   >
-                    {{ isImporting ? "Importing..." : "Import" }}
+                    {{ isImporting ? t("common.importing") : t("common.import") }}
                     <AppIcon name="import" />
                   </button>
                 </div>
@@ -55,7 +55,7 @@
                     :disabled="isExporting || isImporting"
                     @click.stop="toggleExportMenu"
                   >
-                    {{ isExporting ? "Exporting..." : "Export" }}
+                    {{ isExporting ? t("common.exporting") : t("common.export") }}
                     <AppIcon name="export" />
                   </button>
                   <div v-if="isExportMenuOpen" class="datalist-export-options">
@@ -65,7 +65,7 @@
                       :disabled="isExporting"
                       @click.stop="chooseExportFormat('json')"
                     >
-                      JSON
+                      {{ t("common.json") }}
                     </button>
                     <button
                       type="button"
@@ -73,7 +73,7 @@
                       :disabled="isExporting"
                       @click.stop="chooseExportFormat('xlsx')"
                     >
-                      Excel
+                      {{ t("common.excel") }}
                     </button>
                     <button
                       type="button"
@@ -81,7 +81,7 @@
                       :disabled="isExporting"
                       @click.stop="chooseExportFormat('csv')"
                     >
-                      CSV
+                      {{ t("common.csv") }}
                     </button>
                   </div>
                 </div>
@@ -90,13 +90,13 @@
                   @click="openTagModal(dbName)"
                   class="primary-action-button"
                 >
-                  Add New Intent
+                  {{ t("dataListPage.addNewIntent") }}
                 </button>
               </template>
             </AppPageHeader>
 
             <div class="description-container">
-              <p class="description-top">Dataset Description:</p>
+              <p class="description-top">{{ t("dataListPage.datasetDescription") }}</p>
               <p class="description text-center">
                 &nbsp;&nbsp;
                 {{ dbDetail.description }}
@@ -104,7 +104,7 @@
             </div>
 
             <div class="page-header datalist-page-actions">
-              <p class="description-top">Intents Management:</p>
+              <p class="description-top">{{ t("dataListPage.intentsManagement") }}</p>
             </div>
             <!-- Search -->
             <div class="table-controls">
@@ -158,7 +158,7 @@
                       :placeholder="intentSearchPlaceholder"
                       :show-leading-icon="false"
                       :show-trailing-search-button="true"
-                      trailing-button-aria-label="Search intents"
+                      :trailing-button-aria-label="t('dataListPage.searchIntentsAria')"
                       @search-click="handleIntentSearchEnter"
                       @focus="openIntentSearchSuggestions"
                       @blur="handleIntentSearchBlur"
@@ -176,7 +176,7 @@
                     <button
                       type="button"
                       class="datalist-search-help-btn"
-                      aria-label="Intent search help"
+                      :aria-label="t('dataListPage.searchHelpTitle')"
                       @click.stop="toggleDataListSearchHelp"
                     >
                       <AppIcon name="info" />
@@ -185,19 +185,12 @@
                       v-if="isDataListSearchHelpOpen"
                       class="search-help-popover search-help-popover--datalist"
                     >
-                      <p class="search-help-title">Search help</p>
+                      <p class="search-help-title">{{ t("dataListPage.searchHelpTitle") }}</p>
                       <ul>
-                        <li>
-                          <strong>Intent:</strong> search intent tag names.
-                        </li>
-                        <li><strong>Pattern:</strong> search pattern text.</li>
-                        <li>
-                          Press <strong>Enter</strong> to jump to the first
-                          match.
-                        </li>
-                        <li>
-                          Click a suggestion to jump directly to that location.
-                        </li>
+                        <li>{{ t("dataListPage.searchHelpIntent") }}</li>
+                        <li>{{ t("dataListPage.searchHelpPattern") }}</li>
+                        <li>{{ t("dataListPage.searchHelpEnter") }}</li>
+                        <li>{{ t("dataListPage.searchHelpClick") }}</li>
                       </ul>
                     </div>
                   </div>
@@ -208,7 +201,7 @@
                     v-if="isIntentSearchSuggestionLoading"
                     class="datalist-search-popup-state"
                   >
-                    Searching...
+                    {{ t("dataListPage.searching") }}
                   </div>
                   <button
                     v-for="(item, index) in intentSearchSuggestions"
@@ -221,7 +214,10 @@
                     <span class="datalist-search-popup-primary">{{
                       item.primary
                     }}</span>
-                    <span class="datalist-search-popup-secondary">{{
+                    <span
+                      v-if="String(item.secondary || '').trim()"
+                      class="datalist-search-popup-secondary"
+                    >{{
                       item.secondary
                     }}</span>
                   </button>
@@ -233,7 +229,7 @@
                     "
                     class="datalist-search-popup-state"
                   >
-                    No matches found.
+                    {{ t("dataListPage.noMatchesFound") }}
                   </div>
                 </div>
               </div>
@@ -246,7 +242,7 @@
                 data-key="tag"
                 :row-class="getTagRowClass"
               >
-                <Column field="tag" header="Intent">
+                <Column field="tag" :header="t('dataListPage.table.intent')">
                   <template #body="{ data }">
                     <span
                       class="intent-cell"
@@ -268,28 +264,33 @@
                         icon="edit"
                         :icon-only="false"
                         @click="openTagModal(dbName, data.tag)"
-                        :aria-label="`Edit ${data.tag}`"
+                        :aria-label="t('dataListPage.actions.editIntent', { tag: data.tag })"
                       />
                       <AppIconActionButton
                         icon="delete"
                         :icon-only="false"
                         variant="delete"
                         @click="handleDeleteTag(data.tag)"
-                        :aria-label="`Delete ${data.tag}`"
+                        :aria-label="t('dataListPage.actions.deleteIntent', { tag: data.tag })"
                       />
                     </div>
                   </template>
                 </Column>
                 <template #empty>
-                  No tags found.
+                  {{ t("dataListPage.table.noTags") }}
                 </template>
               </DataTable>
             </div>
 
             <div id="tag-pagination-controls" class="pagination-controls">
               <span>
-                Showing {{ startItem }} to {{ endItem }} of
-                {{ filteredTags.length }} results
+                {{
+                  t("dataListPage.table.showingResults", {
+                    start: startItem,
+                    end: endItem,
+                    total: filteredTags.length,
+                  })
+                }}
               </span>
 
               <Paginator
@@ -317,6 +318,7 @@
  */
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
@@ -364,6 +366,7 @@ const router = useRouter();
 const route = useRoute();
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog } = useAppDialog();
+const { t } = useI18n();
 
 // dbName: Local state/helper used by this page.
 const dbName = String(route.params.name ?? "");
@@ -412,20 +415,20 @@ const supportedExportFormats = ["json", "xlsx", "csv"];
 let intentSearchDebounceTimer = null;
 
 // Search mode: intent tag search or pattern search.
-const intentSearchModeOptions = [
+const intentSearchModeOptions = computed(() => [
   {
     value: "intent",
-    label: "Intent",
-    placeholder: "Search intent tags",
-    ariaLabel: "Search intent tags",
+    label: t("dataListPage.searchMode.intent"),
+    placeholder: t("dataListPage.searchMode.intentPlaceholder"),
+    ariaLabel: t("dataListPage.searchMode.intentAria"),
   },
   {
     value: "pattern",
-    label: "Pattern",
-    placeholder: "Search patterns",
-    ariaLabel: "Search patterns",
+    label: t("dataListPage.searchMode.pattern"),
+    placeholder: t("dataListPage.searchMode.patternPlaceholder"),
+    ariaLabel: t("dataListPage.searchMode.patternAria"),
   },
-];
+]);
 
 // toggleDataListSearchHelp: Helper function used by this page.
 const toggleDataListSearchHelp = () => {
@@ -656,10 +659,10 @@ const loadDataListData = async () => {
     await alertDialog(
       getApiErrorMessage(
         error,
-        "Failed to load dataset details. Please try again.",
+        t("dataListPage.dialogs.loadFailed"),
       ),
       {
-        title: "Dataset",
+        title: t("dataListPage.dialogs.datasetTitle"),
         variant: "error",
       },
     );
@@ -690,10 +693,10 @@ const intentSearchMode = ref(getResolvedSearchMode());
 
 // selectedIntentSearchMode: Computed value derived from reactive state.
 const selectedIntentSearchMode = computed(() => {
-  const found = intentSearchModeOptions.find(
+  const found = intentSearchModeOptions.value.find(
     (option) => option.value === intentSearchMode.value,
   );
-  return found || intentSearchModeOptions[0];
+  return found || intentSearchModeOptions.value[0];
 });
 
 // intentSearchPlaceholder: Computed value derived from reactive state.
@@ -738,7 +741,9 @@ const mapDataListSearchSuggestionFromBackend = (rawItem) => {
       tag,
       pattern,
       primary: truncateText(pattern, 96),
-      secondary: `Dataset: ${dbName} | Intent: ${tag}`,
+      secondary: t("dataListPage.suggestions.patternSecondary", {
+        tag,
+      }),
     };
   }
 
@@ -747,7 +752,7 @@ const mapDataListSearchSuggestionFromBackend = (rawItem) => {
     tag,
     pattern: "",
     primary: tag,
-    secondary: `Dataset: ${dbName}`,
+    secondary: "",
   };
 };
 
@@ -833,8 +838,8 @@ const handleImportFileSelected = async (event) => {
 
   const datasetName = String(dbDetail.value?.name || dbName || "").trim();
   if (!datasetName) {
-    await alertDialog("Dataset name is missing. Please reload and try again.", {
-      title: "Import Dataset",
+    await alertDialog(t("dataListPage.dialogs.missingDatasetName"), {
+      title: t("dataListPage.dialogs.importTitle"),
       variant: "warning",
     });
     return;
@@ -842,8 +847,8 @@ const handleImportFileSelected = async (event) => {
 
   const detectedFormat = getFileExtension(file.name);
   if (!supportedImportFormats.includes(detectedFormat)) {
-    await alertDialog("Unsupported file type. Please use JSON, CSV, or XLSX.", {
-      title: "Import Dataset",
+    await alertDialog(t("dataListPage.dialogs.unsupportedFileType"), {
+      title: t("dataListPage.dialogs.importTitle"),
       variant: "warning",
     });
     if (input) {
@@ -858,9 +863,12 @@ const handleImportFileSelected = async (event) => {
     normalizeDatasetIdentifier(datasetName)
   ) {
     await alertDialog(
-      `File name "${fileNameWithoutExtension}" does not match current dataset "${datasetName}". Please use the matching dataset file.`,
+      t("dataListPage.dialogs.fileNameMismatch", {
+        fileName: fileNameWithoutExtension,
+        dataset: datasetName,
+      }),
       {
-        title: "Import Dataset",
+        title: t("dataListPage.dialogs.importTitle"),
         variant: "warning",
       },
     );
@@ -878,13 +886,10 @@ const handleImportFileSelected = async (event) => {
         datasetName,
       });
     } catch {
-      await alertDialog(
-        "Invalid JSON file. Please check file content and try again.",
-        {
-          title: "Import Dataset",
-          variant: "error",
-        },
-      );
+      await alertDialog(t("dataListPage.dialogs.invalidJson"), {
+        title: t("dataListPage.dialogs.importTitle"),
+        variant: "error",
+      });
       if (input) {
         input.value = "";
       }
@@ -893,12 +898,12 @@ const handleImportFileSelected = async (event) => {
   }
 
   const confirmedUpdate = await confirmDialog(
-    `Are you sure you want to update dataset "${datasetName}"?`,
+    t("dataListPage.dialogs.updateConfirm", { dataset: datasetName }),
     {
-      title: "Import Dataset",
+      title: t("dataListPage.dialogs.importTitle"),
       variant: "warning",
-      confirmText: "Update",
-      cancelText: "Cancel",
+      confirmText: t("common.update"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmedUpdate) {
@@ -922,10 +927,10 @@ const handleImportFileSelected = async (event) => {
       await alertDialog(
         getApiErrorMessage(
           error,
-          "Dataset import preview failed. Please check file structure.",
+          t("dataListPage.dialogs.importPreviewFailed"),
         ),
         {
-          title: "Import Dataset",
+          title: t("dataListPage.dialogs.importTitle"),
           variant: "error",
         },
       );
@@ -957,21 +962,21 @@ const handleImportFileSelected = async (event) => {
     await loadDataListData();
     const successMessageParts = [
       response?.data?.message ||
-        `Dataset "${targetDatasetName}" imported successfully.`,
+        t("dataListPage.dialogs.importSuccess", { dataset: targetDatasetName }),
     ];
     const successSummary = buildImportSuccessSummaryMessage(previewPayload);
     if (successSummary) {
       successMessageParts.push(successSummary);
     }
     await alertDialog(successMessageParts.join("\n\n"), {
-      title: "Import Dataset",
+      title: t("dataListPage.dialogs.importTitle"),
       variant: "success",
     });
   } catch (error) {
     await alertDialog(
-      getApiErrorMessage(error, "Dataset import failed. Please try again."),
+      getApiErrorMessage(error, t("dataListPage.dialogs.importFailed")),
       {
-        title: "Import Dataset",
+        title: t("dataListPage.dialogs.importTitle"),
         variant: "error",
       },
     );
@@ -994,22 +999,25 @@ const handleExportDataset = async (format = "json") => {
     : "json";
   const datasetName = String(dbDetail.value?.name || dbName || "").trim();
   if (!datasetName) {
-    await alertDialog("Dataset name is missing. Please reload and try again.", {
-      title: "Export Dataset",
+    await alertDialog(t("dataListPage.dialogs.missingDatasetName"), {
+      title: t("dataListPage.dialogs.exportTitle"),
       variant: "warning",
     });
     return;
   }
 
   const exportLabel =
-    normalizedFormat === "xlsx" ? "Excel" : normalizedFormat.toUpperCase();
+    normalizedFormat === "xlsx" ? t("common.excel") : normalizedFormat.toUpperCase();
   const confirmed = await confirmDialog(
-    `Export "${datasetName}" as ${exportLabel}?`,
+    t("dataListPage.dialogs.exportConfirm", {
+      dataset: datasetName,
+      format: exportLabel,
+    }),
     {
-      title: "Export Dataset",
+      title: t("dataListPage.dialogs.exportTitle"),
       variant: "warning",
-      confirmText: "Export",
-      cancelText: "Cancel",
+      confirmText: t("common.export"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -1043,9 +1051,9 @@ const handleExportDataset = async (format = "json") => {
     triggerBrowserDownload(fileName, downloadPayload, mimeType);
   } catch (error) {
     await alertDialog(
-      getApiErrorMessage(error, "Dataset export failed. Please try again."),
+      getApiErrorMessage(error, t("dataListPage.dialogs.exportFailed")),
       {
-        title: "Export Dataset",
+        title: t("dataListPage.dialogs.exportTitle"),
         variant: "error",
       },
     );
@@ -1422,12 +1430,12 @@ function openTagModal(dbName, tagName = null, options = {}) {
 // handleDeleteTag: Async function handling page workflow.
 async function handleDeleteTag(tagName) {
   const confirmed = await confirmDialog(
-    `Are you sure you want to delete the tag "${tagName}"?`,
+    t("dataListPage.dialogs.deleteConfirm", { tag: tagName }),
     {
-      title: "Delete Intent",
+      title: t("dataListPage.dialogs.deleteTitle"),
       variant: "warning",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
     },
   );
   if (!confirmed) {
@@ -1438,23 +1446,23 @@ async function handleDeleteTag(tagName) {
     const response = await deleteDatasetIntentByTagApi(dbName, tagName);
     if (response.status === 200) {
       await alertDialog(
-        response.data.message || "Intent deleted successfully.",
+        response.data.message || t("dataListPage.dialogs.deleteSuccess"),
         {
-          title: "Delete Intent",
+          title: t("dataListPage.dialogs.deleteTitle"),
           variant: "success",
         },
       );
       rawData.value = rawData.value.filter((d) => d !== tagName);
     } else {
-      await alertDialog("Failed to delete tag. Please try again.", {
-        title: "Delete Intent",
+      await alertDialog(t("dataListPage.dialogs.deleteFailed"), {
+        title: t("dataListPage.dialogs.deleteTitle"),
         variant: "error",
       });
     }
   } catch (error) {
     if (error?.response?.status === 404) {
-      await alertDialog("Tag not found or already deleted.", {
-        title: "Delete Intent",
+      await alertDialog(t("dataListPage.dialogs.deleteMissing"), {
+        title: t("dataListPage.dialogs.deleteTitle"),
         variant: "warning",
       });
       rawData.value = rawData.value.filter((d) => d !== tagName);
@@ -1462,9 +1470,9 @@ async function handleDeleteTag(tagName) {
     }
     console.error("Failed to delete tag:", error);
     await alertDialog(
-      getApiErrorMessage(error, "Failed to delete tag. Please try again."),
+      getApiErrorMessage(error, t("dataListPage.dialogs.deleteFailed")),
       {
-        title: "Delete Intent",
+        title: t("dataListPage.dialogs.deleteTitle"),
         variant: "error",
       },
     );

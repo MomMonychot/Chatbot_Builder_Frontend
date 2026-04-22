@@ -276,7 +276,7 @@ select {
     gap: 8px;
     color: #166534;
     font-size: clamp(1.45rem, 0.65vw + 1.2rem, 2rem);
-    line-height: 1.15;
+    line-height: 1.28;
     font-weight: 700;
     z-index: 1;
     max-width: min(62vw, 880px);
@@ -338,7 +338,7 @@ select {
     border: 1px solid transparent;
     font-size: 0.95rem;
     font-weight: 500;
-    line-height: 1;
+    line-height: 1.3;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -388,6 +388,44 @@ select {
 .danger-action-button:focus-visible,
 .danger-action-button:active {
     color: #ffffff !important;
+}
+
+html[lang="km"] .page-header h1,
+html[lang="km"] .app-page-title,
+html[lang="km"] .page-title-text,
+html[lang="km"] .datalist-inline-title,
+html[lang="km"] .dataform-inline-title,
+html[lang="km"] .model-inline-title {
+    line-height: 1.45 !important;
+    padding-top: 0.05em;
+    padding-bottom: 0.08em;
+}
+
+html[lang="km"] .page-title-with-info {
+    align-items: center;
+}
+
+html[lang="km"] .primary-action-button,
+html[lang="km"] .secondary-action-button,
+html[lang="km"] .danger-action-button,
+html[lang="km"] .app-page-header-back,
+html[lang="km"] .dataform-header-action-button,
+html[lang="km"] .model-action-button,
+html[lang="km"] .add-dataset-button,
+html[lang="km"] .filter-trigger {
+    min-height: 46px;
+    line-height: 1.45 !important;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+html[lang="km"] input,
+html[lang="km"] textarea,
+html[lang="km"] select,
+html[lang="km"] .header-search-input,
+html[lang="km"] .form-input,
+html[lang="km"] .form-select {
+    line-height: 1.45 !important;
 }
 
 /* General Form Styles */

@@ -1213,6 +1213,25 @@
   opacity: 1;
 }
 
+html[lang="km"] .modal-body .form-group label {
+  line-height: 1.55;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+html[lang="km"] .modal-body .training-modal-main-trigger {
+  min-height: 46px;
+  line-height: 1.45;
+  padding-top: 0.66rem;
+  padding-bottom: 0.66rem;
+}
+
+html[lang="km"] .modal-body .training-modal-main-trigger-text,
+html[lang="km"] .modal-body .training-modal-main-option-label,
+html[lang="km"] .modal-body .training-modal-main-option-description {
+  line-height: 1.45;
+}
+
 .advanced-config-toggle-wrap {
   margin-top: 0.1rem;
 }
@@ -1589,7 +1608,7 @@
   min-height: calc(var(--search-height) - 4px) !important;
   background: transparent !important;
   box-shadow: none !important;
-  padding: 0 4px 0 10px !important;
+  padding: 0 0 0 10px !important;
   gap: 8px;
 }
 
