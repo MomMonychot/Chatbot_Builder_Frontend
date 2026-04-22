@@ -876,6 +876,19 @@ input:checked+.slider:before {
   margin: 0;
 }
 
+.responses-section-header .responses-title {
+  width: 100%;
+  text-align: center;
+  padding: 14px 0;
+  font-size: clamp(1.3rem, calc(1.11rem + 0.52vw), 1.53rem);
+  font-weight: 700;
+}
+
+html[lang="km"] .data-form-page .section-header .title:not(.responses-title) {
+  font-size: 65%;
+  line-height: 1.35;
+}
+
 .section-container.collapsed .section-content,
 .response-group-card.collapsed .response-group-body {
   display: none;
