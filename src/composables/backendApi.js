@@ -183,12 +183,34 @@ export const sendChatRequestApi = (payload, config = {}) =>
   post("/chatbot/handle-chat-request/", payload, config);
 
 // fetchChatHistoryListApi: Fetch all chat history conversation summaries.
-export const fetchChatHistoryListApi = () =>
-  get("/chatbot/history/");
+export const fetchChatHistoryListApi = (config = {}) =>
+  get("/chatbot/history/", {
+    ...config,
+    headers: {
+      ...(config.headers || {}),
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+    params: {
+      ...(config.params || {}),
+      _ts: Date.now(),
+    },
+  });
 
 // fetchChatHistoryDetailApi: Fetch one conversation full message history.
 export const fetchChatHistoryDetailApi = (historyId, config = {}) =>
-  get(`/chatbot/history/${encodeURIComponent(String(historyId || "").trim())}/`, config);
+  get(`/chatbot/history/${encodeURIComponent(String(historyId || "").trim())}/`, {
+    ...config,
+    headers: {
+      ...(config.headers || {}),
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+    params: {
+      ...(config.params || {}),
+      _ts: Date.now(),
+    },
+  });
 
 // deleteChatHistoryByIdApi: Delete one conversation history by id.
 export const deleteChatHistoryByIdApi = (historyId) =>

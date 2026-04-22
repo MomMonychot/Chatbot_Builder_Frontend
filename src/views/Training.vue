@@ -911,31 +911,12 @@ const isKhmerLocale = computed(
   () => String(locale.value || "").toLowerCase() === "km",
 );
 
-const KHMER_DIGIT_MAP = {
-  "0": "០",
-  "1": "១",
-  "2": "២",
-  "3": "៣",
-  "4": "៤",
-  "5": "៥",
-  "6": "៦",
-  "7": "៧",
-  "8": "៨",
-  "9": "៩",
-};
-
-const toKhmerDigits = (value) =>
-  String(value ?? "").replace(/[0-9]/g, (digit) => KHMER_DIGIT_MAP[digit] || digit);
-
 const formatLocalizedNumber = (value) => {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) {
     return String(value ?? "");
   }
 
-  if (isKhmerLocale.value) {
-    return toKhmerDigits(parsed);
-  }
   return new Intl.NumberFormat("en-US").format(parsed);
 };
 
@@ -948,21 +929,10 @@ const formatLocalizedDateTime = (value) => {
     return String(value);
   }
 
-  if (isKhmerLocale.value) {
-    const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
-    const day = String(parsedDate.getDate()).padStart(2, "0");
-    const year = String(parsedDate.getFullYear());
-    const hours = String(parsedDate.getHours()).padStart(2, "0");
-    const minutes = String(parsedDate.getMinutes()).padStart(2, "0");
-    const seconds = String(parsedDate.getSeconds()).padStart(2, "0");
-    return toKhmerDigits(`${month}/${day}/${year}, ${hours}:${minutes}:${seconds}`);
-  }
-
   return parsedDate.toLocaleString("en-US");
 };
 
-const localizeNumericText = (value) =>
-  isKhmerLocale.value ? toKhmerDigits(value) : String(value ?? "");
+const localizeNumericText = (value) => String(value ?? "");
 
 const formatJobProgress = (value) => localizeNumericText(formatJobProgressRaw(value));
 const formatElapsedLabel = (seconds) =>

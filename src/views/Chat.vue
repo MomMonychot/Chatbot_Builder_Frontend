@@ -443,6 +443,12 @@ const activeModelSubmenuFamily = ref("");
 const CHAT_SESSION_STORAGE_KEY = "fsa:chat:active-session";
 // CHAT_SESSION_TTL_MS: Local state/helper used by this page.
 const CHAT_SESSION_TTL_MS = 60 * 60 * 1000;
+// CHAT_HISTORY_MESSAGE_CACHE_KEY: Local state/helper used by this page.
+const CHAT_HISTORY_MESSAGE_CACHE_KEY = "fsa:chat:history-message-cache-v1";
+// MAX_HISTORY_CACHE_CONVERSATIONS: Local state/helper used by this page.
+const MAX_HISTORY_CACHE_CONVERSATIONS = 60;
+// MAX_HISTORY_CACHE_MESSAGES_PER_CONVERSATION: Local state/helper used by this page.
+const MAX_HISTORY_CACHE_MESSAGES_PER_CONVERSATION = 500;
 // MAX_RECENTLY_USED_MODELS: Local state/helper used by this page.
 const MAX_RECENTLY_USED_MODELS = 20;
 
@@ -451,6 +457,129 @@ const toModelIdString = (rawValue) => String(rawValue ?? "").trim();
 const normalizeDatasetName = (rawValue) => String(rawValue ?? "").trim();
 const normalizeDatasetMatchKey = (rawValue) =>
   normalizeDatasetName(rawValue).toLowerCase();
+
+// normalizeCacheHistoryMessages: Helper function used by this page.
+const normalizeCacheHistoryMessages = (rawMessages) => {
+  const source = Array.isArray(rawMessages) ? rawMessages : [];
+  return source
+    .map((message, index) => {
+      const sender = normalizeSender(message?.sender);
+      const text = String(message?.text ?? "").trim();
+      if (!text) {
+        return null;
+      }
+      const messageId = String(message?.id ?? `cached-${Date.now()}-${index}`);
+      const map =
+        sender === "assistant" && message?.map && typeof message.map === "object"
+          ? {
+              lat:
+                typeof message.map.lat === "number" ? message.map.lat : null,
+              lng:
+                typeof message.map.lng === "number" ? message.map.lng : null,
+              label: String(message.map.label || "").trim(),
+              embedUrl: String(message.map.embedUrl || "").trim(),
+              openUrl: String(message.map.openUrl || "").trim(),
+            }
+          : null;
+      return {
+        id: messageId,
+        sender,
+        text,
+        map,
+      };
+    })
+    .filter(Boolean)
+    .slice(-MAX_HISTORY_CACHE_MESSAGES_PER_CONVERSATION);
+};
+
+// readHistoryMessageCache: Helper function used by this page.
+const readHistoryMessageCache = () => {
+  const raw = readLocalStorageJson(CHAT_HISTORY_MESSAGE_CACHE_KEY, {});
+  return raw && typeof raw === "object" ? raw : {};
+};
+
+// writeHistoryMessageCache: Helper function used by this page.
+const writeHistoryMessageCache = (cache) => {
+  const normalized = cache && typeof cache === "object" ? cache : {};
+  writeLocalStorageJson(CHAT_HISTORY_MESSAGE_CACHE_KEY, normalized);
+};
+
+// cacheConversationMessages: Helper function used by this page.
+const cacheConversationMessages = (conversationId, rawMessages) => {
+  const normalizedConversationId = String(conversationId ?? "").trim();
+  if (!normalizedConversationId) {
+    return;
+  }
+
+  const normalizedMessages = normalizeCacheHistoryMessages(rawMessages);
+  if (normalizedMessages.length === 0) {
+    return;
+  }
+
+  const cache = readHistoryMessageCache();
+  cache[normalizedConversationId] = {
+    updatedAt: new Date().toISOString(),
+    messages: normalizedMessages,
+  };
+
+  const orderedConversationIds = Object.entries(cache)
+    .sort(([, left], [, right]) => {
+      const leftTs = new Date(left?.updatedAt || 0).getTime() || 0;
+      const rightTs = new Date(right?.updatedAt || 0).getTime() || 0;
+      return rightTs - leftTs;
+    })
+    .map(([id]) => id);
+
+  if (orderedConversationIds.length > MAX_HISTORY_CACHE_CONVERSATIONS) {
+    const staleConversationIds = orderedConversationIds.slice(
+      MAX_HISTORY_CACHE_CONVERSATIONS,
+    );
+    for (const staleId of staleConversationIds) {
+      delete cache[staleId];
+    }
+  }
+
+  writeHistoryMessageCache(cache);
+};
+
+// getCachedConversationMessages: Helper function used by this page.
+const getCachedConversationMessages = (conversationId) => {
+  const normalizedConversationId = String(conversationId ?? "").trim();
+  if (!normalizedConversationId) {
+    return [];
+  }
+  const cache = readHistoryMessageCache();
+  return normalizeCacheHistoryMessages(
+    cache?.[normalizedConversationId]?.messages ?? [],
+  );
+};
+
+// removeCachedConversationMessages: Helper function used by this page.
+const removeCachedConversationMessages = (...conversationIds) => {
+  const normalizedIds = Array.from(
+    new Set(
+      conversationIds
+        .flat()
+        .map((id) => String(id ?? "").trim())
+        .filter(Boolean),
+    ),
+  );
+  if (normalizedIds.length === 0) {
+    return;
+  }
+
+  const cache = readHistoryMessageCache();
+  let changed = false;
+  for (const id of normalizedIds) {
+    if (Object.prototype.hasOwnProperty.call(cache, id)) {
+      delete cache[id];
+      changed = true;
+    }
+  }
+  if (changed) {
+    writeHistoryMessageCache(cache);
+  }
+};
 
 // normalizeModelFamilyValue: Helper function used by this page.
 const normalizeModelFamilyValue = (rawValue, defaultValue = "") =>
@@ -1118,12 +1247,31 @@ const normalizeHistoryItems = (payload) => {
   return rawList.map((entry, index) => {
     const messages = normalizeHistoryMessages(entry?.messages);
 
-    const historyId = String(
-      entry?.conversation_id ?? entry?.id ?? `history-${index}`,
-    );
+    const historyRecordId = String(
+      entry?.id ??
+        entry?.history_id ??
+        entry?.historyId ??
+        entry?.record_id ??
+        "",
+    ).trim();
+    const conversationId = String(
+      entry?.conversation_id ??
+        entry?.conversationId ??
+        entry?.conversation?.conversation_id ??
+        entry?.conversation?.id ??
+        historyRecordId ??
+        "",
+    ).trim();
+    const normalizedConversationId =
+      conversationId || historyRecordId || `history-${index}`;
+    const normalizedHistoryId =
+      historyRecordId || conversationId || `history-${index}`;
 
     const previewRaw = messages[0]?.text || String(entry?.preview ?? "").trim();
-    const preview = looksLikeConversationId(previewRaw, historyId)
+    const preview = looksLikeConversationId(
+      previewRaw,
+      conversationId || normalizedConversationId,
+    )
       ? ""
       : String(previewRaw ?? "").trim();
 
@@ -1131,12 +1279,17 @@ const normalizeHistoryItems = (payload) => {
 
     const incomingTitle = String(entry?.title ?? "").trim();
     const normalizedTitle =
-      sanitizeHistoryTitle(incomingTitle, historyId) ||
+      sanitizeHistoryTitle(
+        incomingTitle,
+        conversationId || normalizedConversationId,
+      ) ||
       String(preview ?? "").trim() ||
       `Conversation ${index + 1}`;
 
     return attachHistoryModelMeta({
-      id: historyId,
+      id: normalizedHistoryId,
+      historyRecordId,
+      conversationId,
       title: normalizedTitle,
       preview,
       updatedAtRaw: timestamp,
@@ -1156,10 +1309,29 @@ const normalizeHistoryItems = (payload) => {
 
 // extractHistoryModelMetaFromPayload: Helper function used by this page.
 const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
-  attachHistoryModelMeta({
-    id: String(
-      historyId || payload?.conversation_id || payload?.id || "",
-    ).trim(),
+  (() => {
+    const historyRecordId = String(
+      payload?.id ??
+        payload?.history_id ??
+        payload?.historyId ??
+        payload?.record_id ??
+        historyId ??
+        "",
+    ).trim();
+    const conversationId = String(
+      payload?.conversation_id ??
+        payload?.conversationId ??
+        payload?.conversation?.conversation_id ??
+        payload?.conversation?.id ??
+        historyId ??
+        historyRecordId ??
+        "",
+    ).trim();
+
+    return attachHistoryModelMeta({
+      id: conversationId || historyRecordId,
+      historyRecordId,
+      conversationId,
     model: payload?.model ?? null,
     modelIdRaw: toModelIdString(payload?.model_id ?? payload?.model?.model_id),
     modelFamilyRaw: normalizeModelFamilyValue(
@@ -1168,7 +1340,8 @@ const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
     modelLabelRaw: String(
       payload?.model_display_name ?? payload?.model?.model_display_name ?? "",
     ).trim(),
-  });
+    });
+  })();
 
 // cleanupHistoryItemsForDeletedModels: Async helper function used by this page.
 const cleanupHistoryItemsForDeletedModels = async (items) => {
@@ -1198,6 +1371,9 @@ const cleanupHistoryItemsForDeletedModels = async (items) => {
   const staleIds = new Set(
     staleItems.map((entry) => String(entry.id ?? "").trim()),
   );
+  const staleConversationIds = new Set(
+    staleItems.map((entry) => String(entry?.conversationId ?? "").trim()),
+  );
   for (const staleItem of staleItems) {
     try {
       await deleteHistoryByIdRemote(staleItem.id);
@@ -1206,12 +1382,20 @@ const cleanupHistoryItemsForDeletedModels = async (items) => {
     }
   }
 
-  if (staleIds.has(String(currentConversationId.value ?? "").trim())) {
+  if (
+    staleIds.has(String(currentConversationId.value ?? "").trim()) ||
+    staleConversationIds.has(String(currentConversationId.value ?? "").trim())
+  ) {
     currentConversationId.value = "";
     messages.value = [];
     newMessage.value = "";
     clearStoredChatSession();
   }
+
+  removeCachedConversationMessages(
+    Array.from(staleIds),
+    Array.from(staleConversationIds),
+  );
 
   return items.filter((item) => !staleIds.has(String(item.id ?? "").trim()));
 };
@@ -1223,29 +1407,69 @@ const fetchHistoryList = async () => {
 };
 
 // fetchHistoryDetailMessages: Async helper function used by this page.
-const fetchHistoryDetailMessages = async (historyId) => {
-  const response = await fetchChatHistoryDetailApi(historyId, {
-    params: {
-      limit: 100,
-    },
-  });
+const fetchHistoryDetailMessages = async (entryOrId) => {
+  const lookupIds = Array.from(
+    new Set(
+      (
+        typeof entryOrId === "object" && entryOrId
+          ? [
+              entryOrId?.historyRecordId,
+              entryOrId?.historyId,
+              entryOrId?.id,
+              entryOrId?.conversationId,
+              entryOrId?.conversation_id,
+            ]
+          : [entryOrId]
+      )
+        .map((value) => String(value ?? "").trim())
+        .filter(Boolean),
+    ),
+  );
 
-  const normalized = normalizeHistoryItems({ history: [response.data] });
-  const detailModelMeta =
-    normalized.length > 0
-      ? normalized[0]
-      : extractHistoryModelMetaFromPayload(response.data, historyId);
+  let lastError = null;
 
-  if (normalized.length > 0 && normalized[0].messages.length > 0) {
-    return {
-      messages: normalized[0].messages,
-      modelMeta: detailModelMeta,
-    };
+  for (const lookupId of lookupIds) {
+    try {
+      const response = await fetchChatHistoryDetailApi(lookupId, {
+        params: {
+          limit: 100,
+        },
+      });
+
+      const normalized = normalizeHistoryItems({ history: [response.data] });
+      const detailModelMeta =
+        normalized.length > 0
+          ? normalized[0]
+          : extractHistoryModelMetaFromPayload(response.data, lookupId);
+
+      if (normalized.length > 0 && normalized[0].messages.length > 0) {
+        return {
+          messages: normalized[0].messages,
+          modelMeta: detailModelMeta,
+        };
+      }
+
+      const fallbackMessages = normalizeHistoryMessages(response?.data?.messages);
+      if (fallbackMessages.length > 0) {
+        return {
+          messages: fallbackMessages,
+          modelMeta: detailModelMeta,
+        };
+      }
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  if (lastError) {
+    throw lastError;
   }
 
   return {
-    messages: normalizeHistoryMessages(response?.data?.messages),
-    modelMeta: detailModelMeta,
+    messages: [],
+    modelMeta: attachHistoryModelMeta(
+      typeof entryOrId === "object" && entryOrId ? entryOrId : null,
+    ),
   };
 };
 
@@ -1372,6 +1596,7 @@ watch(
   [messages, newMessage, currentConversationId],
   () => {
     persistChatSession();
+    cacheConversationMessages(currentConversationId.value, messages.value);
   },
   { deep: true },
 );
@@ -1657,9 +1882,18 @@ const deleteHistoryEntry = async (entry) => {
     chatHistoryItems.value = chatHistoryItems.value.filter(
       (item) => item.id !== entry.id,
     );
-    if (currentConversationId.value === entry.id) {
+
+    const activeConversationId = String(currentConversationId.value ?? "").trim();
+    const entryConversationId = String(entry?.conversationId ?? "").trim();
+    const entryHistoryId = String(entry?.id ?? "").trim();
+    if (
+      activeConversationId &&
+      (activeConversationId === entryConversationId ||
+        activeConversationId === entryHistoryId)
+    ) {
       currentConversationId.value = "";
     }
+    removeCachedConversationMessages(entryConversationId, entryHistoryId);
   } catch (error) {
     console.error("Failed to delete history entry:", error);
     historyLoadError.value = getApiErrorMessage(
@@ -1703,6 +1937,7 @@ const clearAllHistory = async () => {
     newMessage.value = "";
     currentConversationId.value = "";
     clearStoredChatSession();
+    writeHistoryMessageCache({});
     await alertDialog(t("chat.historyCleared"), {
       title: t("chat.historyPanelTitle"),
       variant: "success",
@@ -1731,7 +1966,7 @@ const applyHistoryConversation = async (entry) => {
   let detailFetchFailed = false;
 
   try {
-    const detailResult = await fetchHistoryDetailMessages(entry.id);
+    const detailResult = await fetchHistoryDetailMessages(entry);
     if (
       Array.isArray(detailResult?.messages) &&
       detailResult.messages.length > 0
@@ -1771,9 +2006,19 @@ const applyHistoryConversation = async (entry) => {
   historyLoadError.value = "";
   applyHistoryModelSelection(historyModelMeta);
   const resolvedConversationId = String(
-    historyModelMeta?.id ?? entry?.id ?? "",
+    historyModelMeta?.conversationId ??
+      entry?.conversationId ??
+      historyModelMeta?.id ??
+      entry?.id ??
+      "",
   ).trim();
   currentConversationId.value = resolvedConversationId;
+
+  const cachedConversationMessages =
+    getCachedConversationMessages(resolvedConversationId);
+  if (cachedConversationMessages.length > historyMessages.length) {
+    historyMessages = cachedConversationMessages;
+  }
 
   messages.value = historyMessages.map((message, index) => ({
     id: buildHistoryMessageStableId(resolvedConversationId, message, index),
@@ -1781,9 +2026,10 @@ const applyHistoryConversation = async (entry) => {
     text: message.text,
     map:
       message.sender === "assistant"
-        ? (message.map ?? extractMapDataFromPayload(message, message.text))
+        ? extractMapDataFromPayload(message, message.text)
         : null,
   }));
+  cacheConversationMessages(resolvedConversationId, messages.value);
   isHistoryPanelOpen.value = false;
   openHistoryActionMenuId.value = "";
   scrollToBottom({ force: true, behavior: "auto" });

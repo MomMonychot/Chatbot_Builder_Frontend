@@ -727,31 +727,14 @@ const filteredDatasets = computed(() => {
 
 const isKhmerLocale = () => String(locale.value || "").toLowerCase() === "km";
 
-const KHMER_DIGIT_MAP = {
-  "0": "០",
-  "1": "១",
-  "2": "២",
-  "3": "៣",
-  "4": "៤",
-  "5": "៥",
-  "6": "៦",
-  "7": "៧",
-  "8": "៨",
-  "9": "៩",
-};
-
-const toKhmerDigits = (value) =>
-  String(value ?? "").replace(/[0-9]/g, (digit) => KHMER_DIGIT_MAP[digit] || digit);
-
-const getUiLocaleTag = () => (isKhmerLocale() ? "km-KH-u-nu-khmr" : "en-US");
+const getUiLocaleTag = () => "en-US";
 
 const formatLocalizedNumber = (value) => {
   const numericValue = Number(value);
   if (!Number.isFinite(numericValue)) {
     return String(value ?? "");
   }
-  const formatted = new Intl.NumberFormat(getUiLocaleTag()).format(numericValue);
-  return isKhmerLocale() ? toKhmerDigits(formatted) : formatted;
+  return new Intl.NumberFormat(getUiLocaleTag()).format(numericValue);
 };
 
 const formatLocalizedDate = (value) => {
@@ -766,7 +749,7 @@ const formatLocalizedDate = (value) => {
     const month = String(dateValue.getMonth() + 1).padStart(2, "0");
     const day = String(dateValue.getDate()).padStart(2, "0");
     const year = String(dateValue.getFullYear());
-    return toKhmerDigits(`${month}/${day}/${year}`);
+    return `${month}/${day}/${year}`;
   }
   return new Intl.DateTimeFormat(getUiLocaleTag()).format(dateValue);
 };
@@ -783,7 +766,7 @@ const KHMER_RELATIVE_UNITS = {
 
 const formatKhmerRelativeTime = (roundedDuration, unit) => {
   const absValue = Math.max(0, Math.abs(Math.round(roundedDuration)));
-  const numberText = toKhmerDigits(absValue);
+  const numberText = String(absValue);
   const unitText = KHMER_RELATIVE_UNITS[unit] || KHMER_RELATIVE_UNITS.day;
   if (roundedDuration <= 0) {
     return `${numberText} ${unitText}មុន`;
@@ -1045,7 +1028,7 @@ const selectDatasetSearchMode = (nextMode) => {
   const normalizedNextMode = String(nextMode || "")
     .trim()
     .toLowerCase();
-  const isSupported = datasetSearchModeOptions.some(
+  const isSupported = datasetSearchModeOptions.value.some(
     (option) => option.value === normalizedNextMode,
   );
   if (!isSupported) {

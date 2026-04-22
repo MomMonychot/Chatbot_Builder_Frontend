@@ -319,8 +319,13 @@
                   class="form-section section-container"
                   :class="{ collapsed: collapsedSections.answers }"
                 >
-                  <div class="section-header" @click="toggleSection('answers')">
-                    <h2 class="title">{{ t("dataFormPage.responses") }}</h2>
+                  <div
+                    class="section-header responses-section-header"
+                    @click="toggleSection('answers')"
+                  >
+                    <h2 class="title responses-title">
+                      {{ t("dataFormPage.responses") }}
+                    </h2>
                     <span class="section-toggle-icon">
                       <AppIcon name="chevronDown" />
                     </span>

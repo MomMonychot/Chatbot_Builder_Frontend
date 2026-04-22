@@ -327,7 +327,7 @@ export default {
     question: "សំណួរ {number}",
     questionPlaceholder: "បញ្ចូលសំណួរ ឬឃ្លារបស់អ្នកប្រើ",
     addQuestion: "+ បន្ថែមសំណួរ",
-    responses: "Responses",
+    responses: "ចម្លើយ",
     responseType: "ប្រភេទ Response",
     static: "Static",
     dynamic: "Dynamic",

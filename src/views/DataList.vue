@@ -317,7 +317,7 @@
  * Created for: Keep dataset-level intent navigation and bulk actions separate from Dataform.
  */
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
-import { useRouter, useRoute } from "vue-router";
+import { useRouter, useRoute, onBeforeRouteLeave } from "vue-router";
 import { useI18n } from "vue-i18n";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
@@ -491,7 +491,7 @@ const truncateText = (value, maxLength = 72) => {
 // buildListStateStorageKey: Helper function used by this page.
 const buildListStateStorageKey = () => getDataListStateStorageKey(dbName);
 
-// Persist/restore page state (query, page, mode, focused tag) across navigation.
+// Persist/restore page state (page, mode, focused tag) across navigation.
 const readStoredListState = () => {
   const parsed = readSessionStorageJson(buildListStateStorageKey(), {});
   if (!parsed || typeof parsed !== "object") {
@@ -504,9 +504,6 @@ const readStoredListState = () => {
 const storedListState = readStoredListState();
 // routePageQuery: Local value/helper used by this page.
 const routePageQuery = parsePositiveInt(route.query.page);
-// routeSearchQuery: Local value/helper used by this page.
-const routeSearchQuery =
-  typeof route.query.search === "string" ? route.query.search : "";
 // routeSearchModeQuery: Local value/helper used by this page.
 const routeSearchModeQuery =
   typeof route.query.searchMode === "string" ? route.query.searchMode : "";
@@ -685,9 +682,7 @@ const tagCurrentPage = ref(
   routePageQuery ?? parsePositiveInt(storedListState.page) ?? 1,
 );
 // tagSearchQuery: Reactive state bound to template behavior.
-const tagSearchQuery = ref(
-  routeSearchQuery || String(storedListState.search ?? ""),
-);
+const tagSearchQuery = ref("");
 // intentSearchMode: Reactive state bound to template behavior.
 const intentSearchMode = ref(getResolvedSearchMode());
 
@@ -1291,11 +1286,6 @@ const buildListQuery = () => {
     query.page = String(page);
   }
 
-  const search = String(tagSearchQuery.value ?? "").trim();
-  if (search) {
-    query.search = search;
-  }
-
   const mode = String(intentSearchMode.value || "intent")
     .trim()
     .toLowerCase();
@@ -1310,7 +1300,6 @@ const buildListQuery = () => {
 const persistListState = () => {
   writeSessionStorageJson(buildListStateStorageKey(), {
     page: tagCurrentPage.value,
-    search: tagSearchQuery.value,
     searchMode: intentSearchMode.value,
   });
 };
@@ -1320,20 +1309,15 @@ const syncListStateToRoute = () => {
   const nextQuery = buildListQuery();
   const currentPageQuery =
     typeof route.query.page === "string" ? route.query.page : "";
-  const currentSearchQuery =
-    typeof route.query.search === "string" ? route.query.search : "";
   const currentSearchModeQuery =
     typeof route.query.searchMode === "string" ? route.query.searchMode : "";
   const nextPageQuery =
     typeof nextQuery.page === "string" ? nextQuery.page : "";
-  const nextSearchQuery =
-    typeof nextQuery.search === "string" ? nextQuery.search : "";
   const nextSearchModeQuery =
     typeof nextQuery.searchMode === "string" ? nextQuery.searchMode : "";
 
   if (
     currentPageQuery === nextPageQuery &&
-    currentSearchQuery === nextSearchQuery &&
     currentSearchModeQuery === nextSearchModeQuery
   ) {
     return;
@@ -1405,14 +1389,9 @@ useClickOutside([], (event) => {
 // openTagModal: Function handling page workflow.
 function openTagModal(dbName, tagName = null, options = {}) {
   const jumpPattern = String(options?.jumpPattern ?? "").trim();
-  const searchText = String(options?.searchText ?? "").trim();
   const query = {
     ...buildListQuery(),
   };
-
-  if (searchText) {
-    query.search = searchText;
-  }
 
   if (jumpPattern) {
     query.jumpPattern = jumpPattern;
@@ -1482,6 +1461,13 @@ async function handleDeleteTag(tagName) {
 const goBack = () => {
   router.push({ name: "data" });
 };
+
+onBeforeRouteLeave(() => {
+  // Keep DataList search temporary; do not carry it to next navigation.
+  tagSearchQuery.value = "";
+  closeIntentSearchSuggestions();
+  persistListState();
+});
 </script>
 
 <style scoped src="../styles/DataList.css"></style>

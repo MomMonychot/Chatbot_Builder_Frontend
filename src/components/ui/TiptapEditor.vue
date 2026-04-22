@@ -1,6 +1,6 @@
 <template>
   <div
-    class="mt-2.5 w-full overflow-hidden rounded-md border border-slate-300 bg-white transition-[border-color,box-shadow] duration-150"
+    class="mt-2.5 w-full overflow-visible rounded-md border border-slate-300 bg-white transition-[border-color,box-shadow] duration-150"
     :class="{
       'border-green-800 shadow-[0_0_0_2px_rgba(22,101,52,0.2)]': isFocused,
     }"
@@ -72,7 +72,7 @@
           :class="{ 'bg-slate-200 text-slate-900': isHeadingMenuOpen }"
           aria-haspopup="true"
           :aria-expanded="isHeadingMenuOpen"
-          :aria-label="t('editor.textFormatting')"
+          aria-label="Text formatting"
         >
           <span>{{ headingLabel }}</span>
           <AppIcon name="mdi-chevron-down" />
@@ -91,7 +91,7 @@
                 currentHeadingLevel === 'paragraph',
             }"
           >
-            {{ t("editor.paragraph") }}
+            {{ EDITOR_HEADING_LABELS.paragraph }}
           </button>
           <button
             type="button"
@@ -101,7 +101,7 @@
               'bg-emerald-100 text-emerald-800': currentHeadingLevel === '1',
             }"
           >
-            {{ t("editor.heading1") }}
+            {{ EDITOR_HEADING_LABELS.h1 }}
           </button>
           <button
             type="button"
@@ -111,7 +111,7 @@
               'bg-emerald-100 text-emerald-800': currentHeadingLevel === '2',
             }"
           >
-            {{ t("editor.heading2") }}
+            {{ EDITOR_HEADING_LABELS.h2 }}
           </button>
           <button
             type="button"
@@ -121,7 +121,7 @@
               'bg-emerald-100 text-emerald-800': currentHeadingLevel === '3',
             }"
           >
-            {{ t("editor.heading3") }}
+            {{ EDITOR_HEADING_LABELS.h3 }}
           </button>
         </div>
       </div>
@@ -326,6 +326,12 @@ const isHeadingMenuOpen = ref(false);
 const toolbarIconButtonClass =
   "inline-flex h-7 w-7 items-center justify-center rounded border-none bg-transparent text-base text-slate-600 transition-all duration-150 ease-in-out hover:bg-slate-200 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50";
 const toolbarIconButtonActiveClass = "bg-emerald-100 text-emerald-800";
+const EDITOR_HEADING_LABELS = Object.freeze({
+  paragraph: "Paragraph",
+  h1: "Heading 1",
+  h2: "Heading 2",
+  h3: "Heading 3",
+});
 
 const toggleHeadingMenu = () => {
   isHeadingMenuOpen.value = !isHeadingMenuOpen.value;
@@ -403,10 +409,10 @@ const currentHeadingLevel = computed(() => {
 
 const headingLabel = computed(() => {
   const val = currentHeadingLevel.value;
-  if (val === "1") return t("editor.heading1");
-  if (val === "2") return t("editor.heading2");
-  if (val === "3") return t("editor.heading3");
-  return t("editor.paragraph");
+  if (val === "1") return EDITOR_HEADING_LABELS.h1;
+  if (val === "2") return EDITOR_HEADING_LABELS.h2;
+  if (val === "3") return EDITOR_HEADING_LABELS.h3;
+  return EDITOR_HEADING_LABELS.paragraph;
 });
 
 // custom function for applying heading on text

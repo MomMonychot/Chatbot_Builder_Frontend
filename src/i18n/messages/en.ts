@@ -320,7 +320,7 @@ export default {
     question: "Question {number}",
     questionPlaceholder: "Enter a user question or phrase",
     addQuestion: "+ Add Question",
-    responses: "Responses",
+    responses: "Answers",
     responseType: "Response Type",
     static: "Static",
     dynamic: "Dynamic",

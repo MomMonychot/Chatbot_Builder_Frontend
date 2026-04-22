@@ -240,6 +240,87 @@ const buildAddressMapCard = (address, sourceUrl = "") => {
   };
 };
 
+// buildPersistedMapCard: Reuse already-resolved map payload (embed/open URLs + optional coordinates).
+const buildPersistedMapCard = (rawMap) => {
+  if (!rawMap || typeof rawMap !== "object") {
+    return null;
+  }
+
+  const lat =
+    toFiniteNumber(rawMap.lat) ??
+    toFiniteNumber(rawMap.latitude) ??
+    toFiniteNumber(rawMap.y);
+  const lng =
+    toFiniteNumber(rawMap.lng) ??
+    toFiniteNumber(rawMap.lon) ??
+    toFiniteNumber(rawMap.long) ??
+    toFiniteNumber(rawMap.longitude) ??
+    toFiniteNumber(rawMap.x);
+
+  const embedUrl = toSafeHttpUrl(
+    rawMap.embedUrl ??
+      rawMap.embed_url ??
+      rawMap.embed ??
+      rawMap.iframeUrl ??
+      rawMap.iframe_url ??
+      rawMap.embedLink ??
+      rawMap.embed_link ??
+      ""
+  );
+
+  const openUrl = toSafeHttpUrl(
+    rawMap.openUrl ??
+      rawMap.open_url ??
+      rawMap.open ??
+      rawMap.url ??
+      rawMap.href ??
+      rawMap.map_url ??
+      rawMap.mapUrl ??
+      rawMap.map_link ??
+      rawMap.mapLink ??
+      rawMap.maps_url ??
+      rawMap.mapsUrl ??
+      rawMap.location_url ??
+      rawMap.locationUrl ??
+      rawMap.google_map_url ??
+      rawMap.googleMapUrl ??
+      rawMap.link ??
+      ""
+  );
+
+  const label = String(rawMap.label ?? rawMap.title ?? "").trim();
+
+  if (isUsableCoordinatePair(lat, lng)) {
+    const mapCard = buildMapCard(lat, lng, openUrl || "");
+    if (!mapCard) {
+      return null;
+    }
+    if (embedUrl) {
+      mapCard.embedUrl = embedUrl;
+    }
+    if (openUrl) {
+      mapCard.openUrl = openUrl;
+    }
+    if (label) {
+      mapCard.label = label;
+    }
+    return mapCard;
+  }
+
+  if (embedUrl || openUrl) {
+    const preferredOpenUrl = openUrl || embedUrl;
+    return {
+      lat: null,
+      lng: null,
+      label: label || deriveMapLabelFromUrl(preferredOpenUrl),
+      embedUrl,
+      openUrl: preferredOpenUrl,
+    };
+  }
+
+  return null;
+};
+
 // deriveMapLabelFromUrl: Build readable label from provider URL/query/path.
 const deriveMapLabelFromUrl = (rawUrl) => {
   const href = toSafeHttpUrl(rawUrl);
@@ -632,6 +713,11 @@ export const extractMapDataFromPayload = (rawPayload, fallbackText = "") => {
   }
 
   if (mapLike && typeof mapLike === "object") {
+    const persistedMapCard = buildPersistedMapCard(mapLike);
+    if (persistedMapCard) {
+      return persistedMapCard;
+    }
+
     const lat =
       toFiniteNumber(mapLike.lat) ??
       toFiniteNumber(mapLike.latitude) ??
