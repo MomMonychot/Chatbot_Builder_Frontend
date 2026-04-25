@@ -1,8 +1,8 @@
 export default {
   app: {
     brand: {
-      full: "Fintech Center of the General Secretariat of FSA",
-      mobile: "FinTech of FSA",
+      full: "FinTech for FSA",
+      mobile: "FinTech for FSA",
     },
   },
   common: {
@@ -22,6 +22,7 @@ export default {
     export: "Export",
     exporting: "Exporting...",
     goBack: "Go back",
+    hideHeader: "Hide header",
     import: "Import",
     importing: "Importing...",
     information: "Information",
@@ -39,6 +40,7 @@ export default {
     search: "Search",
     select: "Select",
     selectOption: "Select option",
+    showHeader: "Show header",
     update: "Update",
   },
   navigation: {
@@ -46,6 +48,12 @@ export default {
     data: "Data",
     training: "Training",
     chat: "Chat",
+    settings: "Setting",
+    language: "Language",
+    english: "English",
+    khmer: "Khmer",
+    expandSidebar: "Expand sidebar",
+    collapseSidebar: "Collapse sidebar",
     switchToEnglish: "Switch language to English",
     switchToKhmer: "Switch language to Khmer",
   },

@@ -6,10 +6,11 @@
         <div class="content-wrapper">
           <div class="data-list-page">
             <AppPageHeader
-              container-class="app-page-header datalist-page-header"
+              container-class="app-page-header app-page-header--title-centered datalist-page-header"
               left-class="app-page-header-left datalist-page-header-left"
               right-class="app-page-header-right datalist-top-actions-right datalist-page-header-right"
-              title-class="app-page-title datalist-page-title"
+              title-class="app-page-title app-page-title--centered datalist-page-title"
+              line-collapse-storage-key="dataListPageHeaderLineCollapsed"
               :title="dbDetail.name"
               :title-tooltip="dbDetail.name"
               :show-info="false"

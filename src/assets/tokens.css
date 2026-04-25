@@ -1,15 +1,7 @@
 :root {
   --app-font-family-en: "NotoSans_Regular", "mef1", "Arial", sans-serif;
-  --app-font-family-km:
-    "Khmer OS Siemreap",
-    "Khmer OS Siem Reap",
-    "Khmer OS Battambang",
-    "Battambang",
-    "Noto Sans Khmer",
-    "NotoSans_Regular",
-    "mef1",
-    "Arial",
-    sans-serif;
+  --app-font-family-km: "Khmer OS Siemreap", sans-serif;
+  --app-font-family-km-brand: "Khmer OS Moul", "Khmer OS Siemreap", serif;
   --app-font-family: var(--app-font-family-en);
 
   --shell-bg-start: rgb(22, 101, 52);
@@ -28,18 +20,58 @@
 
   --border-default: #d1d5db;
   --radius-md: 0.75rem;
-  --radius-sm: 0.375rem;
+  --radius-sm: 0.625rem;
+
+  --app-page-header-min-height: 80px;
+  --app-page-header-pad-top: 10px;
+  --app-page-header-pad-bottom: 10px;
+  --app-page-title-font-size: 2rem;
+  --app-page-title-line-height: 1.32;
+  --app-page-title-pad-top: 0;
+  --app-page-title-pad-bottom: 0;
+  --app-page-title-box-height: 56px;
+
+  --app-stage-pad-top: 0;
+  --app-stage-pad-x: 16px;
+  --app-stage-pad-bottom: 0;
+
+  --app-control-height: 42px;
+  --app-control-font-size: 0.95rem;
+  --app-control-line-height: 1.35;
+  --app-button-pad-x: 1rem;
+  --app-control-radius: 10px;
+  --app-control-gap: 0.75rem;
+  --app-search-radius: 18px;
+  --app-search-button-size: 34px;
+  --app-search-button-radius: 11px;
+
+  --app-text-xs: 0.75rem;
+  --app-text-sm: 0.875rem;
+  --app-text-base: 1rem;
+  --app-text-lg: 1.125rem;
+  --app-text-xl: 1.25rem;
+  --app-section-title-font-size: 1.125rem;
+  --app-section-title-line-height: 1.4;
+  --app-subsection-title-font-size: 1rem;
+  --app-subsection-title-line-height: 1.4;
+
+  --app-block-gap: 14px;
+  --app-section-gap: 16px;
+  --app-field-gap: 10px;
+  --app-card-padding: 1.25rem;
+  --app-card-radius: 12px;
+  --app-copy-line-height: 1.5;
 
   --shadow-sm: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 
   --dropdown-border: rgba(0, 0, 0, 0.15);
-  --dropdown-radius: 0.5rem;
+  --dropdown-radius: 0.75rem;
   --dropdown-bg: #ffffff;
-  --dropdown-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.175);
-  --dropdown-padding: 0.5rem 0;
-  --dropdown-item-radius: 0;
+  --dropdown-shadow: 0 14px 28px rgba(15, 23, 42, 0.14);
+  --dropdown-padding: 0.375rem;
+  --dropdown-item-radius: 0.5rem;
   --dropdown-item-padding: 0.45rem 1rem;
-  --dropdown-item-hover-bg: #e9ecef;
+  --dropdown-item-hover-bg: #f6f8fb;
   --dropdown-item-hover-text: #212529;
   --dropdown-check-color: #198754;
   --dropdown-z-index: 360;

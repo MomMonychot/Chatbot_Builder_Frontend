@@ -1,8 +1,8 @@
 export default {
   app: {
     brand: {
-      full: "មជ្ឈមណ្ឌលបច្ចេកវិទ្យា​ហិរញ្ញវត្ថុ​នៃអគ្គលេខាធិការដ្ឋាន អ.ស.ហ.",
-      mobile: "មជ្ឈមណ្ឌលបច្ចេកវិទ្យា​ហិរញ្ញវត្ថុ​នៃ អ.ស.ហ.",
+      full: "FinTech for FSA",
+      mobile: "FinTech for FSA",
     },
   },
   common: {
@@ -22,6 +22,7 @@ export default {
     export: "ទាញយក",
     exporting: "កំពុងទាញយក...",
     goBack: "ត្រឡប់ក្រោយ",
+    hideHeader: "លាក់ក្បាលទំព័រ",
     import: "បញ្ចូល",
     importing: "កំពុងបញ្ចូល...",
     information: "ព័ត៌មាន",
@@ -39,6 +40,7 @@ export default {
     search: "ស្វែងរក",
     select: "ជ្រើសរើស",
     selectOption: "ជ្រើសរើសជម្រើស",
+    showHeader: "បង្ហាញក្បាលទំព័រ",
     update: "កែប្រែ",
   },
   navigation: {
@@ -46,6 +48,12 @@ export default {
     data: "ទិន្នន័យ",
     training: "បណ្តុះបណ្តាល",
     chat: "ជជែក",
+    settings: "ការកំណត់",
+    language: "ភាសា",
+    english: "English",
+    khmer: "ខ្មែរ",
+    expandSidebar: "បើករបារចំហៀង",
+    collapseSidebar: "បិទរបារចំហៀង",
     switchToEnglish: "ប្ដូរភាសាទៅ English",
     switchToKhmer: "ប្ដូរភាសាទៅខ្មែរ",
   },

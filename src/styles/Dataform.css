@@ -19,7 +19,7 @@
 .dataform-pattern-search-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--app-control-gap);
 }
 
 .dataform-pattern-search-controls {
@@ -28,9 +28,9 @@
   align-items: center;
   gap: 0;
   width: 100%;
-  min-height: 42px;
+  min-height: var(--app-control-height);
   border: none;
-  border-radius: 18px;
+  border-radius: var(--app-search-radius);
   background: #ffffff;
   box-shadow: none;
   padding: 2px 3px;
@@ -53,7 +53,7 @@
   width: 100%;
   border: none;
   border-radius: 0;
-  min-height: 34px;
+  min-height: calc(var(--app-control-height) - 8px);
   background: transparent;
   box-shadow: none;
   padding: 0 0 0 12px;
@@ -61,13 +61,13 @@
 }
 
 .dataform-pattern-search-controls :deep(.header-search-input) {
-  font-size: clamp(0.86rem, calc(0.78rem + 0.22vw), 0.96rem);
+  font-size: var(--app-control-font-size);
 }
 
 .dataform-pattern-search-controls :deep(.header-search-action) {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: var(--app-search-button-size);
+  height: var(--app-search-button-size);
+  border-radius: var(--app-search-button-radius);
   background: transparent;
   color: #166534;
 }
@@ -84,9 +84,9 @@
 }
 
 .question-preset-sort-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: var(--app-control-height);
+  height: var(--app-control-height);
+  border-radius: var(--app-control-radius);
   border: 1px solid #c4cfdf;
   background: #ffffff;
   color: #334155;
@@ -144,14 +144,14 @@
   width: min(320px, calc(100vw - 40px));
   background: #ffffff;
   border: 1px solid #d1d5db;
-  border-radius: 10px;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--dropdown-shadow);
   padding: 10px 12px;
 }
 
 .question-preset-help-wrap .search-help-title {
   margin: 0 0 8px;
-  font-size: 0.9rem;
+  font-size: var(--app-text-sm);
   font-weight: 700;
   color: #0f172a;
 }
@@ -164,8 +164,8 @@
 }
 
 .question-preset-help-wrap .search-help-popover li {
-  font-size: 0.82rem;
-  line-height: 1.3;
+  font-size: var(--app-text-xs);
+  line-height: 1.35;
   color: #334155;
   text-align: left;
 }
@@ -212,9 +212,9 @@
   background: transparent;
   color: var(--dropdown-item-hover-text);
   padding: var(--dropdown-item-padding);
-  font-size: 0.9rem;
+  font-size: var(--app-control-font-size);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: var(--app-control-line-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -232,10 +232,13 @@
 }
 
 .question-preset-sort-option:hover,
-.question-preset-sort-option:focus-visible,
-.question-preset-sort-option.active {
+.question-preset-sort-option:focus-visible {
   background: var(--dropdown-item-hover-bg);
   outline: none;
+}
+
+.question-preset-sort-option.active {
+  background: transparent;
 }
 
 .dataform-pattern-search-popup {
@@ -245,9 +248,9 @@
   right: 0;
   z-index: 180;
   border: 1px solid #d1d5db;
-  border-radius: 12px;
+  border-radius: var(--app-card-radius);
   background: #ffffff;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+  box-shadow: var(--dropdown-shadow);
   max-height: min(380px, 48vh);
   overflow-y: auto;
   padding: 6px;
@@ -256,7 +259,7 @@
 .dataform-pattern-search-popup-item {
   width: 100%;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--dropdown-item-radius);
   background: transparent;
   text-align: left;
   display: grid;
@@ -274,22 +277,23 @@
 }
 
 .dataform-pattern-search-popup-primary {
-  font-size: 0.91rem;
-  line-height: 1.3;
+  font-size: var(--app-control-font-size);
+  line-height: var(--app-control-line-height);
   font-weight: 600;
   color: #0f172a;
   word-break: break-word;
 }
 
 .dataform-pattern-search-popup-secondary {
-  font-size: 0.78rem;
-  line-height: 1.3;
+  font-size: var(--app-text-xs);
+  line-height: 1.35;
   color: #64748b;
 }
 
 .dataform-pattern-search-popup-state {
   padding: 10px 12px;
-  font-size: 0.84rem;
+  font-size: var(--app-text-sm);
+  line-height: 1.35;
   color: #64748b;
 }
 
@@ -310,20 +314,20 @@
   text-align: center;
   color: #334155;
   background: #f9fafb;
-  border-radius: 8px;
+  border-radius: var(--app-card-radius);
   border: 1px dashed #d1d5db;
 }
 
 .feature-stage {
   background: var(--panel);
-  border-radius: 14px;
-  padding: 8px 16px 16px;
-  box-shadow: 0 10px 26px rgba(17, 48, 30, 0.12);
+  border-radius: 0;
+  padding: var(--app-stage-pad-top) var(--app-stage-pad-x) var(--app-stage-pad-bottom);
+  box-shadow: none;
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .main-container {
@@ -334,7 +338,7 @@
   padding: 0;
   background: transparent;
   box-sizing: border-box;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .content-wrapper {
@@ -378,12 +382,8 @@
 }
 
 :deep(.dataform-page-title) {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  justify-content: center;
-  text-align: center;
-  max-width: min(56vw, 820px);
+  max-width: min(70vw, 980px);
+  overflow: visible;
 }
 
 .full-width-header {
@@ -394,12 +394,12 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 14px;
+  gap: var(--app-control-gap);
+  margin-bottom: var(--app-block-gap);
   position: sticky;
   top: 0;
   z-index: 1000;
-  padding: 4px 0 14px 14px;
+  padding: 4px 0 var(--app-block-gap);
   background: var(--panel);
   border-bottom: 1px solid #e5e7eb;
   overflow: visible;
@@ -408,7 +408,7 @@
 .dataform-top-actions-right {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--app-control-gap);
   justify-self: end;
   position: relative;
   z-index: 2;
@@ -417,23 +417,23 @@
 .dataform-top-actions-left {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--app-control-gap);
   position: relative;
   z-index: 2;
 }
 
 .dataform-search-jump-btn {
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
-  border-radius: 20px;
+  width: var(--app-control-height);
+  min-width: var(--app-control-height);
+  height: var(--app-control-height);
+  border-radius: var(--app-control-radius);
   border: 1px solid #d1d5db;
   background: #ffffff;
   color: #166534;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: none;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -441,7 +441,6 @@
 .dataform-search-jump-btn:hover,
 .dataform-search-jump-btn:focus-visible {
   background: #f9fafb;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   border-color: #10b981;
   outline: none;
 }
@@ -458,19 +457,26 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: clamp(2rem, 2.2vw, 2.75rem);
-  line-height: 1.1;
+  font-size: var(--app-page-title-font-size);
+  line-height: var(--app-page-title-line-height);
+  padding-top: var(--app-page-title-pad-top);
+  padding-bottom: var(--app-page-title-pad-bottom);
+  padding-inline: 10px;
+  min-height: calc(var(--app-page-title-font-size) * var(--app-page-title-line-height));
   z-index: 1;
+  max-width: min(74vw, 1080px);
+  overflow: visible;
 }
 
 .dataform-top-actions .back-btn,
 .dataform-header-action-button {
-  min-height: 42px;
-  padding: 8px 16px;
-  border-radius: 20px;
+  min-height: var(--app-control-height);
+  padding: 0 var(--app-button-pad-x);
+  border-radius: var(--app-control-radius);
   border: 1px solid #d1d5db;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--app-control-font-size);
+  font-weight: 400;
+  line-height: var(--app-control-line-height);
   cursor: pointer;
   background: #ffffff;
   color: #374151;
@@ -478,7 +484,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: none;
   transition: all 0.2s ease;
   margin: 0;
 }
@@ -493,7 +499,6 @@
 .dataform-top-actions .back-btn:hover,
 .dataform-header-action-button:hover {
   background: #f9fafb;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   border-color: #10b981;
 }
 
@@ -524,10 +529,10 @@
   margin: 0 20px 0 0;
 }
 
-.page-header {
-  margin-bottom: 1.5rem;
+.data-form-page .page-header {
+  margin-bottom: var(--app-block-gap);
   border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 1rem;
+  padding-bottom: var(--app-block-gap);
 }
 
 .form-group:last-child {
@@ -545,12 +550,13 @@
   width: 100%;
   padding: 0.625rem 0.75rem;
   border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  font-size: 1rem;
+  border-radius: var(--app-control-radius);
+  font-size: var(--app-text-base);
   box-sizing: border-box;
   background-color: #ffffff;
   color: #1f2937;
   font-family: inherit;
+  line-height: var(--app-copy-line-height);
 }
 
 .question-item textarea,
@@ -594,19 +600,20 @@
 }
 
 .page-footer-actions {
-  margin-top: 1.5rem;
+  margin-top: var(--app-section-gap);
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
+  gap: var(--app-control-gap);
 }
 
 /* --- Dynamic Lists (Questions, Answers, Keys) --- */
 .dynamic-list-section h3,
 .response-group-body h3 {
   margin-top: 0;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--app-field-gap);
   color: #374151;
-  font-size: 1.1rem;
+  font-size: var(--app-subsection-title-font-size);
+  line-height: var(--app-subsection-title-line-height);
 }
 
 .key-presets {
@@ -614,19 +621,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--app-field-gap);
 }
 
 .key-presets-toolbar {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
+  gap: var(--app-control-gap);
+  margin-bottom: var(--app-field-gap);
 }
 
 .key-presets-label {
-  font-size: 0.82rem;
+  font-size: var(--app-text-sm);
   color: #334155;
   font-weight: 600;
 }
@@ -657,7 +664,7 @@
 }
 
 .preset-toggle-label {
-  font-size: 0.9rem;
+  font-size: var(--app-text-sm);
   color: #334155;
   font-weight: 500;
 }
@@ -673,8 +680,8 @@
   color: #111827;
   border-radius: 999px;
   padding: 0.2rem 0.62rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--app-text-xs);
+  font-weight: 400;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -695,8 +702,8 @@
 .answer-item {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: var(--app-field-gap);
+  margin-bottom: var(--app-field-gap);
 }
 
 .question-item textarea,
@@ -739,10 +746,12 @@
   background-color: #f3f4f6;
   color: #166534;
   border: 1px solid #e5e7eb;
-  border-radius: 0.375rem;
-  padding: 0.5rem 1rem;
+  border-radius: var(--app-control-radius);
+  min-height: var(--app-control-height);
+  padding: 0 1rem;
   cursor: pointer;
-  font-weight: 500;
+  font-size: var(--app-control-font-size);
+  font-weight: 400;
   transition: background-color 0.15s ease;
   margin-top: 0.25rem;
 }
@@ -755,13 +764,14 @@
 .toggle-switch-container {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--app-control-gap);
 }
 
 .toggle-switch-container span {
   font-weight: 500;
   color: #374151;
-  font-size: 17px;
+  font-size: var(--app-control-font-size);
+  line-height: var(--app-control-line-height);
 }
 
 .toggle-switch {
@@ -786,7 +796,7 @@
   bottom: 0;
   background-color: #ccc;
   transition: 0.4s;
-  border-radius: 20px;
+  border-radius: 999px;
 }
 
 .slider:before {
@@ -813,13 +823,13 @@ input:checked+.slider:before {
 .response-groups-container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  margin-top: 1.5rem;
+  gap: var(--app-section-gap);
+  margin-top: var(--app-section-gap);
 }
 
 .response-group-card {
   border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
+  border-radius: var(--app-card-radius);
   background-color: #fff;
   position: relative;
   overflow: visible;
@@ -829,7 +839,7 @@ input:checked+.slider:before {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
   border-bottom: 1px solid #e5e7eb;
   background-color: #f9fafb;
   cursor: pointer;
@@ -837,7 +847,8 @@ input:checked+.slider:before {
 
 .response-group-header h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--app-section-title-font-size);
+  line-height: var(--app-section-title-line-height);
   color: #1f2937;
   font-weight: 600;
 }
@@ -853,10 +864,10 @@ input:checked+.slider:before {
 }
 
 .response-group-body {
-  padding: 1.5rem;
+  padding: var(--app-card-padding);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
+  gap: var(--app-section-gap);
   overflow: visible;
 }
 
@@ -868,25 +879,27 @@ input:checked+.slider:before {
   align-items: center;
   cursor: pointer;
   user-select: none;
-  padding-bottom: 0.5rem;
+  padding-bottom: var(--app-field-gap);
 }
 
 .section-header .title,
 .response-group-header h3 {
   margin: 0;
+  font-size: var(--app-section-title-font-size);
+  line-height: var(--app-section-title-line-height);
 }
 
 .responses-section-header .responses-title {
   width: 100%;
   text-align: center;
   padding: 14px 0;
-  font-size: clamp(1.3rem, calc(1.11rem + 0.52vw), 1.53rem);
+  font-size: var(--app-section-title-font-size);
+  line-height: var(--app-section-title-line-height);
   font-weight: 700;
 }
 
-html[lang="km"] .data-form-page .section-header .title:not(.responses-title) {
-  font-size: 65%;
-  line-height: 1.35;
+html:is([lang="km"], [lang^="km-"]) .data-form-page .section-header .title:not(.responses-title) {
+  line-height: var(--app-section-title-line-height);
 }
 
 .section-container.collapsed .section-content,
@@ -918,7 +931,7 @@ html[lang="km"] .data-form-page .section-header .title:not(.responses-title) {
 
 .label {
   display: block;
-  margin: 16px 0 8px;
+  margin: var(--app-section-gap) 0 var(--app-field-gap);
 }
 
 .section-content .label:first-of-type {
@@ -932,7 +945,7 @@ html[lang="km"] .data-form-page .section-header .title:not(.responses-title) {
 
 #questions-list h4,
 #answers-list h4 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--app-field-gap);
   line-height: 1.35;
 }
 
@@ -961,7 +974,7 @@ html[lang="km"] .data-form-page .section-header .title:not(.responses-title) {
     transform: none;
     width: 100%;
     white-space: normal;
-    font-size: clamp(1.65rem, 6vw, 2.15rem);
+    font-size: var(--app-page-title-font-size);
     justify-content: flex-start;
   }
 

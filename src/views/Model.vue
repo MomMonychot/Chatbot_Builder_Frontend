@@ -6,10 +6,11 @@
         <div class="content-wrapper">
           <div class="model-page">
             <AppPageHeader
-              container-class="app-page-header model-page-header"
+              container-class="app-page-header app-page-header--title-centered model-page-header"
               left-class="app-page-header-left model-top-actions-left model-page-header-left"
               right-class="app-page-header-right model-top-actions-right model-page-header-right"
-              title-class="app-page-title model-page-title"
+              title-class="app-page-title app-page-title--centered model-page-title"
+              line-collapse-storage-key="modelPageHeaderLineCollapsed"
               :title="modelPageTitle"
               :title-tooltip="modelPageTitle"
               :show-info="false"

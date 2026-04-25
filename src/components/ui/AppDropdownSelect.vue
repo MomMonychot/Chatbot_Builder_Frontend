@@ -84,6 +84,6 @@ const handleChange = (event) => {
 
 .app-dropdown-select-root :deep(.p-select-label) {
   font-size: 0.95rem;
-  font-weight: 500;
+  font-weight: 400;
 }
 </style>

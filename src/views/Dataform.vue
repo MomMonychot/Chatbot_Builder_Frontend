@@ -7,10 +7,11 @@
           <div class="data-form-page">
             <!-- Page Header -->
             <AppPageHeader
-              container-class="app-page-header dataform-page-header"
+              container-class="app-page-header app-page-header--title-centered dataform-page-header"
               left-class="app-page-header-left dataform-top-actions-left dataform-page-header-left"
               right-class="app-page-header-right dataform-top-actions-right dataform-page-header-right"
-              title-class="app-page-title dataform-page-title"
+              title-class="app-page-title app-page-title--centered dataform-page-title"
+              line-collapse-storage-key="dataFormPageHeaderLineCollapsed"
               :title="
                 isEditMode
                   ? t('dataFormPage.editTitle')

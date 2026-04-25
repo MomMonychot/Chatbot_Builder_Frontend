@@ -14,7 +14,8 @@
           ]"
           left-class="app-page-header-left"
           right-class="app-page-header-right"
-          title-class="app-page-title page-title-with-info"
+          title-class="app-page-title app-page-title--flush page-title-with-info"
+          line-collapse-storage-key="datasetPageHeaderLineCollapsed"
           :title="t('datasetPage.pageTitle')"
           :info-aria-label="t('page.information')"
           :info-title="t('datasetPage.pageTitle')"
@@ -226,7 +227,7 @@
                 @click="toggleHeaderControlsVisibility"
               >
                 <AppIcon
-                  :name="isHeaderControlsVisible ? 'mdi-menu-open' : 'mdi-menu'"
+                  :name="isHeaderControlsVisible ? 'chevron-right' : 'chevron-left'"
                 />
               </button>
             </div>
