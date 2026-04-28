@@ -10,7 +10,7 @@
               left-class="app-page-header-left model-top-actions-left model-page-header-left"
               right-class="app-page-header-right model-top-actions-right model-page-header-right"
               title-class="app-page-title app-page-title--centered model-page-title"
-              line-collapse-storage-key="modelPageHeaderLineCollapsed"
+              line-collapse-storage-key="appPageHeaderLineCollapsed"
               :title="modelPageTitle"
               :title-tooltip="modelPageTitle"
               :show-info="false"
@@ -29,10 +29,16 @@
               </div>
             </div>
             <div v-else>
+              <div v-if="model" class="page-segmented-tabs-wrap model-segmented-tabs-wrap">
+                <AppSegmentedTabs
+                  v-model="activeModelTab"
+                  :aria-label="t('modelPage.infoTitle')"
+                  :options="modelSectionTabs"
+                />
+              </div>
               <div class="model-detail-container" v-if="model">
-                <div class="detail-card">
+                <div v-show="activeModelTab === 'details'" class="detail-card">
                   <div class="model-details-header">
-                    <h3>{{ t("modelPage.modelDetails") }}:</h3>
                     <div class="model-header-actions">
                       <AppIconActionButton
                         icon="chat"
@@ -163,6 +169,21 @@
                         <div
                           v-if="
                             isObjectWithKeys(
+                              fullTrainingConfiguration.imbalance_config,
+                            )
+                          "
+                          class="config-card"
+                        >
+                          <p class="config-card-title">imbalance_config</p>
+                          <pre class="config-json">{{
+                            formatJson(
+                              fullTrainingConfiguration.imbalance_config,
+                            )
+                          }}</pre>
+                        </div>
+                        <div
+                          v-if="
+                            isObjectWithKeys(
                               fullTrainingConfiguration.oversampler_config,
                             )
                           "
@@ -172,6 +193,36 @@
                           <pre class="config-json">{{
                             formatJson(
                               fullTrainingConfiguration.oversampler_config,
+                            )
+                          }}</pre>
+                        </div>
+                        <div
+                          v-if="
+                            isObjectWithKeys(
+                              fullTrainingConfiguration.undersampler_config,
+                            )
+                          "
+                          class="config-card"
+                        >
+                          <p class="config-card-title">undersampler_config</p>
+                          <pre class="config-json">{{
+                            formatJson(
+                              fullTrainingConfiguration.undersampler_config,
+                            )
+                          }}</pre>
+                        </div>
+                        <div
+                          v-if="
+                            isObjectWithKeys(
+                              fullTrainingConfiguration.hybridsampler_config,
+                            )
+                          "
+                          class="config-card"
+                        >
+                          <p class="config-card-title">hybridsampler_config</p>
+                          <pre class="config-json">{{
+                            formatJson(
+                              fullTrainingConfiguration.hybridsampler_config,
                             )
                           }}</pre>
                         </div>
@@ -194,27 +245,9 @@
 
                 <div
                   v-if="performance"
+                  v-show="activeModelTab === 'dashboard'"
                   class="detail-card section-container"
-                  :class="{ collapsed: collapsedPerformanceSections.dashboard }"
                 >
-                  <div
-                    class="section-header performance-section-header"
-                    role="button"
-                    tabindex="0"
-                    @click="togglePerformanceSection('dashboard')"
-                    @keydown.enter.prevent="
-                      togglePerformanceSection('dashboard')
-                    "
-                    @keydown.space.prevent="
-                      togglePerformanceSection('dashboard')
-                    "
-                  >
-                    <h3>{{ t("modelPage.performanceDashboard") }}</h3>
-                    <span class="section-toggle-icon" aria-hidden="true">
-                      <AppIcon name="mdi-chevron-down" />
-                    </span>
-                  </div>
-
                   <div class="section-content performance-section-content">
                     <IntentMetricsCharts
                       :rows="performanceRows"
@@ -225,23 +258,9 @@
                 </div>
                 <div
                   v-if="performance"
+                  v-show="activeModelTab === 'matrix'"
                   class="detail-card section-container"
-                  :class="{ collapsed: collapsedPerformanceSections.matrix }"
                 >
-                  <div
-                    class="section-header performance-section-header"
-                    role="button"
-                    tabindex="0"
-                    @click="togglePerformanceSection('matrix')"
-                    @keydown.enter.prevent="togglePerformanceSection('matrix')"
-                    @keydown.space.prevent="togglePerformanceSection('matrix')"
-                  >
-                    <h3>{{ t("modelPage.performanceMatrix") }}</h3>
-                    <span class="section-toggle-icon" aria-hidden="true">
-                      <AppIcon name="mdi-chevron-down" />
-                    </span>
-                  </div>
-
                   <div class="section-content performance-section-content">
                     <p
                       v-if="accuracy !== null"
@@ -558,6 +577,7 @@ import { useI18n } from "vue-i18n";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
+import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import IntentMetricsCharts from "../components/model/IntentMetricsCharts.vue";
 import {
@@ -634,11 +654,7 @@ const isLoading = ref(true);
 const isConfigurationDetailsModalOpen = ref(false);
 // modelLoadError: Reactive state bound to template behavior.
 const modelLoadError = ref("");
-// collapsedPerformanceSections: Reactive state bound to template behavior.
-const collapsedPerformanceSections = ref({
-  dashboard: false,
-  matrix: false,
-});
+const activeModelTab = ref("details");
 // performanceSearchQuery: Reactive state bound to template behavior.
 const performanceSearchQuery = ref("");
 // performanceSortKey: Reactive state bound to template behavior.
@@ -697,6 +713,27 @@ const modelPageTitle = computed(() => {
     return `${getModelTypeLabel(model.value.model_type)} ${model.value.model_id}`;
   }
   return t("modelPage.detailsTitle");
+});
+
+const modelSectionTabs = computed(() => {
+  const options = [
+    { value: "details", label: t("modelPage.modelDetails") },
+  ];
+
+  if (performance.value) {
+    options.push(
+      { value: "dashboard", label: t("modelPage.performanceDashboard") },
+      { value: "matrix", label: t("modelPage.performanceMatrix") },
+    );
+  }
+
+  return options;
+});
+
+watch(performance, (value) => {
+  if (!value && activeModelTab.value !== "details") {
+    activeModelTab.value = "details";
+  }
 });
 
 // Apply/normalize metrics from backend into chart/table-ready state.
@@ -1121,15 +1158,6 @@ function openConfigurationDetailsModal() {
 // closeConfigurationDetailsModal: Function handling page workflow.
 function closeConfigurationDetailsModal() {
   isConfigurationDetailsModalOpen.value = false;
-}
-
-// togglePerformanceSection: Function handling page workflow.
-function togglePerformanceSection(sectionName) {
-  if (!(sectionName in collapsedPerformanceSections.value)) {
-    return;
-  }
-  collapsedPerformanceSections.value[sectionName] =
-    !collapsedPerformanceSections.value[sectionName];
 }
 
 // togglePerformanceSortKeyMenu: Function handling page workflow.

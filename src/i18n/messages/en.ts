@@ -417,6 +417,10 @@ export default {
     hideTrainingInfo: "Hide training information",
     startTrainingAria: "Start new model training",
     jobsAria: "Training jobs",
+    segmentedTabs: {
+      configuration: "Training Configuration",
+      info: "Training Information",
+    },
     modelOptions: {
       sgd: "Linear baseline for fast intent classification on TF-IDF features.",
       svm: "Margin-based classifier that is strong on sparse text features.",
@@ -599,6 +603,10 @@ export default {
   training: {
     startNewTraining: "Start New Training",
     startTraining: "Start Training",
+    segmentedTabs: {
+      selection: "Training Selection",
+      advanced: "Advanced Configuration",
+    },
     startTrainingHelp: "Start training",
     startTrainingHelpLines: [
       "Select model type and dataset.",

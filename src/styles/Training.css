@@ -54,9 +54,13 @@
   overflow-x: hidden;
 }
 
+.training-segmented-tabs-wrap {
+  margin-top: 2px;
+}
+
 .training-jobs-section {
   margin: 0 0 var(--app-section-gap);
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   background: #ffffff;
   overflow: hidden;
@@ -64,6 +68,11 @@
 
 .training-create-page-section {
   margin: 0 0 var(--app-section-gap);
+}
+
+.training-segmented-tabs-wrap + .training-create-page-section .modal-content-page {
+  border-top-left-radius: 0;
+  border-top-right-radius: var(--app-card-radius);
 }
 
 .training-jobs-head {
@@ -987,13 +996,13 @@
   max-width: none;
   margin: 0;
   padding: 1.1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: 10px;
   box-shadow: none;
 }
 
 .modal-content {
-  background-color: white;
+  background-color: #f3f7f4;
   border-radius: var(--app-card-radius);
   padding: calc(var(--app-card-padding) + 0.25rem) calc(var(--app-card-padding) + 0.75rem);
   width: 100%;
@@ -1284,6 +1293,10 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
   background: #f9fafb;
 }
 
+.advanced-config-toggle.as-page-link {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .advanced-config-toggle.open {
   border-color: #166534;
   background: #f0fdf4;
@@ -1333,11 +1346,23 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
   color: #166534;
 }
 
+.advanced-config-toggle.as-page-link .advanced-config-chevron {
+  transform: none;
+  color: #334155;
+}
+
 .hyperparameter-panel {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   background: #f9fafb;
   padding: 1rem;
+}
+
+.hyperparameter-page-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
 }
 
 .hyperparameter-title {

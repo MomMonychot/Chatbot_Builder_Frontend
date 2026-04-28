@@ -426,7 +426,7 @@ html:is([lang="km"], [lang^="km-"]) .sidebar-brand-title {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+    box-shadow: none;
     transition:
         border-color 0.15s ease,
         box-shadow 0.15s ease,
@@ -452,15 +452,13 @@ html:is([lang="km"], [lang^="km-"]) .sidebar-brand-title {
     background: #f8fafc;
     border-color: rgba(203, 213, 225, 0.98);
     color: #166534;
-    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+    box-shadow: none;
 }
 
 .app-page-header-line-toggle:focus-visible {
     outline: none;
     border-color: rgba(22, 101, 52, 0.28);
-    box-shadow:
-        0 6px 14px rgba(15, 23, 42, 0.14),
-        0 0 0 3px rgba(22, 101, 52, 0.12);
+    box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.12);
 }
 
 .app-page-header-line-zone {
@@ -478,6 +476,26 @@ html:is([lang="km"], [lang^="km-"]) .sidebar-brand-title {
     top: 0;
     height: 30px;
     transform: translateY(-50%);
+}
+
+.page-segmented-tabs-wrap {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    margin: 0 0 -1px;
+    /* position: relative; */
+    z-index: 2;
+}
+
+.page-segmented-tabs-wrap::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* height: 1px; */
+    background: #b9cec0;
+    z-index: 0;
 }
 
 @media (max-width: 980px) {
@@ -646,8 +664,8 @@ html:is([lang="km"], [lang^="km-"]) .page-header h1 {
 }
 
 .form-section {
-    background-color: #f9fafb;
-    border: 1px solid #e5e7eb;
+    background-color: #f3f7f4;
+    border: 1px solid #b9cec0;
     border-radius: var(--app-card-radius);
     padding: var(--app-card-padding);
 }

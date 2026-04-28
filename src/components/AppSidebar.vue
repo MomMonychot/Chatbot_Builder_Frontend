@@ -65,7 +65,12 @@
               ? 'sidebar-nav-button--collapsed-active'
               : '',
           ]"
-          @click="handleSelectItem(item.id)"
+          @pointerdown="suppressTooltip(`nav-${item.id}`)"
+          @mouseenter="handleTooltipEnter(`nav-${item.id}`)"
+          @mouseleave="handleTooltipLeave(`nav-${item.id}`)"
+          @focus="handleTooltipEnter(`nav-${item.id}`)"
+          @blur="handleTooltipBlur(`nav-${item.id}`)"
+          @click="handleSelectItem(item.id, $event)"
         >
           <span class="shrink-0 [&_.app-icon]:text-[1.38rem]">
             <AppIcon :name="resolveIconName(item)" size="lg" />
@@ -76,6 +81,7 @@
           <span
             v-if="navStore.sidebarCollapsed"
             class="sidebar-tooltip"
+            :class="isTooltipVisible(`nav-${item.id}`) ? 'is-visible' : ''"
             role="tooltip"
           >
             {{ item.label }}
@@ -103,7 +109,12 @@
             :aria-label="t('navigation.settings')"
             :aria-expanded="isSettingsOpen ? 'true' : 'false'"
             :aria-haspopup="'menu'"
-            @click="toggleSettingsMenu"
+            @pointerdown="suppressTooltip('settings')"
+            @mouseenter="handleTooltipEnter('settings')"
+            @mouseleave="handleTooltipLeave('settings')"
+            @focus="handleTooltipEnter('settings')"
+            @blur="handleTooltipBlur('settings')"
+            @click="toggleSettingsMenu($event)"
           >
             <AppIcon name="settings" />
             <span
@@ -115,6 +126,7 @@
             <span
               v-if="navStore.sidebarCollapsed"
               class="sidebar-tooltip sidebar-tooltip-bottom"
+              :class="isTooltipVisible('settings') ? 'is-visible' : ''"
               role="tooltip"
             >
               {{ t("navigation.settings") }}
@@ -169,13 +181,19 @@
               ? 'h-[34px] w-[34px] self-center border-0 bg-transparent p-0'
               : 'w-full rounded-[12px] border border-white bg-black/15 px-0 py-2 font-normal'
           "
-          @click="$emit('login')"
+          @pointerdown="suppressTooltip('login')"
+          @mouseenter="handleTooltipEnter('login')"
+          @mouseleave="handleTooltipLeave('login')"
+          @focus="handleTooltipEnter('login')"
+          @blur="handleTooltipBlur('login')"
+          @click="handleLoginClick($event)"
         >
           <AppIcon v-if="navStore.sidebarCollapsed" name="profile" />
           <span v-else>{{ resolvedLoginLabel }}</span>
           <span
             v-if="navStore.sidebarCollapsed"
             class="sidebar-tooltip sidebar-tooltip-bottom"
+            :class="isTooltipVisible('login') ? 'is-visible' : ''"
             role="tooltip"
           >
             {{ resolvedLoginLabel }}
@@ -234,6 +252,15 @@ const settingsMenuRef = ref(null);
 const isSettingsOpen = ref(false);
 const collapseToggleTop = ref(null);
 const isCollapseToggleVisible = ref(false);
+const visibleTooltipId = ref("");
+const tooltipHoldId = ref("");
+const suppressCollapsedTooltipsUntilLeave = ref(false);
+let tooltipTimer = null;
+const getGlobalCollapsedTooltipSuppressed = () =>
+  Boolean(globalThis.__appSidebarCollapsedTooltipSuppressed);
+const setGlobalCollapsedTooltipSuppressed = (value) => {
+  globalThis.__appSidebarCollapsedTooltipSuppressed = Boolean(value);
+};
 
 // defaultSidebarItems: Constant options/config data for this component.
 const defaultSidebarItems = [
@@ -289,8 +316,10 @@ const closeSettingsMenu = () => {
   isSettingsOpen.value = false;
 };
 
-const toggleSettingsMenu = () => {
+const toggleSettingsMenu = (event) => {
+  suppressTooltip("settings");
   isSettingsOpen.value = !isSettingsOpen.value;
+  event?.currentTarget?.blur?.();
 };
 
 const setLanguage = (locale) => {
@@ -319,8 +348,79 @@ const handleGlobalKeydown = (event) => {
   }
 };
 
+const clearTooltipTimer = () => {
+  if (tooltipTimer) {
+    clearTimeout(tooltipTimer);
+    tooltipTimer = null;
+  }
+};
+
+const isTooltipEligible = () => navStore.sidebarCollapsed && window.innerWidth > 768;
+
+const isTooltipVisible = (id) => visibleTooltipId.value === id;
+
+const handleTooltipEnter = (id) => {
+  if (
+    !isTooltipEligible() ||
+    tooltipHoldId.value === id ||
+    suppressCollapsedTooltipsUntilLeave.value ||
+    getGlobalCollapsedTooltipSuppressed()
+  ) {
+    return;
+  }
+  clearTooltipTimer();
+  visibleTooltipId.value = id;
+  tooltipTimer = window.setTimeout(() => {
+    if (visibleTooltipId.value === id) {
+      visibleTooltipId.value = "";
+    }
+  }, 2000);
+};
+
+const handleTooltipLeave = (id) => {
+  if (visibleTooltipId.value === id) {
+    visibleTooltipId.value = "";
+  }
+  if (tooltipHoldId.value === id) {
+    tooltipHoldId.value = "";
+  }
+  clearTooltipTimer();
+};
+
+const handleTooltipBlur = (id) => {
+  if (visibleTooltipId.value === id) {
+    visibleTooltipId.value = "";
+  }
+  clearTooltipTimer();
+};
+
+const suppressTooltip = (id) => {
+  tooltipHoldId.value = id;
+  suppressCollapsedTooltipsUntilLeave.value = true;
+  setGlobalCollapsedTooltipSuppressed(true);
+  if (visibleTooltipId.value === id) {
+    visibleTooltipId.value = "";
+  }
+  clearTooltipTimer();
+};
+
+const handleLoginClick = (event) => {
+  suppressTooltip("login");
+  event?.currentTarget?.blur?.();
+  emit("login");
+};
+
+const clearCollapsedTooltipSuppression = () => {
+  visibleTooltipId.value = "";
+  tooltipHoldId.value = "";
+  suppressCollapsedTooltipsUntilLeave.value = false;
+  setGlobalCollapsedTooltipSuppressed(false);
+  clearTooltipTimer();
+};
+
 const hideCollapseToggle = () => {
   isCollapseToggleVisible.value = false;
+  clearCollapsedTooltipSuppression();
 };
 
 const resetCollapseTogglePosition = () => {
@@ -357,9 +457,33 @@ const handleWindowResize = () => {
   resetCollapseTogglePosition();
 };
 
+const handleWindowPointerMove = (event) => {
+  if (!getGlobalCollapsedTooltipSuppressed()) {
+    return;
+  }
+  const shell = sidebarShellRef.value;
+  if (!shell) {
+    clearCollapsedTooltipSuppression();
+    return;
+  }
+  const rect = shell.getBoundingClientRect();
+  const isInsideSidebar =
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom;
+
+  if (!isInsideSidebar) {
+    clearCollapsedTooltipSuppression();
+  }
+};
+
 const handleCollapseToggleClick = (event) => {
   navStore.toggleSidebarCollapsed();
   isCollapseToggleVisible.value = false;
+  visibleTooltipId.value = "";
+  tooltipHoldId.value = "";
+  clearTooltipTimer();
   event.currentTarget?.blur?.();
 };
 
@@ -385,7 +509,9 @@ const currentSelectedItemId = computed(() => {
 });
 
 // handleSelectItem: Helper function used by this component.
-const handleSelectItem = (itemId) => {
+const handleSelectItem = (itemId, event) => {
+  suppressTooltip(`nav-${itemId}`);
+  event?.currentTarget?.blur?.();
   emit("navigate", itemId);
 
   const defaults = { data: "/dataset", training: "/train-model", chat: "/chat" };
@@ -433,11 +559,17 @@ watch(
   () => navStore.sidebarCollapsed,
   () => {
     closeSettingsMenu();
+    visibleTooltipId.value = "";
+    tooltipHoldId.value = "";
+    suppressCollapsedTooltipsUntilLeave.value = false;
+    setGlobalCollapsedTooltipSuppressed(false);
+    clearTooltipTimer();
   },
 );
 
 onMounted(() => {
   window.addEventListener("pointerdown", handleGlobalPointerDown);
+  window.addEventListener("pointermove", handleWindowPointerMove);
   window.addEventListener("keydown", handleGlobalKeydown);
   window.addEventListener("resize", handleWindowResize);
   nextTick(() => {
@@ -447,8 +579,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("pointerdown", handleGlobalPointerDown);
+  window.removeEventListener("pointermove", handleWindowPointerMove);
   window.removeEventListener("keydown", handleGlobalKeydown);
   window.removeEventListener("resize", handleWindowResize);
+  clearTooltipTimer();
 });
 </script>
 
@@ -766,12 +900,7 @@ onBeforeUnmount(() => {
   transform: translateY(-50%);
 }
 
-.sidebar-shell[data-collapsed="true"] .group\/item:hover .sidebar-tooltip,
-.sidebar-shell[data-collapsed="true"] .group\/item:focus-visible .sidebar-tooltip,
-.sidebar-shell[data-collapsed="true"] .sidebar-settings-button:hover .sidebar-tooltip,
-.sidebar-shell[data-collapsed="true"] .sidebar-settings-button:focus-visible .sidebar-tooltip,
-.sidebar-shell[data-collapsed="true"] .sidebar-login-button:hover .sidebar-tooltip,
-.sidebar-shell[data-collapsed="true"] .sidebar-login-button:focus-visible .sidebar-tooltip {
+.sidebar-tooltip.is-visible {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
 }

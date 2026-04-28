@@ -276,6 +276,15 @@ export const buildTrainingConfiguration = (rawModelValue) => {
     rootConfig.trainingConfig
   );
 
+  const imbalanceConfig = pickFirstObject(
+    modelValue.imbalance_config,
+    modelValue.imbalanceConfig,
+    modelParameters.imbalance_config,
+    modelParameters.imbalanceConfig,
+    rootConfig.imbalance_config,
+    rootConfig.imbalanceConfig
+  );
+
   const oversamplerConfig = pickFirstObject(
     modelValue.oversampler_config,
     modelValue.oversamplerConfig,
@@ -283,6 +292,24 @@ export const buildTrainingConfiguration = (rawModelValue) => {
     modelParameters.oversamplerConfig,
     rootConfig.oversampler_config,
     rootConfig.oversamplerConfig
+  );
+
+  const undersamplerConfig = pickFirstObject(
+    modelValue.undersampler_config,
+    modelValue.undersamplerConfig,
+    modelParameters.undersampler_config,
+    modelParameters.undersamplerConfig,
+    rootConfig.undersampler_config,
+    rootConfig.undersamplerConfig
+  );
+
+  const hybridsamplerConfig = pickFirstObject(
+    modelValue.hybridsampler_config,
+    modelValue.hybridsamplerConfig,
+    modelParameters.hybridsampler_config,
+    modelParameters.hybridsamplerConfig,
+    rootConfig.hybridsampler_config,
+    rootConfig.hybridsamplerConfig
   );
 
   const payload = {};
@@ -311,8 +338,17 @@ export const buildTrainingConfiguration = (rawModelValue) => {
   if (isObjectWithKeys(trainingConfig)) {
     payload.training_config = trainingConfig;
   }
+  if (isObjectWithKeys(imbalanceConfig)) {
+    payload.imbalance_config = imbalanceConfig;
+  }
   if (isObjectWithKeys(oversamplerConfig)) {
     payload.oversampler_config = oversamplerConfig;
+  }
+  if (isObjectWithKeys(undersamplerConfig)) {
+    payload.undersampler_config = undersamplerConfig;
+  }
+  if (isObjectWithKeys(hybridsamplerConfig)) {
+    payload.hybridsampler_config = hybridsamplerConfig;
   }
   if (modelValue.version) {
     payload.version = modelValue.version;
@@ -330,7 +366,10 @@ export const hasTrainingConfigurationSections = (config) => {
     isObjectWithKeys(source.data_config) ||
     isObjectWithKeys(source.model_config) ||
     isObjectWithKeys(source.training_config) ||
-    isObjectWithKeys(source.oversampler_config)
+    isObjectWithKeys(source.imbalance_config) ||
+    isObjectWithKeys(source.oversampler_config) ||
+    isObjectWithKeys(source.undersampler_config) ||
+    isObjectWithKeys(source.hybridsampler_config)
   );
 };
 

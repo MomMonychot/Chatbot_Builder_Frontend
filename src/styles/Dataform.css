@@ -3,13 +3,6 @@
  * Used by: src/views/Dataform.vue
  * Created for: Keep Dataform.vue focused on form logic and payload handling.
  */
-.title {
-  width: 100%;
-  text-align: left;
-  padding: 20px;
-  padding-left: 0;
-}
-
 .pattern-search-wrapper {
   position: relative;
   width: min(100%, 640px);
@@ -76,6 +69,11 @@
 .dataform-pattern-search-controls :deep(.header-search-action:focus-visible) {
   background: #ecfdf3;
   color: #15803d;
+}
+
+.dataform-segmented-tabs-wrap + form > .form-container > .form-section {
+  border-top-left-radius: 0;
+  margin-top: 0;
 }
 
 .question-preset-sort-menu {
@@ -362,6 +360,10 @@
 
 .data-form-page {
   min-height: 100%;
+}
+
+.dataform-segmented-tabs-wrap {
+  margin-top: 2px;
 }
 
 :deep(.dataform-page-header) {
@@ -882,20 +884,16 @@ input:checked+.slider:before {
   padding-bottom: var(--app-field-gap);
 }
 
+.section-header.section-header--static {
+  cursor: default;
+  user-select: auto;
+}
+
 .section-header .title,
 .response-group-header h3 {
   margin: 0;
   font-size: var(--app-section-title-font-size);
   line-height: var(--app-section-title-line-height);
-}
-
-.responses-section-header .responses-title {
-  width: 100%;
-  text-align: center;
-  padding: 14px 0;
-  font-size: var(--app-section-title-font-size);
-  line-height: var(--app-section-title-line-height);
-  font-weight: 700;
 }
 
 html:is([lang="km"], [lang^="km-"]) .data-form-page .section-header .title:not(.responses-title) {

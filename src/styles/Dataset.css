@@ -276,7 +276,7 @@
   left: 0;
   right: 0;
   z-index: 180;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   background: #ffffff;
   box-shadow: var(--dropdown-shadow);
@@ -446,7 +446,7 @@
   max-width: min(280px, calc(100vw - 24px));
   padding: 8px 10px;
   border-radius: 10px;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   background: #ffffff;
   color: #334155;
   font-size: var(--app-text-sm);
@@ -467,8 +467,8 @@
   width: 10px;
   height: 10px;
   background: #ffffff;
-  border-top: 1px solid #d1d5db;
-  border-left: 1px solid #d1d5db;
+  border-top: 1px solid #c9d7cf;
+  border-left: 1px solid #c9d7cf;
   transform: rotate(45deg);
   pointer-events: none;
 }
@@ -647,7 +647,7 @@
   position: relative;
   z-index: 1;
   background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   padding: var(--app-card-padding);
   box-shadow:
@@ -675,7 +675,7 @@
 .dataset-card:hover {
   z-index: 8;
   transform: translateY(-2px);
-  border-color: #cbd5e1;
+  border-color: #b9cec0;
   box-shadow:
     0 14px 28px -18px rgba(15, 23, 42, 0.28),
     0 8px 14px -12px rgba(15, 23, 42, 0.2);
@@ -765,7 +765,7 @@
 .form-group textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-control-radius);
   box-sizing: border-box;
   /* Important for padding and width */

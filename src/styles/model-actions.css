@@ -5,7 +5,7 @@
  */
 .model-action-button {
   background: transparent;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   color: #374151;
   border-radius: var(--app-control-radius);
   min-height: var(--app-control-height);
@@ -27,7 +27,7 @@
 
 .model-action-button:hover {
   background-color: #f3f4f6;
-  border-color: #cbd5e1;
+  border-color: #b9cec0;
   color: #374151;
 }
 

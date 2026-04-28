@@ -26,7 +26,7 @@
               ? 'app-page-title app-page-title--centered page-title-with-info'
               : 'app-page-title app-page-title--flush page-title-with-info'
           "
-          line-collapse-storage-key="trainModelPageHeaderLineCollapsed"
+          line-collapse-storage-key="appPageHeaderLineCollapsed"
           :title="trainingPageTitle"
           :show-info="!isTrainingCreatePage"
           :info-aria-label="t('page.information')"
@@ -1294,6 +1294,8 @@ function hydrateVisibleModalTrainingConfigIfNeeded() {
     hasPresetSectionData(current.training_config) ||
     hasPresetSectionData(current.imbalance_config) ||
     hasPresetSectionData(current.oversampler_config) ||
+    hasPresetSectionData(current.undersampler_config) ||
+    hasPresetSectionData(current.hybridsampler_config) ||
     hasPresetSectionData(current.data_config);
 
   if (alreadyHydrated) {
@@ -2356,6 +2358,8 @@ async function startTraining() {
     training_config: requestConfig.training_config || {},
     imbalance_config: requestConfig.imbalance_config || {},
     oversampler_config: requestConfig.oversampler_config || {},
+    undersampler_config: requestConfig.undersampler_config || {},
+    hybridsampler_config: requestConfig.hybridsampler_config || {},
     version: requestConfig.version,
     description: trainingDescription,
   };

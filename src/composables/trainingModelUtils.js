@@ -34,6 +34,8 @@ export const createEmptyTrainingPreset = (modelKey = MODEL_TYPE_SGD) => ({
   training_config: {},
   imbalance_config: {},
   oversampler_config: {},
+  undersampler_config: {},
+  hybridsampler_config: {},
   version: "1.0.0",
   description: "",
 });
@@ -71,6 +73,18 @@ export const normalizeTrainingPresetPayload = (rawPreset, modelKey) => {
       typeof source.oversampler_config === "object" &&
       !Array.isArray(source.oversampler_config)
         ? { ...source.oversampler_config }
+        : {},
+    undersampler_config:
+      source.undersampler_config &&
+      typeof source.undersampler_config === "object" &&
+      !Array.isArray(source.undersampler_config)
+        ? { ...source.undersampler_config }
+        : {},
+    hybridsampler_config:
+      source.hybridsampler_config &&
+      typeof source.hybridsampler_config === "object" &&
+      !Array.isArray(source.hybridsampler_config)
+        ? { ...source.hybridsampler_config }
         : {},
     version: String(source.version || "1.0.0"),
     description: String(source.description || ""),

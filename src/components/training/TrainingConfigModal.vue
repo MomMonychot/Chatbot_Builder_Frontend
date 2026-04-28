@@ -36,11 +36,11 @@
         </div>
       </div>
       <div class="modal-body">
-        <div class="form-group">
+        <div v-if="showSelectionTab" class="form-group">
           <label>{{ t("training.modelDisplayName") }}</label>
           <input :value="modelName" class="form-input" :placeholder="t('training.modelDisplayNamePlaceholder')" @input="onModelNameInput" />
         </div>
-        <div class="form-group">
+        <div v-if="showSelectionTab" class="form-group">
           <label>{{ t("training.selectModel") }}</label>
           <div
             ref="trainingModelDropdownRef"
@@ -88,7 +88,7 @@
             </div>
           </div>
         </div>
-        <div class="form-group">
+        <div v-if="showSelectionTab" class="form-group">
           <label>{{ t("training.selectDataset") }}</label>
           <div
             ref="trainingDatasetDropdownRef"
@@ -142,49 +142,47 @@
             </div>
           </div>
         </div>
-        <div class="form-group">
+        <div v-if="showSelectionTab" class="form-group">
           <label>{{ t("training.description") }}</label>
           <input v-model.trim="trainingConfig.description" class="form-input" :placeholder="t('training.descriptionPlaceholder')" />
         </div>
 
-        <div class="advanced-config-toggle-wrap">
-          <button type="button" class="advanced-config-toggle" :class="{ open: showAdvancedTrainingConfig }" @click="toggleAdvanced">
-            <span class="advanced-config-toggle-main">
-              <AppIcon name="mdi-tune-variant" class="advanced-config-leading" />
-              <span class="advanced-config-toggle-label">{{ showAdvancedTrainingConfig ? t("training.hideAdvancedSettings") : t("training.advancedSettings") }}</span>
-            </span>
-            <span class="advanced-config-toggle-state" :class="{ active: showAdvancedTrainingConfig }">{{ showAdvancedTrainingConfig ? t("training.on") : t("training.defaultState") }}</span>
-            <AppIcon name="mdi-chevron-down" class="advanced-config-chevron" />
-          </button>
-        </div>
-
-        <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel" aria-label="Hyperparameter configuration">
-          <h3 class="hyperparameter-title training-config-title-row">
-            <span class="training-config-title-text">Training Configuration</span>
-            <span ref="trainingConfigInfoRef" class="relative ml-0 inline-flex shrink-0 items-center" @click.stop>
-              <button
-                type="button"
-                class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
-                aria-label="Toggle training configuration info"
-                :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
-                @click.stop="toggleTrainingConfigHint"
-              >
-                <AppIcon name="info" />
-              </button>
-              <div
-                v-if="showTrainingConfigHint"
-                class="absolute left-0 top-[calc(100%+8px)] z-[290] w-[min(320px,calc(100vw-40px))] rounded-[10px] border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
-              >
-                <p class="mb-2 text-[0.9rem] font-bold text-slate-900">{{ trainingConfigHelp.title }}</p>
-                <ul class="m-0 grid gap-[5px] pl-[18px]">
-                  <li v-for="line in trainingConfigHelp.lines" :key="line" class="text-left text-[0.82rem] leading-[1.3] text-slate-700">
-                    {{ line }}
-                  </li>
-                </ul>
-              </div>
-            </span>
-          </h3>
-          <div style="border-top: 2px dashed #d7dde5; margin: 10px 0 16px;"></div>
+        <section
+          v-if="showHyperparameterPage"
+          class="hyperparameter-panel"
+          :class="{ 'hyperparameter-page-panel': asPage && showAdvancedTab }"
+          aria-label="Hyperparameter configuration"
+        >
+          <template v-if="!asPage">
+            <h3 class="hyperparameter-title training-config-title-row">
+              <span class="training-config-title-text">
+                {{ showAdvancedTab ? t("training.advancedSettings") : t("training.trainingConfiguration") }}
+              </span>
+              <span ref="trainingConfigInfoRef" class="relative ml-0 inline-flex shrink-0 items-center" @click.stop>
+                <button
+                  type="button"
+                  class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
+                  aria-label="Toggle training configuration info"
+                  :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
+                  @click.stop="toggleTrainingConfigHint"
+                >
+                  <AppIcon name="info" />
+                </button>
+                <div
+                  v-if="showTrainingConfigHint"
+                  class="absolute left-0 top-[calc(100%+8px)] z-[290] w-[min(320px,calc(100vw-40px))] rounded-[10px] border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
+                >
+                  <p class="mb-2 text-[0.9rem] font-bold text-slate-900">{{ trainingConfigHelp.title }}</p>
+                  <ul class="m-0 grid gap-[5px] pl-[18px]">
+                    <li v-for="line in trainingConfigHelp.lines" :key="line" class="text-left text-[0.82rem] leading-[1.3] text-slate-700">
+                      {{ line }}
+                    </li>
+                  </ul>
+                </div>
+              </span>
+            </h3>
+            <div style="border-top: 2px dashed #d7dde5; margin: 10px 0 16px;"></div>
+          </template>
 
           <div v-if="selectedTrainingModel === 'sgdclassifier'" class="hyperparameter-grid">
             <p v-if="sgdModelConfigEntries.length > 0" class="config-section-title">Model Config</p>
@@ -452,6 +450,7 @@ const props = defineProps({
   trainingConfig: { type: Object, required: true },
   trainingModelOptions: { type: Array, default: () => [] },
   showAdvancedTrainingConfig: { type: Boolean, default: false },
+  pageTab: { type: String, default: "selection" },
   isConfigDefaultsLoading: { type: Boolean, default: false },
   isStarting: { type: Boolean, default: false },
   asPage: { type: Boolean, default: false },
@@ -643,9 +642,17 @@ const selectTrainingDataset = (value) => {
   isTrainingDatasetMenuOpen.value = false;
 };
 
-const toggleAdvanced = () => {
-  emit('update:showAdvancedTrainingConfig', !Boolean(props.showAdvancedTrainingConfig));
-};
+const showSelectionTab = computed(() =>
+  props.asPage ? props.pageTab === "selection" : true,
+);
+
+const showAdvancedTab = computed(() =>
+  props.asPage ? props.pageTab === "advanced" : false,
+);
+
+const showHyperparameterPage = computed(() =>
+  props.asPage ? showAdvancedTab.value : Boolean(props.showAdvancedTrainingConfig),
+);
 
 const toggleTrainingConfigHint = () => {
   showTrainingConfigHint.value = !showTrainingConfigHint.value;

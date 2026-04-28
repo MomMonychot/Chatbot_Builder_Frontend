@@ -7,7 +7,7 @@
         left-class="app-page-header-left"
         right-class="app-page-header-right chat-header-controls"
         title-class="app-page-title app-page-title--flush page-title-with-info"
-        line-collapse-storage-key="chatPageHeaderLineCollapsed"
+        line-collapse-storage-key="appPageHeaderLineCollapsed"
         :title="t('chat.pageTitle')"
         :info-aria-label="t('page.information')"
         :info-title="t('chat.pageTitle')"

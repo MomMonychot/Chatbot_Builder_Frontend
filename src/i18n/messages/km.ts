@@ -423,6 +423,10 @@ export default {
     hideTrainingInfo: "លាក់ព័ត៌មានបណ្តុះបណ្តាល",
     startTrainingAria: "ចាប់ផ្តើមបណ្តុះបណ្តាលម៉ូដែលថ្មី",
     jobsAria: "ការងារបណ្តុះបណ្តាល",
+    segmentedTabs: {
+      configuration: "ការកំណត់បណ្តុះបណ្តាល",
+      info: "ព័ត៌មានបណ្តុះបណ្តាល",
+    },
     modelOptions: {
       sgd: "គំរូមូលដ្ឋានលឿនសម្រាប់ការបែងចែកចេតនាលើ TF-IDF features។",
       svm: "ម៉ូដែលផ្អែកលើ margin ដែលខ្លាំងលើ sparse text features។",
@@ -603,6 +607,10 @@ export default {
   training: {
     startNewTraining: "ចាប់ផ្តើមបណ្តុះបណ្តាលថ្មី",
     startTraining: "ចាប់ផ្តើមបណ្តុះបណ្តាល",
+    segmentedTabs: {
+      selection: "ជ្រើសរើសបណ្តុះបណ្តាល",
+      advanced: "ការកំណត់កម្រិតខ្ពស់",
+    },
     startTrainingHelp: "ចាប់ផ្តើមបណ្តុះបណ្តាល",
     startTrainingHelpLines: [
       "ជ្រើសប្រភេទម៉ូដែល និងសំណុំទិន្នន័យ។",

@@ -11,7 +11,7 @@
               left-class="app-page-header-left dataform-top-actions-left dataform-page-header-left"
               right-class="app-page-header-right dataform-top-actions-right dataform-page-header-right"
               title-class="app-page-title app-page-title--centered dataform-page-title"
-              line-collapse-storage-key="dataFormPageHeaderLineCollapsed"
+              line-collapse-storage-key="appPageHeaderLineCollapsed"
               :title="
                 isEditMode
                   ? t('dataFormPage.editTitle')
@@ -55,6 +55,14 @@
               </template>
             </AppPageHeader>
 
+            <div class="page-segmented-tabs-wrap dataform-segmented-tabs-wrap">
+              <AppSegmentedTabs
+                v-model="activeFormTab"
+                :aria-label="t('dataFormPage.infoTitle')"
+                :options="dataformSectionTabs"
+              />
+            </div>
+
             <!-- Form -->
             <form
               id="intent-form"
@@ -63,16 +71,10 @@
               <div class="form-container">
                 <!-- Tag info -->
                 <div
+                  v-show="activeFormTab === 'tags'"
                   class="form-section section-container"
-                  :class="{ collapsed: collapsedSections.tags }"
                 >
                   <div class="form-group">
-                    <div class="section-header" @click="toggleSection('tags')">
-                      <h2 class="title">{{ t("dataFormPage.intentInfo") }}</h2>
-                      <span class="section-toggle-icon">
-                        <AppIcon name="chevronDown" />
-                      </span>
-                    </div>
                     <div class="section-content">
                       <label for="tag-name-input" class="label">
                         <h4>
@@ -114,18 +116,9 @@
 
                 <!-- Questions -->
                 <div
+                  v-show="activeFormTab === 'questions'"
                   class="form-section section-container"
-                  :class="{ collapsed: collapsedSections.questions }"
                 >
-                  <div
-                    class="section-header"
-                    @click="toggleSection('questions')"
-                  >
-                    <h2 class="title">{{ t("dataFormPage.patterns") }}</h2>
-                    <span class="section-toggle-icon">
-                      <AppIcon name="chevronDown" />
-                    </span>
-                  </div>
                   <div class="section-content">
                     <div
                       ref="patternSearchBoxRef"
@@ -317,20 +310,9 @@
 
                 <!-- Response Type -->
                 <div
+                  v-show="activeFormTab === 'answers'"
                   class="form-section section-container"
-                  :class="{ collapsed: collapsedSections.answers }"
                 >
-                  <div
-                    class="section-header responses-section-header"
-                    @click="toggleSection('answers')"
-                  >
-                    <h2 class="title responses-title">
-                      {{ t("dataFormPage.responses") }}
-                    </h2>
-                    <span class="section-toggle-icon">
-                      <AppIcon name="chevronDown" />
-                    </span>
-                  </div>
                   <div class="section-content">
                     <div class="form-group border-b pb-6 response-box">
                       <h4 class="response-type-title">
@@ -604,6 +586,7 @@ import TiptapEditor from "../components/ui/TiptapEditor.vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import {
@@ -625,6 +608,12 @@ const translateList = (key) => {
   const value = tm(key);
   return Array.isArray(value) ? value.map((item) => rt(item)) : [];
 };
+const activeFormTab = ref("tags");
+const dataformSectionTabs = computed(() => [
+  { value: "tags", label: t("dataFormPage.intentInfo") },
+  { value: "questions", label: t("dataFormPage.patterns") },
+  { value: "answers", label: t("dataFormPage.responses") },
+]);
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog } = useAppDialog();
 
@@ -907,6 +896,10 @@ const setQuestionItemRef = (index, element) => {
 const updatePatternJumpButtonVisibility = () => {
   const scrollContainer = contentWrapperRef.value;
   const searchBox = patternSearchBoxRef.value;
+  if (activeFormTab.value !== "questions") {
+    showPatternJumpButton.value = false;
+    return;
+  }
   if (!scrollContainer || !searchBox) {
     showPatternJumpButton.value = false;
     return;
@@ -930,6 +923,7 @@ const updatePatternJumpButtonVisibility = () => {
 
 // jumpToPatternSearch: Async helper function used by this page.
 const jumpToPatternSearch = async () => {
+  activeFormTab.value = "questions";
   collapsedSections.value.questions = false;
   await nextTick();
 
@@ -963,6 +957,7 @@ const focusQuestionAtIndex = async (
     patternSearchQuery.value = "";
   }
 
+  activeFormTab.value = "questions";
   collapsedSections.value.questions = false;
 
   await nextTick();
@@ -1586,10 +1581,10 @@ watch(
   },
 );
 
-// --- Methods ---
-function toggleSection(section) {
-  collapsedSections.value[section] = !collapsedSections.value[section];
-}
+watch(activeFormTab, async () => {
+  await nextTick();
+  updatePatternJumpButtonVisibility();
+});
 
 // toggleGroup: Function handling page workflow.
 function toggleGroup(groupId) {

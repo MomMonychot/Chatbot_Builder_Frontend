@@ -10,7 +10,7 @@
               left-class="app-page-header-left datalist-page-header-left"
               right-class="app-page-header-right datalist-top-actions-right datalist-page-header-right"
               title-class="app-page-title app-page-title--centered datalist-page-title"
-              line-collapse-storage-key="dataListPageHeaderLineCollapsed"
+              line-collapse-storage-key="appPageHeaderLineCollapsed"
               :title="dbDetail.name"
               :title-tooltip="dbDetail.name"
               :show-info="false"

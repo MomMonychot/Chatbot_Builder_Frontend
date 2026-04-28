@@ -15,7 +15,7 @@
           left-class="app-page-header-left"
           right-class="app-page-header-right"
           title-class="app-page-title app-page-title--flush page-title-with-info"
-          line-collapse-storage-key="datasetPageHeaderLineCollapsed"
+          line-collapse-storage-key="appPageHeaderLineCollapsed"
           :title="t('datasetPage.pageTitle')"
           :info-aria-label="t('page.information')"
           :info-title="t('datasetPage.pageTitle')"

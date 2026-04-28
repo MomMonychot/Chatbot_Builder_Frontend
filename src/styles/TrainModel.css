@@ -56,7 +56,7 @@
 
 .training-jobs-section {
   margin: 0 0 var(--app-section-gap);
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   background: #ffffff;
   overflow: hidden;
@@ -191,7 +191,7 @@
   width: max-content;
   padding: 0.2rem 0.52rem;
   border-radius: 999px;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   background: #f8fafc;
   color: #334155;
   font-size: var(--app-text-xs);
@@ -426,7 +426,7 @@
 .training-progress-popup {
   width: min(560px, 100%);
   background: #ffffff;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   box-shadow: var(--dropdown-shadow);
   padding: 1rem 1rem 0.95rem;
@@ -608,7 +608,7 @@
 }
 
 .trained-model-row-block {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   background: #ffffff;
   padding: 0.75rem 0.75rem 0.85rem;
@@ -690,7 +690,7 @@
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   background: #ffffff;
   color: #475569;
   display: inline-flex;
@@ -777,7 +777,7 @@
   z-index: 1;
   box-sizing: border-box;
   background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   padding: var(--app-card-padding);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
@@ -795,7 +795,7 @@
 .trained-model-card:focus-visible {
   z-index: 8;
   transform: translateY(-2px) scale(1.012);
-  border-color: #cbd5e1;
+  border-color: #b9cec0;
   box-shadow: 0 14px 28px -18px rgba(15, 23, 42, 0.28),
     0 8px 14px -12px rgba(15, 23, 42, 0.2);
   outline: none;
@@ -870,7 +870,7 @@
 
 .empty-trained-models-message {
   padding: 2rem;
-  border: 1px dashed #d1d5db;
+  border: 1px dashed #c9d7cf;
   border-radius: var(--app-card-radius);
   background-color: #f9fafb;
   color: #334155;
@@ -928,7 +928,7 @@
 }
 
 .skeleton-card {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: 0.5rem;
   padding: 1.25rem;
   background-color: #f9fafb;
@@ -987,7 +987,7 @@
   max-width: none;
   margin: 0;
   padding: 1.1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: 10px;
   box-shadow: none;
 }
@@ -1064,7 +1064,7 @@
 .modal-body .training-modal-main-trigger {
   width: 100%;
   min-height: var(--app-control-height);
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-control-radius);
   padding: 0.625rem 0.75rem;
   font-size: var(--app-text-base);
@@ -1243,7 +1243,7 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
 .advanced-config-toggle {
   width: 100%;
   min-height: var(--app-control-height);
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-control-radius);
   background: #ffffff;
   color: #111827;
@@ -1307,7 +1307,7 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
   height: 26px;
   padding: 0 0.55rem;
   border-radius: 999px;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   background: #f9fafb;
   color: #334155;
   font-size: var(--app-text-xs);
@@ -1334,7 +1334,7 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
 }
 
 .hyperparameter-panel {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   background: #f9fafb;
   padding: 1rem;

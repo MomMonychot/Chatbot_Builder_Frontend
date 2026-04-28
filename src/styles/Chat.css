@@ -104,7 +104,7 @@
   right: 0;
   width: min(380px, calc(100vw - 150px));
   max-height: 420px;
-  border: 1px solid #d1d5db;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   background: #ffffff;
   box-shadow: var(--dropdown-shadow);
@@ -119,7 +119,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.7rem 0.8rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid #c9d7cf;
   background: #f9fafb;
 }
 
@@ -160,7 +160,7 @@
 }
 
 .history-close-btn {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   width: 32px;
   height: 32px;
   border-radius: var(--app-control-radius);
@@ -275,7 +275,7 @@
 
 .dark-menu {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #c9d7cf;
   box-shadow:
     0 14px 36px rgba(15, 23, 42, 0.14),
     0 2px 8px rgba(15, 23, 42, 0.08);
