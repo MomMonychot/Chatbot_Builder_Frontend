@@ -43,8 +43,7 @@
 }
 
 .dataset-content-body {
-  flex: 1;
-  min-height: 0;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   overflow: visible;
@@ -357,14 +356,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--app-info-inline-gap);
   margin-left: 0;
   min-width: 34px;
   flex-shrink: 0;
 }
 
 .dataset-page-header.filters-hidden .dataset-header-toggle-group {
-  min-width: calc(34px + 10px + 20px);
+  min-width: calc(34px + var(--app-info-inline-gap) + 20px);
 }
 
 .dataset-controls-toggle {
@@ -628,9 +627,11 @@
 }
 
 .dataset-grid-container {
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
+  min-height: auto;
   overflow: visible;
+  box-sizing: border-box;
+  padding-bottom: var(--app-section-gap);
   /* padding: var(--app-block-gap) 0 var(--app-section-gap); */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));

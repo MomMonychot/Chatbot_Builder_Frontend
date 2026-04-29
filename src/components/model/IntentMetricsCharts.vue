@@ -912,7 +912,7 @@ const appendSvgText = (
   textNode.setAttribute("font-weight", String(fontWeight));
   textNode.setAttribute(
     "font-family",
-    "'Khmer OS Siemreap','Khmer OS Battambang','Battambang','NotoSans_Regular','mef1','Arial',sans-serif",
+    "'Google Sans','Noto Sans Khmer','Khmer OS Siemreap','NotoSans_Regular','mef1','Arial',sans-serif",
   );
   textNode.setAttribute("text-anchor", String(textAnchor));
   textNode.textContent = String(text || "");

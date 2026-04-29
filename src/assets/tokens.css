@@ -1,7 +1,7 @@
 :root {
-  --app-font-family-en: "NotoSans_Regular", "mef1", "Arial", sans-serif;
-  --app-font-family-km: "Khmer OS Siemreap", sans-serif;
-  --app-font-family-km-brand: "Khmer OS Moul", "Khmer OS Siemreap", serif;
+  --app-font-family-en: "Google Sans", "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  --app-font-family-km: "Google Sans", "Noto Sans Khmer", "Khmer OS Siemreap", sans-serif;
+  --app-font-family-km-brand: "Google Sans", "Noto Sans Khmer", "Khmer OS Siemreap", sans-serif;
   --app-font-family: var(--app-font-family-en);
 
   --shell-bg-start: rgb(22, 101, 52);
@@ -44,6 +44,7 @@
   --app-search-radius: 18px;
   --app-search-button-size: 34px;
   --app-search-button-radius: 11px;
+  --app-info-inline-gap: 8px;
 
   --app-text-xs: 0.75rem;
   --app-text-sm: 0.875rem;
@@ -75,4 +76,6 @@
   --dropdown-item-hover-text: #212529;
   --dropdown-check-color: #198754;
   --dropdown-z-index: 360;
+  --dropdown-visible-items: 7;
+  --dropdown-max-height: calc(var(--dropdown-visible-items) * var(--app-control-height) + 0.75rem);
 }

@@ -4,7 +4,7 @@
  * Created for: Keep all alerts/confirm dialogs visually consistent.
  */
 .swal2-container {
-  font-family: "NotoSans_Regular", "mef1", "Arial", sans-serif;
+  font-family: var(--app-font-family);
   z-index: 3200 !important;
 }
 

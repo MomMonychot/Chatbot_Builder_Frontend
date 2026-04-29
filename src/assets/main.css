@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap");
 @import "tailwindcss";
 @import "./tokens.css";
 @import "../styles/model-actions.css";
@@ -238,7 +239,7 @@ html:is([lang="km"], [lang^="km-"]) {
 .page-title-with-info {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--app-info-inline-gap);
     min-width: 0;
     min-height: var(--app-page-title-box-height);
     overflow: visible;
@@ -268,7 +269,7 @@ html:is([lang="km"], [lang^="km-"]) .sidebar-brand-title {
     position: relative;
     z-index: 8;
     flex-shrink: 0;
-    margin-bottom: calc(var(--app-block-gap) + 8px);
+    margin-bottom: 0;
     background: #ffffff;
     border-bottom: 1px solid #e5e7eb;
     overflow: visible;
@@ -286,8 +287,7 @@ html:is([lang="km"], [lang^="km-"]) .sidebar-brand-title {
     min-height: var(--app-page-header-min-height);
     max-height: 420px;
     padding: var(--app-page-header-pad-top) 0 var(--app-page-header-pad-bottom);
-    overflow-x: visible;
-    overflow-y: hidden;
+    overflow: visible;
     transition:
         max-height 0.24s ease,
         padding-top 0.24s ease,
@@ -305,12 +305,64 @@ html:is([lang="km"], [lang^="km-"]) .sidebar-brand-title {
     opacity: 0;
     transform: translateY(-10px);
     pointer-events: none;
+    overflow: hidden;
 }
 
 .app-page-header--line-collapsed {
-    margin-bottom: 16px;
+    margin-bottom: 0;
     border-bottom-color: transparent;
     background: transparent;
+}
+
+main > .app-page-header + .content-wrapper,
+main > .main-container > .app-page-header + .content-wrapper,
+main > .app-page-header + .conversation-column {
+    padding-top: calc(var(--app-block-gap) + 8px);
+}
+
+main > .content-wrapper > *:first-child,
+main > .main-container > .content-wrapper > *:first-child,
+main > .conversation-column {
+    padding-bottom: var(--app-section-gap);
+}
+
+.content-wrapper > .app-page-header + * {
+    padding-top: calc(var(--app-block-gap) + 8px);
+}
+
+.content-wrapper > *:first-child > .app-page-header {
+    z-index: 400;
+}
+
+.content-wrapper > *:first-child > .app-page-header + * {
+    padding-top: calc(var(--app-block-gap) + 8px);
+}
+
+.content-wrapper > *:first-child > .app-page-header .app-page-header-line-zone {
+    top: auto;
+    bottom: 0;
+    height: 36px;
+    transform: translateY(50%);
+}
+
+main > .app-page-header.app-page-header--line-collapsed + .content-wrapper,
+main > .main-container > .app-page-header.app-page-header--line-collapsed + .content-wrapper,
+main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
+    padding-top: 16px;
+}
+
+.content-wrapper > .app-page-header.app-page-header--line-collapsed + * {
+    padding-top: 16px;
+}
+
+.content-wrapper > *:first-child > .app-page-header.app-page-header--line-collapsed + * {
+    padding-top: 16px;
+}
+
+.content-wrapper > *:first-child > .app-page-header.app-page-header--line-collapsed .app-page-header-line-zone {
+    top: auto;
+    bottom: 0;
+    transform: translateY(50%);
 }
 
 .app-page-header-left {
@@ -498,6 +550,31 @@ html:is([lang="km"], [lang^="km-"]) .sidebar-brand-title {
     z-index: 0;
 }
 
+.file-menu,
+.filter-menu,
+.datalist-export-options,
+.datalist-search-mode-options,
+.dataset-search-mode-options,
+.question-preset-sort-options,
+.dropdown-menu:not(.model-version-menu):not(.model-version-submenu) {
+    max-height: min(var(--dropdown-max-height), 52vh);
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.file-menu::-webkit-scrollbar,
+.filter-menu::-webkit-scrollbar,
+.datalist-export-options::-webkit-scrollbar,
+.datalist-search-mode-options::-webkit-scrollbar,
+.dataset-search-mode-options::-webkit-scrollbar,
+.question-preset-sort-options::-webkit-scrollbar,
+.dropdown-menu:not(.model-version-menu):not(.model-version-submenu)::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+}
+
 @media (max-width: 980px) {
     .app-page-header {
         margin-bottom: 12px;
@@ -664,7 +741,7 @@ html:is([lang="km"], [lang^="km-"]) .page-header h1 {
 }
 
 .form-section {
-    background-color: #f3f7f4;
+    background-color: #f9fafb;
     border: 1px solid #b9cec0;
     border-radius: var(--app-card-radius);
     padding: var(--app-card-padding);

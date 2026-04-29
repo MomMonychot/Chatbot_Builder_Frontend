@@ -7,6 +7,7 @@
     :data-collapsed="navStore.sidebarCollapsed ? 'true' : 'false'"
     @mousemove="handleSidebarPointerMove"
     @mouseleave="hideCollapseToggle"
+    @wheel.passive="hideCollapseToggle"
   >
     <button
       type="button"
@@ -441,6 +442,15 @@ const handleSidebarPointerMove = (event) => {
     return;
   }
   const rect = shell.getBoundingClientRect();
+  const isInsideShell =
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom;
+  if (!isInsideShell) {
+    isCollapseToggleVisible.value = false;
+    return;
+  }
   const edgeActivationWidth = 28;
   const isInCollapseZone = event.clientX >= rect.right - edgeActivationWidth;
   if (!isInCollapseZone) {

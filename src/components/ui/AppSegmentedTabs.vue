@@ -87,7 +87,7 @@ defineProps({
 }
 
 .app-segmented-tabs__item.is-active {
-  background: #f3f7f4;
+  background: #f9fafb;
   color: #475569;
   border-color: #b9cec0;
   box-shadow: none;
@@ -101,7 +101,7 @@ defineProps({
   right: 1px;
   bottom: -1px;
   height: 2px;
-  background: #f3f7f4;
+  background: #f9fafb;
 }
 
 .app-segmented-tabs__item:disabled {

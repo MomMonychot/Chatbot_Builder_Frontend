@@ -4,7 +4,7 @@
     <button
       ref="triggerRef"
       type="button"
-      class="inline-flex h-5 w-5 min-w-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-600 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
+      class="inline-flex h-5 w-5 min-w-5 items-center justify-center self-center rounded-full border-0 bg-transparent p-0 text-green-700 transition-colors duration-150 hover:text-green-800 focus-visible:text-green-800 focus-visible:outline-none"
       :aria-label="resolvedAriaLabel"
       :aria-expanded="String(isOpen)"
       @click.stop="toggleOpen"

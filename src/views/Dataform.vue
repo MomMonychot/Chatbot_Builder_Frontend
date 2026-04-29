@@ -3,58 +3,56 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
+        <AppPageHeader
+          container-class="app-page-header app-page-header--title-centered dataform-page-header"
+          left-class="app-page-header-left dataform-top-actions-left dataform-page-header-left"
+          right-class="app-page-header-right dataform-top-actions-right dataform-page-header-right"
+          title-class="app-page-title app-page-title--centered dataform-page-title"
+          line-collapse-storage-key="appPageHeaderLineCollapsed"
+          :title="
+            isEditMode
+              ? t('dataFormPage.editTitle')
+              : t('dataFormPage.addTitle')
+          "
+          :show-info="false"
+          :info-aria-label="t('page.information')"
+          :info-title="t('dataFormPage.infoTitle')"
+          :info-lines="translateList('dataFormPage.infoLines')"
+          :show-back-button="true"
+          @back="cancelEdit"
+        >
+          <template #left>
+            <button
+              v-if="showPatternJumpButton"
+              type="button"
+              class="dataform-search-jump-btn"
+              :aria-label="t('dataFormPage.jumpToPatternSearch')"
+              @click="jumpToPatternSearch"
+            >
+              <AppIcon name="search" />
+            </button>
+          </template>
+
+          <template #right>
+            <button
+              class="dataform-header-action-button dataform-header-action-button--secondary"
+              @click="cancelEdit"
+              type="button"
+            >
+              {{ t("common.cancel") }}
+            </button>
+            <button
+              type="submit"
+              form="intent-form"
+              class="dataform-header-action-button dataform-header-action-button--primary"
+              :disabled="isSaving"
+            >
+              {{ t("common.save") }}
+            </button>
+          </template>
+        </AppPageHeader>
         <div ref="contentWrapperRef" class="content-wrapper">
           <div class="data-form-page">
-            <!-- Page Header -->
-            <AppPageHeader
-              container-class="app-page-header app-page-header--title-centered dataform-page-header"
-              left-class="app-page-header-left dataform-top-actions-left dataform-page-header-left"
-              right-class="app-page-header-right dataform-top-actions-right dataform-page-header-right"
-              title-class="app-page-title app-page-title--centered dataform-page-title"
-              line-collapse-storage-key="appPageHeaderLineCollapsed"
-              :title="
-                isEditMode
-                  ? t('dataFormPage.editTitle')
-                  : t('dataFormPage.addTitle')
-              "
-              :show-info="false"
-              :info-aria-label="t('page.information')"
-              :info-title="t('dataFormPage.infoTitle')"
-              :info-lines="translateList('dataFormPage.infoLines')"
-              :show-back-button="true"
-              @back="cancelEdit"
-            >
-              <template #left>
-                <button
-                  v-if="showPatternJumpButton"
-                  type="button"
-                  class="dataform-search-jump-btn"
-                  :aria-label="t('dataFormPage.jumpToPatternSearch')"
-                  @click="jumpToPatternSearch"
-                >
-                  <AppIcon name="search" />
-                </button>
-              </template>
-
-              <template #right>
-                <button
-                  class="dataform-header-action-button dataform-header-action-button--secondary"
-                  @click="cancelEdit"
-                  type="button"
-                >
-                  {{ t("common.cancel") }}
-                </button>
-                <button
-                  type="submit"
-                  form="intent-form"
-                  class="dataform-header-action-button dataform-header-action-button--primary"
-                  :disabled="isSaving"
-                >
-                  {{ t("common.save") }}
-                </button>
-              </template>
-            </AppPageHeader>
-
             <div class="page-segmented-tabs-wrap dataform-segmented-tabs-wrap">
               <AppSegmentedTabs
                 v-model="activeFormTab"

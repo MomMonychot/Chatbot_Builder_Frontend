@@ -31,6 +31,16 @@
               v-show="isHeaderControlsVisible"
               class="dataset-header-controls-group"
             >
+              <button
+                type="button"
+                class="dataset-controls-toggle"
+                aria-expanded="true"
+                :aria-label="t('datasetPage.hideControls')"
+                :title="t('datasetPage.hideControls')"
+                @click="toggleHeaderControlsVisibility"
+              >
+                <AppIcon name="chevron-right" />
+              </button>
               <div
                 ref="datasetSearchBoxRef"
                 class="header-search dataset-search-box"
@@ -198,9 +208,11 @@
                 {{ t("datasetPage.createDataset") }}
               </button>
             </div>
-            <div class="dataset-header-toggle-group">
+            <div
+              v-show="!isHeaderControlsVisible"
+              class="dataset-header-toggle-group"
+            >
               <PageTitleInfo
-                v-if="!isHeaderControlsVisible"
                 class="dataset-header-hidden-info"
                 :aria-label="t('page.information')"
                 :title="t('datasetPage.controlsTitle')"
@@ -213,22 +225,12 @@
               <button
                 type="button"
                 class="dataset-controls-toggle"
-                :aria-expanded="isHeaderControlsVisible ? 'true' : 'false'"
-                :aria-label="
-                  isHeaderControlsVisible
-                    ? t('datasetPage.hideControls')
-                    : t('datasetPage.showControls')
-                "
-                :title="
-                  isHeaderControlsVisible
-                    ? t('datasetPage.hideControls')
-                    : t('datasetPage.showControls')
-                "
+                aria-expanded="false"
+                :aria-label="t('datasetPage.showControls')"
+                :title="t('datasetPage.showControls')"
                 @click="toggleHeaderControlsVisibility"
               >
-                <AppIcon
-                  :name="isHeaderControlsVisible ? 'chevron-right' : 'chevron-left'"
-                />
+                <AppIcon name="chevron-left" />
               </button>
             </div>
           </div>

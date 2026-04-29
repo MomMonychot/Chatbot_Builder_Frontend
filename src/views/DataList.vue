@@ -3,99 +3,98 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
+        <AppPageHeader
+          container-class="app-page-header app-page-header--title-centered datalist-page-header"
+          left-class="app-page-header-left datalist-page-header-left"
+          right-class="app-page-header-right datalist-top-actions-right datalist-page-header-right"
+          title-class="app-page-title app-page-title--centered datalist-page-title"
+          line-collapse-storage-key="appPageHeaderLineCollapsed"
+          :title="dbDetail.name"
+          :title-tooltip="dbDetail.name"
+          :show-info="false"
+          :info-aria-label="t('page.information')"
+          :info-title="t('dataListPage.infoTitle')"
+          :info-lines="[
+            t('dataListPage.pageInfo1'),
+            t('dataListPage.pageInfo2'),
+            t('dataListPage.pageInfo3'),
+          ]"
+          :show-back-button="true"
+          @back="goBack"
+        >
+          <template #right>
+            <div class="datalist-import-menu" @click.stop>
+              <input
+                ref="datalistFileInputRef"
+                type="file"
+                accept=".json,.csv,.xlsx"
+                class="visually-hidden"
+                @change="handleImportFileSelected"
+              />
+              <button
+                type="button"
+                class="secondary-action-button datalist-import-trigger"
+                :disabled="isImporting || isExporting"
+                :title="t('dataListPage.importSupportTooltip')"
+                @click.stop="triggerImportDataset"
+              >
+                {{ isImporting ? t("common.importing") : t("common.import") }}
+                <AppIcon name="import" />
+              </button>
+            </div>
+
+            <div
+              ref="datalistExportMenuRef"
+              class="datalist-export-menu"
+              @click.stop
+            >
+              <button
+                type="button"
+                class="secondary-action-button datalist-export-trigger"
+                :disabled="isExporting || isImporting"
+                @click.stop="toggleExportMenu"
+              >
+                {{ isExporting ? t("common.exporting") : t("common.export") }}
+                <AppIcon name="export" />
+              </button>
+              <div v-if="isExportMenuOpen" class="datalist-export-options">
+                <button
+                  type="button"
+                  class="datalist-export-option"
+                  :disabled="isExporting"
+                  @click.stop="chooseExportFormat('json')"
+                >
+                  {{ t("common.json") }}
+                </button>
+                <button
+                  type="button"
+                  class="datalist-export-option"
+                  :disabled="isExporting"
+                  @click.stop="chooseExportFormat('xlsx')"
+                >
+                  {{ t("common.excel") }}
+                </button>
+                <button
+                  type="button"
+                  class="datalist-export-option"
+                  :disabled="isExporting"
+                  @click.stop="chooseExportFormat('csv')"
+                >
+                  {{ t("common.csv") }}
+                </button>
+              </div>
+            </div>
+
+            <button
+              @click="openTagModal(dbName)"
+              class="primary-action-button"
+            >
+              {{ t("dataListPage.addNewIntent") }}
+            </button>
+          </template>
+        </AppPageHeader>
         <div class="content-wrapper">
           <div class="data-list-page">
-            <AppPageHeader
-              container-class="app-page-header app-page-header--title-centered datalist-page-header"
-              left-class="app-page-header-left datalist-page-header-left"
-              right-class="app-page-header-right datalist-top-actions-right datalist-page-header-right"
-              title-class="app-page-title app-page-title--centered datalist-page-title"
-              line-collapse-storage-key="appPageHeaderLineCollapsed"
-              :title="dbDetail.name"
-              :title-tooltip="dbDetail.name"
-              :show-info="false"
-              :info-aria-label="t('page.information')"
-              :info-title="t('dataListPage.infoTitle')"
-              :info-lines="[
-                t('dataListPage.pageInfo1'),
-                t('dataListPage.pageInfo2'),
-                t('dataListPage.pageInfo3'),
-              ]"
-              :show-back-button="true"
-              @back="goBack"
-            >
-              <template #right>
-                <div class="datalist-import-menu" @click.stop>
-                  <input
-                    ref="datalistFileInputRef"
-                    type="file"
-                    accept=".json,.csv,.xlsx"
-                    class="visually-hidden"
-                    @change="handleImportFileSelected"
-                  />
-                  <button
-                    type="button"
-                    class="secondary-action-button datalist-import-trigger"
-                    :disabled="isImporting || isExporting"
-                    :title="t('dataListPage.importSupportTooltip')"
-                    @click.stop="triggerImportDataset"
-                  >
-                    {{ isImporting ? t("common.importing") : t("common.import") }}
-                    <AppIcon name="import" />
-                  </button>
-                </div>
-
-                <div
-                  ref="datalistExportMenuRef"
-                  class="datalist-export-menu"
-                  @click.stop
-                >
-                  <button
-                    type="button"
-                    class="secondary-action-button datalist-export-trigger"
-                    :disabled="isExporting || isImporting"
-                    @click.stop="toggleExportMenu"
-                  >
-                    {{ isExporting ? t("common.exporting") : t("common.export") }}
-                    <AppIcon name="export" />
-                  </button>
-                  <div v-if="isExportMenuOpen" class="datalist-export-options">
-                    <button
-                      type="button"
-                      class="datalist-export-option"
-                      :disabled="isExporting"
-                      @click.stop="chooseExportFormat('json')"
-                    >
-                      {{ t("common.json") }}
-                    </button>
-                    <button
-                      type="button"
-                      class="datalist-export-option"
-                      :disabled="isExporting"
-                      @click.stop="chooseExportFormat('xlsx')"
-                    >
-                      {{ t("common.excel") }}
-                    </button>
-                    <button
-                      type="button"
-                      class="datalist-export-option"
-                      :disabled="isExporting"
-                      @click.stop="chooseExportFormat('csv')"
-                    >
-                      {{ t("common.csv") }}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  @click="openTagModal(dbName)"
-                  class="primary-action-button"
-                >
-                  {{ t("dataListPage.addNewIntent") }}
-                </button>
-              </template>
-            </AppPageHeader>
-
             <div class="description-container">
               <p class="description-top">{{ t("dataListPage.datasetDescription") }}</p>
               <p class="description text-center">

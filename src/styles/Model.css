@@ -48,9 +48,7 @@
 }
 
 :deep(.model-page-header) {
-  position: sticky;
-  top: 0;
-  z-index: 500;
+  position: static;
   background: #ffffff;
 }
 
@@ -139,7 +137,7 @@
 }
 
 .detail-card {
-  background-color: #f3f7f4;
+  background-color: #f9fafb;
   border: 1px solid #c9d7cf;
   border-radius: var(--app-card-radius);
   padding: var(--app-card-padding);

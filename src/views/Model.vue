@@ -3,23 +3,23 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
+        <AppPageHeader
+          container-class="app-page-header app-page-header--title-centered model-page-header"
+          left-class="app-page-header-left model-top-actions-left model-page-header-left"
+          right-class="app-page-header-right model-top-actions-right model-page-header-right"
+          title-class="app-page-title app-page-title--centered model-page-title"
+          line-collapse-storage-key="appPageHeaderLineCollapsed"
+          :title="modelPageTitle"
+          :title-tooltip="modelPageTitle"
+          :show-info="false"
+          :info-aria-label="t('modelPage.infoAriaLabel')"
+          :info-title="t('modelPage.infoTitle')"
+          :info-lines="translateList('modelPage.infoLines')"
+          :show-back-button="true"
+          @back="goBack"
+        />
         <div class="content-wrapper">
           <div class="model-page">
-            <AppPageHeader
-              container-class="app-page-header app-page-header--title-centered model-page-header"
-              left-class="app-page-header-left model-top-actions-left model-page-header-left"
-              right-class="app-page-header-right model-top-actions-right model-page-header-right"
-              title-class="app-page-title app-page-title--centered model-page-title"
-              line-collapse-storage-key="appPageHeaderLineCollapsed"
-              :title="modelPageTitle"
-              :title-tooltip="modelPageTitle"
-              :show-info="false"
-              :info-aria-label="t('modelPage.infoAriaLabel')"
-              :info-title="t('modelPage.infoTitle')"
-              :info-lines="translateList('modelPage.infoLines')"
-              :show-back-button="true"
-              @back="goBack"
-            />
             <div v-if="isLoading">
               <div v-for="n in 1" :key="n" class="skeleton-card">
                 <div class="skeleton-line title"></div>
@@ -1432,6 +1432,9 @@ function measureTruncatedText(context, text, maxWidth) {
   return `${output}${ellipsis}`;
 }
 
+const khmerExportFontFamily =
+  "'Google Sans', 'Noto Sans Khmer', 'Khmer OS Siemreap', 'NotoSans_Regular', mef1, Arial, sans-serif";
+
 // exportPerformanceDetailsPng: Async function handling page workflow.
 async function exportPerformanceDetailsPng() {
   const rows = getPerformanceExportRows();
@@ -1480,11 +1483,9 @@ async function exportPerformanceDetailsPng() {
     resolveModelIdentifier(model.value, routeModelId.value) || "model";
   const exportedAt = new Date().toLocaleString();
   context.fillStyle = "#111827";
-  context.font =
-    "700 20px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font = `700 20px ${khmerExportFontFamily}`;
   context.fillText(t("modelPage.performanceDetails"), paddingX, paddingY + 24);
-  context.font =
-    "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font = `500 13px ${khmerExportFontFamily}`;
   context.fillStyle = "#4b5563";
   context.fillText(
     `Model: ${modelIdentifier} • Exported: ${exportedAt}`,
@@ -1512,8 +1513,7 @@ async function exportPerformanceDetailsPng() {
     }
 
     context.fillStyle = "#111827";
-    context.font =
-      "700 14px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+    context.font = `700 14px ${khmerExportFontFamily}`;
     const headerTextWidth = context.measureText(column.label).width;
     const headerTextX =
       column.align === "center"
@@ -1551,8 +1551,7 @@ async function exportPerformanceDetailsPng() {
       }
 
       context.fillStyle = "#1f2937";
-      context.font =
-        "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+      context.font = `500 13px ${khmerExportFontFamily}`;
       if (column.align === "center") {
         const valueWidth = context.measureText(cellValue).width;
         const textX = cellX + (column.width - valueWidth) / 2;
@@ -1626,11 +1625,9 @@ async function exportPerformanceSummaryPng() {
     resolveModelIdentifier(model.value, routeModelId.value) || "model";
   const exportedAt = new Date().toLocaleString();
   context.fillStyle = "#111827";
-  context.font =
-    "700 20px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font = `700 20px ${khmerExportFontFamily}`;
   context.fillText(t("modelPage.performanceSummary"), paddingX, paddingY + 24);
-  context.font =
-    "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+  context.font = `500 13px ${khmerExportFontFamily}`;
   context.fillStyle = "#4b5563";
   context.fillText(
     `Model: ${modelIdentifier} • Exported: ${exportedAt}`,
@@ -1658,8 +1655,7 @@ async function exportPerformanceSummaryPng() {
     }
 
     context.fillStyle = "#111827";
-    context.font =
-      "700 14px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+    context.font = `700 14px ${khmerExportFontFamily}`;
     const headerTextWidth = context.measureText(column.label).width;
     const headerTextX =
       column.align === "center"
@@ -1702,8 +1698,7 @@ async function exportPerformanceSummaryPng() {
       }
 
       context.fillStyle = "#1f2937";
-      context.font =
-        "500 13px 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Battambang', 'NotoSans_Regular', mef1, Arial, sans-serif";
+      context.font = `500 13px ${khmerExportFontFamily}`;
       if (column.align === "center") {
         const valueWidth = context.measureText(cellValue).width;
         const textX = cellX + (column.width - valueWidth) / 2;

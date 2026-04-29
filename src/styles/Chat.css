@@ -673,10 +673,6 @@
   padding-bottom: 2px;
 }
 
-.conversation-column > .prompt-card {
-  margin-bottom: 8px;
-}
-
 .conversation-column.empty-state {
   justify-content: center;
 }
@@ -1042,6 +1038,11 @@
   left: 0;
   right: auto;
   z-index: 260;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  padding: var(--dropdown-padding);
 }
 
 .prompt-controls .model-version-menu > .model-version-submenu {
@@ -1055,7 +1056,7 @@
   width: max-content;
   min-width: 0;
   max-width: min(360px, calc(100vw - 28px));
-  padding: 6px 0;
+  padding: var(--dropdown-padding);
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option {
@@ -1065,7 +1066,8 @@
   grid-template-columns: auto auto;
   justify-content: flex-start;
   column-gap: 10px;
-  padding: 10px 14px;
+  padding: var(--dropdown-item-padding);
+  border-radius: var(--dropdown-item-radius);
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option .option-title {
@@ -1084,7 +1086,28 @@
   max-width: min(360px, calc(100vw - 28px));
   max-height: none;
   overflow: visible;
-  padding: 6px 0;
+  padding: var(--dropdown-padding);
+}
+
+.prompt-controls .prompt-model-dropdown .model-version-submenu {
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  padding: var(--dropdown-padding);
+}
+
+.prompt-controls .dropdown-menu .dropdown-option,
+.prompt-controls .dropdown-menu .model-family-option {
+  border-radius: var(--dropdown-item-radius);
+}
+
+.prompt-controls .dropdown-menu .dropdown-option:hover,
+.prompt-controls .dropdown-menu .dropdown-option:focus-visible,
+.prompt-controls .dropdown-menu .model-family-option:hover,
+.prompt-controls .dropdown-menu .model-family-option.active {
+  background: var(--dropdown-item-hover-bg);
+  color: var(--dropdown-item-hover-text);
 }
 
 .prompt-controls .dropdown-menu .option-title,

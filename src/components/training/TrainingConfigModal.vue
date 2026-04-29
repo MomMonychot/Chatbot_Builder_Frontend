@@ -7,7 +7,7 @@
   >
     <div class="modal-content" :class="{ 'modal-content-page': asPage }">
       <div v-if="!asPage" class="modal-header">
-        <div class="modal-header-title-row">
+        <div class="modal-header-title-row flex items-center gap-2">
           <h2>{{ t("training.startNewTraining") }}</h2>
           <span
             ref="trainingStartInfoRef"
@@ -16,12 +16,12 @@
           >
             <button
               type="button"
-              class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
+              class="relative z-[5] inline-flex h-5 w-5 min-w-5 items-center justify-center self-center rounded-full border-0 bg-transparent p-0 text-green-700 transition-colors duration-150 hover:text-green-800 focus-visible:text-green-800 focus-visible:outline-none"
               :aria-label="t('training.toggleStartTrainingHelp')"
               :aria-expanded="showTrainingStartHint ? 'true' : 'false'"
               @click.stop="toggleTrainingStartHint"
             >
-              <AppIcon name="info" />
+              <AppIcon name="info" size="sm" />
             </button>
             <div
               v-if="showTrainingStartHint"
@@ -154,19 +154,19 @@
           aria-label="Hyperparameter configuration"
         >
           <template v-if="!asPage">
-            <h3 class="hyperparameter-title training-config-title-row">
+            <h3 class="hyperparameter-title training-config-title-row inline-flex items-center gap-2">
               <span class="training-config-title-text">
                 {{ showAdvancedTab ? t("training.advancedSettings") : t("training.trainingConfiguration") }}
               </span>
               <span ref="trainingConfigInfoRef" class="relative ml-0 inline-flex shrink-0 items-center" @click.stop>
                 <button
                   type="button"
-                  class="relative z-[5] inline-flex min-w-0 items-center justify-center rounded-none border-0 bg-transparent p-0 text-slate-500 transition-colors duration-150 hover:text-green-700 focus-visible:text-green-700 focus-visible:outline-none"
+                  class="relative z-[5] inline-flex h-5 w-5 min-w-5 items-center justify-center self-center rounded-full border-0 bg-transparent p-0 text-green-700 transition-colors duration-150 hover:text-green-800 focus-visible:text-green-800 focus-visible:outline-none"
                   aria-label="Toggle training configuration info"
                   :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
                   @click.stop="toggleTrainingConfigHint"
                 >
-                  <AppIcon name="info" />
+                  <AppIcon name="info" size="sm" />
                 </button>
                 <div
                   v-if="showTrainingConfigHint"
