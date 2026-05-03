@@ -17,17 +17,18 @@
         </span>
       </button>
 
-      <div v-else class="flex min-w-0 flex-1 flex-col gap-[0.35rem] rounded-none border-none bg-transparent px-[0.65rem] py-[0.6rem] text-left">
+      <div v-else class="history-item-editing flex min-w-0 flex-1 flex-col gap-[0.2rem] rounded-none border-none bg-transparent px-[0.65rem] py-[0.6rem] text-left">
         <div class="flex items-center gap-0">
           <input
             :value="renameDraft"
             type="text"
-            class="h-8 min-w-0 flex-1 rounded-lg border border-[#cbd5e1] bg-white px-[0.55rem] font-inherit text-[0.88rem] text-slate-900 focus:border-slate-400 focus:outline-none"
+            :size="Math.max(String(renameDraft || '').length, 1)"
+            class="history-rename-input inline-block min-w-[1ch] max-w-full border-none bg-transparent p-0 font-inherit text-[0.92rem] font-semibold leading-[1.25] text-slate-900 outline-none"
             maxlength="120"
             :aria-label="t('chat.renameConversation')"
             @input="onDraftInput"
-            @keydown.enter.prevent="$emit('save-rename')"
-            @keydown.esc.prevent="$emit('cancel-rename')"
+            @keydown.enter.stop.prevent="$emit('save-rename')"
+            @keydown.esc.stop.prevent="$emit('cancel-rename')"
             @blur="$emit('cancel-rename')"
           />
         </div>

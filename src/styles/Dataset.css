@@ -180,7 +180,8 @@
 }
 
 .dataset-search-mode-trigger {
-  min-width: 112px;
+  width: fit-content;
+  min-width: 0;
   height: calc(var(--search-height) - 8px);
   min-height: calc(var(--search-height) - 8px);
   border: none;
@@ -220,7 +221,7 @@
   left: 0;
   right: auto;
   width: max-content;
-  min-width: max(100%, 176px);
+  min-width: max-content;
   max-width: min(320px, calc(100vw - 48px));
   border-radius: var(--dropdown-radius);
   z-index: var(--dropdown-z-index);
@@ -673,6 +674,14 @@
   overflow: visible;
 }
 
+.dataset-card.renaming {
+  cursor: default;
+  border-color: #c9d7cf;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
 .dataset-card:hover {
   z-index: 8;
   transform: translateY(-2px);
@@ -692,6 +701,15 @@
     0 14px 28px -18px rgba(15, 23, 42, 0.28);
 }
 
+.dataset-card.renaming:hover,
+.dataset-card.renaming:focus-visible {
+  transform: none;
+  border-color: #c9d7cf;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dataset-card {
     transition:
@@ -705,15 +723,51 @@
   }
 }
 
+.dataset-card-title-wrap {
+  margin-bottom: var(--app-field-gap);
+}
+
 .dataset-card h3 {
   font-size: var(--app-text-xl);
   font-weight: 600;
   color: #166534;
   margin-top: 0;
-  margin-bottom: var(--app-field-gap);
+  margin-bottom: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.dataset-card-rename-form {
+  display: block;
+  width: 100%;
+}
+
+.dataset-card-rename-input {
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #166534;
+  font-size: var(--app-text-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  caret-color: #166534;
+  appearance: none;
+}
+
+.dataset-card-rename-input:focus {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.dataset-card-rename-input::placeholder {
+  color: #9ca3af;
 }
 
 .dataset-card p {
@@ -728,84 +782,102 @@
   color: #374151;
 }
 
-.modal-overlay {
+.dataset-modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.6);
+  inset: 0;
   display: flex;
-  justify-content: center;
   align-items: center;
-  z-index: 1000;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.4);
+  z-index: 4000;
 }
 
-.modal-content {
-  background-color: #ffffff;
-  padding: calc(var(--app-card-padding) + 0.5rem);
-  border-radius: var(--app-card-radius);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.1),
-    0 8px 10px -6px rgba(0, 0, 0, 0.1);
-  width: 90%;
-  max-width: 500px;
-}
-
-.modal-content h2 {
-  margin-top: 0;
-  margin-bottom: var(--app-section-gap);
+.dataset-modal-content {
+  width: min(520px, calc(100vw - 32px));
+  border: 1px solid #d1d5db;
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow: 0 22px 46px rgba(15, 23, 42, 0.24);
+  padding: 18px 18px 16px;
   color: #111827;
+  box-sizing: border-box;
 }
 
-.form-group {
-  margin-bottom: var(--app-section-gap);
+.dataset-modal-header {
+  margin: -18px -18px 0;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.form-group input,
-.form-group textarea {
+.dataset-modal-title {
+  margin: 0;
+  color: #111827;
+  font-size: clamp(1.1rem, 0.35vw + 1rem, 1.28rem);
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.dataset-modal-form {
+  margin-top: 16px;
+  display: grid;
+  gap: var(--app-section-gap);
+}
+
+.dataset-modal-field {
+  display: grid;
+  gap: var(--app-field-gap);
+}
+
+.dataset-modal-label {
+  margin: 0;
+  color: #374151;
+  font-size: var(--app-control-font-size);
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.dataset-modal-input,
+.dataset-modal-textarea {
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.85rem 1rem;
   border: 1px solid #c9d7cf;
   border-radius: var(--app-control-radius);
   box-sizing: border-box;
-  /* Important for padding and width */
   font-size: var(--app-text-base);
   line-height: var(--app-copy-line-height);
+  font-family: var(--app-font-family);
+  color: #111827;
+  background: #ffffff;
 }
 
-.form-group input:focus,
-.form-group textarea:focus {
+.dataset-modal-input::placeholder,
+.dataset-modal-textarea::placeholder {
+  color: #9ca3af;
+}
+
+.dataset-modal-textarea {
+  min-height: 172px;
+  resize: vertical;
+}
+
+.dataset-modal-input:focus,
+.dataset-modal-textarea:focus {
   outline: none;
   border-color: #16a34a;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
 }
 
-.modal-actions {
+.dataset-modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--app-control-gap);
-  margin-top: var(--app-section-gap);
+  gap: 12px;
+  margin-top: 4px;
 }
 
-.cancel-btn,
-.submit-btn {
-  min-height: var(--app-control-height);
-  padding: 0 1.25rem;
-  border-radius: var(--app-control-radius);
-  border: none;
-  font-size: var(--app-control-font-size);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cancel-btn {
-  background-color: #e5e7eb;
-  color: #374151;
-}
-
-.cancel-btn:hover {
-  background-color: #d1d5db;
+.dataset-modal-cancel,
+.dataset-modal-submit {
+  min-width: 110px;
 }
 
 .card-actions {
@@ -888,7 +960,7 @@
   .dataset-search-mode-options {
     right: auto;
     left: 0;
-    min-width: 188px;
+    min-width: 148px;
   }
 
   .btn-container {

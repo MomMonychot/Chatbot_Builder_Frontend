@@ -1,5 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useNavStore } from '@/stores/navigation'
+import { useAuthStore } from '@/stores/auth'
+
+const resolveSafeRedirect = (rawValue: unknown) => {
+  const normalized = Array.isArray(rawValue) ? rawValue[0] : rawValue;
+  const value = String(normalized || '').trim();
+  return value.startsWith('/') ? value : null;
+};
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -10,47 +17,88 @@ const router = createRouter({
       redirect: { name: 'trainModel' },
     },
     {
+      path: '/login',
+      name: 'login',
+      component: () => import('../views/Login.vue'),
+      meta: { guestOnly: true },
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: () => import('../views/Register.vue'),
+      meta: { guestOnly: true },
+    },
+    {
       path: '/dataset',
       name:'data',
       component: () => import('../views/Dataset.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/data-list/:name?',
       name:'dataList',
       component: () => import('../views/DataList.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/data-form/:dbName?/:tag?',
       name:'dataForm',
       component: () => import('../views/Dataform.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/chat',
       name:'chat',
       component: () => import('../views/Chat.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/training',
       name:'training',
       component: () => import('../views/Training.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/train-model',
       name:'trainModel',
       component: () => import('../views/TrainModel.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/training/new',
       name:'trainingNew',
       redirect: { name: 'training' },
+      meta: { requiresAuth: true },
     },
     {
       path: '/model/:id?',
       name:'model',
       component: () => import('../views/Model.vue'),
+      meta: { requiresAuth: true },
     }
   ],
 })
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore();
+  await authStore.ensureInitialized();
+
+  if (to.meta.requiresAuth && !authStore.canAccessApp) {
+    return {
+      name: 'login',
+      query: {
+        redirect: to.fullPath,
+      },
+    };
+  }
+
+  if (to.meta.guestOnly && authStore.canAccessApp) {
+    const redirectTarget = resolveSafeRedirect(to.query.redirect);
+    return redirectTarget || { name: 'trainModel' };
+  }
+
+  return true;
+});
 
 // //save url history
 // router.beforeEach((to, from, next) => {

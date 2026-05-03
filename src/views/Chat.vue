@@ -1737,7 +1737,10 @@ const handleHistoryPanelBodyClick = (event) => {
 };
 
 // cancelHistoryRename: Helper function used by this page.
-const cancelHistoryRename = () => {
+const cancelHistoryRename = (force = false) => {
+  if (isHistoryActionInProgress.value && !force) {
+    return;
+  }
   editingHistoryId.value = "";
   historyRenameDraft.value = "";
 };
@@ -1839,13 +1842,21 @@ const saveHistoryRename = async (entry) => {
           : item,
       ),
     );
-    cancelHistoryRename();
+    cancelHistoryRename(true);
   } catch (error) {
     console.error("Failed to rename history entry:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
       t("chat.historyRenameFailed"),
     );
+    await nextTick();
+    const renameInput = historyPanelRef.value?.querySelector(
+      ".history-rename-input",
+    );
+    if (renameInput instanceof HTMLInputElement) {
+      renameInput.focus();
+      renameInput.select();
+    }
   } finally {
     isHistoryActionInProgress.value = false;
   }

@@ -5,6 +5,7 @@
  */
 import axios from "axios";
 import { API_BASE_URL } from "../config/api";
+import { getAccessToken } from "../services/authService";
 
 // baseRequestConfig: Shared axios options applied to every backend call.
 const baseRequestConfig = {
@@ -13,6 +14,35 @@ const baseRequestConfig = {
   },
   withCredentials: true,
 };
+
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  ...baseRequestConfig,
+});
+
+apiClient.interceptors.request.use(async (config) => {
+  if (config?.headers?.Authorization || config?.headers?.authorization) {
+    return config;
+  }
+  const forceRefresh = Boolean(config?.firebaseForceRefresh);
+  const accessToken = await getAccessToken(forceRefresh);
+  if (!accessToken) {
+    return config;
+  }
+
+  const nextConfig = {
+    ...config,
+    firebaseForceRefresh: undefined,
+  };
+
+  return {
+    ...nextConfig,
+    headers: {
+      ...(nextConfig.headers || {}),
+      Authorization: `Bearer ${accessToken}`,
+    },
+  };
+});
 
 // buildRequestConfig: Merge base axios config with call-specific overrides.
 const buildRequestConfig = (extraConfig = {}) => {
@@ -33,23 +63,34 @@ const encodeSegment = (value) =>
 
 // get: Thin axios GET wrapper with global base URL/config.
 const get = (path, config = {}) =>
-  axios.get(`${API_BASE_URL}${path}`, buildRequestConfig(config));
+  apiClient.get(path, buildRequestConfig(config));
 
 // post: Thin axios POST wrapper with global base URL/config.
 const post = (path, payload, config = {}) =>
-  axios.post(`${API_BASE_URL}${path}`, payload, buildRequestConfig(config));
+  apiClient.post(path, payload, buildRequestConfig(config));
 
 // patch: Thin axios PATCH wrapper with global base URL/config.
 const patch = (path, payload, config = {}) =>
-  axios.patch(`${API_BASE_URL}${path}`, payload, buildRequestConfig(config));
+  apiClient.patch(path, payload, buildRequestConfig(config));
 
 // put: Thin axios PUT wrapper with global base URL/config.
 const put = (path, payload, config = {}) =>
-  axios.put(`${API_BASE_URL}${path}`, payload, buildRequestConfig(config));
+  apiClient.put(path, payload, buildRequestConfig(config));
 
 // del: Thin axios DELETE wrapper with global base URL/config.
 const del = (path, config = {}) =>
-  axios.delete(`${API_BASE_URL}${path}`, buildRequestConfig(config));
+  apiClient.delete(path, buildRequestConfig(config));
+
+// fetchCurrentUserApi: Verify token with backend and load the local app profile.
+export const fetchCurrentUserApi = (config = {}) =>
+  get("/auth/me", config);
+
+// uploadProfilePhotoApi: Upload a local profile image file to backend static storage.
+export const uploadProfilePhotoApi = (file, config = {}) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return post("/upload/", formData, config);
+};
 
 // fetchTrainingConfigDefaultsApi: Get backend default training configuration presets.
 export const fetchTrainingConfigDefaultsApi = (config = {}) =>

@@ -270,18 +270,45 @@
               <a
                 v-for="(data, index) in filteredDatasets"
                 :key="index"
-                @click="goPageDetail(data.name)"
+                @click="handleDatasetCardClick(data)"
                 class="dataset-card"
                 :class="{
+                  renaming: isDatasetBeingRenamed(data),
                   'menu-open':
                     activeExportMenuKey === getDatasetFormatKey(data),
                 }"
                 role="article"
                 :aria-labelledby="`dataset-name-${data.id}`"
               >
-                <h3 :id="`dataset-name-${data.id}`" :title="data.name">
-                  {{ data.name }}
-                </h3>
+                <div class="dataset-card-title-wrap">
+                  <h3
+                    v-if="!isDatasetBeingRenamed(data)"
+                    :id="`dataset-name-${data.id}`"
+                    :title="data.name"
+                  >
+                    {{ data.name }}
+                  </h3>
+                  <div
+                    v-else
+                    class="dataset-card-rename-form"
+                    @click.stop
+                  >
+                    <input
+                      :id="`dataset-name-${data.id}`"
+                      :ref="setDatasetRenameInputRef"
+                      v-model="inlineRenameDatasetName"
+                      class="dataset-card-rename-input"
+                      type="text"
+                      :aria-label="t('common.rename')"
+                      @click.stop
+                      @blur="handleInlineDatasetRenameBlur(data)"
+                      @keydown.enter.stop.prevent="
+                        submitInlineDatasetRename(data)
+                      "
+                      @keydown.esc.stop.prevent="cancelInlineDatasetRename()"
+                    />
+                  </div>
+                </div>
                 <p>
                   <strong>{{ t("datasetPage.card.numberOfIntent") }}:</strong>
                   {{ formatLocalizedNumber(data.intent_count) }}
@@ -303,9 +330,9 @@
                   <!-- edit -->
                   <AppIconActionButton
                     icon="edit"
-                    :aria-label="t('datasetPage.card.edit')"
-                    :tooltip="t('datasetPage.card.edit')"
-                    @click.stop="openEditModal(data)"
+                    :aria-label="t('common.rename')"
+                    :tooltip="t('common.rename')"
+                    @click.stop="startInlineDatasetRename(data)"
                   />
                   <!-- delete -->
                   <AppIconActionButton
@@ -371,68 +398,77 @@
             </div>
           </div>
 
-          <div
-            v-if="isModalVisible"
-            class="modal-overlay"
-            @click.self="closeModal"
-          >
-            <div ref="modalContentRef" class="modal-content">
-              <h2>
-                {{
-                  editingDataset
-                    ? t("datasetPage.modal.editTitle")
-                    : t("datasetPage.modal.addTitle")
-                }}
-              </h2>
-              <form @submit.prevent="handleSubmit">
-                <div class="form-group">
-                  <label for="datasetName"
-                    >{{ t("datasetPage.modal.datasetName") }}
-                    <RequiredMark />
-                  </label>
-                  <input
-                    id="datasetName"
-                    v-model="newDatasetName"
-                    type="text"
-                    required
-                    :placeholder="t('datasetPage.modal.datasetNamePlaceholder')"
-                  />
-                </div>
-                <div class="form-group">
-                  <label for="datasetDescription">{{
-                    t("datasetPage.modal.description")
-                  }}</label>
-                  <textarea
-                    id="datasetDescription"
-                    v-model="newDatasetDescription"
-                    rows="4"
-                    :placeholder="t('datasetPage.modal.descriptionPlaceholder')"
-                  ></textarea>
-                </div>
-                <div class="modal-actions">
-                  <button type="button" class="cancel-btn" @click="closeModal">
-                    {{ t("common.cancel") }}
-                  </button>
-                  <button
-                    type="submit"
-                    class="submit-btn green-700"
-                    :disabled="isSubmitting"
-                  >
-                    <span v-if="isSubmitting">{{
-                      t("datasetPage.modal.saving")
-                    }}</span>
-                    <span v-else>{{
-                      editingDataset ? t("common.update") : t("common.create")
-                    }}</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
         </div>
       </div>
     </main>
   </AppShell>
+  <Teleport to="body">
+    <div
+      v-if="isModalVisible"
+      class="dataset-modal-overlay"
+      @click.self="closeModal"
+    >
+      <section
+        class="dataset-modal-content"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('datasetPage.modal.addTitle')"
+      >
+        <header class="dataset-modal-header">
+          <h2 class="dataset-modal-title">
+            {{ t("datasetPage.modal.addTitle") }}
+          </h2>
+        </header>
+        <form class="dataset-modal-form" @submit.prevent="handleSubmit">
+          <div class="dataset-modal-field">
+            <label class="dataset-modal-label" for="datasetName">
+              {{ t("datasetPage.modal.datasetName") }}
+              <RequiredMark />
+            </label>
+            <input
+              id="datasetName"
+              v-model="newDatasetName"
+              class="dataset-modal-input"
+              type="text"
+              required
+              :placeholder="t('datasetPage.modal.datasetNamePlaceholder')"
+            />
+          </div>
+          <div class="dataset-modal-field">
+            <label class="dataset-modal-label" for="datasetDescription">
+              {{ t("datasetPage.modal.description") }}
+            </label>
+            <textarea
+              id="datasetDescription"
+              v-model="newDatasetDescription"
+              class="dataset-modal-textarea"
+              rows="4"
+              :placeholder="t('datasetPage.modal.descriptionPlaceholder')"
+            ></textarea>
+          </div>
+          <div class="dataset-modal-actions">
+            <button
+              type="button"
+              class="secondary-action-button dataset-modal-cancel"
+              @click="closeModal"
+            >
+              {{ t("common.cancel") }}
+            </button>
+            <button
+              type="submit"
+              class="primary-action-button dataset-modal-submit"
+              :disabled="isSubmitting"
+            >
+              <span v-if="isSubmitting">{{
+                t("datasetPage.modal.saving")
+              }}</span>
+              <span v-else>{{ t("common.create") }}</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -442,7 +478,7 @@
  * Created for: Manage dataset-level operations and navigation to intent-level editing.
  */
 import { useRouter } from "vue-router";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
@@ -495,16 +531,20 @@ const { t, locale } = useI18n();
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog, choiceDialog } = useAppDialog();
 
-// Core modal/form state for dataset create/edit.
+// Core create-modal state and inline rename state for dataset cards.
 const isModalVisible = ref(false);
-// modalContentRef: Reactive state bound to template behavior.
-const modalContentRef = ref(null);
 // newDatasetName: Reactive state bound to template behavior.
 const newDatasetName = ref("");
 // newDatasetDescription: Reactive state bound to template behavior.
 const newDatasetDescription = ref("");
-// editingDataset: Reactive state bound to template behavior.
-const editingDataset = ref(null);
+// inlineRenameDatasetKey: Reactive state bound to template behavior.
+const inlineRenameDatasetKey = ref("");
+// inlineRenameDatasetName: Reactive state bound to template behavior.
+const inlineRenameDatasetName = ref("");
+// isInlineRenameSubmitting: Reactive state bound to template behavior.
+const isInlineRenameSubmitting = ref(false);
+// datasetRenameInputRef: Reactive state bound to template behavior.
+const datasetRenameInputRef = ref(null);
 // datasets: Reactive state bound to template behavior.
 const datasets = ref([]);
 // isSubmitting: Reactive state bound to template behavior.
@@ -1190,6 +1230,16 @@ const handleDatasetSearchEnter = async () => {
 const getDatasetFormatKey = (dataset) =>
   String(dataset?.id ?? dataset?.name ?? "");
 
+const getInlineRenameDatasetKey = (dataset) =>
+  String(dataset?.id ?? dataset?.name ?? "");
+
+const isDatasetBeingRenamed = (dataset) =>
+  getInlineRenameDatasetKey(dataset) === inlineRenameDatasetKey.value;
+
+const setDatasetRenameInputRef = (element) => {
+  datasetRenameInputRef.value = element;
+};
+
 // getFileExtension: Helper function used by this page.
 const getFileExtension = (fileName) =>
   String(fileName || "")
@@ -1631,7 +1681,6 @@ function openModal() {
 }
 // addnewDataset: Function handling page workflow.
 function addnewDataset() {
-  editingDataset.value = null;
   openModal();
 }
 
@@ -1651,6 +1700,115 @@ async function updateDatasetMetadataByName(datasetName, payload) {
   };
 
   await updateDatasetByNameApi(datasetName, requestBody);
+}
+
+function cancelInlineDatasetRename(force = false) {
+  if (isInlineRenameSubmitting.value && !force) {
+    return;
+  }
+  inlineRenameDatasetKey.value = "";
+  inlineRenameDatasetName.value = "";
+}
+
+async function startInlineDatasetRename(dataset) {
+  if (!dataset) {
+    return;
+  }
+  inlineRenameDatasetKey.value = getInlineRenameDatasetKey(dataset);
+  inlineRenameDatasetName.value = String(dataset.name || "").trim();
+  activeExportMenuKey.value = "";
+  await nextTick();
+  datasetRenameInputRef.value?.focus?.();
+  datasetRenameInputRef.value?.select?.();
+}
+
+function handleInlineDatasetRenameBlur(dataset) {
+  window.setTimeout(() => {
+    if (!isDatasetBeingRenamed(dataset) || isInlineRenameSubmitting.value) {
+      return;
+    }
+    cancelInlineDatasetRename();
+  }, 120);
+}
+
+async function submitInlineDatasetRename(dataset) {
+  if (!dataset || isInlineRenameSubmitting.value) {
+    return;
+  }
+
+  isInlineRenameSubmitting.value = true;
+
+  const sourceName = normalizeDatasetNameInput(dataset.name);
+  const normalizedDatasetName = normalizeDatasetNameInput(
+    inlineRenameDatasetName.value,
+  );
+
+  if (!normalizedDatasetName) {
+    try {
+      await alertDialog(t("datasetPage.dialogs.nameRequired"), {
+        title: t("datasetPage.dialogs.datasetTitle"),
+        variant: "warning",
+      });
+      await nextTick();
+      datasetRenameInputRef.value?.focus?.();
+    } finally {
+      isInlineRenameSubmitting.value = false;
+    }
+    return;
+  }
+
+  if (normalizedDatasetName === sourceName) {
+    isInlineRenameSubmitting.value = false;
+    cancelInlineDatasetRename(true);
+    return;
+  }
+
+  try {
+    if (await checkDatasetNameConflict(normalizedDatasetName, sourceName)) {
+      await nextTick();
+      datasetRenameInputRef.value?.focus?.();
+      datasetRenameInputRef.value?.select?.();
+      return;
+    }
+
+    await updateDatasetMetadataByName(sourceName, {
+      name: normalizedDatasetName,
+      description: String(dataset.description || "").trim(),
+    });
+
+    datasets.value = datasets.value.map((item) => {
+      if (getInlineRenameDatasetKey(item) !== getInlineRenameDatasetKey(dataset)) {
+        return item;
+      }
+      return {
+        ...item,
+        name: normalizedDatasetName,
+      };
+    });
+
+    cancelInlineDatasetRename(true);
+  } catch (error) {
+    console.error("Dataset rename failed:", error);
+    await alertDialog(
+      getApiErrorMessage(error, t("datasetPage.dialogs.saveFailed")),
+      {
+        title: t("datasetPage.dialogs.datasetTitle"),
+        variant: "error",
+      },
+    );
+    await nextTick();
+    datasetRenameInputRef.value?.focus?.();
+    datasetRenameInputRef.value?.select?.();
+  } finally {
+    isInlineRenameSubmitting.value = false;
+  }
+}
+
+function handleDatasetCardClick(dataset) {
+  if (inlineRenameDatasetKey.value) {
+    return;
+  }
+  goPageDetail(dataset.name);
 }
 
 // handleDeleteDataset: Async function handling page workflow.
@@ -1687,20 +1845,6 @@ async function handleDeleteDataset(dbName) {
   }
 }
 
-// openEditModal: Function handling page workflow.
-function openEditModal(dataset) {
-  // Set the item to be edited
-  editingDataset.value = dataset;
-
-  // Pre-fill the form fields with the dataset's current data
-  newDatasetName.value = dataset.name;
-  // Assuming a description might exist or you want to add one
-  newDatasetDescription.value = dataset.description || "";
-
-  // Open the modal
-  openModal();
-}
-
 // handleSubmit: Async function handling page workflow.
 async function handleSubmit() {
   if (isSubmitting.value) return;
@@ -1713,7 +1857,6 @@ async function handleSubmit() {
   }
 
   isSubmitting.value = true;
-  const isEditMode = Boolean(editingDataset.value);
 
   try {
     const normalizedDatasetName = normalizeDatasetNameInput(
@@ -1732,38 +1875,21 @@ async function handleSubmit() {
     }
 
     if (
-      await checkDatasetNameConflict(
-        normalizedDatasetName,
-        isEditMode ? editingDataset.value.name : null,
-      )
+      await checkDatasetNameConflict(normalizedDatasetName)
     ) {
       return;
     }
 
     newDatasetName.value = normalizedDatasetName;
     newDatasetDescription.value = normalizedDescription;
-
-    let successMessage = t("datasetPage.dialogs.created");
-
-    if (isEditMode) {
-      successMessage = t("datasetPage.dialogs.updated");
-      const sourceName = String(editingDataset.value.name || "").trim();
-      const isRename = sourceName !== normalizedDatasetName;
-
-      await updateDatasetMetadataByName(sourceName, {
-        name: normalizedDatasetName,
-        description: normalizedDescription,
-      });
-    } else {
-      await createDatasetApi({
-        name: normalizedDatasetName,
-        description: normalizedDescription,
-      });
-    }
+    await createDatasetApi({
+      name: normalizedDatasetName,
+      description: normalizedDescription,
+    });
 
     await fetchDatasets();
     closeModal();
-    await alertDialog(successMessage, {
+    await alertDialog(t("datasetPage.dialogs.created"), {
       title: t("datasetPage.dialogs.datasetTitle"),
       variant: "success",
     });
