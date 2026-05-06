@@ -21,7 +21,21 @@ let firebaseAuth: Auth | null = null;
 let googleAuthProvider: GoogleAuthProvider | null = null;
 
 if (isFirebaseConfigured) {
-  firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  const configuredProjectId = firebaseConfig.projectId;
+  const existingProjectApp =
+    getApps().find((app) => app.options.projectId === configuredProjectId) ?? null;
+
+  if (existingProjectApp) {
+    firebaseApp = existingProjectApp;
+  } else {
+    const appName = configuredProjectId || "[DEFAULT]";
+    try {
+      firebaseApp = getApp(appName);
+    } catch {
+      firebaseApp = initializeApp(firebaseConfig, appName);
+    }
+  }
+
   firebaseAuth = getAuth(firebaseApp);
   googleAuthProvider = new GoogleAuthProvider();
   googleAuthProvider.setCustomParameters({ prompt: "select_account" });

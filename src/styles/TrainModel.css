@@ -470,7 +470,7 @@
 }
 
 .page-header.training-header .header-search {
-  width: clamp(300px, 27vw, 500px);
+  width: clamp(280px, 24vw, 460px);
   max-width: 100%;
   min-width: 0;
   flex: 0 1 auto;
@@ -484,7 +484,7 @@
 .training-search-box {
   position: relative;
   z-index: 210;
-  width: clamp(300px, 27vw, 500px);
+  width: clamp(280px, 24vw, 460px);
   max-width: 100%;
   min-width: 0;
   flex: 0 1 auto;
@@ -881,7 +881,7 @@
   }
 
   .training-search-box {
-    width: clamp(270px, 25vw, 420px);
+    width: clamp(250px, 23vw, 390px);
   }
 
   .training-search-controls {

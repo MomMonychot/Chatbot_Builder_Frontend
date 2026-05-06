@@ -9,6 +9,13 @@
   margin-bottom: 14px;
 }
 
+.dataform-pattern-search-toolbar {
+  margin-bottom: 0;
+  flex: 0 1 min(100%, 640px);
+  min-width: min(100%, 320px);
+  margin-left: 0;
+}
+
 .dataform-pattern-search-row {
   display: flex;
   align-items: center;
@@ -41,8 +48,14 @@
   z-index: 4;
 }
 
+.dataform-pattern-search-controls > :first-child {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
 .dataform-pattern-search-controls :deep(.header-search-field) {
   flex: 1;
+  min-width: 0;
   width: 100%;
   border: none;
   border-radius: 0;
@@ -71,9 +84,238 @@
   color: #15803d;
 }
 
-.dataform-segmented-tabs-wrap + form > .form-container > .form-section {
+.dataform-search-mode-menu {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+.dataform-search-mode-menu::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  width: 1px;
+  background: #d1d5db;
+}
+
+.dataform-search-mode-trigger {
+  width: fit-content;
+  min-width: 0;
+  height: calc(var(--app-control-height) - 8px);
+  min-height: calc(var(--app-control-height) - 8px);
+  border: none;
+  border-radius: var(--app-control-radius);
+  background: transparent;
+  box-shadow: none;
+  color: #1f2937;
+  font-size: var(--app-control-font-size);
+  font-weight: 400;
+  line-height: 1;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.dataform-search-mode-trigger:hover,
+.dataform-search-mode-trigger:focus-visible {
+  background: #f1f5f9;
+  color: #1f2937;
+  outline: none;
+}
+
+.dataform-search-mode-menu.menu-open .dataform-search-mode-trigger {
+  background: transparent;
+  box-shadow: none;
+}
+
+.dataform-search-mode-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: auto;
+  width: max-content;
+  min-width: max-content;
+  max-width: min(320px, calc(100vw - 48px));
+  border-radius: var(--dropdown-radius);
+  z-index: var(--dropdown-z-index);
+  border: 1px solid var(--dropdown-border);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  padding: var(--dropdown-padding);
+}
+
+.dataform-search-mode-option {
+  width: 100%;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+  border-radius: var(--dropdown-item-radius);
+  padding: var(--dropdown-item-padding);
+  font-size: var(--app-control-font-size);
+  line-height: var(--app-control-line-height);
+  font-weight: 400;
+  color: var(--dropdown-item-hover-text);
+  cursor: pointer;
+}
+
+.dataform-search-mode-option > span {
+  white-space: nowrap;
+}
+
+.dataform-search-mode-option .app-icon {
+  opacity: 0;
+  color: var(--dropdown-check-color);
+}
+
+.dataform-search-mode-option .app-icon.visible {
+  opacity: 1;
+}
+
+.dataform-search-mode-option:hover,
+.dataform-search-mode-option:focus-visible {
+  background: var(--dropdown-item-hover-bg);
+  outline: none;
+}
+
+.dataform-search-mode-option.active {
+  background: transparent;
+}
+
+.dataform-tab-panel {
   border-top-left-radius: 0;
   margin-top: 0;
+}
+
+.dataform-tabs-controls-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--app-control-gap);
+  margin-left: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dataform-response-mode-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.dataform-response-mode-title {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  font-size: var(--app-control-font-size);
+  line-height: var(--app-control-line-height);
+  font-weight: 500;
+  color: #374151;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 4px 10px;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 0.15s ease,
+    visibility 0.15s ease,
+    transform 0.15s ease;
+}
+
+.dataform-response-mode-wrap:hover .dataform-response-mode-title,
+.dataform-response-mode-wrap:focus-within .dataform-response-mode-title {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.dataform-response-mode-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 0 0 auto;
+  width: 164px;
+  min-width: 164px;
+  max-width: 164px;
+  height: 38px;
+  align-items: center;
+  justify-items: center;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid rgba(203, 213, 225, 0.9);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e8eef5;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dataform-response-mode-option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  transition: color 0.15s ease;
+}
+
+.dataform-response-mode-option.is-active {
+  color: #334155;
+}
+
+.dataform-response-mode-thumb {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(50% - 4px);
+  height: calc(100% - 4px);
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(226, 232, 240, 0.92),
+    0 1px 2px rgba(15, 23, 42, 0.08);
+  transform: translateY(-50%);
+  transition: transform 0.18s ease;
+}
+
+.dataform-response-mode-switch:hover,
+.dataform-response-mode-switch:focus-visible {
+  background: #e2e8f0;
+  outline: none;
+}
+
+.dataform-response-mode-switch.is-dynamic .dataform-response-mode-thumb {
+  transform: translate(calc(100% + 4px), -50%);
 }
 
 .question-preset-sort-menu {
@@ -280,9 +522,105 @@
   color: #64748b;
 }
 
+.dataform-header-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--app-info-inline-gap);
+  margin-left: auto;
+  min-width: 34px;
+  flex-shrink: 0;
+}
+
+.dataform-controls-toggle {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #166534;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.dataform-controls-toggle .app-icon {
+  font-size: 1.12rem;
+  line-height: 1;
+  stroke-width: 2.35;
+}
+
+.dataform-controls-toggle:hover {
+  background: #f8fafc;
+  border-color: rgba(203, 213, 225, 0.98);
+  color: #166534;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+}
+
+.dataform-controls-toggle:focus-visible {
+  outline: none;
+  border-color: rgba(22, 101, 52, 0.28);
+  box-shadow:
+    0 6px 14px rgba(15, 23, 42, 0.14),
+    0 0 0 3px rgba(22, 101, 52, 0.12);
+}
+
+.dataform-header-hidden-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  min-height: 20px;
+  line-height: 0;
+  align-self: center;
+}
+
 @media (max-width: 680px) {
+  .dataform-tabs-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .dataform-tabs-controls-group {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .dataform-response-mode-wrap {
+    order: 2;
+  }
+
+  .dataform-header-toggle-group {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .dataform-pattern-search-toolbar {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+
   .dataform-pattern-search-row {
     gap: 8px;
+  }
+
+  .dataform-search-mode-options {
+    right: auto;
+    left: 0;
+    min-width: min(240px, calc(100vw - 56px));
   }
 
   .question-preset-sort-options {
@@ -347,8 +685,32 @@
   min-height: 100%;
 }
 
+.dataform-tabbed-section {
+  display: flex;
+  flex-direction: column;
+  /* gap: 4px; */
+}
+
+.dataform-tabs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--app-control-gap);
+  padding-top: 0;
+}
+
 .dataform-segmented-tabs-wrap {
-  margin-top: 2px;
+  margin-top: 0;
+  flex: 0 0 auto;
+}
+
+.dataform-intent-info-section .section-header {
+  margin-bottom: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.dataform-intent-info-section .form-group {
+  margin-top: 12px;
 }
 
 :deep(.dataform-page-header) {
@@ -645,18 +1007,27 @@
 .preset-toggle-switch-container {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 10px;
+  flex-wrap: nowrap;
 }
 
 .preset-toggle-label {
+  display: inline-flex;
+  align-items: center;
   font-size: var(--app-text-sm);
   color: #334155;
   font-weight: 500;
+  line-height: 1;
 }
 
 .preset-toggle-label.active {
   color: #111827;
   font-weight: 600;
+}
+
+.preset-toggle-switch-container .toggle-switch {
+  flex: 0 0 36px;
+  margin: 0 2px;
 }
 
 .key-preset-chip {
@@ -738,7 +1109,7 @@
   font-size: var(--app-control-font-size);
   font-weight: 400;
   transition: background-color 0.15s ease;
-  margin-top: 0.25rem;
+  /* margin-top: 0.25rem; */
 }
 
 .add-more-btn:hover {
@@ -809,7 +1180,7 @@ input:checked+.slider:before {
   display: flex;
   flex-direction: column;
   gap: var(--app-section-gap);
-  margin-top: var(--app-section-gap);
+  /* margin-top: var(--app-section-gap); */
 }
 
 .response-group-card {
@@ -825,7 +1196,7 @@ input:checked+.slider:before {
   justify-content: space-between;
   align-items: center;
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid #e5e7eb;
+  /* border-bottom: 1px solid #e5e7eb; */
   background-color: #f9fafb;
   cursor: pointer;
 }

@@ -89,9 +89,12 @@ const upgradeAvatarUrl = (value) => {
   }
 };
 
-const sidebarUserPhotoUrl = computed(() =>
-  upgradeAvatarUrl(authStore.firebaseUser?.photoURL),
-);
+const sidebarUserPhotoUrl = computed(() => {
+  if (authStore.backendUser) {
+    return upgradeAvatarUrl(authStore.backendUser.photo_url);
+  }
+  return upgradeAvatarUrl(authStore.firebaseUser?.photoURL);
+});
 
 const stripParentheticalNickname = (value) =>
   String(value || "")

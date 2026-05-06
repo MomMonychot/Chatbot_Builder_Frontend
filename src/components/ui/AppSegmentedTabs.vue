@@ -58,11 +58,14 @@ defineProps({
   border-radius: 8px 8px 0 0;
   background: #166534;
   color: #ffffff;
-  min-height: 40px;
-  padding: 0.55rem 1rem;
+  min-height: 48px;
+  padding: 0.72rem 1rem 0.68rem;
   font-size: var(--app-control-font-size, 0.95rem);
-  line-height: 1.2;
+  line-height: 1.35;
   font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition:
     background-color 0.16s ease,

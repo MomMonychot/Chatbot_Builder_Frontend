@@ -85,6 +85,18 @@ const del = (path, config = {}) =>
 export const fetchCurrentUserApi = (config = {}) =>
   get("/auth/me", config);
 
+// fetchUsersApi: Load the authenticated user directory from backend database records.
+export const fetchUsersApi = (config = {}) =>
+  get("/auth/users", config);
+
+// updateUserRoleApi: Update one user's role in the backend users table.
+export const updateUserRoleApi = (userId, payload, config = {}) =>
+  patch(`/auth/users/${encodeSegment(userId)}`, payload, config);
+
+// deleteUserApi: Delete one user from the backend users table.
+export const deleteUserApi = (userId, config = {}) =>
+  del(`/auth/users/${encodeSegment(userId)}`, config);
+
 // uploadProfilePhotoApi: Upload a local profile image file to backend static storage.
 export const uploadProfilePhotoApi = (file, config = {}) => {
   const formData = new FormData();

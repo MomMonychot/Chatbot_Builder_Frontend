@@ -85,12 +85,6 @@
               </div>
             </div>
 
-            <button
-              @click="openTagModal(currentDatasetName)"
-              class="primary-action-button"
-            >
-              {{ t("dataListPage.addNewIntent") }}
-            </button>
           </template>
         </AppPageHeader>
         <div class="content-wrapper">
@@ -219,39 +213,13 @@
                           @enter="handleIntentSearchEnter"
                         />
                       </div>
-                      <div
-                        ref="intentSortMenuRef"
-                        class="datalist-sort-menu"
-                        :class="{ 'menu-open': isIntentSortMenuOpen }"
-                        @click.stop
+                      <button
+                        type="button"
+                        class="primary-action-button datalist-add-intent-trigger"
+                        @click="openTagModal(currentDatasetName)"
                       >
-                        <AppIconActionButton
-                          icon="sort-filter"
-                          variant="action"
-                          :extra-class="'datalist-sort-trigger'"
-                          :aria-label="t('dataListPage.sort.aria')"
-                          :title="selectedIntentSortOption.label"
-                          :tooltip="selectedIntentSortOption.label"
-                          @click="toggleIntentSortMenu"
-                        />
-
-                        <div
-                          v-if="isIntentSortMenuOpen"
-                          class="datalist-sort-options"
-                        >
-                          <button
-                            v-for="option in intentSortOptions"
-                            :key="`intent-sort-${option.value}`"
-                            type="button"
-                            class="datalist-sort-option"
-                            :class="{ active: option.value === intentSortOrder }"
-                            @click.stop="selectIntentSortOrder(option.value)"
-                          >
-                            <span>{{ option.label }}</span>
-                            <AppIcon :name="option.icon" />
-                          </button>
-                        </div>
-                      </div>
+                        {{ t("dataListPage.addNewIntent") }}
+                      </button>
                     </div>
 
                     <div v-if="showIntentSearchPopup" class="datalist-search-popup">
@@ -301,7 +269,33 @@
                   data-key="tag"
                   :row-class="getTagRowClass"
                 >
-                  <Column field="tag" :header="t('dataListPage.table.intent')">
+                  <Column field="tag">
+                    <template #header>
+                      <button
+                        type="button"
+                        class="data-table-sort-button"
+                        :class="{ 'is-active': isIntentSortFieldActive('tag') }"
+                        :aria-label="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.intent'),
+                            'tag',
+                          )
+                        "
+                        :title="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.intent'),
+                            'tag',
+                          )
+                        "
+                        @click="toggleIntentTableSort('tag')"
+                      >
+                        <span>{{ t("dataListPage.table.intent") }}</span>
+                        <AppIcon
+                          v-if="isIntentSortFieldActive('tag')"
+                          :name="getIntentSortIconName('tag')"
+                        />
+                      </button>
+                    </template>
                     <template #body="{ data }">
                       <span
                         class="intent-cell"
@@ -314,10 +308,37 @@
                   </Column>
                   <Column
                     field="createdAtRaw"
-                    :header="t('dataListPage.table.created')"
                     :header-style="{ textAlign: 'center' }"
                     :body-style="{ textAlign: 'center' }"
                   >
+                    <template #header>
+                      <button
+                        type="button"
+                        class="data-table-sort-button data-table-sort-button--centered"
+                        :class="{
+                          'is-active': isIntentSortFieldActive('createdAtRaw'),
+                        }"
+                        :aria-label="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.created'),
+                            'createdAtRaw',
+                          )
+                        "
+                        :title="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.created'),
+                            'createdAtRaw',
+                          )
+                        "
+                        @click="toggleIntentTableSort('createdAtRaw')"
+                      >
+                        <span>{{ t("dataListPage.table.created") }}</span>
+                        <AppIcon
+                          v-if="isIntentSortFieldActive('createdAtRaw')"
+                          :name="getIntentSortIconName('createdAtRaw')"
+                        />
+                      </button>
+                    </template>
                     <template #body="{ data }">
                       <span class="intent-meta-cell">
                         {{ formatIntentTimestamp(data.createdAtRaw) }}
@@ -326,10 +347,37 @@
                   </Column>
                   <Column
                     field="updatedAtRaw"
-                    :header="t('dataListPage.table.updated')"
                     :header-style="{ textAlign: 'center' }"
                     :body-style="{ textAlign: 'center' }"
                   >
+                    <template #header>
+                      <button
+                        type="button"
+                        class="data-table-sort-button data-table-sort-button--centered"
+                        :class="{
+                          'is-active': isIntentSortFieldActive('updatedAtRaw'),
+                        }"
+                        :aria-label="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.updated'),
+                            'updatedAtRaw',
+                          )
+                        "
+                        :title="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.updated'),
+                            'updatedAtRaw',
+                          )
+                        "
+                        @click="toggleIntentTableSort('updatedAtRaw')"
+                      >
+                        <span>{{ t("dataListPage.table.updated") }}</span>
+                        <AppIcon
+                          v-if="isIntentSortFieldActive('updatedAtRaw')"
+                          :name="getIntentSortIconName('updatedAtRaw')"
+                        />
+                      </button>
+                    </template>
                     <template #body="{ data }">
                       <span class="intent-meta-cell">
                         {{ formatIntentTimestamp(data.updatedAtRaw) }}
@@ -338,10 +386,37 @@
                   </Column>
                   <Column
                     field="createdBy"
-                    :header="t('dataListPage.table.createdBy')"
                     :header-style="{ textAlign: 'center' }"
                     :body-style="{ textAlign: 'center' }"
                   >
+                    <template #header>
+                      <button
+                        type="button"
+                        class="data-table-sort-button data-table-sort-button--centered"
+                        :class="{
+                          'is-active': isIntentSortFieldActive('createdBy'),
+                        }"
+                        :aria-label="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.createdBy'),
+                            'createdBy',
+                          )
+                        "
+                        :title="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.createdBy'),
+                            'createdBy',
+                          )
+                        "
+                        @click="toggleIntentTableSort('createdBy')"
+                      >
+                        <span>{{ t("dataListPage.table.createdBy") }}</span>
+                        <AppIcon
+                          v-if="isIntentSortFieldActive('createdBy')"
+                          :name="getIntentSortIconName('createdBy')"
+                        />
+                      </button>
+                    </template>
                     <template #body="{ data }">
                       <span class="intent-meta-cell">
                         {{ formatIntentMetaValue(data.createdBy) }}
@@ -350,10 +425,37 @@
                   </Column>
                   <Column
                     field="updatedBy"
-                    :header="t('dataListPage.table.updatedBy')"
                     :header-style="{ textAlign: 'center' }"
                     :body-style="{ textAlign: 'center' }"
                   >
+                    <template #header>
+                      <button
+                        type="button"
+                        class="data-table-sort-button data-table-sort-button--centered"
+                        :class="{
+                          'is-active': isIntentSortFieldActive('updatedBy'),
+                        }"
+                        :aria-label="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.updatedBy'),
+                            'updatedBy',
+                          )
+                        "
+                        :title="
+                          getIntentColumnSortLabel(
+                            t('dataListPage.table.updatedBy'),
+                            'updatedBy',
+                          )
+                        "
+                        @click="toggleIntentTableSort('updatedBy')"
+                      >
+                        <span>{{ t("dataListPage.table.updatedBy") }}</span>
+                        <AppIcon
+                          v-if="isIntentSortFieldActive('updatedBy')"
+                          :name="getIntentSortIconName('updatedBy')"
+                        />
+                      </button>
+                    </template>
                     <template #body="{ data }">
                       <span class="intent-meta-cell">
                         {{ formatIntentMetaValue(data.updatedBy) }}
@@ -498,8 +600,6 @@ const datasetDescriptionTextareaRef = ref(null);
 const intentSearchBoxRef = ref(null);
 // intentSearchModeMenuRef: Reactive state bound to template behavior.
 const intentSearchModeMenuRef = ref(null);
-// intentSortMenuRef: Reactive state bound to template behavior.
-const intentSortMenuRef = ref(null);
 // datalistExportMenuRef: Reactive state bound to template behavior.
 const datalistExportMenuRef = ref(null);
 // datalistFileInputRef: Reactive state bound to template behavior.
@@ -518,8 +618,6 @@ const isIntentSearchSuggestionLoading = ref(false);
 const isIntentSearchFocused = ref(false);
 // isIntentSearchModeMenuOpen: Reactive state bound to template behavior.
 const isIntentSearchModeMenuOpen = ref(false);
-// isIntentSortMenuOpen: Reactive state bound to template behavior.
-const isIntentSortMenuOpen = ref(false);
 // isExportMenuOpen: Reactive state bound to template behavior.
 const isExportMenuOpen = ref(false);
 // isImporting: Reactive state bound to template behavior.
@@ -546,19 +644,6 @@ const intentSearchModeOptions = computed(() => [
     label: t("dataListPage.searchMode.pattern"),
     placeholder: t("dataListPage.searchMode.patternPlaceholder"),
     ariaLabel: t("dataListPage.searchMode.patternAria"),
-  },
-]);
-
-const intentSortOptions = computed(() => [
-  {
-    value: "asc",
-    label: t("dataListPage.sort.asc"),
-    icon: "mdi-sort-ascending",
-  },
-  {
-    value: "desc",
-    label: t("dataListPage.sort.desc"),
-    icon: "mdi-sort-descending",
   },
 ]);
 
@@ -696,9 +781,25 @@ const routeSearchModeQuery =
 // routeSortQuery: Local value/helper used by this page.
 const routeSortQuery =
   typeof route.query.sort === "string" ? route.query.sort : "";
+// routeSortFieldQuery: Local value/helper used by this page.
+const routeSortFieldQuery =
+  typeof route.query.sortField === "string" ? route.query.sortField : "";
 // routeFocusTagQuery: Local value/helper used by this page.
 const routeFocusTagQuery =
   typeof route.query.focusTag === "string" ? route.query.focusTag : "";
+
+const INTENT_SORT_FIELDS = [
+  "tag",
+  "createdAtRaw",
+  "updatedAtRaw",
+  "createdBy",
+  "updatedBy",
+];
+
+const normalizeIntentSortField = (value) => {
+  const normalizedField = String(value || "").trim();
+  return INTENT_SORT_FIELDS.includes(normalizedField) ? normalizedField : "";
+};
 
 // getResolvedSearchMode: Helper function used by this page.
 const getResolvedSearchMode = () => {
@@ -736,6 +837,21 @@ const getResolvedSortOrder = () => {
   }
 
   return "asc";
+};
+
+// getResolvedSortField: Helper function used by this page.
+const getResolvedSortField = () => {
+  const routeSortField = normalizeIntentSortField(routeSortFieldQuery);
+  if (routeSortField) {
+    return routeSortField;
+  }
+
+  const storedSortField = normalizeIntentSortField(storedListState.sortField);
+  if (storedSortField) {
+    return storedSortField;
+  }
+
+  return "tag";
 };
 
 // focusedIntentTag: Reactive state bound to template behavior.
@@ -966,6 +1082,8 @@ const tagCurrentPage = ref(
 const tagSearchQuery = ref("");
 // intentSearchMode: Reactive state bound to template behavior.
 const intentSearchMode = ref(getResolvedSearchMode());
+// intentSortField: Reactive state bound to template behavior.
+const intentSortField = ref(getResolvedSortField());
 // intentSortOrder: Reactive state bound to template behavior.
 const intentSortOrder = ref(getResolvedSortOrder());
 
@@ -975,13 +1093,6 @@ const selectedIntentSearchMode = computed(() => {
     (option) => option.value === intentSearchMode.value,
   );
   return found || intentSearchModeOptions.value[0];
-});
-
-const selectedIntentSortOption = computed(() => {
-  const found = intentSortOptions.value.find(
-    (option) => option.value === intentSortOrder.value,
-  );
-  return found || intentSortOptions.value[0];
 });
 
 // intentSearchPlaceholder: Computed value derived from reactive state.
@@ -1081,17 +1192,6 @@ const scheduleIntentSearchSuggestionsRefresh = (delayMs = 180) => {
 const toggleIntentSearchModeMenu = () => {
   isIntentSearchModeMenuOpen.value = !isIntentSearchModeMenuOpen.value;
   if (isIntentSearchModeMenuOpen.value) {
-    isIntentSortMenuOpen.value = false;
-    closeIntentSearchSuggestions();
-    isExportMenuOpen.value = false;
-  }
-};
-
-// toggleIntentSortMenu: Helper function used by this page.
-const toggleIntentSortMenu = () => {
-  isIntentSortMenuOpen.value = !isIntentSortMenuOpen.value;
-  if (isIntentSortMenuOpen.value) {
-    isIntentSearchModeMenuOpen.value = false;
     closeIntentSearchSuggestions();
     isExportMenuOpen.value = false;
   }
@@ -1118,7 +1218,6 @@ const toggleExportMenu = () => {
   isExportMenuOpen.value = !isExportMenuOpen.value;
   if (isExportMenuOpen.value) {
     isIntentSearchModeMenuOpen.value = false;
-    isIntentSortMenuOpen.value = false;
     closeIntentSearchSuggestions();
   }
 };
@@ -1386,17 +1485,45 @@ const selectIntentSearchMode = (nextMode) => {
   }
 };
 
-// selectIntentSortOrder: Helper function used by this page.
-const selectIntentSortOrder = (nextOrder) => {
-  const normalizedNextOrder = String(nextOrder || "")
-    .trim()
-    .toLowerCase();
-  if (normalizedNextOrder !== "asc" && normalizedNextOrder !== "desc") {
+const isIntentSortFieldActive = (field) =>
+  intentSortField.value === normalizeIntentSortField(field);
+
+const getIntentSortIconName = (field) => {
+  if (!isIntentSortFieldActive(field)) {
+    return "mdi-sort-ascending";
+  }
+
+  return intentSortOrder.value === "desc"
+    ? "mdi-sort-descending"
+    : "mdi-sort-ascending";
+};
+
+const getIntentColumnSortLabel = (label, field) => {
+  const normalizedLabel = String(label || "").trim();
+  if (!isIntentSortFieldActive(field)) {
+    return normalizedLabel;
+  }
+
+  return `${normalizedLabel}: ${t(
+    intentSortOrder.value === "desc"
+      ? "dataListPage.sort.desc"
+      : "dataListPage.sort.asc",
+  )}`;
+};
+
+const toggleIntentTableSort = (field) => {
+  const normalizedField = normalizeIntentSortField(field);
+  if (!normalizedField) {
     return;
   }
 
-  intentSortOrder.value = normalizedNextOrder;
-  isIntentSortMenuOpen.value = false;
+  if (intentSortField.value === normalizedField) {
+    intentSortOrder.value = intentSortOrder.value === "desc" ? "asc" : "desc";
+  } else {
+    intentSortField.value = normalizedField;
+    intentSortOrder.value = "asc";
+  }
+
   tagCurrentPage.value = 1;
   void alignFocusedIntentRow();
 };
@@ -1459,7 +1586,6 @@ const closeIntentSearchSuggestions = () => {
 const openIntentSearchSuggestions = () => {
   isIntentSearchFocused.value = true;
   isIntentSearchModeMenuOpen.value = false;
-  isIntentSortMenuOpen.value = false;
   showIntentSearchSuggestions.value = true;
   scheduleIntentSearchSuggestionsRefresh(0);
 };
@@ -1555,14 +1681,53 @@ const handleIntentSearchEnter = async () => {
 const filteredTags = computed(() => {
   // Keep table list stable: search is used for jump/suggestions only.
   return [...rawData.value].sort((left, right) => {
-    const comparison = String(left?.tag ?? "").localeCompare(
-      String(right?.tag ?? ""),
-      undefined,
-      {
-        numeric: true,
-        sensitivity: "base",
-      },
-    );
+    const currentField = normalizeIntentSortField(intentSortField.value) || "tag";
+    let comparison = 0;
+
+    if (currentField === "createdAtRaw" || currentField === "updatedAtRaw") {
+      const leftTimestamp = Date.parse(String(left?.[currentField] ?? "").trim());
+      const rightTimestamp = Date.parse(String(right?.[currentField] ?? "").trim());
+      const hasLeftTimestamp = Number.isFinite(leftTimestamp);
+      const hasRightTimestamp = Number.isFinite(rightTimestamp);
+
+      if (hasLeftTimestamp && hasRightTimestamp) {
+        comparison = leftTimestamp - rightTimestamp;
+      } else if (hasLeftTimestamp) {
+        comparison = 1;
+      } else if (hasRightTimestamp) {
+        comparison = -1;
+      } else {
+        comparison = String(left?.[currentField] ?? "").localeCompare(
+          String(right?.[currentField] ?? ""),
+          undefined,
+          {
+            numeric: true,
+            sensitivity: "base",
+          },
+        );
+      }
+    } else {
+      comparison = String(left?.[currentField] ?? "").localeCompare(
+        String(right?.[currentField] ?? ""),
+        undefined,
+        {
+          numeric: true,
+          sensitivity: "base",
+        },
+      );
+    }
+
+    if (comparison === 0 && currentField !== "tag") {
+      comparison = String(left?.tag ?? "").localeCompare(
+        String(right?.tag ?? ""),
+        undefined,
+        {
+          numeric: true,
+          sensitivity: "base",
+        },
+      );
+    }
+
     return intentSortOrder.value === "desc" ? comparison * -1 : comparison;
   });
 });
@@ -1627,6 +1792,11 @@ const buildListQuery = () => {
     query.sort = "desc";
   }
 
+  const sortField = normalizeIntentSortField(intentSortField.value);
+  if (sortField && sortField !== "tag") {
+    query.sortField = sortField;
+  }
+
   return query;
 };
 
@@ -1635,6 +1805,7 @@ const persistListState = () => {
   writeSessionStorageJson(buildListStateStorageKey(), {
     page: tagCurrentPage.value,
     searchMode: intentSearchMode.value,
+    sortField: intentSortField.value,
     sortOrder: intentSortOrder.value,
   });
 };
@@ -1648,17 +1819,22 @@ const syncListStateToRoute = () => {
     typeof route.query.searchMode === "string" ? route.query.searchMode : "";
   const currentSortQuery =
     typeof route.query.sort === "string" ? route.query.sort : "";
+  const currentSortFieldQuery =
+    typeof route.query.sortField === "string" ? route.query.sortField : "";
   const nextPageQuery =
     typeof nextQuery.page === "string" ? nextQuery.page : "";
   const nextSearchModeQuery =
     typeof nextQuery.searchMode === "string" ? nextQuery.searchMode : "";
   const nextSortQuery =
     typeof nextQuery.sort === "string" ? nextQuery.sort : "";
+  const nextSortFieldQuery =
+    typeof nextQuery.sortField === "string" ? nextQuery.sortField : "";
 
   if (
     currentPageQuery === nextPageQuery &&
     currentSearchModeQuery === nextSearchModeQuery &&
-    currentSortQuery === nextSortQuery
+    currentSortQuery === nextSortQuery &&
+    currentSortFieldQuery === nextSortFieldQuery
   ) {
     return;
   }
@@ -1682,14 +1858,23 @@ watch(totalPages, (pages) => {
   }
 });
 
-watch([tagCurrentPage, tagSearchQuery, intentSearchMode, intentSortOrder], () => {
-  persistListState();
-  syncListStateToRoute();
-  if (isIntentSearchFocused.value) {
-    showIntentSearchSuggestions.value = true;
-    scheduleIntentSearchSuggestionsRefresh();
-  }
-});
+watch(
+  [
+    tagCurrentPage,
+    tagSearchQuery,
+    intentSearchMode,
+    intentSortField,
+    intentSortOrder,
+  ],
+  () => {
+    persistListState();
+    syncListStateToRoute();
+    if (isIntentSearchFocused.value) {
+      showIntentSearchSuggestions.value = true;
+      scheduleIntentSearchSuggestionsRefresh();
+    }
+  },
+);
 
 // Handle all "click outside" logic for search suggestions in the data list page
 useClickOutside([], (event) => {
@@ -1701,12 +1886,6 @@ useClickOutside([], (event) => {
     !intentSearchModeMenuRef.value?.contains(target)
   ) {
     isIntentSearchModeMenuOpen.value = false;
-  }
-  if (
-    isIntentSortMenuOpen.value &&
-    !intentSortMenuRef.value?.contains(target)
-  ) {
-    isIntentSortMenuOpen.value = false;
   }
   if (
     isExportMenuOpen.value &&

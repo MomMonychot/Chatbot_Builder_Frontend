@@ -1,0 +1,1002 @@
+<template>
+  <AppShell>
+    <main class="feature-stage">
+      <div class="main-container">
+        <AppPageHeader
+          container-class="app-page-header users-page-header"
+          left-class="app-page-header-left"
+          right-class="app-page-header-right"
+          title-class="app-page-title app-page-title--flush page-title-with-info"
+          line-collapse-storage-key="appPageHeaderLineCollapsed"
+          :title="t('userAccessPage.title')"
+          :show-info="true"
+          :info-aria-label="t('page.information')"
+          :info-title="t('userAccessPage.infoTitle')"
+          :info-lines="userAccessInfoLines"
+        />
+
+        <div class="content-wrapper">
+          <div class="users-page">
+            <section class="users-summary-grid">
+              <article class="users-summary-card">
+                <span class="users-summary-label">{{ t("userAccessPage.summary.totalUsers") }}</span>
+                <strong class="users-summary-value">{{ totalUsersCount }}</strong>
+              </article>
+
+              <article class="users-summary-card">
+                <span class="users-summary-label">{{ t("userAccessPage.summary.onlineUsers") }}</span>
+                <strong class="users-summary-value">{{ onlineUsersCount }}</strong>
+              </article>
+
+              <article class="users-summary-card">
+                <span class="users-summary-label">{{ t("userAccessPage.summary.adminUsers") }}</span>
+                <strong class="users-summary-value">{{ adminUsersCount }}</strong>
+              </article>
+
+              <article class="users-summary-card">
+                <span class="users-summary-label">{{ t("userAccessPage.summary.standardUsers") }}</span>
+                <strong class="users-summary-value">{{ standardUsersCount }}</strong>
+              </article>
+            </section>
+
+            <section class="users-table-section">
+              <header class="users-table-header users-page-actions">
+                <div class="users-table-heading">
+                  <h2 class="users-table-title">{{ t("userAccessPage.tableTitle") }}</h2>
+                </div>
+                <div class="table-controls users-table-controls">
+                  <div class="users-search-wrap">
+                    <HeaderSearchField
+                      v-model="searchQuery"
+                      :aria-label="t('userAccessPage.searchAria')"
+                      :placeholder="t('userAccessPage.searchPlaceholder')"
+                      :show-leading-icon="false"
+                      :show-trailing-search-button="true"
+                    />
+                  </div>
+
+                  <div
+                    ref="roleFilterMenuRef"
+                    class="users-filter-menu"
+                    :class="{ 'menu-open': isRoleFilterMenuOpen }"
+                    @click.stop
+                  >
+                    <button
+                      type="button"
+                      class="users-filter-trigger"
+                      @click.stop="toggleRoleFilterMenu"
+                    >
+                      <span>{{ selectedRoleFilterLabel }}</span>
+                      <AppIcon name="mdi-chevron-down" />
+                    </button>
+
+                    <div
+                      v-if="isRoleFilterMenuOpen"
+                      class="users-filter-options"
+                    >
+                      <button
+                        v-for="option in roleFilterOptions"
+                        :key="`users-role-filter-${option.value}`"
+                        type="button"
+                        class="users-filter-option"
+                        :class="{ active: option.value === roleFilter }"
+                        @click.stop="selectRoleFilter(option.value)"
+                      >
+                        <span>{{ option.label }}</span>
+                        <AppIcon
+                          name="mdi-check"
+                          :class="{ visible: option.value === roleFilter }"
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div
+                    ref="statusFilterMenuRef"
+                    class="users-filter-menu"
+                    :class="{ 'menu-open': isStatusFilterMenuOpen }"
+                    @click.stop
+                  >
+                    <button
+                      type="button"
+                      class="users-filter-trigger"
+                      @click.stop="toggleStatusFilterMenu"
+                    >
+                      <span>{{ selectedStatusFilterLabel }}</span>
+                      <AppIcon name="mdi-chevron-down" />
+                    </button>
+
+                    <div
+                      v-if="isStatusFilterMenuOpen"
+                      class="users-filter-options"
+                    >
+                      <button
+                        v-for="option in statusFilterOptions"
+                        :key="`users-status-filter-${option.value}`"
+                        type="button"
+                        class="users-filter-option"
+                        :class="{ active: option.value === statusFilter }"
+                        @click.stop="selectStatusFilter(option.value)"
+                      >
+                        <span>{{ option.label }}</span>
+                        <AppIcon
+                          name="mdi-check"
+                          :class="{ visible: option.value === statusFilter }"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </header>
+
+              <div class="table-responsive users-table-wrap">
+                <DataTable
+                  class="data-table prime-data-table users-table"
+                  :value="paginatedUsers"
+                  data-key="id"
+                  :loading="isLoadingUsers"
+                >
+                  <Column
+                    :header-style="{ width: '86px' }"
+                  >
+                    <template #header>
+                      <div class="users-profile-header">{{ t("userAccessPage.table.profile") }}</div>
+                    </template>
+                    <template #body="{ data }">
+                      <span class="users-profile-cell">
+                        <button
+                          v-if="data.photoUrl"
+                          type="button"
+                          class="users-avatar-button"
+                          :aria-label="data.displayName"
+                          @click="openUserPhotoPreview(data)"
+                        >
+                          <span class="users-avatar-cell">
+                            <img
+                              :src="data.photoUrl"
+                              :alt="data.displayName"
+                              class="users-name-avatar-image"
+                            />
+                          </span>
+                        </button>
+                        <span v-else class="users-avatar-cell" aria-hidden="true">
+                          <span class="users-name-avatar-fallback">
+                            {{ getUserInitials(data.displayName) }}
+                          </span>
+                        </span>
+                      </span>
+                    </template>
+                  </Column>
+
+                  <Column
+                    field="display_name"
+                  >
+                    <template #header>
+                      <div class="users-name-header">{{ t("userAccessPage.table.name") }}</div>
+                    </template>
+                    <template #body="{ data }">
+                      <div class="users-name-cell">
+                        <div class="users-name-copy">
+                          <span class="users-name-text">{{ data.displayName }}</span>
+                          <span class="users-name-email">{{ data.email || "-" }}</span>
+                        </div>
+                      </div>
+                    </template>
+                  </Column>
+
+                  <Column
+                    field="id"
+                    :header-style="{ width: '84px' }"
+                  >
+                    <template #header>
+                      <div class="users-id-header">{{ t("userAccessPage.table.id") }}</div>
+                    </template>
+                    <template #body="{ data }">
+                      <div class="users-id-cell-wrap">
+                        <span class="users-id-cell">#{{ data.id }}</span>
+                      </div>
+                    </template>
+                  </Column>
+
+                  <Column
+                    field="organizationName"
+                  >
+                    <template #header>
+                      <div class="users-organization-header">{{ t("userAccessPage.table.organization") }}</div>
+                    </template>
+                    <template #body="{ data }">
+                      <div class="users-organization-cell-wrap">
+                        <span class="users-organization-cell">{{ data.organizationName || "-" }}</span>
+                      </div>
+                    </template>
+                  </Column>
+
+                  <Column
+                    field="status"
+                    :header-style="{ width: '150px', textAlign: 'center' }"
+                    :body-style="{ width: '150px', textAlign: 'center' }"
+                  >
+                    <template #header>
+                      <div class="users-status-header">{{ t("userAccessPage.table.status") }}</div>
+                    </template>
+                    <template #body="{ data }">
+                      <div class="users-status-cell">
+                        <span
+                          class="users-status-badge"
+                          :class="data.status === 'online' ? 'is-online' : 'is-offline'"
+                        >
+                          {{ resolveStatusLabel(data.status) }}
+                        </span>
+                      </div>
+                    </template>
+                  </Column>
+
+                  <Column
+                    field="role"
+                    :header-style="{ width: '140px', textAlign: 'center' }"
+                    :body-style="{ width: '140px', textAlign: 'center' }"
+                  >
+                    <template #header>
+                      <div class="users-role-header">{{ t("userAccessPage.table.role") }}</div>
+                    </template>
+                    <template #body="{ data }">
+                      <div class="users-role-cell">
+                        <div
+                          class="users-inline-role-menu"
+                          :class="{ 'menu-open': openInlineRoleMenuUserId === data.id }"
+                          @click.stop
+                        >
+                          <button
+                            type="button"
+                            class="users-inline-role-trigger users-role-badge"
+                            :class="data.role === 'admin' ? 'is-admin' : 'is-user'"
+                            :disabled="!currentSessionCanManage || savingInlineRoleUserId === data.id"
+                            @click.stop="toggleInlineRoleMenu(data.id)"
+                          >
+                            <span>{{ resolveRoleLabel(data.role) }}</span>
+                            <AppIcon name="mdi-chevron-down" />
+                          </button>
+
+                          <div
+                            v-if="openInlineRoleMenuUserId === data.id"
+                            class="users-inline-role-options"
+                          >
+                            <button
+                              v-for="option in assignableRoleOptions"
+                              :key="`users-inline-role-${data.id}-${option.value}`"
+                              type="button"
+                              class="users-inline-role-option"
+                              :class="{ active: option.value === data.role }"
+                              :disabled="savingInlineRoleUserId === data.id"
+                              @click.stop="selectInlineRole(data, option.value)"
+                            >
+                              <span>{{ option.label }}</span>
+                              <AppIcon
+                                name="mdi-check"
+                                :class="{ visible: option.value === data.role }"
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </template>
+                  </Column>
+
+                  <Column
+                    :header-style="{ width: '170px', textAlign: 'center' }"
+                    :body-style="{ width: '170px', textAlign: 'center' }"
+                    class="table-actions-column"
+                  >
+                    <template #header>
+                      <div class="users-actions-header">{{ t("userAccessPage.table.actions") }}</div>
+                    </template>
+                    <template #body="{ data }">
+                      <div class="users-actions-cell">
+                        <AppIconActionButton
+                          icon="edit"
+                          :icon-only="false"
+                          :disabled="!currentSessionCanManage"
+                          :aria-label="t('common.edit')"
+                          :title="t('common.edit')"
+                          :tooltip="t('common.edit')"
+                          @click="openManageUserModal(data)"
+                        />
+                        <AppIconActionButton
+                          icon="delete"
+                          :icon-only="false"
+                          variant="delete"
+                          :disabled="!currentSessionCanManage"
+                          :aria-label="t('common.delete')"
+                          :title="t('common.delete')"
+                          :tooltip="t('common.delete')"
+                          @click="handleDeleteUser(data)"
+                        />
+                      </div>
+                    </template>
+                  </Column>
+
+                  <template #empty>
+                    {{ t("userAccessPage.table.noUsers") }}
+                  </template>
+                </DataTable>
+              </div>
+
+              <div class="pagination-controls users-pagination-controls">
+                <span class="users-pagination-report">
+                  {{
+                    t("userAccessPage.table.showingResults", {
+                      start: paginationFirstRecord,
+                      end: paginationLastRecord,
+                      total: filteredUsers.length,
+                    })
+                  }}
+                </span>
+                <div class="users-pagination-nav" aria-label="Pagination">
+                  <button
+                    type="button"
+                    class="users-pagination-button users-pagination-button--icon"
+                    :disabled="currentPage <= 1"
+                    :aria-label="t('common.previous')"
+                    @click="goToPreviousPage"
+                  >
+                    <AppIcon name="mdi-chevron-left" />
+                  </button>
+
+                  <button
+                    v-for="page in visiblePageNumbers"
+                    :key="`users-page-${page}`"
+                    type="button"
+                    class="users-pagination-button"
+                    :class="{ 'is-active': page === currentPage }"
+                    :aria-current="page === currentPage ? 'page' : undefined"
+                    @click="goToPage(page)"
+                  >
+                    {{ page }}
+                  </button>
+
+                  <button
+                    type="button"
+                    class="users-pagination-button users-pagination-button--icon"
+                    :disabled="currentPage >= totalPages"
+                    :aria-label="t('common.next')"
+                    @click="goToNextPage"
+                  >
+                    <AppIcon name="mdi-chevron-right" />
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <Teleport to="body">
+      <div
+        v-if="isUserModalOpen"
+        class="users-modal-backdrop"
+        @click.self="closeUserModal"
+      >
+        <section class="users-modal" role="dialog" aria-modal="true" aria-labelledby="users-modal-title">
+          <header class="users-modal-header">
+            <div class="users-modal-header-copy">
+              <h2 id="users-modal-title" class="users-modal-title">{{ t("userAccessPage.modal.editTitle") }}</h2>
+              <p class="users-modal-subtitle">{{ t("userAccessPage.modal.titleHint") }}</p>
+            </div>
+            <button
+              type="button"
+              class="users-modal-close"
+              :aria-label="t('common.close')"
+              @click="closeUserModal"
+            >
+              <AppIcon name="mdi-close" />
+            </button>
+          </header>
+
+          <form class="users-modal-form" @submit.prevent="handleSaveUser">
+            <div class="users-modal-grid">
+              <div class="users-modal-field">
+                <span class="users-modal-label">{{ t("userAccessPage.modal.nameLabel") }}</span>
+                <div class="users-modal-readonly">{{ userForm.displayName || "-" }}</div>
+              </div>
+
+              <div class="users-modal-field">
+                <span class="users-modal-label">{{ t("userAccessPage.modal.emailLabel") }}</span>
+                <div class="users-modal-readonly">{{ userForm.email || "-" }}</div>
+              </div>
+
+              <div class="users-modal-field">
+                <span class="users-modal-label">{{ t("userAccessPage.modal.organizationLabel") }}</span>
+                <div class="users-modal-readonly">{{ userForm.organizationName || "-" }}</div>
+              </div>
+
+              <div class="users-modal-field">
+                <span class="users-modal-label">{{ t("userAccessPage.modal.statusLabel") }}</span>
+                <div class="users-modal-readonly">{{ resolveStatusLabel(userForm.status) }}</div>
+              </div>
+
+              <label class="users-modal-field">
+                <span class="users-modal-label">{{ t("userAccessPage.modal.roleLabel") }}</span>
+                <select v-model="userForm.role" class="users-modal-input users-modal-select">
+                  <option value="admin">{{ t("userAccessPage.filters.roleAdmin") }}</option>
+                  <option value="user">{{ t("userAccessPage.filters.roleUser") }}</option>
+                </select>
+              </label>
+            </div>
+
+            <p v-if="userFormError" class="users-modal-error">{{ userFormError }}</p>
+
+            <footer class="users-modal-footer">
+              <button
+                type="button"
+                class="secondary-action-button"
+                :disabled="isSavingUser"
+                @click="closeUserModal"
+              >
+                {{ t("common.cancel") }}
+              </button>
+              <button
+                type="submit"
+                class="primary-action-button"
+                :disabled="isSavingUser"
+              >
+                {{ isSavingUser ? t("userAccessPage.modal.saving") : t("userAccessPage.modal.saveUpdate") }}
+              </button>
+            </footer>
+          </form>
+        </section>
+      </div>
+    </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="isUserPhotoPreviewOpen"
+        class="users-photo-preview-backdrop"
+        @click.self="closeUserPhotoPreview"
+      >
+        <div
+          class="users-photo-preview"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="previewPhotoUserName || t('userAccessPage.table.profile')"
+        >
+          <button
+            type="button"
+            class="users-photo-preview-close"
+            :aria-label="t('common.close')"
+            @click="closeUserPhotoPreview"
+          >
+            <AppIcon name="mdi-close" />
+          </button>
+          <img
+            :src="previewPhotoUrl"
+            :alt="previewPhotoUserName"
+            class="users-photo-preview-image"
+          />
+        </div>
+      </div>
+    </Teleport>
+  </AppShell>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import AppShell from "../components/AppShell.vue";
+import AppIcon from "../components/ui/AppIcon.vue";
+import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
+import DataTable from "primevue/datatable";
+import Column from "primevue/column";
+import { useAuthStore } from "../stores/auth";
+import { useAppDialog } from "../composables/useAppDialog";
+import { deleteUserApi, fetchUsersApi, updateUserRoleApi } from "../composables/backendApi";
+const ROLE_ADMIN = "admin";
+const ROLE_USER = "user";
+const STATUS_ONLINE = "online";
+const STATUS_OFFLINE = "offline";
+
+const authStore = useAuthStore();
+const { t } = useI18n();
+const { alertDialog, confirmDialog } = useAppDialog();
+
+const searchQuery = ref("");
+const roleFilter = ref("all");
+const statusFilter = ref("all");
+const isRoleFilterMenuOpen = ref(false);
+const isStatusFilterMenuOpen = ref(false);
+const openInlineRoleMenuUserId = ref(null);
+const savingInlineRoleUserId = ref(null);
+const roleFilterMenuRef = ref(null);
+const statusFilterMenuRef = ref(null);
+const isLoadingUsers = ref(false);
+const userRecords = ref([]);
+const rowsPerPage = 8;
+const paginationFirst = ref(0);
+const isUserModalOpen = ref(false);
+const isUserPhotoPreviewOpen = ref(false);
+const previewPhotoUrl = ref("");
+const previewPhotoUserName = ref("");
+const isSavingUser = ref(false);
+const userFormError = ref("");
+const editingUserId = ref(null);
+
+const createEmptyUserForm = () => ({
+  id: null,
+  displayName: "",
+  email: "",
+  organizationName: "",
+  role: ROLE_USER,
+  status: STATUS_OFFLINE,
+});
+
+const userForm = ref(createEmptyUserForm());
+
+const normalizedCurrentUserEmail = computed(() =>
+  String(authStore.backendUser?.email || authStore.firebaseUser?.email || "")
+    .trim()
+    .toLowerCase(),
+);
+
+const normalizedCurrentUserUid = computed(() =>
+  String(authStore.backendUser?.firebase_uid || authStore.firebaseUser?.uid || "").trim(),
+);
+
+const userAccessInfoLines = computed(() => [
+  t("userAccessPage.infoLine1"),
+  t("userAccessPage.infoLine2"),
+  t("userAccessPage.infoLine3"),
+]);
+
+const roleFilterOptions = computed(() => [
+  { value: "all", label: t("userAccessPage.filters.allRoles") },
+  { value: ROLE_ADMIN, label: t("userAccessPage.filters.roleAdmin") },
+  { value: ROLE_USER, label: t("userAccessPage.filters.roleUser") },
+]);
+
+const statusFilterOptions = computed(() => [
+  { value: "all", label: t("userAccessPage.filters.allStatuses") },
+  { value: STATUS_ONLINE, label: t("userAccessPage.filters.statusOnline") },
+  { value: STATUS_OFFLINE, label: t("userAccessPage.filters.statusOffline") },
+]);
+
+const assignableRoleOptions = computed(() => [
+  { value: ROLE_ADMIN, label: t("userAccessPage.filters.roleAdmin") },
+  { value: ROLE_USER, label: t("userAccessPage.filters.roleUser") },
+]);
+
+const selectedRoleFilterLabel = computed(
+  () =>
+    roleFilterOptions.value.find((option) => option.value === roleFilter.value)?.label ||
+    t("userAccessPage.filters.allRoles"),
+);
+
+const selectedStatusFilterLabel = computed(
+  () =>
+    statusFilterOptions.value.find((option) => option.value === statusFilter.value)?.label ||
+    t("userAccessPage.filters.allStatuses"),
+);
+
+const normalizeBackendUser = (row) => {
+  const isCurrentUser = Boolean(row?.is_current_user);
+  const nextRole = String(row?.role || ROLE_USER).trim().toLowerCase() === ROLE_ADMIN
+    ? ROLE_ADMIN
+    : ROLE_USER;
+  const nextStatus = isCurrentUser ? STATUS_ONLINE : STATUS_OFFLINE;
+
+  return {
+    id: Number(row?.id || 0),
+    orgId: Number(row?.org_id || 0),
+    displayName: String(row?.display_name || row?.email || row?.firebase_uid || "-").trim(),
+    email: String(row?.email || "").trim(),
+    photoUrl: String(row?.photo_url || "").trim(),
+    firebaseUid: String(row?.firebase_uid || "").trim(),
+    authProvider: String(row?.auth_provider || "").trim(),
+    organizationName: String(row?.organization_name || `Organization ${row?.org_id || ""}`).trim(),
+    role: nextRole,
+    status: nextStatus,
+    isCurrentUser,
+  };
+};
+
+const loadUsers = async () => {
+  isLoadingUsers.value = true;
+  try {
+    const response = await fetchUsersApi();
+    const rows = Array.isArray(response?.data) ? response.data : [];
+    userRecords.value = rows.map((row) => normalizeBackendUser(row))
+      .filter((record) => Number(record.id) > 0);
+  } catch (error) {
+    console.error("[users] Could not load users.", error);
+    userRecords.value = [];
+    await alertDialog(t("userAccessPage.alerts.loadFailed"), {
+      title: t("userAccessPage.title"),
+      variant: "warning",
+      confirmText: t("common.ok"),
+    });
+  } finally {
+    isLoadingUsers.value = false;
+  }
+};
+
+const closeFilterMenus = () => {
+  isRoleFilterMenuOpen.value = false;
+  isStatusFilterMenuOpen.value = false;
+};
+
+const closeInlineRoleMenu = () => {
+  openInlineRoleMenuUserId.value = null;
+};
+
+const toggleRoleFilterMenu = () => {
+  isRoleFilterMenuOpen.value = !isRoleFilterMenuOpen.value;
+  if (isRoleFilterMenuOpen.value) {
+    isStatusFilterMenuOpen.value = false;
+  }
+};
+
+const toggleStatusFilterMenu = () => {
+  isStatusFilterMenuOpen.value = !isStatusFilterMenuOpen.value;
+  if (isStatusFilterMenuOpen.value) {
+    isRoleFilterMenuOpen.value = false;
+  }
+};
+
+const selectRoleFilter = (value) => {
+  roleFilter.value = String(value || "all");
+  isRoleFilterMenuOpen.value = false;
+};
+
+const selectStatusFilter = (value) => {
+  statusFilter.value = String(value || "all");
+  isStatusFilterMenuOpen.value = false;
+};
+
+const toggleInlineRoleMenu = (userId) => {
+  if (!currentSessionCanManage.value) {
+    return;
+  }
+  const normalizedUserId = Number(userId);
+  openInlineRoleMenuUserId.value =
+    openInlineRoleMenuUserId.value === normalizedUserId ? null : normalizedUserId;
+};
+
+const selectInlineRole = async (record, nextRoleValue) => {
+  if (!currentSessionCanManage.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  const normalizedRole =
+    String(nextRoleValue || "").trim().toLowerCase() === ROLE_ADMIN ? ROLE_ADMIN : ROLE_USER;
+
+  if (normalizedRole === record.role) {
+    closeInlineRoleMenu();
+    return;
+  }
+
+  savingInlineRoleUserId.value = Number(record.id);
+  try {
+    const response = await updateUserRoleApi(record.id, {
+      role: normalizedRole,
+    });
+    const savedRole =
+      String(response?.data?.role || normalizedRole).trim().toLowerCase() === ROLE_ADMIN
+        ? ROLE_ADMIN
+        : ROLE_USER;
+
+    userRecords.value = userRecords.value.map((item) =>
+      Number(item.id) === Number(record.id)
+        ? {
+            ...item,
+            role: savedRole,
+          }
+        : item,
+    );
+    closeInlineRoleMenu();
+  } catch (error) {
+    console.error("[users] Could not update user role inline.", error);
+    await alertDialog(
+      String(error?.response?.data?.detail || "").trim() || t("userAccessPage.alerts.saveFailed"),
+      {
+        title: t("userAccessPage.modal.editTitle"),
+        variant: "warning",
+      },
+    );
+  } finally {
+    savingInlineRoleUserId.value = null;
+  }
+};
+
+const handleUsersPagePointerDown = (event) => {
+  const target = event.target;
+  if (
+    roleFilterMenuRef.value &&
+    !roleFilterMenuRef.value.contains(target)
+  ) {
+    isRoleFilterMenuOpen.value = false;
+  }
+  if (
+    statusFilterMenuRef.value &&
+    !statusFilterMenuRef.value.contains(target)
+  ) {
+    isStatusFilterMenuOpen.value = false;
+  }
+  if (!target?.closest?.(".users-inline-role-menu")) {
+    closeInlineRoleMenu();
+  }
+};
+
+onMounted(() => {
+  loadUsers();
+  document.addEventListener("pointerdown", handleUsersPagePointerDown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", handleUsersPagePointerDown);
+});
+
+watch(
+  () => [authStore.backendUser?.id, authStore.backendUser?.email, authStore.firebaseUser?.uid],
+  () => {
+    if (!authStore.isAuthenticated) {
+      userRecords.value = [];
+      return;
+    }
+    loadUsers();
+  },
+);
+
+const currentSessionRecord = computed(() =>
+  userRecords.value.find((record) => {
+    const sameEmail = normalizedCurrentUserEmail.value && String(record.email || "").trim().toLowerCase() === normalizedCurrentUserEmail.value;
+    const sameUid = normalizedCurrentUserUid.value && String(record.firebaseUid || "").trim() === normalizedCurrentUserUid.value;
+    const sameId = authStore.backendUser?.id != null && Number(record.id) === Number(authStore.backendUser.id);
+    return sameEmail || sameUid || sameId || record.isCurrentUser;
+  }) || null,
+);
+
+const currentSessionCanManage = computed(() => {
+  const record = currentSessionRecord.value;
+  if (!record) {
+    return String(authStore.backendUser?.role || "").trim().toLowerCase() === ROLE_ADMIN;
+  }
+  return record.role === ROLE_ADMIN;
+});
+
+const totalUsersCount = computed(() => userRecords.value.length);
+const onlineUsersCount = computed(() => userRecords.value.filter((record) => record.status === STATUS_ONLINE).length);
+const adminUsersCount = computed(() => userRecords.value.filter((record) => record.role === ROLE_ADMIN).length);
+const standardUsersCount = computed(() => userRecords.value.filter((record) => record.role === ROLE_USER).length);
+
+const filteredUsers = computed(() => {
+  const keyword = String(searchQuery.value || "").trim().toLowerCase();
+  return [...userRecords.value]
+    .filter((record) => {
+      const matchesRole = roleFilter.value === "all" || record.role === roleFilter.value;
+      const matchesStatus = statusFilter.value === "all" || record.status === statusFilter.value;
+      const haystack = [record.id, record.displayName, record.email, record.organizationName, record.role, record.status]
+        .join(" ")
+        .toLowerCase();
+      const matchesSearch = !keyword || haystack.includes(keyword);
+      return matchesRole && matchesStatus && matchesSearch;
+    })
+    .sort((left, right) => Number(left.id) - Number(right.id));
+});
+
+const paginatedUsers = computed(() =>
+  filteredUsers.value.slice(paginationFirst.value, paginationFirst.value + rowsPerPage),
+);
+
+const paginationFirstRecord = computed(() =>
+  filteredUsers.value.length === 0 ? 0 : paginationFirst.value + 1,
+);
+
+const paginationLastRecord = computed(() =>
+  Math.min(paginationFirst.value + rowsPerPage, filteredUsers.value.length),
+);
+
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredUsers.value.length / rowsPerPage)));
+
+const currentPage = computed(() => Math.floor(paginationFirst.value / rowsPerPage) + 1);
+
+const visiblePageNumbers = computed(() => {
+  const total = totalPages.value;
+  const current = currentPage.value;
+  if (total <= 3) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  if (current <= 2) {
+    return [1, 2, 3];
+  }
+  if (current >= total - 1) {
+    return [total - 2, total - 1, total];
+  }
+  return [current - 1, current, current + 1];
+});
+
+const getUserInitials = (value) => {
+  const parts = String(value || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+  }
+  const raw = String(value || "").replace(/[^a-zA-Z0-9]+/g, "");
+  return String(raw.slice(0, 2) || "?").toUpperCase();
+};
+
+const openUserPhotoPreview = (record) => {
+  const nextPhotoUrl = String(record?.photoUrl || "").trim();
+  if (!nextPhotoUrl) {
+    return;
+  }
+  previewPhotoUrl.value = nextPhotoUrl;
+  previewPhotoUserName.value = String(record?.displayName || "").trim();
+  isUserPhotoPreviewOpen.value = true;
+};
+
+const closeUserPhotoPreview = () => {
+  isUserPhotoPreviewOpen.value = false;
+  previewPhotoUrl.value = "";
+  previewPhotoUserName.value = "";
+};
+
+const resolveStatusLabel = (value) =>
+  value === STATUS_ONLINE ? t("userAccessPage.filters.statusOnline") : t("userAccessPage.filters.statusOffline");
+
+const resolveRoleLabel = (value) =>
+  value === ROLE_ADMIN ? t("userAccessPage.filters.roleAdmin") : t("userAccessPage.filters.roleUser");
+
+const handlePageChange = (event) => {
+  paginationFirst.value = Number(event?.first || 0);
+};
+
+const goToPage = (page) => {
+  const safePage = Math.min(Math.max(Number(page) || 1, 1), totalPages.value);
+  paginationFirst.value = (safePage - 1) * rowsPerPage;
+};
+
+const goToPreviousPage = () => {
+  if (currentPage.value <= 1) return;
+  goToPage(currentPage.value - 1);
+};
+
+const goToNextPage = () => {
+  if (currentPage.value >= totalPages.value) return;
+  goToPage(currentPage.value + 1);
+};
+
+watch([searchQuery, roleFilter, statusFilter], () => {
+  paginationFirst.value = 0;
+});
+
+const openManageUserModal = async (record) => {
+  if (!currentSessionCanManage.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  editingUserId.value = Number(record.id);
+  userForm.value = {
+    id: Number(record.id),
+    displayName: String(record.displayName || ""),
+    email: String(record.email || ""),
+    organizationName: String(record.organizationName || ""),
+    role: record.role === ROLE_ADMIN ? ROLE_ADMIN : ROLE_USER,
+    status: record.status === STATUS_ONLINE ? STATUS_ONLINE : STATUS_OFFLINE,
+  };
+  userFormError.value = "";
+  isUserModalOpen.value = true;
+};
+
+const closeUserModal = () => {
+  if (isSavingUser.value) {
+    return;
+  }
+  isUserModalOpen.value = false;
+  editingUserId.value = null;
+  userFormError.value = "";
+  userForm.value = createEmptyUserForm();
+};
+const handleSaveUser = async () => {
+  if (!currentSessionCanManage.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (!editingUserId.value) {
+    closeUserModal();
+    return;
+  }
+
+  isSavingUser.value = true;
+  userFormError.value = "";
+
+  try {
+    const response = await updateUserRoleApi(editingUserId.value, {
+      role: userForm.value.role,
+    });
+    const savedRole = String(response?.data?.role || userForm.value.role).trim().toLowerCase() === ROLE_ADMIN
+      ? ROLE_ADMIN
+      : ROLE_USER;
+
+    userRecords.value = userRecords.value.map((record) =>
+      Number(record.id) === Number(editingUserId.value)
+        ? {
+            ...record,
+            role: savedRole,
+          }
+        : record,
+    );
+
+    closeUserModal();
+  } catch (error) {
+    console.error("[users] Could not update user role.", error);
+    userFormError.value = String(error?.response?.data?.detail || "").trim() || t("userAccessPage.alerts.saveFailed");
+  } finally {
+    isSavingUser.value = false;
+  }
+};
+
+const handleDeleteUser = async (record) => {
+  if (!currentSessionCanManage.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (record?.isCurrentUser) {
+    await alertDialog(t("userAccessPage.alerts.selfDeleteBlocked"), {
+      title: t("userAccessPage.alerts.deleteTitle"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  const isConfirmed = await confirmDialog(
+    t("userAccessPage.alerts.deleteConfirm", {
+      name: record?.displayName || "-",
+    }),
+    {
+      title: t("userAccessPage.alerts.deleteTitle"),
+      variant: "warning",
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
+    },
+  );
+
+  if (!isConfirmed) {
+    return;
+  }
+
+  try {
+    await deleteUserApi(record.id);
+    userRecords.value = userRecords.value.filter((item) => Number(item.id) !== Number(record.id));
+  } catch (error) {
+    console.error("[users] Could not delete user.", error);
+    await alertDialog(
+      String(error?.response?.data?.detail || "").trim() || t("userAccessPage.alerts.deleteUnavailable"),
+      {
+        title: t("userAccessPage.alerts.deleteTitle"),
+        variant: "warning",
+      },
+    );
+  }
+};
+</script>
+
+<style src="../styles/Users.css"></style>

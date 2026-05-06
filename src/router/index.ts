@@ -53,6 +53,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/users',
+      name: 'users',
+      component: () => import('../views/Users.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
       path: '/training',
       name:'training',
       component: () => import('../views/Training.vue'),
@@ -82,6 +88,8 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const authStore = useAuthStore();
   await authStore.ensureInitialized();
+  const normalizedRole = String(authStore.backendUser?.role || "").trim().toLowerCase();
+  const isAdmin = normalizedRole === "admin";
 
   if (to.meta.requiresAuth && !authStore.canAccessApp) {
     return {
@@ -90,6 +98,10 @@ router.beforeEach(async (to) => {
         redirect: to.fullPath,
       },
     };
+  }
+
+  if (to.meta.requiresAdmin && !isAdmin) {
+    return { name: 'trainModel' };
   }
 
   if (to.meta.guestOnly && authStore.canAccessApp) {

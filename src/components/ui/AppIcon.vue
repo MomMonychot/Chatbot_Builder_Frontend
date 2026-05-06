@@ -68,6 +68,7 @@ import {
   Trash2,
   Underline,
   Upload,
+  Users,
   X,
 } from "lucide-vue-next";
 
@@ -107,6 +108,7 @@ const ICON_COMPONENT_MAP = {
   history: History,
   data: Database,
   training: SlidersHorizontal,
+  users: Users,
   search: Search,
   info: Info,
   "sort-filter": SlidersHorizontal,

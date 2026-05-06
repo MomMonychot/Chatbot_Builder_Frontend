@@ -27,8 +27,10 @@ interface BackendUserProfile {
   org_id: number;
   email?: string | null;
   display_name?: string | null;
+  photo_url?: string | null;
   firebase_uid?: string | null;
   auth_provider?: string | null;
+  role?: string | null;
 }
 
 interface AuthResult {
@@ -85,16 +87,38 @@ export const useAuthStore = defineStore(
       }
       syncingBackendProfile.value = true;
       try {
-        const response = await fetchCurrentUserApi({
+        const primaryConfig = {
           firebaseForceRefresh: Boolean(options.forceRefresh),
           headers: options.accessToken
             ? {
                 Authorization: `Bearer ${options.accessToken}`,
               }
             : undefined,
-        });
-        backendUser.value = (response?.data || null) as BackendUserProfile | null;
-        return backendUser.value;
+        };
+
+        try {
+          const response = await fetchCurrentUserApi(primaryConfig);
+          backendUser.value = (response?.data || null) as BackendUserProfile | null;
+          return backendUser.value;
+        } catch (error) {
+          const status = Number((error as { response?: { status?: number } })?.response?.status || 0);
+          if (status !== 401) {
+            throw error;
+          }
+
+          const refreshedAccessToken = await getCurrentFirebaseUser()?.getIdToken(true);
+          if (!refreshedAccessToken) {
+            throw error;
+          }
+
+          const retryResponse = await fetchCurrentUserApi({
+            headers: {
+              Authorization: `Bearer ${refreshedAccessToken}`,
+            },
+          });
+          backendUser.value = (retryResponse?.data || null) as BackendUserProfile | null;
+          return backendUser.value;
+        }
       } finally {
         syncingBackendProfile.value = false;
       }
@@ -126,6 +150,10 @@ export const useAuthStore = defineStore(
               });
             } catch (error) {
               console.error("[auth] Backend profile sync failed.", error);
+              if (Number((error as { response?: { status?: number } })?.response?.status || 0) === 401) {
+                await logoutCurrentUser();
+                firebaseUser.value = null;
+              }
               backendUser.value = null;
             }
           } else {

@@ -430,6 +430,7 @@
                   :aria-label="t('auth.profile.deletePhoto')"
                   :title="t('auth.profile.deletePhoto')"
                   variant="delete"
+                  :disabled="!canDeleteProfilePhoto"
                   extra-class="sidebar-profile-modal-delete-button"
                   @click="clearProfilePhoto"
                 />
@@ -652,6 +653,7 @@ const profileDisplayNameInputRef = ref(null);
 const profilePhotoInputRef = ref(null);
 const profilePhotoFile = ref(null);
 const profilePhotoPreviewUrl = ref("");
+const isProfilePhotoRemoved = ref(false);
 const profileForm = ref({
   firstName: "",
   lastName: "",
@@ -685,6 +687,10 @@ const defaultSidebarItems = [
     id: "chat",
     iconName: "chat",
   },
+  {
+    id: "users",
+    iconName: "users",
+  },
 ];
 
 // resolveIconName: Helper function used by this component.
@@ -702,8 +708,18 @@ const sidebarItems = computed(() => {
     Array.isArray(props.items) && props.items.length > 0
       ? props.items
       : defaultSidebarItems;
+  const normalizedRole = String(authStore.backendUser?.role || "").trim().toLowerCase();
+  const isAdmin = normalizedRole === "admin";
 
-  return sourceItems.map((item) => {
+  return sourceItems
+    .filter((item) => {
+      const itemId = String(item?.id ?? "");
+      if (itemId !== "users") {
+        return true;
+      }
+      return isAdmin;
+    })
+    .map((item) => {
     const itemId = String(item?.id ?? "");
     const translationKey = `navigation.${itemId}`;
     const localizedLabel = itemId && te(translationKey)
@@ -816,9 +832,18 @@ const profilePreviewDisplayName = computed(() => {
   return candidate || resolvedUserName.value || resolvedLoginLabel.value;
 });
 const profilePreviewPhotoUrl = computed(() =>
-  profilePhotoPreviewUrl.value ||
-  String(profileForm.value.photoURL || "").trim() ||
-  resolvedUserPhotoUrl.value,
+  isProfilePhotoRemoved.value
+    ? profilePhotoPreviewUrl.value || String(profileForm.value.photoURL || "").trim()
+    : profilePhotoPreviewUrl.value ||
+      String(profileForm.value.photoURL || "").trim() ||
+      resolvedUserPhotoUrl.value,
+);
+const canDeleteProfilePhoto = computed(() =>
+  Boolean(
+    profilePhotoPreviewUrl.value ||
+    String(profileForm.value.photoURL || "").trim() ||
+    (!isProfilePhotoRemoved.value && resolvedUserPhotoUrl.value),
+  ),
 );
 const profilePreviewInitials = computed(() => {
   const source = profilePreviewDisplayName.value;
@@ -903,6 +928,7 @@ const loadProfileForm = () => {
     dateOfBirth: storedProfileMeta.dateOfBirth,
     gender: storedProfileMeta.gender,
   };
+  isProfilePhotoRemoved.value = false;
 };
 
 const clearProfilePhotoPreview = () => {
@@ -964,6 +990,7 @@ const openProfilePhotoPicker = () => {
 const clearProfilePhoto = () => {
   resetProfilePhotoSelection();
   profileForm.value.photoURL = "";
+  isProfilePhotoRemoved.value = true;
   profileSaveError.value = "";
 };
 
@@ -985,6 +1012,7 @@ const handleProfilePhotoSelected = (event) => {
   clearProfilePhotoPreview();
   profilePhotoFile.value = nextFile;
   profilePhotoPreviewUrl.value = URL.createObjectURL(nextFile);
+  isProfilePhotoRemoved.value = false;
   profileSaveError.value = "";
 };
 

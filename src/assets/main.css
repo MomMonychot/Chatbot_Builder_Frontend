@@ -155,7 +155,7 @@ html:is([lang="km"], [lang^="km-"]) {
 }
 
 .textBox {
-    margin: 15px 0px;
+    /* margin: 15px 0px; */
     border: none;
 
 }
