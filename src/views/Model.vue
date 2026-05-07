@@ -29,16 +29,12 @@
               </div>
             </div>
             <div v-else>
-              <div v-if="model" class="page-segmented-tabs-wrap model-segmented-tabs-wrap">
-                <AppSegmentedTabs
-                  v-model="activeModelTab"
-                  :aria-label="t('modelPage.infoTitle')"
-                  :options="modelSectionTabs"
-                />
-              </div>
               <div class="model-detail-container" v-if="model">
-                <div v-show="activeModelTab === 'details'" class="detail-card">
+                <section class="detail-card model-details-card">
                   <div class="model-details-header">
+                    <h3 class="model-details-title">
+                      {{ t("modelPage.modelDetails") }}
+                    </h3>
                     <div class="model-header-actions">
                       <AppIconActionButton
                         icon="chat"
@@ -98,7 +94,7 @@
                       </button>
                     </div>
                   </div>
-                </div>
+                </section>
 
                 <Teleport to="body">
                   <div
@@ -243,304 +239,316 @@
                   </div>
                 </Teleport>
 
-                <div
-                  v-if="performance"
-                  v-show="activeModelTab === 'dashboard'"
-                  class="detail-card section-container"
+                <section
+                  v-if="modelSectionTabs.length > 0"
+                  class="model-tabbed-section"
                 >
-                  <div class="section-content performance-section-content">
-                    <IntentMetricsCharts
-                      :rows="performanceRows"
-                      :overview="metricsOverview"
-                      :show-header="false"
+                  <div class="page-segmented-tabs-wrap model-segmented-tabs-wrap">
+                    <AppSegmentedTabs
+                      v-model="activeModelTab"
+                      :aria-label="t('modelPage.infoTitle')"
+                      :options="modelSectionTabs"
                     />
                   </div>
-                </div>
-                <div
-                  v-if="performance"
-                  v-show="activeModelTab === 'matrix'"
-                  class="detail-card section-container"
-                >
-                  <div class="section-content performance-section-content">
-                    <p
-                      v-if="accuracy !== null"
-                      class="performance-overall-accuracy"
-                    >
-                      {{ t("modelPage.overallAccuracy") }}: {{ (accuracy * 100).toFixed(2) }}%
-                    </p>
-                    <div class="table-responsive metrics-table-wrap">
-                      <div class="table-header table-header-inline">
-                        <p><strong>{{ t("modelPage.performanceSummary") }}:</strong></p>
-                        <span
-                          class="performance-summary-export-wrap"
-                          :data-tooltip="t('common.export')"
-                        >
-                          <button
-                            type="button"
-                            class="metrics-toolbar-button menu-toggle icon-only-button performance-summary-export-btn"
-                            :aria-label="t('modelPage.exportPerformanceSummary')"
-                            :disabled="
-                              !canExportPerformanceSummary ||
-                              isExportingPerformanceSummaryPng
-                            "
-                            @click="handlePerformanceSummaryExportPng"
-                          >
-                            <AppIcon name="mdi-export-variant" />
-                          </button>
-                        </span>
-                      </div>
-                      <table class="data-table metrics-table">
-                        <colgroup>
-                          <col class="metrics-col-label" />
-                          <col class="metrics-col-value" />
-                          <col class="metrics-col-value" />
-                          <col class="metrics-col-value" />
-                          <col class="metrics-col-value" />
-                        </colgroup>
-                        <thead>
-                          <tr>
-                            <th>{{ t("modelPage.avg") }}</th>
-                            <th>{{ t("modelPage.precision") }}</th>
-                            <th>{{ t("modelPage.recall") }}</th>
-                            <th>{{ t("modelPage.f1Score") }}</th>
-                            <th>{{ t("modelPage.support") }}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr v-for="(stats, key) in summary" :key="key">
-                            <td>{{ key }}</td>
-                            <td>{{ format(stats.precision) }}</td>
-                            <td>{{ format(stats.recall) }}</td>
-                            <td>{{ format(stats["f1-score"]) }}</td>
-                            <td>{{ stats.support ?? "N/A" }}</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                      <div class="table-header table-header-inline">
-                        <p><strong>{{ t("modelPage.performanceDetails") }}:</strong></p>
-                        <div class="performance-table-toolbar">
-                          <div class="performance-search-input">
-                            <AppIcon name="mdi-magnify" />
-                            <input
-                              v-model.trim="performanceSearchQuery"
-                              type="text"
-                              :placeholder="t('modelPage.searchClassOrIntent')"
-                              :aria-label="t('modelPage.searchPerformanceDetails')"
-                            />
-                          </div>
-
-                          <div
-                            ref="performanceSortKeyMenuRef"
-                            class="file-menu-wrapper performance-filter-menu"
-                            @click.stop
-                          >
-                            <button
-                              type="button"
-                              class="metrics-toolbar-button menu-toggle performance-filter-trigger"
-                              @click.stop="togglePerformanceSortKeyMenu"
-                            >
-                              <span>{{
-                                selectedPerformanceSortOptionLabel
-                              }}</span>
-                              <AppIcon name="mdi-chevron-down" />
-                            </button>
-
-                            <div
-                              v-if="isPerformanceSortKeyMenuOpen"
-                              class="file-menu performance-filter-options"
-                            >
-                              <button
-                                v-for="option in performanceSortOptions"
-                                :key="`perf-sort-${option.value}`"
-                                type="button"
-                                class="file-menu-item performance-filter-option"
-                                :class="{
-                                  active: option.value === performanceSortKey,
-                                }"
-                                @click.stop="
-                                  selectPerformanceSortKey(option.value)
-                                "
-                              >
-                                <span>{{ option.label }}</span>
-                                <AppIcon
-                                  name="mdi-check"
-                                  :class="{
-                                    visible:
-                                      option.value === performanceSortKey,
-                                  }"
-                                />
-                              </button>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            class="metrics-toolbar-button"
-                            @click="togglePerformanceSortDirection"
-                          >
-                            {{
-                              performanceSortDirection === "asc"
-                                ? t("modelPage.lowToHigh")
-                                : t("modelPage.highToLow")
-                            }}
-                          </button>
-
-                          <div
-                            ref="performanceExportMenuRef"
-                            class="file-menu-wrapper perf-export-menu"
-                            @click.stop
-                          >
-                            <button
-                              type="button"
-                              class="metrics-toolbar-button metrics-toolbar-button-primary menu-toggle"
-                              :disabled="!canExportPerformance"
-                              @click.stop="togglePerformanceExportMenu"
-                            >
-                              <AppIcon name="mdi-export-variant" />
-                              {{ t("common.export") }}
-                              <AppIcon name="mdi-chevron-down" />
-                            </button>
-
-                            <div
-                              v-if="isPerformanceExportMenuOpen"
-                              class="file-menu"
-                            >
-                              <button
-                                class="file-menu-item"
-                                :disabled="!canExportPerformance"
-                                @click.stop="
-                                  selectPerformanceExportFormat('xlsx')
-                                "
-                              >
-                                XLSX
-                              </button>
-                              <button
-                                class="file-menu-item"
-                                :disabled="!canExportPerformance"
-                                @click.stop="
-                                  selectPerformanceExportFormat('png')
-                                "
-                              >
-                                PNG
-                              </button>
-                              <button
-                                class="file-menu-item"
-                                :disabled="!canExportPerformance"
-                                @click.stop="
-                                  selectPerformanceExportFormat('csv')
-                                "
-                              >
-                                CSV
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <table
-                        class="data-table metrics-table metrics-detail-table"
-                      >
-                        <colgroup>
-                          <col class="metrics-col-class" />
-                          <col class="metrics-col-intent" />
-                          <col class="metrics-col-value" />
-                          <col class="metrics-col-value" />
-                          <col class="metrics-col-value" />
-                          <col class="metrics-col-value" />
-                        </colgroup>
-                        <thead>
-                          <tr>
-                            <th>{{ t("modelPage.classLabel") }}</th>
-                            <th>{{ t("modelPage.intent") }}</th>
-                            <th>{{ t("modelPage.precision") }}</th>
-                            <th>{{ t("modelPage.recall") }}</th>
-                            <th>{{ t("modelPage.f1Score") }}</th>
-                            <th>{{ t("modelPage.support") }}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr
-                            v-for="row in sortedPerformanceRows"
-                            :key="`perf-${row.classId}-${row.label}`"
-                          >
-                            <td>{{ row.classId }}</td>
-                            <td>{{ row.label }}</td>
-                            <td>{{ format(row.precision) }}</td>
-                            <td>{{ format(row.recall) }}</td>
-                            <td>{{ format(row.f1) }}</td>
-                            <td>{{ row.support ?? "N/A" }}</td>
-                          </tr>
-                        </tbody>
-                      </table>
-
-                      <template v-if="hasConfusionMatrix">
-                        <div class="table-header table-header-inline">
-                          <p><strong>{{ t("modelPage.confusionMatrix") }}:</strong></p>
-                          <div class="confusion-toolbar">
-                            <label for="confusion-top-k">{{ t("modelPage.topIntents") }}</label>
-                            <select
-                              id="confusion-top-k"
-                              v-model.number="confusionTopK"
-                              class="metrics-control-select metrics-control-select-small"
-                            >
-                              <option
-                                v-for="size in confusionTopKOptions"
-                                :key="`confusion-size-${size}`"
-                                :value="size"
-                              >
-                                {{ size }}
-                              </option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <p class="confusion-help-text">
-                          {{ t("modelPage.confusionMatrixHelp") }}
-                        </p>
-                        <div class="confusion-table-wrap">
-                          <table class="data-table confusion-table">
-                            <thead>
-                              <tr>
-                                <th class="confusion-sticky-col">{{ t("modelPage.intent") }}</th>
-                                <th
-                                  v-for="column in confusionColumnHeaders"
-                                  :key="`conf-col-${column.index}`"
-                                >
-                                  C{{ column.classId }}
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <tr
-                                v-for="row in confusionDisplayRows"
-                                :key="`conf-row-${row.index}`"
-                              >
-                                <td class="confusion-sticky-col">
-                                  <span class="confusion-class-chip"
-                                    >C{{ row.classId }}</span
-                                  >
-                                  <span class="confusion-intent-label">{{
-                                    row.label
-                                  }}</span>
-                                </td>
-                                <td
-                                  v-for="cell in row.cells"
-                                  :key="`conf-cell-${row.index}-${cell.index}`"
-                                  :style="getConfusionCellStyle(cell.value)"
-                                  :title="`True: ${row.label}\nPredicted: ${cell.label}\nCount: ${cell.value}`"
-                                >
-                                  {{ cell.value }}
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      </template>
-                      <p v-else class="confusion-empty-text">
-                        {{ t("modelPage.noConfusionMatrix") }}
-                      </p>
+                  <div
+                    v-if="performance"
+                    v-show="activeModelTab === 'dashboard'"
+                    class="detail-card section-container"
+                  >
+                    <div class="section-content performance-section-content">
+                      <IntentMetricsCharts
+                        :rows="performanceRows"
+                        :overview="metricsOverview"
+                        :show-header="false"
+                      />
                     </div>
                   </div>
-                </div>
+                  <div
+                    v-if="performance"
+                    v-show="activeModelTab === 'matrix'"
+                    class="detail-card section-container"
+                  >
+                    <div class="section-content performance-section-content">
+                      <p
+                        v-if="accuracy !== null"
+                        class="performance-overall-accuracy"
+                      >
+                        {{ t("modelPage.overallAccuracy") }}: {{ (accuracy * 100).toFixed(2) }}%
+                      </p>
+                      <div class="table-responsive metrics-table-wrap">
+                        <div class="table-header table-header-inline">
+                          <p><strong>{{ t("modelPage.performanceSummary") }}:</strong></p>
+                          <span
+                            class="performance-summary-export-wrap"
+                            :data-tooltip="t('common.export')"
+                          >
+                            <button
+                              type="button"
+                              class="metrics-toolbar-button menu-toggle icon-only-button performance-summary-export-btn"
+                              :aria-label="t('modelPage.exportPerformanceSummary')"
+                              :disabled="
+                                !canExportPerformanceSummary ||
+                                isExportingPerformanceSummaryPng
+                              "
+                              @click="handlePerformanceSummaryExportPng"
+                            >
+                              <AppIcon name="mdi-export-variant" />
+                            </button>
+                          </span>
+                        </div>
+                        <table class="data-table metrics-table">
+                          <colgroup>
+                            <col class="metrics-col-label" />
+                            <col class="metrics-col-value" />
+                            <col class="metrics-col-value" />
+                            <col class="metrics-col-value" />
+                            <col class="metrics-col-value" />
+                          </colgroup>
+                          <thead>
+                            <tr>
+                              <th>{{ t("modelPage.avg") }}</th>
+                              <th>{{ t("modelPage.precision") }}</th>
+                              <th>{{ t("modelPage.recall") }}</th>
+                              <th>{{ t("modelPage.f1Score") }}</th>
+                              <th>{{ t("modelPage.support") }}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr v-for="(stats, key) in summary" :key="key">
+                              <td>{{ key }}</td>
+                              <td>{{ format(stats.precision) }}</td>
+                              <td>{{ format(stats.recall) }}</td>
+                              <td>{{ format(stats["f1-score"]) }}</td>
+                              <td>{{ stats.support ?? "N/A" }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                        <div class="table-header table-header-inline">
+                          <p><strong>{{ t("modelPage.performanceDetails") }}:</strong></p>
+                          <div class="performance-table-toolbar">
+                            <div class="performance-search-input">
+                              <AppIcon name="mdi-magnify" />
+                              <input
+                                v-model.trim="performanceSearchQuery"
+                                type="text"
+                                :placeholder="t('modelPage.searchClassOrIntent')"
+                                :aria-label="t('modelPage.searchPerformanceDetails')"
+                              />
+                            </div>
+
+                            <div
+                              ref="performanceSortKeyMenuRef"
+                              class="file-menu-wrapper performance-filter-menu"
+                              @click.stop
+                            >
+                              <button
+                                type="button"
+                                class="metrics-toolbar-button menu-toggle performance-filter-trigger"
+                                @click.stop="togglePerformanceSortKeyMenu"
+                              >
+                                <span>{{
+                                  selectedPerformanceSortOptionLabel
+                                }}</span>
+                                <AppIcon name="mdi-chevron-down" />
+                              </button>
+
+                              <div
+                                v-if="isPerformanceSortKeyMenuOpen"
+                                class="file-menu performance-filter-options"
+                              >
+                                <button
+                                  v-for="option in performanceSortOptions"
+                                  :key="`perf-sort-${option.value}`"
+                                  type="button"
+                                  class="file-menu-item performance-filter-option"
+                                  :class="{
+                                    active: option.value === performanceSortKey,
+                                  }"
+                                  @click.stop="
+                                    selectPerformanceSortKey(option.value)
+                                  "
+                                >
+                                  <span>{{ option.label }}</span>
+                                  <AppIcon
+                                    name="mdi-check"
+                                    :class="{
+                                      visible:
+                                        option.value === performanceSortKey,
+                                    }"
+                                  />
+                                </button>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              class="metrics-toolbar-button"
+                              @click="togglePerformanceSortDirection"
+                            >
+                              {{
+                                performanceSortDirection === "asc"
+                                  ? t("modelPage.lowToHigh")
+                                  : t("modelPage.highToLow")
+                              }}
+                            </button>
+
+                            <div
+                              ref="performanceExportMenuRef"
+                              class="file-menu-wrapper perf-export-menu"
+                              @click.stop
+                            >
+                              <button
+                                type="button"
+                                class="metrics-toolbar-button metrics-toolbar-button-primary menu-toggle"
+                                :disabled="!canExportPerformance"
+                                @click.stop="togglePerformanceExportMenu"
+                              >
+                                <AppIcon name="mdi-export-variant" />
+                                {{ t("common.export") }}
+                                <AppIcon name="mdi-chevron-down" />
+                              </button>
+
+                              <div
+                                v-if="isPerformanceExportMenuOpen"
+                                class="file-menu"
+                              >
+                                <button
+                                  class="file-menu-item"
+                                  :disabled="!canExportPerformance"
+                                  @click.stop="
+                                    selectPerformanceExportFormat('xlsx')
+                                  "
+                                >
+                                  XLSX
+                                </button>
+                                <button
+                                  class="file-menu-item"
+                                  :disabled="!canExportPerformance"
+                                  @click.stop="
+                                    selectPerformanceExportFormat('png')
+                                  "
+                                >
+                                  PNG
+                                </button>
+                                <button
+                                  class="file-menu-item"
+                                  :disabled="!canExportPerformance"
+                                  @click.stop="
+                                    selectPerformanceExportFormat('csv')
+                                  "
+                                >
+                                  CSV
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <table
+                          class="data-table metrics-table metrics-detail-table"
+                        >
+                          <colgroup>
+                            <col class="metrics-col-class" />
+                            <col class="metrics-col-intent" />
+                            <col class="metrics-col-value" />
+                            <col class="metrics-col-value" />
+                            <col class="metrics-col-value" />
+                            <col class="metrics-col-value" />
+                          </colgroup>
+                          <thead>
+                            <tr>
+                              <th>{{ t("modelPage.classLabel") }}</th>
+                              <th>{{ t("modelPage.intent") }}</th>
+                              <th>{{ t("modelPage.precision") }}</th>
+                              <th>{{ t("modelPage.recall") }}</th>
+                              <th>{{ t("modelPage.f1Score") }}</th>
+                              <th>{{ t("modelPage.support") }}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr
+                              v-for="row in sortedPerformanceRows"
+                              :key="`perf-${row.classId}-${row.label}`"
+                            >
+                              <td>{{ row.classId }}</td>
+                              <td>{{ row.label }}</td>
+                              <td>{{ format(row.precision) }}</td>
+                              <td>{{ format(row.recall) }}</td>
+                              <td>{{ format(row.f1) }}</td>
+                              <td>{{ row.support ?? "N/A" }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+
+                        <template v-if="hasConfusionMatrix">
+                          <div class="table-header table-header-inline">
+                            <p><strong>{{ t("modelPage.confusionMatrix") }}:</strong></p>
+                            <div class="confusion-toolbar">
+                              <label for="confusion-top-k">{{ t("modelPage.topIntents") }}</label>
+                              <select
+                                id="confusion-top-k"
+                                v-model.number="confusionTopK"
+                                class="metrics-control-select metrics-control-select-small"
+                              >
+                                <option
+                                  v-for="size in confusionTopKOptions"
+                                  :key="`confusion-size-${size}`"
+                                  :value="size"
+                                >
+                                  {{ size }}
+                                </option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <p class="confusion-help-text">
+                            {{ t("modelPage.confusionMatrixHelp") }}
+                          </p>
+                          <div class="confusion-table-wrap">
+                            <table class="data-table confusion-table">
+                              <thead>
+                                <tr>
+                                  <th class="confusion-sticky-col">{{ t("modelPage.intent") }}</th>
+                                  <th
+                                    v-for="column in confusionColumnHeaders"
+                                    :key="`conf-col-${column.index}`"
+                                  >
+                                    C{{ column.classId }}
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr
+                                  v-for="row in confusionDisplayRows"
+                                  :key="`conf-row-${row.index}`"
+                                >
+                                  <td class="confusion-sticky-col">
+                                    <span class="confusion-class-chip"
+                                      >C{{ row.classId }}</span
+                                    >
+                                    <span class="confusion-intent-label">{{
+                                      row.label
+                                    }}</span>
+                                  </td>
+                                  <td
+                                    v-for="cell in row.cells"
+                                    :key="`conf-cell-${row.index}-${cell.index}`"
+                                    :style="getConfusionCellStyle(cell.value)"
+                                    :title="`True: ${row.label}\nPredicted: ${cell.label}\nCount: ${cell.value}`"
+                                  >
+                                    {{ cell.value }}
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </template>
+                        <p v-else class="confusion-empty-text">
+                          {{ t("modelPage.noConfusionMatrix") }}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
               </div>
               <div v-else>
                 <div class="no-model">
@@ -654,7 +662,7 @@ const isLoading = ref(true);
 const isConfigurationDetailsModalOpen = ref(false);
 // modelLoadError: Reactive state bound to template behavior.
 const modelLoadError = ref("");
-const activeModelTab = ref("details");
+const activeModelTab = ref("dashboard");
 // performanceSearchQuery: Reactive state bound to template behavior.
 const performanceSearchQuery = ref("");
 // performanceSortKey: Reactive state bound to template behavior.
@@ -716,23 +724,24 @@ const modelPageTitle = computed(() => {
 });
 
 const modelSectionTabs = computed(() => {
-  const options = [
-    { value: "details", label: t("modelPage.modelDetails") },
-  ];
-
   if (performance.value) {
-    options.push(
+    return [
       { value: "dashboard", label: t("modelPage.performanceDashboard") },
       { value: "matrix", label: t("modelPage.performanceMatrix") },
-    );
+    ];
   }
 
-  return options;
+  return [];
 });
 
 watch(performance, (value) => {
-  if (!value && activeModelTab.value !== "details") {
-    activeModelTab.value = "details";
+  if (!value) {
+    activeModelTab.value = "dashboard";
+    return;
+  }
+
+  if (activeModelTab.value !== "dashboard" && activeModelTab.value !== "matrix") {
+    activeModelTab.value = "dashboard";
   }
 });
 

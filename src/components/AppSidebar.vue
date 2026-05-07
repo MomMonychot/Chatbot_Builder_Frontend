@@ -24,7 +24,8 @@
     </button>
 
     <div
-      class="sidebar-panel flex w-full flex-col items-stretch gap-3 max-[768px]:min-w-0 max-[768px]:flex-1 max-[768px]:flex-row max-[768px]:items-center max-[768px]:gap-2.5 max-[768px]:overflow-x-auto max-[768px]:overflow-y-hidden"
+      ref="sidebarPanelRef"
+      class="sidebar-panel flex w-full flex-col items-stretch gap-3 max-[768px]:min-w-0 max-[768px]:flex-1 max-[768px]:flex-row max-[768px]:items-center max-[768px]:gap-2.5 max-[768px]:overflow-x-hidden max-[768px]:overflow-y-hidden"
       :class="navStore.sidebarCollapsed ? 'px-[4px] pb-3' : 'px-3 pb-3'"
     >
       <div class="sidebar-brand-block flex w-full justify-center px-2 text-center max-[768px]:hidden">
@@ -47,47 +48,230 @@
         </div>
       </div>
       <nav
-        class="sidebar-nav mt-0 flex w-full flex-col items-stretch gap-1 p-0 max-[768px]:w-max max-[768px]:min-w-max max-[768px]:flex-row max-[768px]:items-center max-[768px]:flex-nowrap"
+        class="sidebar-nav mt-0 flex w-full flex-col items-stretch gap-1 p-0 max-[768px]:w-full max-[768px]:min-w-0 max-[768px]:flex-1 max-[768px]:flex-row max-[768px]:items-start max-[768px]:justify-between max-[768px]:gap-2 max-[768px]:flex-nowrap"
       >
-        <button
+        <div
           v-for="item in sidebarItems"
           :key="item.id"
-          type="button"
-          class="sidebar-nav-button group/item relative flex w-full cursor-pointer flex-row items-center rounded-[14px] border-0 bg-transparent text-left transition-[background-color,color,box-shadow] duration-150 max-[768px]:h-auto max-[768px]:w-20 max-[768px]:min-h-[58px] max-[768px]:shrink-0 max-[768px]:flex-col max-[768px]:justify-center max-[768px]:gap-1 max-[768px]:px-1 max-[768px]:py-[7px] max-[768px]:text-center"
-          :class="[
-            currentSelectedItemId === item.id
-              ? navStore.sidebarCollapsed
-                ? 'justify-center gap-0 bg-white text-[var(--brand-gold)] shadow-[0_4px_10px_rgba(15,23,42,0.14)] hover:bg-white px-0'
-                : 'justify-start gap-2.5 bg-white text-[var(--brand-gold)] shadow-[0_4px_10px_rgba(15,23,42,0.14)] hover:bg-white px-3 py-2 min-h-[52px]'
-              : navStore.sidebarCollapsed
-                ? 'justify-center gap-0 text-white hover:bg-white/8 hover:text-white px-0'
-                : 'justify-start gap-2.5 text-white hover:bg-white/8 hover:text-white px-3 py-2 min-h-[50px]',
-            navStore.sidebarCollapsed && currentSelectedItemId === item.id
-              ? 'sidebar-nav-button--collapsed-active'
-              : '',
-          ]"
-          @pointerdown="suppressTooltip(`nav-${item.id}`)"
-          @mouseenter="handleTooltipEnter(`nav-${item.id}`)"
-          @mouseleave="handleTooltipLeave(`nav-${item.id}`)"
-          @focus="handleTooltipEnter(`nav-${item.id}`)"
-          @blur="handleTooltipBlur(`nav-${item.id}`)"
-          @click="handleSelectItem(item.id, $event)"
+          class="sidebar-nav-item-group"
         >
-          <span class="shrink-0 [&_.app-icon]:text-[1.38rem]">
-            <AppIcon :name="resolveIconName(item)" size="lg" />
-          </span>
-          <span v-if="!navStore.sidebarCollapsed" class="text-[1.02rem] font-semibold leading-none">
-            {{ item.label }}
-          </span>
-          <span
-            v-if="navStore.sidebarCollapsed"
-            class="sidebar-tooltip"
-            :class="isTooltipVisible(`nav-${item.id}`) ? 'is-visible' : ''"
-            role="tooltip"
+          <button
+            type="button"
+            class="sidebar-nav-button group/item relative flex w-full cursor-pointer flex-row items-center rounded-[14px] border-0 bg-transparent text-left transition-[background-color,color,box-shadow] duration-150 max-[768px]:h-auto max-[768px]:w-full max-[768px]:min-h-[58px] max-[768px]:flex-1 max-[768px]:basis-0 max-[768px]:shrink max-[768px]:flex-col max-[768px]:justify-center max-[768px]:gap-1 max-[768px]:px-1 max-[768px]:py-[7px] max-[768px]:text-center"
+            :class="[
+              currentSelectedItemId === item.id
+                ? navStore.sidebarCollapsed
+                  ? 'justify-center gap-0 bg-white text-[var(--brand-gold)] shadow-[0_4px_10px_rgba(15,23,42,0.14)] hover:bg-white px-0'
+                  : 'justify-start gap-2.5 bg-white text-[var(--brand-gold)] shadow-[0_4px_10px_rgba(15,23,42,0.14)] hover:bg-white px-3 py-2 min-h-[52px]'
+                : navStore.sidebarCollapsed
+                  ? 'justify-center gap-0 text-white hover:bg-white/8 hover:text-white px-0'
+                  : 'justify-start gap-2.5 text-white hover:bg-white/8 hover:text-white px-3 py-2 min-h-[50px]',
+              navStore.sidebarCollapsed && currentSelectedItemId === item.id
+                ? 'sidebar-nav-button--collapsed-active'
+                : '',
+              item.id === 'chat' && shouldShowChatHistoryShortcut
+                ? 'sidebar-nav-button--section-open'
+                : '',
+            ]"
+            :aria-expanded="
+              item.id === 'chat' &&
+              currentSelectedItemId === 'chat' &&
+              !navStore.sidebarCollapsed
+                ? String(isChatHistoryShortcutExpanded)
+                : undefined
+            "
+            @pointerdown="suppressTooltip(`nav-${item.id}`)"
+            @mouseenter="handleTooltipEnter(`nav-${item.id}`)"
+            @mouseleave="handleTooltipLeave(`nav-${item.id}`)"
+            @focus="handleTooltipEnter(`nav-${item.id}`)"
+            @blur="handleTooltipBlur(`nav-${item.id}`)"
+            @click="handleSelectItem(item.id, $event)"
           >
-            {{ item.label }}
-          </span>
-        </button>
+            <span class="shrink-0 [&_.app-icon]:text-[1.38rem]">
+              <AppIcon :name="resolveIconName(item)" size="lg" />
+            </span>
+            <span v-if="!navStore.sidebarCollapsed" class="text-[1.02rem] font-semibold leading-none">
+              {{ item.label }}
+            </span>
+            <span
+              v-if="item.id === 'chat' && currentSelectedItemId === 'chat' && !navStore.sidebarCollapsed"
+              class="sidebar-nav-group-chevron"
+              aria-hidden="true"
+            >
+              <AppIcon
+                :name="isChatHistoryShortcutExpanded ? 'chevron-up' : 'chevron-down'"
+                size="sm"
+              />
+            </span>
+            <span
+              v-if="navStore.sidebarCollapsed"
+              class="sidebar-tooltip"
+              :class="isTooltipVisible(`nav-${item.id}`) ? 'is-visible' : ''"
+              role="tooltip"
+            >
+              {{ item.label }}
+            </span>
+          </button>
+
+          <div
+            v-if="item.id === 'chat' && shouldShowChatHistoryShortcut"
+            ref="sidebarHistoryWrapRef"
+            class="sidebar-nav-children"
+          >
+            <div class="sidebar-history-toolbar">
+              <button
+                type="button"
+                class="sidebar-nav-child-button"
+                :class="{ 'is-active': isChatHistorySelected }"
+                :aria-label="t('chat.openHistory')"
+                @pointerdown="suppressTooltip('nav-chat-history')"
+                @mouseenter="handleTooltipEnter('nav-chat-history')"
+                @mouseleave="handleTooltipLeave('nav-chat-history')"
+                @focus="handleTooltipEnter('nav-chat-history')"
+                @blur="handleTooltipBlur('nav-chat-history')"
+                @click="handleOpenChatHistory($event)"
+              >
+                <span class="sidebar-nav-child-icon" aria-hidden="true">
+                  <AppIcon name="history" />
+                </span>
+                <span v-if="!navStore.sidebarCollapsed" class="sidebar-nav-child-label">
+                  {{ t("chat.history") }}
+                </span>
+                <span
+                  v-if="navStore.sidebarCollapsed"
+                  class="sidebar-tooltip"
+                  :class="isTooltipVisible('nav-chat-history') ? 'is-visible' : ''"
+                  role="tooltip"
+                >
+                  {{ t("chat.history") }}
+                </span>
+              </button>
+
+              <button
+                v-if="isSidebarHistoryInlineVisible"
+                type="button"
+                class="sidebar-history-clear-button sidebar-history-clear-button--inline"
+                :disabled="
+                  isSidebarHistoryLoading ||
+                  isSidebarHistoryActionInProgress ||
+                  sidebarHistoryItems.length === 0
+                "
+                @click="clearSidebarHistory"
+              >
+                {{ t("chat.clearAllHistory") }}
+              </button>
+            </div>
+
+            <section
+              v-if="isSidebarHistoryInlineVisible"
+              ref="sidebarHistoryPanelRef"
+              class="sidebar-history-panel sidebar-history-panel--inline"
+              :aria-label="t('chat.historyPanelTitle')"
+            >
+              <div class="sidebar-history-panel-divider" aria-hidden="true" />
+              <div
+                class="sidebar-history-panel-body"
+                @scroll.passive="handleSidebarHistoryScroll"
+                @click="handleSidebarHistoryBodyClick"
+              >
+                <p v-if="isSidebarHistoryLoading" class="sidebar-history-state-text">
+                  {{ t("chat.loadingHistory") }}
+                </p>
+                <p v-else-if="sidebarHistoryLoadError" class="sidebar-history-state-text sidebar-history-state-text--error">
+                  {{ sidebarHistoryLoadError }}
+                </p>
+                <p v-else-if="sidebarHistoryItems.length === 0" class="sidebar-history-state-text">
+                  {{ t("chat.noHistoryYet") }}
+                </p>
+                <template v-else>
+                  <HistoryItemCard
+                    v-for="entry in sidebarHistoryItems"
+                    :key="entry.id"
+                    :entry="entry"
+                    :is-editing="sidebarEditingHistoryId === String(entry.id)"
+                    :is-menu-open="sidebarOpenHistoryActionMenuId === String(entry.id)"
+                    :rename-draft="sidebarHistoryRenameDraft"
+                    :is-action-in-progress="isSidebarHistoryActionInProgress"
+                    :show-timestamp="false"
+                    variant="sidebar-inline"
+                    :menu-style="sidebarHistoryActionMenuStyle"
+                    @select="continueSidebarHistoryConversation(entry)"
+                    @toggle-menu="toggleSidebarHistoryItemMenu(String(entry.id), $event)"
+                    @continue="continueSidebarHistoryConversation(entry)"
+                    @rename="renameSidebarHistoryEntry(entry)"
+                    @delete="deleteSidebarHistoryEntry(entry)"
+                    @save-rename="saveSidebarHistoryRename(entry)"
+                    @cancel-rename="cancelSidebarHistoryRename"
+                    @update:rename-draft="sidebarHistoryRenameDraft = $event"
+                  />
+                </template>
+              </div>
+            </section>
+
+            <section
+              v-if="isSidebarHistoryPopupVisible"
+              ref="sidebarCollapsedHistoryPopupRef"
+              class="sidebar-history-panel sidebar-history-panel--popup"
+              :aria-label="t('chat.historyPanelTitle')"
+            >
+              <div class="sidebar-history-panel-header">
+                <h3 class="sidebar-history-panel-title">
+                  {{ t("chat.historyPanelTitle") }}
+                </h3>
+                <button
+                  type="button"
+                  class="sidebar-history-clear-button"
+                  :disabled="
+                    isSidebarHistoryLoading ||
+                    isSidebarHistoryActionInProgress ||
+                    sidebarHistoryItems.length === 0
+                  "
+                  @click="clearSidebarHistory"
+                >
+                  {{ t("chat.clearAllHistory") }}
+                </button>
+              </div>
+              <div class="sidebar-history-panel-divider" aria-hidden="true" />
+              <div
+                class="sidebar-history-panel-body"
+                @scroll.passive="handleSidebarHistoryScroll"
+                @click="handleSidebarHistoryBodyClick"
+              >
+                <p v-if="isSidebarHistoryLoading" class="sidebar-history-state-text">
+                  {{ t("chat.loadingHistory") }}
+                </p>
+                <p v-else-if="sidebarHistoryLoadError" class="sidebar-history-state-text sidebar-history-state-text--error">
+                  {{ sidebarHistoryLoadError }}
+                </p>
+                <p v-else-if="sidebarHistoryItems.length === 0" class="sidebar-history-state-text">
+                  {{ t("chat.noHistoryYet") }}
+                </p>
+                <template v-else>
+                  <HistoryItemCard
+                    v-for="entry in sidebarHistoryItems"
+                    :key="entry.id"
+                    :entry="entry"
+                    :is-editing="sidebarEditingHistoryId === String(entry.id)"
+                    :is-menu-open="sidebarOpenHistoryActionMenuId === String(entry.id)"
+                    :rename-draft="sidebarHistoryRenameDraft"
+                    :is-action-in-progress="isSidebarHistoryActionInProgress"
+                    :show-timestamp="false"
+                    variant="sidebar-popup"
+                    :menu-style="sidebarHistoryActionMenuStyle"
+                    @select="continueSidebarHistoryConversation(entry)"
+                    @toggle-menu="toggleSidebarHistoryItemMenu(String(entry.id), $event)"
+                    @continue="continueSidebarHistoryConversation(entry)"
+                    @rename="renameSidebarHistoryEntry(entry)"
+                    @delete="deleteSidebarHistoryEntry(entry)"
+                    @save-rename="saveSidebarHistoryRename(entry)"
+                    @cancel-rename="cancelSidebarHistoryRename"
+                    @update:rename-draft="sidebarHistoryRenameDraft = $event"
+                  />
+                </template>
+              </div>
+            </section>
+          </div>
+        </div>
       </nav>
 
       <div
@@ -586,10 +770,25 @@ import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import AppIcon from "./ui/AppIcon.vue";
 import AppIconActionButton from "./ui/AppIconActionButton.vue";
+import HistoryItemCard from "./chat/HistoryItemCard.vue";
 import { useNavStore } from "@/stores/navigation";
 import { useLanguageStore } from "@/stores/language";
 import { useAuthStore } from "@/stores/auth";
-import { uploadProfilePhotoApi } from "@/composables/backendApi";
+import {
+  clearChatHistoryApi,
+  deleteChatHistoryByIdApi,
+  fetchChatHistoryListApi,
+  renameChatHistoryByIdApi,
+  uploadProfilePhotoApi,
+} from "@/composables/backendApi";
+import { getApiErrorMessage } from "@/composables/apiError";
+import {
+  formatHistoryTimestamp,
+  looksLikeConversationId,
+  sanitizeHistoryTitle,
+  sortHistoryItems,
+} from "@/composables/chatHistoryUtils";
+import { useAppDialog } from "@/composables/useAppDialog";
 
 // emit: Event emitter for this component.
 const emit = defineEmits(["navigate", "login"]);
@@ -635,6 +834,7 @@ const navStore = useNavStore();
 const languageStore = useLanguageStore();
 const authStore = useAuthStore();
 const { t, te } = useI18n();
+const { alertDialog, confirmDialog } = useAppDialog();
 const settingsLanguageLabel = "Language";
 const sidebarShellRef = ref(null);
 const settingsWrapRef = ref(null);
@@ -643,12 +843,29 @@ const settingsMenuRef = ref(null);
 const isSettingsOpen = ref(false);
 const authWrapRef = ref(null);
 const authMenuRef = ref(null);
+const sidebarPanelRef = ref(null);
 const isAuthMenuOpen = ref(false);
 const isAuthSettingsOpen = ref(false);
+const isChatHistoryShortcutExpanded = ref(false);
 const isProfileModalOpen = ref(false);
 const isProfileEditing = ref(false);
 const isProfileSaving = ref(false);
 const profileSaveError = ref("");
+const sidebarHistoryWrapRef = ref(null);
+const sidebarHistoryPanelRef = ref(null);
+const sidebarCollapsedHistoryPopupRef = ref(null);
+const isCollapsedHistoryPopupOpen = ref(false);
+const isSidebarHistoryLoading = ref(false);
+const isSidebarHistoryActionInProgress = ref(false);
+const sidebarHistoryLoadError = ref("");
+const sidebarHistoryItems = ref([]);
+const sidebarOpenHistoryActionMenuId = ref("");
+const sidebarEditingHistoryId = ref("");
+const sidebarHistoryRenameDraft = ref("");
+const sidebarHistoryActionMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+});
 const profileDisplayNameInputRef = ref(null);
 const profilePhotoInputRef = ref(null);
 const profilePhotoFile = ref(null);
@@ -676,6 +893,10 @@ const setGlobalCollapsedTooltipSuppressed = (value) => {
 // defaultSidebarItems: Constant options/config data for this component.
 const defaultSidebarItems = [
   {
+    id: "users",
+    iconName: "users",
+  },
+  {
     id: "data",
     iconName: "data",
   },
@@ -687,11 +908,11 @@ const defaultSidebarItems = [
     id: "chat",
     iconName: "chat",
   },
-  {
-    id: "users",
-    iconName: "users",
-  },
 ];
+const sidebarItemOrder = ["users", "data", "training", "chat"];
+const sidebarItemOrderMap = new Map(
+  sidebarItemOrder.map((itemId, index) => [itemId, index]),
+);
 
 // resolveIconName: Helper function used by this component.
 const resolveIconName = (item) => {
@@ -711,15 +932,28 @@ const sidebarItems = computed(() => {
   const normalizedRole = String(authStore.backendUser?.role || "").trim().toLowerCase();
   const isAdmin = normalizedRole === "admin";
 
-  return sourceItems
-    .filter((item) => {
-      const itemId = String(item?.id ?? "");
-      if (itemId !== "users") {
-        return true;
-      }
-      return isAdmin;
-    })
-    .map((item) => {
+  const visibleItems = sourceItems.filter((item) => {
+    const itemId = String(item?.id ?? "");
+    if (itemId !== "users") {
+      return true;
+    }
+    return isAdmin;
+  });
+
+  const visibleItemsById = new Map(
+    visibleItems.map((item) => [String(item?.id ?? ""), item]),
+  );
+
+  const orderedItems = sidebarItemOrder
+    .map((itemId) => visibleItemsById.get(itemId))
+    .filter(Boolean);
+
+  const remainingItems = visibleItems.filter((item) => {
+    const itemId = String(item?.id ?? "");
+    return !sidebarItemOrderMap.has(itemId);
+  });
+
+  return [...orderedItems, ...remainingItems].map((item) => {
     const itemId = String(item?.id ?? "");
     const translationKey = `navigation.${itemId}`;
     const localizedLabel = itemId && te(translationKey)
@@ -731,6 +965,365 @@ const sidebarItems = computed(() => {
     };
   });
 });
+
+const normalizeSidebarHistoryItems = (payload) => {
+  const rawList = Array.isArray(payload?.history)
+    ? payload.history
+    : Array.isArray(payload)
+      ? payload
+      : [];
+
+  return rawList.map((entry, index) => {
+    const historyRecordId = String(
+      entry?.id ??
+        entry?.history_id ??
+        entry?.historyId ??
+        entry?.record_id ??
+        "",
+    ).trim();
+    const conversationId = String(
+      entry?.conversation_id ??
+        entry?.conversationId ??
+        entry?.conversation?.conversation_id ??
+        entry?.conversation?.id ??
+        historyRecordId ??
+        "",
+    ).trim();
+    const normalizedConversationId =
+      conversationId || historyRecordId || `history-${index}`;
+    const normalizedHistoryId =
+      historyRecordId || conversationId || `history-${index}`;
+
+    const firstMessage = Array.isArray(entry?.messages) ? entry.messages[0] : null;
+    const previewRaw =
+      String(
+        firstMessage?.text ??
+          firstMessage?.content ??
+          firstMessage?.message ??
+          entry?.preview ??
+          "",
+      ).trim();
+    const preview = looksLikeConversationId(
+      previewRaw,
+      conversationId || normalizedConversationId,
+    )
+      ? ""
+      : previewRaw;
+
+    const timestamp = entry?.updated_at ?? entry?.created_at ?? "";
+    const incomingTitle = String(entry?.title ?? "").trim();
+    const normalizedTitle =
+      sanitizeHistoryTitle(
+        incomingTitle,
+        conversationId || normalizedConversationId,
+      ) ||
+      preview ||
+      `Conversation ${index + 1}`;
+
+    return {
+      id: normalizedHistoryId,
+      historyRecordId,
+      conversationId,
+      title: normalizedTitle,
+      updatedAtRaw: timestamp,
+      updatedAtLabel: formatHistoryTimestamp(timestamp),
+    };
+  });
+};
+
+const getSidebarHistoryContainerElement = () =>
+  sidebarCollapsedHistoryPopupRef.value ||
+  sidebarHistoryPanelRef.value ||
+  sidebarHistoryWrapRef.value ||
+  null;
+
+const cancelSidebarHistoryRename = (force = false) => {
+  if (isSidebarHistoryActionInProgress.value && !force) {
+    return;
+  }
+  sidebarEditingHistoryId.value = "";
+  sidebarHistoryRenameDraft.value = "";
+};
+
+const closeSidebarHistoryPopup = () => {
+  isCollapsedHistoryPopupOpen.value = false;
+};
+
+const closeSidebarHistoryInteractions = ({ closePopup = true } = {}) => {
+  sidebarOpenHistoryActionMenuId.value = "";
+  cancelSidebarHistoryRename();
+  if (closePopup) {
+    closeSidebarHistoryPopup();
+  }
+};
+
+const loadSidebarHistory = async () => {
+  if (!shouldShowChatHistoryShortcut.value) {
+    return;
+  }
+
+  isSidebarHistoryLoading.value = true;
+  sidebarHistoryLoadError.value = "";
+  try {
+    const response = await fetchChatHistoryListApi();
+    sidebarHistoryItems.value = sortHistoryItems(
+      normalizeSidebarHistoryItems(response.data),
+    );
+  } catch (error) {
+    console.error("Failed to load sidebar chat history:", error);
+    sidebarHistoryLoadError.value = getApiErrorMessage(
+      error,
+      t("chat.historyLoadFailed"),
+    );
+  } finally {
+    isSidebarHistoryLoading.value = false;
+  }
+};
+
+const handleSidebarHistoryScroll = () => {
+  if (sidebarOpenHistoryActionMenuId.value) {
+    sidebarOpenHistoryActionMenuId.value = "";
+  }
+  if (sidebarEditingHistoryId.value) {
+    cancelSidebarHistoryRename();
+  }
+};
+
+const handleSidebarHistoryBodyClick = (event) => {
+  const target = event?.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  if (sidebarOpenHistoryActionMenuId.value) {
+    const clickedInsideActions =
+      target.closest(".history-item-actions") ||
+      target.closest(".history-item-menu");
+    if (!clickedInsideActions) {
+      sidebarOpenHistoryActionMenuId.value = "";
+    }
+  }
+
+  if (sidebarEditingHistoryId.value) {
+    const clickedInsideRename =
+      target.closest(".history-item-editing") ||
+      target.closest(".history-item-menu");
+    if (!clickedInsideRename) {
+      cancelSidebarHistoryRename();
+    }
+  }
+};
+
+const toggleSidebarHistoryItemMenu = (historyId, event) => {
+  if (isSidebarHistoryActionInProgress.value) {
+    return;
+  }
+  const normalizedId = String(historyId ?? "").trim();
+  if (!normalizedId) {
+    return;
+  }
+
+  if (sidebarOpenHistoryActionMenuId.value === normalizedId) {
+    sidebarOpenHistoryActionMenuId.value = "";
+    return;
+  }
+
+  const trigger =
+    event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+
+  if (trigger) {
+    const rect = trigger.getBoundingClientRect();
+    const viewportWidth =
+      window.innerWidth || document.documentElement.clientWidth || 0;
+    sidebarHistoryActionMenuStyle.value = {
+      top: `${rect.bottom + 6}px`,
+      right: `${Math.max(8, viewportWidth - rect.right)}px`,
+    };
+  }
+
+  sidebarOpenHistoryActionMenuId.value = normalizedId;
+};
+
+const renameSidebarHistoryEntry = async (entry) => {
+  const historyId = String(entry?.id ?? "").trim();
+  if (!historyId || isSidebarHistoryActionInProgress.value) {
+    return;
+  }
+
+  sidebarOpenHistoryActionMenuId.value = "";
+  sidebarEditingHistoryId.value = historyId;
+  sidebarHistoryRenameDraft.value = sanitizeHistoryTitle(entry?.title, historyId);
+
+  await nextTick();
+  const renameInput = getSidebarHistoryContainerElement()?.querySelector?.(
+    ".history-rename-input",
+  );
+  if (renameInput instanceof HTMLInputElement) {
+    renameInput.focus();
+    renameInput.select();
+  }
+};
+
+const saveSidebarHistoryRename = async (entry) => {
+  const historyId = String(entry?.id ?? "").trim();
+  if (!historyId || isSidebarHistoryActionInProgress.value) {
+    return;
+  }
+
+  const currentTitle = sanitizeHistoryTitle(entry?.title, historyId);
+  const nextTitle = sanitizeHistoryTitle(sidebarHistoryRenameDraft.value, historyId);
+  if (!nextTitle) {
+    cancelSidebarHistoryRename();
+    return;
+  }
+
+  if (nextTitle === currentTitle) {
+    cancelSidebarHistoryRename();
+    return;
+  }
+
+  isSidebarHistoryActionInProgress.value = true;
+  sidebarHistoryLoadError.value = "";
+  try {
+    const payload = {
+      title: nextTitle,
+      name: nextTitle,
+      conversation_name: nextTitle,
+    };
+    await renameChatHistoryByIdApi(historyId, payload);
+    const nowIso = new Date().toISOString();
+    sidebarHistoryItems.value = sortHistoryItems(
+      sidebarHistoryItems.value.map((item) =>
+        item.id === historyId
+          ? {
+              ...item,
+              title: nextTitle,
+              updatedAtRaw: nowIso,
+              updatedAtLabel: formatHistoryTimestamp(nowIso),
+            }
+          : item,
+      ),
+    );
+    cancelSidebarHistoryRename(true);
+  } catch (error) {
+    console.error("Failed to rename sidebar history entry:", error);
+    sidebarHistoryLoadError.value = getApiErrorMessage(
+      error,
+      t("chat.historyRenameFailed"),
+    );
+    await nextTick();
+    const renameInput = getSidebarHistoryContainerElement()?.querySelector?.(
+      ".history-rename-input",
+    );
+    if (renameInput instanceof HTMLInputElement) {
+      renameInput.focus();
+      renameInput.select();
+    }
+  } finally {
+    isSidebarHistoryActionInProgress.value = false;
+  }
+};
+
+const deleteSidebarHistoryEntry = async (entry) => {
+  const historyId = String(entry?.id ?? "").trim();
+  if (!historyId || isSidebarHistoryActionInProgress.value) {
+    return;
+  }
+
+  sidebarOpenHistoryActionMenuId.value = "";
+  if (sidebarEditingHistoryId.value === historyId) {
+    cancelSidebarHistoryRename();
+  }
+
+  const confirmed = await confirmDialog(t("chat.deleteHistoryConfirm"), {
+    title: t("chat.historyPanelTitle"),
+    variant: "warning",
+    confirmText: t("common.delete"),
+    cancelText: t("common.cancel"),
+  });
+  if (!confirmed) {
+    return;
+  }
+
+  isSidebarHistoryActionInProgress.value = true;
+  sidebarHistoryLoadError.value = "";
+  try {
+    await deleteChatHistoryByIdApi(historyId);
+    sidebarHistoryItems.value = sidebarHistoryItems.value.filter(
+      (item) => item.id !== historyId,
+    );
+  } catch (error) {
+    console.error("Failed to delete sidebar history entry:", error);
+    sidebarHistoryLoadError.value = getApiErrorMessage(
+      error,
+      t("chat.historyDeleteFailed"),
+    );
+  } finally {
+    isSidebarHistoryActionInProgress.value = false;
+  }
+};
+
+const clearSidebarHistory = async () => {
+  if (
+    isSidebarHistoryActionInProgress.value ||
+    sidebarHistoryItems.value.length === 0
+  ) {
+    return;
+  }
+
+  sidebarOpenHistoryActionMenuId.value = "";
+  cancelSidebarHistoryRename();
+
+  const confirmed = await confirmDialog(t("chat.clearHistoryConfirm"), {
+    title: t("chat.historyPanelTitle"),
+    variant: "warning",
+    confirmText: t("chat.clearAllHistory"),
+    cancelText: t("common.cancel"),
+  });
+  if (!confirmed) {
+    return;
+  }
+
+  isSidebarHistoryActionInProgress.value = true;
+  sidebarHistoryLoadError.value = "";
+  try {
+    await clearChatHistoryApi();
+    sidebarHistoryItems.value = [];
+    await alertDialog(t("chat.historyCleared"), {
+      title: t("chat.historyPanelTitle"),
+      variant: "success",
+    });
+  } catch (error) {
+    console.error("Failed to clear sidebar history:", error);
+    sidebarHistoryLoadError.value = getApiErrorMessage(
+      error,
+      t("chat.historyClearFailed"),
+    );
+  } finally {
+    isSidebarHistoryActionInProgress.value = false;
+  }
+};
+
+const continueSidebarHistoryConversation = async (entry) => {
+  const historyId = String(
+    entry?.historyRecordId ??
+      entry?.id ??
+      entry?.conversationId ??
+      "",
+  ).trim();
+  if (!historyId) {
+    return;
+  }
+
+  closeSidebarHistoryInteractions();
+  isCollapsedHistoryPopupOpen.value = false;
+  await router.push({
+    path: "/chat",
+    query: {
+      resume_history: historyId,
+    },
+  });
+};
 
 const resolvedLoginLabel = computed(() => props.loginLabel || t("common.logIn"));
 const resolvedUserName = computed(() => {
@@ -897,6 +1490,23 @@ const resolvedAuthAriaLabel = computed(() => {
 const collapseToggleStyle = computed(() => {
   return collapseToggleTop.value == null ? undefined : { top: `${collapseToggleTop.value}px` };
 });
+const shouldShowChatHistoryShortcut = computed(
+  () =>
+    currentSelectedItemId.value === "chat" &&
+    isChatHistoryShortcutExpanded.value,
+);
+const isSidebarHistoryInlineVisible = computed(
+  () => shouldShowChatHistoryShortcut.value && !navStore.sidebarCollapsed,
+);
+const isSidebarHistoryPopupVisible = computed(
+  () =>
+    shouldShowChatHistoryShortcut.value &&
+    navStore.sidebarCollapsed &&
+    isCollapsedHistoryPopupOpen.value,
+);
+const isChatHistorySelected = computed(
+  () => isSidebarHistoryInlineVisible.value || isSidebarHistoryPopupVisible.value,
+);
 
 const closeSettingsMenu = () => {
   isSettingsOpen.value = false;
@@ -1087,14 +1697,20 @@ const handleProfileModalSubmit = async () => {
 const handleGlobalPointerDown = (event) => {
   const settingsRoot = settingsWrapRef.value;
   const authRoot = authWrapRef.value;
-  if (settingsRoot?.contains(event.target)) {
-    return;
+  const historyRoot = sidebarHistoryWrapRef.value;
+  const clickedInsideSettings = settingsRoot?.contains(event.target);
+  const clickedInsideAuth = authRoot?.contains(event.target);
+  const clickedInsideHistory = historyRoot?.contains(event.target);
+
+  if (!clickedInsideSettings) {
+    closeSettingsMenu();
   }
-  if (authRoot?.contains(event.target)) {
-    return;
+  if (!clickedInsideAuth) {
+    closeAuthMenu();
   }
-  closeSettingsMenu();
-  closeAuthMenu();
+  if (!clickedInsideHistory) {
+    closeSidebarHistoryInteractions();
+  }
 };
 
 const handleGlobalKeydown = (event) => {
@@ -1258,6 +1874,16 @@ const handleWindowPointerMove = (event) => {
   }
 };
 
+const resetMobileSidebarScrollPosition = () => {
+  if (window.innerWidth > 768) {
+    return;
+  }
+  sidebarPanelRef.value?.scrollTo?.({
+    left: 0,
+    behavior: "auto",
+  });
+};
+
 const handleCollapseToggleClick = (event) => {
   navStore.toggleSidebarCollapsed();
   isCollapseToggleVisible.value = false;
@@ -1301,6 +1927,20 @@ const handleSelectItem = (itemId, event) => {
   // Clicking the currently active feature tab should reset to its root page.
   if (itemId === currentSelectedItemId.value) {
     const defaultTarget = defaults[itemId] ?? `/${itemId}`;
+    if (itemId === "chat") {
+      if (isChatHistoryShortcutExpanded.value) {
+        isChatHistoryShortcutExpanded.value = false;
+        if (route.fullPath !== defaultTarget) {
+          router.push(defaultTarget);
+        }
+        return;
+      }
+      isChatHistoryShortcutExpanded.value = true;
+      if (route.fullPath !== defaultTarget) {
+        router.push(defaultTarget);
+      }
+      return;
+    }
     if (
       (itemId === "data" || itemId === "training") &&
       route.path !== defaultTarget
@@ -1308,6 +1948,10 @@ const handleSelectItem = (itemId, event) => {
       navStore.setPath(itemId, defaultTarget);
     }
     if (route.path !== defaultTarget) {
+      router.push(defaultTarget);
+      return;
+    }
+    if (itemId === "chat" && route.fullPath !== defaultTarget) {
       router.push(defaultTarget);
     }
     return;
@@ -1334,7 +1978,30 @@ const handleSelectItem = (itemId, event) => {
     return;
   }
 
+  if (itemId === "chat") {
+    isChatHistoryShortcutExpanded.value = true;
+  }
+
   router.push("/" + itemId);
+};
+
+const handleOpenChatHistory = (event) => {
+  suppressTooltip("nav-chat-history");
+  event?.currentTarget?.blur?.();
+  emit("navigate", "chat");
+  closeAuthMenu();
+  closeSettingsMenu();
+  isChatHistoryShortcutExpanded.value = true;
+  if (navStore.sidebarCollapsed) {
+    isCollapsedHistoryPopupOpen.value = !isCollapsedHistoryPopupOpen.value;
+    if (isCollapsedHistoryPopupOpen.value) {
+      void loadSidebarHistory();
+    } else {
+      closeSidebarHistoryInteractions({ closePopup: false });
+    }
+    return;
+  }
+  void loadSidebarHistory();
 };
 
 watch(
@@ -1342,11 +2009,55 @@ watch(
   () => {
     closeSettingsMenu();
     closeAuthMenu();
+    closeSidebarHistoryInteractions();
     visibleTooltipId.value = "";
     tooltipHoldId.value = "";
     suppressCollapsedTooltipsUntilLeave.value = false;
     setGlobalCollapsedTooltipSuppressed(false);
     clearTooltipTimer();
+  },
+);
+
+watch(
+  currentSelectedItemId,
+  (nextItemId, previousItemId) => {
+    if (nextItemId === "chat" && previousItemId !== "chat") {
+      isChatHistoryShortcutExpanded.value = true;
+      if (!navStore.sidebarCollapsed) {
+        void loadSidebarHistory();
+      }
+      return;
+    }
+    if (nextItemId !== "chat") {
+      isChatHistoryShortcutExpanded.value = false;
+      closeSidebarHistoryInteractions();
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  [shouldShowChatHistoryShortcut, () => navStore.sidebarCollapsed],
+  ([isVisible, isCollapsed]) => {
+    if (!isVisible) {
+      closeSidebarHistoryInteractions();
+      return;
+    }
+    if (isCollapsed) {
+      closeSidebarHistoryInteractions({ closePopup: false });
+      return;
+    }
+    void loadSidebarHistory();
+  },
+  { immediate: true },
+);
+
+watch(
+  () => route.fullPath,
+  () => {
+    nextTick(() => {
+      resetMobileSidebarScrollPosition();
+    });
   },
 );
 
@@ -1370,6 +2081,7 @@ onMounted(() => {
   window.addEventListener("resize", handleWindowResize);
   nextTick(() => {
     resetCollapseTogglePosition();
+    resetMobileSidebarScrollPosition();
   });
 });
 
@@ -2012,8 +2724,272 @@ onBeforeUnmount(() => {
   flex: 1 1 auto;
 }
 
+.sidebar-nav-item-group {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .sidebar-nav-button {
   position: relative;
+}
+
+.sidebar-nav-button--section-open {
+  margin-bottom: 2px;
+}
+
+.sidebar-nav-group-chevron {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.84;
+}
+
+.sidebar-nav-group-chevron :deep(.app-icon) {
+  font-size: 1rem;
+  stroke-width: 2.2;
+}
+
+.sidebar-nav-children {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+}
+
+.sidebar-nav-child-button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.sidebar-nav-child-button:hover,
+.sidebar-nav-child-button:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  outline: none;
+}
+
+.sidebar-nav-child-button.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.54);
+  color: #ffffff;
+}
+
+.sidebar-nav-child-icon {
+  display: inline-flex;
+  width: 20px;
+  min-width: 20px;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.86;
+}
+
+.sidebar-nav-child-icon :deep(.app-icon) {
+  font-size: 1.05rem;
+  stroke-width: 2.15;
+}
+
+.sidebar-nav-child-label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-history-toolbar {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding-right: 12px;
+}
+
+.sidebar-history-toolbar .sidebar-nav-child-button {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.sidebar-history-toolbar .sidebar-nav-child-button.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.sidebar-history-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.sidebar-history-panel--inline {
+  gap: 8px;
+  padding: 2px 0 0;
+}
+
+.sidebar-history-panel--inline .sidebar-history-panel-divider {
+  margin: 0 12px;
+}
+
+.sidebar-history-panel--inline .sidebar-history-panel-body {
+  box-sizing: border-box;
+  padding: 0 10px;
+}
+
+.sidebar-history-panel--popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 140;
+  width: min(276px, calc(100vw - 32px));
+  max-height: min(460px, calc(100vh - 88px));
+  overflow: hidden;
+  border: 1px solid rgba(203, 213, 225, 0.96);
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.16);
+  padding: 9px 9px 8px;
+}
+
+.sidebar-history-panel-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-history-panel-title {
+  min-width: 0;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sidebar-history-panel--popup .sidebar-history-panel-title {
+  color: #0f172a;
+  font-size: 0.9rem;
+}
+
+.sidebar-history-clear-button {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--app-control-radius);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.2;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.sidebar-history-clear-button:hover:not(:disabled),
+.sidebar-history-clear-button:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+  outline: none;
+}
+
+.sidebar-history-panel--popup .sidebar-history-clear-button {
+  border-color: rgba(203, 213, 225, 0.95);
+  color: #475569;
+  min-height: 28px;
+  padding: 0 0.58rem;
+  font-size: 0.8rem;
+}
+
+.sidebar-history-panel--popup .sidebar-history-clear-button:hover:not(:disabled),
+.sidebar-history-panel--popup .sidebar-history-clear-button:focus-visible {
+  background: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.85);
+  color: #0f172a;
+}
+
+.sidebar-history-clear-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.sidebar-history-clear-button--inline {
+  flex: 0 0 auto;
+  margin-left: 0;
+  min-height: 28px;
+  padding: 0 0.58rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.sidebar-history-panel-divider {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.sidebar-history-panel--popup .sidebar-history-panel-divider {
+  margin-top: 6px;
+  border-top-color: rgba(226, 232, 240, 0.96);
+}
+
+.sidebar-history-panel--popup .sidebar-history-panel-body {
+  padding-top: 7px;
+}
+
+.sidebar-history-panel-body {
+  display: flex;
+  min-width: 0;
+  max-height: 340px;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.sidebar-history-state-text {
+  margin: 2px 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.sidebar-history-panel--popup .sidebar-history-state-text {
+  color: #475569;
+}
+
+.sidebar-history-state-text--error,
+.sidebar-history-panel--popup .sidebar-history-state-text--error {
+  color: #dc2626;
 }
 
 .sidebar-nav-button :deep(.app-icon) {
@@ -2096,6 +3072,41 @@ onBeforeUnmount(() => {
 .sidebar-shell[data-collapsed="true"] .sidebar-nav {
   width: 100%;
   align-items: stretch;
+}
+
+.sidebar-shell[data-collapsed="true"] .sidebar-nav-item-group {
+  align-items: center;
+}
+
+.sidebar-shell[data-collapsed="true"] .sidebar-nav-children {
+  width: 100%;
+  margin-left: 0;
+  padding: 0;
+  align-items: center;
+  border-left: 0;
+}
+
+.sidebar-shell[data-collapsed="true"] .sidebar-history-toolbar {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-shell[data-collapsed="true"] .sidebar-nav-child-button {
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  flex: 0 0 42px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.sidebar-shell[data-collapsed="true"] .sidebar-history-panel--popup {
+  top: calc(100% + 10px);
+  left: 0;
+  transform: none;
 }
 
 .sidebar-shell[data-collapsed="true"] .sidebar-settings-menu {
@@ -2228,6 +3239,48 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.68);
   background: rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 768px) {
+  .sidebar-nav-group-chevron {
+    display: none;
+  }
+
+  .sidebar-nav-item-group {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    align-items: stretch;
+  }
+
+  .sidebar-nav-children {
+    width: 100%;
+    margin-left: 0;
+    padding: 0;
+    align-items: stretch;
+    border-left: 0;
+  }
+
+  .sidebar-nav-child-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 8px 6px;
+    border-radius: 10px;
+  }
+
+  .sidebar-nav-child-label {
+    font-size: 0.72rem;
+  }
+
+  .sidebar-history-panel--popup {
+    top: calc(100% + 8px);
+    left: 50%;
+    width: min(340px, calc(100vw - 24px));
+    transform: translateX(-50%);
+  }
 }
 
 .sidebar-auth-avatar--collapsed {

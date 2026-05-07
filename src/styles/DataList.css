@@ -612,6 +612,28 @@
   text-align: center;
 }
 
+.data-table :deep(.p-datatable-thead > tr > th:nth-child(2)),
+.data-table :deep(.p-datatable-tbody > tr > td:nth-child(2)),
+.data-table :deep(.p-datatable-thead > tr > th:nth-child(3)),
+.data-table :deep(.p-datatable-tbody > tr > td:nth-child(3)) {
+  width: 11.5rem;
+  min-width: 11.5rem;
+}
+
+.data-table :deep(.p-datatable-thead > tr > th:nth-child(4)),
+.data-table :deep(.p-datatable-tbody > tr > td:nth-child(4)),
+.data-table :deep(.p-datatable-thead > tr > th:nth-child(5)),
+.data-table :deep(.p-datatable-tbody > tr > td:nth-child(5)) {
+  width: 10rem;
+  min-width: 10rem;
+}
+
+.data-table :deep(.p-datatable-thead > tr > th:nth-child(6)),
+.data-table :deep(.p-datatable-tbody > tr > td:nth-child(6)) {
+  width: 7.5rem;
+  min-width: 7.5rem;
+}
+
 .data-table :deep(.p-datatable-thead > tr > th:nth-child(2) .p-datatable-column-header-content),
 .data-table :deep(.p-datatable-thead > tr > th:nth-child(3) .p-datatable-column-header-content),
 .data-table :deep(.p-datatable-thead > tr > th:nth-child(4) .p-datatable-column-header-content),
@@ -637,6 +659,10 @@
   transition: color 0.15s ease;
 }
 
+.data-table-sort-label {
+  min-width: 0;
+}
+
 .data-table-sort-button--centered {
   justify-content: center;
 }
@@ -647,9 +673,17 @@
   outline: none;
 }
 
-.data-table-sort-button .app-icon {
-  flex: 0 0 auto;
+.data-table-sort-icon {
+  flex: 0 0 1rem;
+  width: 1rem;
+  min-width: 1rem;
+  opacity: 0;
   color: #15803d;
+  transition: opacity 0.15s ease;
+}
+
+.data-table-sort-icon.is-visible {
+  opacity: 1;
 }
 
 .data-table-sort-button.is-active {

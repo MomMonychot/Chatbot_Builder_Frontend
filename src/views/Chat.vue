@@ -29,20 +29,6 @@
             <span>{{ t("chat.newChat") }}</span>
           </button>
 
-          <button
-            ref="historyTriggerRef"
-            type="button"
-            class="history-trigger"
-            :class="{ open: isHistoryPanelOpen }"
-            :aria-expanded="isHistoryPanelOpen"
-            aria-controls="chat-history-panel"
-            :aria-label="t('chat.openHistory')"
-            @click.stop="toggleHistoryPanel"
-          >
-            <AppIcon name="mdi-history" />
-            <span>{{ t("chat.history") }}</span>
-          </button>
-
           <section
             v-if="isHistoryPanelOpen"
             id="chat-history-panel"
@@ -69,7 +55,7 @@
                   type="button"
                   class="history-close-btn"
                   :aria-label="t('chat.closeHistory')"
-                  @click="isHistoryPanelOpen = false"
+                  @click="closeHistoryPanel"
                 >
                   <AppIcon name="mdi-close" />
                 </button>
@@ -384,6 +370,24 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 
+// readRouteQueryValue: Helper function used by this page.
+const readRouteQueryValue = (rawValue) =>
+  Array.isArray(rawValue) ? rawValue[0] : rawValue;
+
+const isRouteQueryFlagEnabled = (value) => {
+  const normalized = String(readRouteQueryValue(value) ?? "")
+    .trim()
+    .toLowerCase();
+  return (
+    normalized === "1" ||
+    normalized === "true" ||
+    normalized === "yes" ||
+    normalized === "y" ||
+    normalized === "open" ||
+    normalized === "on"
+  );
+};
+
 // Template refs and UI dropdown/panel toggles.
 const chatPromptComposerRef = ref(null);
 // chatMessagesContainerRef: Reactive state bound to template behavior.
@@ -392,8 +396,6 @@ const chatMessagesContainerRef = ref(null);
 const datasetDropdownRef = ref(null);
 // modelDropdownRef: Reactive state bound to template behavior.
 const modelDropdownRef = ref(null);
-// historyTriggerRef: Reactive state bound to template behavior.
-const historyTriggerRef = ref(null);
 // historyPanelRef: Reactive state bound to template behavior.
 const historyPanelRef = ref(null);
 // isDatasetMenuOpen: Reactive state bound to template behavior.
@@ -421,10 +423,20 @@ const historyActionMenuStyle = ref({
   top: "0px",
   left: "0px",
 });
+const isHistoryPanelRequested = computed(() =>
+  isRouteQueryFlagEnabled(route.query.history ?? route.query.historyPanel),
+);
+const requestedResumeHistoryId = computed(() =>
+  String(
+    readRouteQueryValue(route.query.resume_history ?? route.query.resumeHistoryId) ?? "",
+  ).trim(),
+);
 // isMessageAreaNearBottom: Reactive state bound to template behavior.
 const isMessageAreaNearBottom = ref(true);
 // SCROLL_BOTTOM_THRESHOLD: Local value/helper used by this page.
 const SCROLL_BOTTOM_THRESHOLD = 56;
+const isHistoryResumeReady = ref(false);
+const isResumingHistoryConversation = ref(false);
 
 // Backend-provided model options + currently selected family/version.
 const availableChatModels = ref([]);
@@ -983,24 +995,6 @@ const restoreChatModelSelection = () => {
   }
 };
 
-// readRouteQueryValue: Helper function used by this page.
-const readRouteQueryValue = (rawValue) =>
-  Array.isArray(rawValue) ? rawValue[0] : rawValue;
-
-// isRouteQueryFlagEnabled: Helper function used by this page.
-const isRouteQueryFlagEnabled = (rawValue) => {
-  const normalized = String(readRouteQueryValue(rawValue) ?? "")
-    .trim()
-    .toLowerCase();
-  return (
-    normalized === "1" ||
-    normalized === "true" ||
-    normalized === "yes" ||
-    normalized === "y" ||
-    normalized === "on"
-  );
-};
-
 // readChatLaunchSelection: Helper function used by this page.
 const readChatLaunchSelection = () => {
   const dataset = normalizeDatasetName(
@@ -1093,6 +1087,25 @@ const clearChatLaunchQuery = async () => {
   delete nextQuery.new_chat;
   delete nextQuery.newChat;
   delete nextQuery.fresh;
+
+  if (Object.keys(nextQuery).length === Object.keys(route.query).length) {
+    return;
+  }
+
+  await router
+    .replace({
+      path: route.path,
+      query: nextQuery,
+    })
+    .catch(() => {
+      // Ignore duplicate navigation errors.
+    });
+};
+
+const clearResumeHistoryQuery = async () => {
+  const nextQuery = { ...route.query };
+  delete nextQuery.resume_history;
+  delete nextQuery.resumeHistoryId;
 
   if (Object.keys(nextQuery).length === Object.keys(route.query).length) {
     return;
@@ -1689,16 +1702,72 @@ const openHistoryPanel = async () => {
   }
 };
 
-// toggleHistoryPanel: Async helper function used by this page.
-const toggleHistoryPanel = async () => {
-  if (isHistoryPanelOpen.value) {
-    isHistoryPanelOpen.value = false;
-    openHistoryActionMenuId.value = "";
-    cancelHistoryRename();
+const syncHistoryPanelQuery = async (isOpen) => {
+  const nextQuery = { ...route.query };
+  if (isOpen) {
+    nextQuery.history = "1";
+  } else {
+    delete nextQuery.history;
+    delete nextQuery.historyPanel;
+  }
+
+  const nextEntries = Object.entries(nextQuery).sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+  const currentEntries = Object.entries(route.query).sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+
+  if (JSON.stringify(nextEntries) === JSON.stringify(currentEntries)) {
     return;
   }
-  await openHistoryPanel();
+
+  await router.replace({
+    path: route.path,
+    query: nextQuery,
+  });
 };
+
+const closeHistoryPanel = async (syncRoute = true) => {
+  isHistoryPanelOpen.value = false;
+  openHistoryActionMenuId.value = "";
+  cancelHistoryRename();
+
+  if (syncRoute && isHistoryPanelRequested.value) {
+    await syncHistoryPanelQuery(false);
+  }
+};
+
+watch(isHistoryPanelRequested, async (shouldOpen) => {
+  if (shouldOpen) {
+    if (!isHistoryPanelOpen.value) {
+      await openHistoryPanel();
+    }
+    return;
+  }
+
+  if (isHistoryPanelOpen.value) {
+    await closeHistoryPanel(false);
+  }
+});
+
+watch(
+  [requestedResumeHistoryId, isHistoryResumeReady],
+  async ([historyId, isReady]) => {
+    if (!isReady || !historyId || isResumingHistoryConversation.value) {
+      return;
+    }
+
+    isResumingHistoryConversation.value = true;
+    try {
+      await continueConversationFromHistory(historyId, { closePanel: true });
+    } finally {
+      isResumingHistoryConversation.value = false;
+      await clearResumeHistoryQuery();
+    }
+  },
+  { immediate: true },
+);
 
 // handleHistoryPanelScroll: Helper function used by this page.
 const handleHistoryPanelScroll = () => {
@@ -1965,20 +2034,24 @@ const clearAllHistory = async () => {
   }
 };
 
-// applyHistoryConversation: Async helper function used by this page.
-const applyHistoryConversation = async (entry) => {
-  if (!entry) {
+const continueConversationFromHistory = async (
+  entryOrId,
+  { closePanel = true } = {},
+) => {
+  if (!entryOrId) {
     return;
   }
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
 
   let historyMessages = [];
-  let historyModelMeta = attachHistoryModelMeta(entry);
+  const sourceEntry =
+    typeof entryOrId === "object" && entryOrId ? entryOrId : null;
+  let historyModelMeta = attachHistoryModelMeta(sourceEntry);
   let detailFetchFailed = false;
 
   try {
-    const detailResult = await fetchHistoryDetailMessages(entry);
+    const detailResult = await fetchHistoryDetailMessages(entryOrId);
     if (
       Array.isArray(detailResult?.messages) &&
       detailResult.messages.length > 0
@@ -1987,7 +2060,7 @@ const applyHistoryConversation = async (entry) => {
     }
     if (detailResult?.modelMeta) {
       historyModelMeta = attachHistoryModelMeta({
-        ...entry,
+        ...(sourceEntry || {}),
         ...detailResult.modelMeta,
       });
     }
@@ -2002,10 +2075,10 @@ const applyHistoryConversation = async (entry) => {
 
   if (
     historyMessages.length === 0 &&
-    Array.isArray(entry?.messages) &&
-    entry.messages.length > 0
+    Array.isArray(sourceEntry?.messages) &&
+    sourceEntry.messages.length > 0
   ) {
-    historyMessages = entry.messages;
+    historyMessages = sourceEntry.messages;
   }
 
   if (!Array.isArray(historyMessages) || historyMessages.length === 0) {
@@ -2019,9 +2092,9 @@ const applyHistoryConversation = async (entry) => {
   applyHistoryModelSelection(historyModelMeta);
   const resolvedConversationId = String(
     historyModelMeta?.conversationId ??
-      entry?.conversationId ??
+      sourceEntry?.conversationId ??
       historyModelMeta?.id ??
-      entry?.id ??
+      sourceEntry?.id ??
       "",
   ).trim();
   currentConversationId.value = resolvedConversationId;
@@ -2042,9 +2115,15 @@ const applyHistoryConversation = async (entry) => {
         : null,
   }));
   cacheConversationMessages(resolvedConversationId, messages.value);
-  isHistoryPanelOpen.value = false;
-  openHistoryActionMenuId.value = "";
+  if (closePanel) {
+    await closeHistoryPanel();
+  }
   scrollToBottom({ force: true, behavior: "auto" });
+};
+
+// applyHistoryConversation: Async helper function used by this page.
+const applyHistoryConversation = async (entry) => {
+  await continueConversationFromHistory(entry, { closePanel: true });
 };
 
 // Handle all "click outside" logic for all floating menus in the chat page
@@ -2066,12 +2145,9 @@ useClickOutside([], (event) => {
   // 3. History Panel
   if (isHistoryPanelOpen.value) {
     const isOutsidePanel = !historyPanelRef.value?.contains(target);
-    const isOutsideTrigger = !historyTriggerRef.value?.contains(target);
 
-    if (isOutsidePanel && isOutsideTrigger) {
-      isHistoryPanelOpen.value = false;
-      openHistoryActionMenuId.value = "";
-      cancelHistoryRename();
+    if (isOutsidePanel) {
+      void closeHistoryPanel();
     }
   }
 });
@@ -2201,9 +2277,7 @@ const startNewChat = async () => {
     return;
   }
 
-  isHistoryPanelOpen.value = false;
-  openHistoryActionMenuId.value = "";
-  cancelHistoryRename();
+  await closeHistoryPanel();
   resetSession();
   await nextTick();
   autoResizePromptInput();
@@ -2322,6 +2396,12 @@ onMounted(async () => {
 
   if (launchSelection.hasLaunchTarget || launchSelection.forceNewChat) {
     await clearChatLaunchQuery();
+  }
+
+  isHistoryResumeReady.value = true;
+
+  if (isHistoryPanelRequested.value) {
+    await openHistoryPanel();
   }
 
   nextTick(() => {

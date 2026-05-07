@@ -289,10 +289,13 @@
                         "
                         @click="toggleIntentTableSort('tag')"
                       >
-                        <span>{{ t("dataListPage.table.intent") }}</span>
+                        <span class="data-table-sort-label">{{
+                          t("dataListPage.table.intent")
+                        }}</span>
                         <AppIcon
-                          v-if="isIntentSortFieldActive('tag')"
                           :name="getIntentSortIconName('tag')"
+                          class="data-table-sort-icon"
+                          :class="{ 'is-visible': isIntentSortFieldActive('tag') }"
                         />
                       </button>
                     </template>
@@ -332,10 +335,15 @@
                         "
                         @click="toggleIntentTableSort('createdAtRaw')"
                       >
-                        <span>{{ t("dataListPage.table.created") }}</span>
+                        <span class="data-table-sort-label">{{
+                          t("dataListPage.table.created")
+                        }}</span>
                         <AppIcon
-                          v-if="isIntentSortFieldActive('createdAtRaw')"
                           :name="getIntentSortIconName('createdAtRaw')"
+                          class="data-table-sort-icon"
+                          :class="{
+                            'is-visible': isIntentSortFieldActive('createdAtRaw'),
+                          }"
                         />
                       </button>
                     </template>
@@ -371,10 +379,15 @@
                         "
                         @click="toggleIntentTableSort('updatedAtRaw')"
                       >
-                        <span>{{ t("dataListPage.table.updated") }}</span>
+                        <span class="data-table-sort-label">{{
+                          t("dataListPage.table.updated")
+                        }}</span>
                         <AppIcon
-                          v-if="isIntentSortFieldActive('updatedAtRaw')"
                           :name="getIntentSortIconName('updatedAtRaw')"
+                          class="data-table-sort-icon"
+                          :class="{
+                            'is-visible': isIntentSortFieldActive('updatedAtRaw'),
+                          }"
                         />
                       </button>
                     </template>
@@ -410,10 +423,15 @@
                         "
                         @click="toggleIntentTableSort('createdBy')"
                       >
-                        <span>{{ t("dataListPage.table.createdBy") }}</span>
+                        <span class="data-table-sort-label">{{
+                          t("dataListPage.table.createdBy")
+                        }}</span>
                         <AppIcon
-                          v-if="isIntentSortFieldActive('createdBy')"
                           :name="getIntentSortIconName('createdBy')"
+                          class="data-table-sort-icon"
+                          :class="{
+                            'is-visible': isIntentSortFieldActive('createdBy'),
+                          }"
                         />
                       </button>
                     </template>
@@ -449,10 +467,15 @@
                         "
                         @click="toggleIntentTableSort('updatedBy')"
                       >
-                        <span>{{ t("dataListPage.table.updatedBy") }}</span>
+                        <span class="data-table-sort-label">{{
+                          t("dataListPage.table.updatedBy")
+                        }}</span>
                         <AppIcon
-                          v-if="isIntentSortFieldActive('updatedBy')"
                           :name="getIntentSortIconName('updatedBy')"
+                          class="data-table-sort-icon"
+                          :class="{
+                            'is-visible': isIntentSortFieldActive('updatedBy'),
+                          }"
                         />
                       </button>
                     </template>
@@ -800,6 +823,9 @@ const normalizeIntentSortField = (value) => {
   const normalizedField = String(value || "").trim();
   return INTENT_SORT_FIELDS.includes(normalizedField) ? normalizedField : "";
 };
+
+const isIntentDateSortField = (field) =>
+  field === "createdAtRaw" || field === "updatedAtRaw";
 
 // getResolvedSearchMode: Helper function used by this page.
 const getResolvedSearchMode = () => {
@@ -1504,6 +1530,14 @@ const getIntentColumnSortLabel = (label, field) => {
     return normalizedLabel;
   }
 
+  if (isIntentDateSortField(field)) {
+    return `${normalizedLabel}: ${t(
+      intentSortOrder.value === "desc"
+        ? "dataListPage.sort.newest"
+        : "dataListPage.sort.oldest",
+    )}`;
+  }
+
   return `${normalizedLabel}: ${t(
     intentSortOrder.value === "desc"
       ? "dataListPage.sort.desc"
@@ -1521,7 +1555,9 @@ const toggleIntentTableSort = (field) => {
     intentSortOrder.value = intentSortOrder.value === "desc" ? "asc" : "desc";
   } else {
     intentSortField.value = normalizedField;
-    intentSortOrder.value = "asc";
+    intentSortOrder.value = isIntentDateSortField(normalizedField)
+      ? "desc"
+      : "asc";
   }
 
   tagCurrentPage.value = 1;
@@ -1679,7 +1715,7 @@ const handleIntentSearchEnter = async () => {
 
 // filteredTags: Computed value derived from reactive state.
 const filteredTags = computed(() => {
-  // Keep table list stable: search is used for jump/suggestions only.
+  // Search remains for jump/suggestions only.
   return [...rawData.value].sort((left, right) => {
     const currentField = normalizeIntentSortField(intentSortField.value) || "tag";
     let comparison = 0;

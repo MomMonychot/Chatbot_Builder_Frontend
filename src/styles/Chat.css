@@ -31,27 +31,6 @@
   left: auto;
 }
 
-.history-trigger {
-  border: 1px solid #cbd5e1;
-  border-radius: var(--app-control-radius);
-  background: transparent;
-  color: #1f2937;
-  min-height: var(--app-control-height);
-  padding: 0 0.95rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: var(--app-control-font-size);
-  font-weight: 400;
-  cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-.history-trigger .app-icon {
-  font-size: 1.05rem;
-  color: #334155;
-}
-
 .new-chat-trigger {
   border: 1px solid #cbd5e1;
   border-radius: var(--app-control-radius);
@@ -71,16 +50,6 @@
 .new-chat-trigger .app-icon {
   font-size: 1.05rem;
   color: #334155;
-}
-
-.history-trigger:hover {
-  background: #ecfdf3;
-  border-color: #86efac;
-  color: #166534;
-}
-
-.history-trigger:hover .app-icon {
-  color: #15803d;
 }
 
 .new-chat-trigger:hover:not(:disabled) {
@@ -1513,8 +1482,7 @@
     gap: 6px;
   }
 
-  .new-chat-trigger,
-  .history-trigger {
+  .new-chat-trigger {
     width: 40px;
     min-width: 40px;
     height: 40px;
@@ -1525,13 +1493,11 @@
     gap: 0;
   }
 
-  .new-chat-trigger span,
-  .history-trigger span {
+  .new-chat-trigger span {
     display: none;
   }
 
-  .new-chat-trigger .app-icon,
-  .history-trigger .app-icon {
+  .new-chat-trigger .app-icon {
     margin: 0;
   }
 
