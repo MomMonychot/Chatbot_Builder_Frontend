@@ -25,25 +25,25 @@
   --app-page-header-min-height: 80px;
   --app-page-header-pad-top: 10px;
   --app-page-header-pad-bottom: 10px;
-  --app-page-title-font-size: 2rem;
+  --app-page-title-font-size: 1.64rem;
   --app-page-title-line-height: 1.32;
   --app-page-title-pad-top: 0;
   --app-page-title-pad-bottom: 0;
-  --app-page-title-box-height: 56px;
+  --app-page-title-box-height: 50px;
 
   --app-stage-pad-top: 0;
   --app-stage-pad-x: 16px;
   --app-stage-pad-bottom: 0;
 
-  --app-control-height: 42px;
-  --app-control-font-size: 0.95rem;
+  --app-control-height: 40px;
+  --app-control-font-size: 0.92rem;
   --app-control-line-height: 1.35;
-  --app-button-pad-x: 1rem;
-  --app-control-radius: 10px;
-  --app-control-gap: 0.75rem;
-  --app-search-radius: 18px;
-  --app-search-button-size: 34px;
-  --app-search-button-radius: 11px;
+  --app-button-pad-x: 0.92rem;
+  --app-control-radius: 9px;
+  --app-control-gap: 0.65rem;
+  --app-search-radius: 17px;
+  --app-search-button-size: 32px;
+  --app-search-button-radius: 10px;
   --app-info-inline-gap: 8px;
 
   --app-text-xs: 0.75rem;
@@ -66,16 +66,16 @@
   --shadow-sm: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 
   --dropdown-border: rgba(0, 0, 0, 0.15);
-  --dropdown-radius: 0.75rem;
+  --dropdown-radius: 0.7rem;
   --dropdown-bg: #ffffff;
-  --dropdown-shadow: 0 14px 28px rgba(15, 23, 42, 0.14);
-  --dropdown-padding: 0.375rem;
-  --dropdown-item-radius: 0.5rem;
-  --dropdown-item-padding: 0.45rem 1rem;
+  --dropdown-shadow: 0 10px 20px rgba(15, 23, 42, 0.1);
+  --dropdown-padding: 0.3rem;
+  --dropdown-item-radius: 0.45rem;
+  --dropdown-item-padding: 0.4rem 0.9rem;
   --dropdown-item-hover-bg: #f6f8fb;
   --dropdown-item-hover-text: #212529;
   --dropdown-check-color: #198754;
   --dropdown-z-index: 360;
   --dropdown-visible-items: 7;
-  --dropdown-max-height: calc(var(--dropdown-visible-items) * var(--app-control-height) + 0.75rem);
+  --dropdown-max-height: calc(var(--dropdown-visible-items) * var(--app-control-height) + 0.6rem);
 }

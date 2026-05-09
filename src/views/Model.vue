@@ -35,7 +35,7 @@
                     <h3 class="model-details-title">
                       {{ t("modelPage.modelDetails") }}
                     </h3>
-                    <div class="model-header-actions">
+                    <div class="model-header-actions compact-icon-actions">
                       <AppIconActionButton
                         icon="chat"
                         variant="action"
@@ -66,6 +66,10 @@
                       >
                         {{ model.dataset_name }}
                       </span>
+                    </p>
+                    <p class="model-detail-item">
+                      <strong>{{ getModelScopeFieldLabel(model) }}:</strong>
+                      {{ getModelScopeLabel(model) }}
                     </p>
                     <p class="model-detail-item">
                       <strong>{{ t("modelPage.version") }}:</strong>
@@ -710,6 +714,43 @@ const resolveModelDisplayLabel = (modelValue) =>
     modelValue?.display_name || modelValue?.name || "",
     modelValue?.model_type,
   );
+
+const normalizeModelScopeVisibility = (value) =>
+  String(value || "").trim().toLowerCase() === "global"
+    ? "global"
+    : "organization";
+
+const getModelVisibility = (modelValue) =>
+  normalizeModelScopeVisibility(
+    modelValue?.visibility ??
+      (Number(modelValue?.org_id) === 0 ? "global" : "organization"),
+  );
+
+const getModelOrganizationName = (modelValue) => {
+  const explicitName = String(modelValue?.organization_name || "").trim();
+  if (explicitName) {
+    return explicitName;
+  }
+
+  if (getModelVisibility(modelValue) === "global") {
+    return t("common.global");
+  }
+
+  const orgId = Number(modelValue?.org_id ?? 0);
+  return orgId > 0
+    ? t("common.organizationWithId", { id: orgId })
+    : t("userAccessPage.table.organization");
+};
+
+const getModelScopeLabel = (modelValue) =>
+  getModelVisibility(modelValue) === "global"
+    ? t("common.global")
+    : getModelOrganizationName(modelValue);
+
+const getModelScopeFieldLabel = (modelValue) =>
+  getModelVisibility(modelValue) === "global"
+    ? t("common.scope")
+    : t("userAccessPage.table.organization");
 
 // modelPageTitle: Computed value derived from reactive state.
 const modelPageTitle = computed(() => {

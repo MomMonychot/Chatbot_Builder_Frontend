@@ -55,9 +55,7 @@ const sidebarAuthLabel = computed(() =>
 
 const sidebarUserEmail = computed(() =>
   String(
-    authStore.backendUser?.email ||
-    authStore.firebaseUser?.email ||
-    "",
+    authStore.backendUser?.email || "",
   ).trim(),
 );
 
@@ -93,7 +91,7 @@ const sidebarUserPhotoUrl = computed(() => {
   if (authStore.backendUser) {
     return upgradeAvatarUrl(authStore.backendUser.photo_url);
   }
-  return upgradeAvatarUrl(authStore.firebaseUser?.photoURL);
+  return "";
 });
 
 const stripParentheticalNickname = (value) =>
@@ -118,11 +116,6 @@ const formatNameFromEmail = (email) => {
 };
 
 const sidebarUserName = computed(() => {
-  const firebaseDisplayName = stripParentheticalNickname(authStore.firebaseUser?.displayName);
-  if (firebaseDisplayName && !looksLikeEmail(firebaseDisplayName)) {
-    return firebaseDisplayName;
-  }
-
   const backendDisplayName = stripParentheticalNickname(authStore.backendUser?.display_name);
   if (backendDisplayName && !looksLikeEmail(backendDisplayName)) {
     return backendDisplayName;
@@ -133,7 +126,7 @@ const sidebarUserName = computed(() => {
     return emailDerivedName;
   }
 
-  return backendDisplayName || firebaseDisplayName || sidebarUserEmail.value;
+  return backendDisplayName || sidebarUserEmail.value;
 });
 
 const handleSidebarAuthAction = async () => {

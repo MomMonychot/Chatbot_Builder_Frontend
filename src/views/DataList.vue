@@ -96,7 +96,7 @@
                   v-if="!isEditingDatasetDescription"
                   icon="edit"
                   variant="action"
-                  :extra-class="'data-list-description-edit'"
+                  :extra-class="['data-list-description-edit', 'compact-icon-action']"
                   :aria-label="t('common.edit')"
                   :tooltip="t('common.edit')"
                   @click="startDatasetDescriptionEdit"
@@ -492,16 +492,14 @@
                     :body-style="{ textAlign: 'center' }"
                   >
                     <template #body="{ data }">
-                      <div class="table-actions">
+                      <div class="table-actions compact-icon-actions">
                         <AppIconActionButton
                           icon="edit"
-                          :icon-only="false"
                           @click="openTagModal(currentDatasetName, data.tag)"
                           :aria-label="t('dataListPage.actions.editIntent', { tag: data.tag })"
                         />
                         <AppIconActionButton
                           icon="delete"
-                          :icon-only="false"
                           variant="delete"
                           @click="handleDeleteTag(data.tag)"
                           :aria-label="t('dataListPage.actions.deleteIntent', { tag: data.tag })"
@@ -606,6 +604,19 @@ const { t, locale } = useI18n();
 
 // currentDatasetName: Reactive state bound to route params for the current dataset.
 const currentDatasetName = computed(() => String(route.params.name ?? ""));
+const currentDatasetId = computed(() => parsePositiveInt(route.query.datasetId));
+
+const buildDatasetApiConfig = () => {
+  const datasetId = currentDatasetId.value;
+  if (!datasetId) {
+    return {};
+  }
+  return {
+    params: {
+      dataset_id: datasetId,
+    },
+  };
+};
 
 // Base dataset/tag state + UI refs for menus and search.
 const dbDetail = ref({});
@@ -783,7 +794,9 @@ const truncateText = (value, maxLength = 72) => {
 
 // buildListStateStorageKey: Helper function used by this page.
 const buildListStateStorageKey = () =>
-  getDataListStateStorageKey(currentDatasetName.value);
+  getDataListStateStorageKey(
+    `${currentDatasetName.value}:${String(currentDatasetId.value || "")}`,
+  );
 
 // Persist/restore page state (page, mode, focused tag) across navigation.
 const readStoredListState = () => {
@@ -970,8 +983,14 @@ const loadDataListData = async () => {
   try {
     // Destructured helpers/state imported from a composable or utility.
     const [tagResponse, datasetResponse] = await Promise.all([
-      fetchDatasetIntentTagsApi(currentDatasetName.value),
-      fetchDatasetByNameApi(currentDatasetName.value),
+      fetchDatasetIntentTagsApi(
+        currentDatasetName.value,
+        buildDatasetApiConfig(),
+      ),
+      fetchDatasetByNameApi(
+        currentDatasetName.value,
+        buildDatasetApiConfig(),
+      ),
     ]);
     const datasetPayload = (() => {
       const payload =
@@ -1061,10 +1080,14 @@ const saveDatasetDescription = async () => {
 
   isSavingDatasetDescription.value = true;
   try {
-    await updateDatasetByNameApi(sourceName, {
-      name: sourceName,
-      description: normalizedDescription,
-    });
+    await updateDatasetByNameApi(
+      sourceName,
+      {
+        name: sourceName,
+        description: normalizedDescription,
+      },
+      buildDatasetApiConfig(),
+    );
 
     dbDetail.value = {
       ...dbDetail.value,
@@ -1342,7 +1365,15 @@ const handleImportFileSelected = async (event) => {
       datasetName: targetDatasetName,
       format: detectedFormat,
       importMode: "update_existing",
-      previewApi: previewDatasetImportApi,
+      previewApi: (formData, config = {}) =>
+        previewDatasetImportApi(formData, {
+          ...buildDatasetApiConfig(),
+          ...config,
+          params: {
+            ...(buildDatasetApiConfig().params || {}),
+            ...(config.params || {}),
+          },
+        }),
     });
   } catch (error) {
     if (error?.response) {
@@ -1378,6 +1409,7 @@ const handleImportFileSelected = async (event) => {
         datasetName: targetDatasetName,
         format: detectedFormat,
         importMode: "update_existing",
+        ...buildDatasetApiConfig().params,
       }),
     });
 
@@ -1454,6 +1486,7 @@ const handleExportDataset = async (format = "json") => {
       datasetName,
       normalizedFormat,
       {
+        ...buildDatasetApiConfig(),
         responseType: "blob",
       },
     );
@@ -1582,7 +1615,10 @@ const refreshIntentSearchSuggestions = async () => {
       queryText,
       intentSearchMode.value,
       80,
-      { timeout: 12000 },
+      {
+        ...buildDatasetApiConfig(),
+        timeout: 12000,
+      },
     );
     if (requestId !== intentSearchSuggestionRequestId.value) {
       return;
@@ -1809,6 +1845,9 @@ const endItem = computed(() =>
 // buildListQuery: Helper function used by this page.
 const buildListQuery = () => {
   const query = {};
+  if (currentDatasetId.value) {
+    query.datasetId = String(currentDatasetId.value);
+  }
   const page = Math.max(1, parsePositiveInt(tagCurrentPage.value) ?? 1);
   if (page > 1) {
     query.page = String(page);
@@ -1957,7 +1996,10 @@ function openTagModal(dbName, tagName = null, options = {}) {
       dbName,
       tag: tagName ?? undefined,
     },
-    query,
+    query: {
+      ...query,
+      ...(currentDatasetId.value ? { datasetId: String(currentDatasetId.value) } : {}),
+    },
   });
 }
 // handleDeleteTag: Async function handling page workflow.
@@ -1979,6 +2021,7 @@ async function handleDeleteTag(tagName) {
     const response = await deleteDatasetIntentByTagApi(
       currentDatasetName.value,
       tagName,
+      buildDatasetApiConfig(),
     );
     if (response.status === 200) {
       await alertDialog(

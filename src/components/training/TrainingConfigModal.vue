@@ -132,7 +132,12 @@
                 :aria-selected="String(String(d.id) === String(selectedDataset))"
                 @click.stop="selectTrainingDataset(d.id)"
               >
-                <span class="training-modal-main-option-label">{{ d.name }}</span>
+                <span class="training-modal-main-option-copy training-modal-dataset-option-copy">
+                  <span class="training-modal-main-option-label">{{ d.name }}</span>
+                  <span class="training-modal-main-option-description">
+                    {{ getTrainingDatasetScopeLabel(d) }}
+                  </span>
+                </span>
                 <AppIcon
                   name="mdi-check"
                   class="training-modal-main-option-check"
@@ -597,8 +602,48 @@ const selectedTrainingDatasetLabel = computed(() => {
   const matched = props.datasets.find(
     (dataset) => String(dataset?.id ?? "") === selectedValue
   );
-  return String(matched?.name ?? t("training.selectDatasetPlaceholder")).trim() || t("training.selectDatasetPlaceholder");
+  return formatTrainingDatasetLabel(matched);
 });
+
+const normalizeTrainingDatasetVisibility = (value) =>
+  String(value || "").trim().toLowerCase() === "global"
+    ? "global"
+    : "organization";
+
+const getTrainingDatasetVisibility = (dataset) =>
+  normalizeTrainingDatasetVisibility(
+    dataset?.visibility ?? (Number(dataset?.org_id) === 0 ? "global" : "organization")
+  );
+
+const getTrainingDatasetOrganizationName = (dataset) => {
+  const explicitName = String(dataset?.organization_name || "").trim();
+  if (explicitName) {
+    return explicitName;
+  }
+
+  if (getTrainingDatasetVisibility(dataset) === "global") {
+    return t("common.global");
+  }
+
+  const orgId = Number(dataset?.org_id ?? 0);
+  return orgId > 0
+    ? t("common.organizationWithId", { id: orgId })
+    : t("userAccessPage.table.organization");
+};
+
+const getTrainingDatasetScopeLabel = (dataset) =>
+  getTrainingDatasetVisibility(dataset) === "global"
+    ? t("common.global")
+    : getTrainingDatasetOrganizationName(dataset);
+
+const formatTrainingDatasetLabel = (dataset) => {
+  const name = String(dataset?.name || "").trim();
+  if (!name) {
+    return t("training.selectDatasetPlaceholder");
+  }
+
+  return `${name} - ${getTrainingDatasetScopeLabel(dataset)}`;
+};
 
 const closePrimaryDropdownMenus = () => {
   isTrainingModelMenuOpen.value = false;

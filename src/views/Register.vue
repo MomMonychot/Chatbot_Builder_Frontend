@@ -15,34 +15,42 @@
           <p class="auth-card-copy">{{ t("auth.createAccountCopy") }}</p>
         </header>
 
-        <div v-if="!authStore.isConfigured" class="auth-alert">
-          {{ t("auth.errors.configMissing") }}
-        </div>
-
-        <div v-else-if="errorMessage" class="auth-alert auth-error">
+        <div v-if="errorMessage" class="auth-alert auth-error">
           {{ errorMessage }}
         </div>
 
-        <button
-          type="button"
-          class="auth-button auth-button--secondary"
-          :disabled="submitting || !authStore.isConfigured"
-          @click="handleGoogleRegister"
-        >
-          {{ t("auth.continueWithGoogle") }}
-        </button>
-
-        <div class="auth-divider">{{ t("auth.orDivider") }}</div>
-
         <form class="auth-form" @submit.prevent="handleRegister">
           <label class="auth-field">
-            <span class="auth-label">{{ t("auth.displayNameLabel") }}</span>
+            <span class="auth-label">{{ t("auth.profile.lastNameLabel") }}</span>
             <input
-              v-model.trim="displayName"
+              v-model.trim="lastName"
               class="auth-input"
               type="text"
-              autocomplete="name"
-              :placeholder="t('auth.displayNamePlaceholder')"
+              autocomplete="family-name"
+              :placeholder="t('auth.profile.lastNamePlaceholder')"
+            />
+          </label>
+
+          <label class="auth-field">
+            <span class="auth-label">{{ t("auth.profile.firstNameLabel") }}</span>
+            <input
+              v-model.trim="firstName"
+              class="auth-input"
+              type="text"
+              autocomplete="given-name"
+              :placeholder="t('auth.profile.firstNamePlaceholder')"
+            />
+          </label>
+
+          <label class="auth-field">
+            <span class="auth-label">{{ t("auth.generatedUsernameLabel") }}</span>
+            <input
+              :value="generatedUsername"
+              class="auth-input"
+              type="text"
+              autocomplete="username"
+              :placeholder="t('auth.generatedUsernamePlaceholder')"
+              readonly
             />
           </label>
 
@@ -55,6 +63,20 @@
               autocomplete="email"
               :placeholder="t('auth.emailPlaceholder')"
             />
+          </label>
+
+          <label class="auth-field">
+            <span class="auth-label">{{ t("auth.organizationLabel") }}</span>
+            <select v-model.number="selectedOrganizationId" class="auth-input">
+              <option value="0">{{ t("auth.organizationPlaceholder") }}</option>
+              <option
+                v-for="organization in organizations"
+                :key="organization.id"
+                :value="organization.id"
+              >
+                {{ organization.name }}
+              </option>
+            </select>
           </label>
 
           <label class="auth-field">
@@ -84,7 +106,7 @@
           <button
             type="submit"
             class="auth-button auth-button--primary"
-            :disabled="submitting || !authStore.isConfigured"
+            :disabled="submitting || isLoadingOrganizations"
           >
             {{ submitting ? t("common.loading") : t("auth.submitRegister") }}
           </button>
@@ -102,11 +124,12 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
-import { getFirebaseAuthErrorCode } from "@/services/authService";
+import { getApiErrorMessage } from "@/composables/apiError";
+import { fetchOrganizationsApi } from "@/composables/backendApi";
 import { useAuthStore } from "@/stores/auth";
 
 import "../styles/Auth.css";
@@ -116,14 +139,25 @@ const route = useRoute();
 const { t } = useI18n();
 const authStore = useAuthStore();
 
-const displayName = ref("");
+const firstName = ref("");
+const lastName = ref("");
 const email = ref("");
 const password = ref("");
 const confirmPassword = ref("");
+const selectedOrganizationId = ref(0);
 const submitting = ref(false);
+const isLoadingOrganizations = ref(false);
 const rawErrorMessage = ref("");
+const organizations = ref([]);
 
 const errorMessage = computed(() => rawErrorMessage.value.trim());
+const normalizeUsername = (value) =>
+  Array.from(String(value || "").trim().toLowerCase())
+    .filter((character) => /[\p{L}\p{N}]/u.test(character))
+    .join("");
+const generatedUsername = computed(() =>
+  normalizeUsername(`${firstName.value}${lastName.value}`),
+);
 
 const resolveRedirectTarget = () => {
   const rawRedirect = Array.isArray(route.query.redirect)
@@ -133,39 +167,33 @@ const resolveRedirectTarget = () => {
   return normalized.startsWith("/") ? normalized : "/train-model";
 };
 
-const resolveErrorMessage = (error) => {
-  const code = getFirebaseAuthErrorCode(error);
-  if (code === "auth/invalid-email") return t("auth.errors.invalidEmail");
-  if (code === "auth/email-already-in-use") return t("auth.errors.emailInUse");
-  if (code === "auth/weak-password") return t("auth.errors.weakPassword");
-  if (code === "auth/popup-closed-by-user") return t("auth.errors.popupClosed");
-  if (code === "auth/popup-blocked") return t("auth.errors.popupBlocked");
-  if (code === "auth/account-exists-with-different-credential") {
-    return t("auth.errors.accountExistsDifferentProvider");
-  }
-
-  const backendDetail = String(error?.response?.data?.detail || "").trim();
-  if (backendDetail) {
-    return backendDetail;
-  }
-  if (error?.name === "FirebaseAuthNotConfiguredError") {
-    return t("auth.errors.configMissing");
-  }
-  return t("auth.errors.generic");
-};
-
-const finalizeRegister = async (accessToken = "") => {
+const loadOrganizations = async () => {
+  isLoadingOrganizations.value = true;
   try {
-    await authStore.syncBackendProfile({
-      accessToken: String(accessToken || "").trim() || undefined,
-      forceRefresh: !accessToken,
-    });
-    await router.replace(resolveRedirectTarget());
+    const response = await fetchOrganizationsApi();
+    const rows = Array.isArray(response?.data?.data) ? response.data.data : [];
+    organizations.value = rows.map((row) => ({
+      id: Number(row?.id || 0),
+      name: String(row?.name || "").trim(),
+      presetValues: Array.isArray(row?.preset_values) ? row.preset_values : [],
+    })).filter((row) => row.id > 0 && row.name);
+    if (!selectedOrganizationId.value && organizations.value.length > 0) {
+      selectedOrganizationId.value = organizations.value[0].id;
+    }
   } catch (error) {
-    await authStore.logout();
-    throw error;
+    rawErrorMessage.value = getApiErrorMessage(
+      error,
+      t("auth.errors.generic"),
+    );
+    organizations.value = [];
+  } finally {
+    isLoadingOrganizations.value = false;
   }
 };
+
+onMounted(() => {
+  loadOrganizations();
+});
 
 const handleRegister = async () => {
   rawErrorMessage.value = "";
@@ -173,30 +201,30 @@ const handleRegister = async () => {
     rawErrorMessage.value = t("auth.passwordMismatch");
     return;
   }
-
-  submitting.value = true;
-  try {
-    const result = await authStore.registerWithEmail(
-      email.value,
-      password.value,
-      displayName.value,
-    );
-    await finalizeRegister(result.idToken);
-  } catch (error) {
-    rawErrorMessage.value = resolveErrorMessage(error);
-  } finally {
-    submitting.value = false;
+  if (!selectedOrganizationId.value) {
+    rawErrorMessage.value = t("auth.organizationRequired");
+    return;
   }
-};
 
-const handleGoogleRegister = async () => {
-  rawErrorMessage.value = "";
   submitting.value = true;
   try {
-    const result = await authStore.loginWithGoogle();
-    await finalizeRegister(result.idToken);
+    await authStore.registerAccount({
+      username: generatedUsername.value || undefined,
+      email: email.value,
+      password: password.value,
+      first_name: firstName.value,
+      last_name: lastName.value,
+      org_id: Number(selectedOrganizationId.value),
+    });
+    if (!authStore.backendUser) {
+      await authStore.syncBackendProfile();
+    }
+    await router.replace(resolveRedirectTarget());
   } catch (error) {
-    rawErrorMessage.value = resolveErrorMessage(error);
+    rawErrorMessage.value = getApiErrorMessage(
+      error,
+      t("auth.errors.generic"),
+    );
   } finally {
     submitting.value = false;
   }

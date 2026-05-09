@@ -582,6 +582,11 @@ const parseMajorMinorVersion = (rawValue) => {
   return { major, minor };
 };
 
+const toPositiveInteger = (value) => {
+  const numericValue = Number(value);
+  return Number.isInteger(numericValue) && numericValue > 0 ? numericValue : null;
+};
+
 const compareMajorMinor = (left, right) => {
   if (left.major !== right.major) {
     return left.major - right.major;
@@ -589,12 +594,16 @@ const compareMajorMinor = (left, right) => {
   return left.minor - right.minor;
 };
 
-const resolveSelectedDatasetName = () => {
+const resolveSelectedDatasetRecord = () => {
   const selectedId = String(selectedDataset.value || "").trim();
-  if (!selectedId) return "";
-  const dataset = datasets.value.find(
-    (item) => String(item?.id ?? "") === selectedId,
+  if (!selectedId) return null;
+  return (
+    datasets.value.find((item) => String(item?.id ?? "") === selectedId) || null
   );
+};
+
+const resolveSelectedDatasetName = () => {
+  const dataset = resolveSelectedDatasetRecord();
   return String(dataset?.name || "").trim();
 };
 
@@ -602,6 +611,8 @@ const resolveNextVersionForCurrentContext = (modelFamily) => {
   const normalizedFamily = String(modelFamily || MODEL_TYPE_SGD)
     .trim()
     .toLowerCase();
+  const selectedDatasetRecord = resolveSelectedDatasetRecord();
+  const selectedDatasetId = toPositiveInteger(selectedDatasetRecord?.id);
   const selectedDatasetName = resolveSelectedDatasetName();
 
   const matchingModels = trainedModels.value.filter((model) => {
@@ -609,8 +620,12 @@ const resolveNextVersionForCurrentContext = (modelFamily) => {
     if (family !== normalizedFamily) {
       return false;
     }
-    if (!selectedDatasetName) {
+    if (!selectedDatasetRecord) {
       return true;
+    }
+    const modelDatasetId = toPositiveInteger(model?.dataset_id);
+    if (selectedDatasetId && modelDatasetId) {
+      return modelDatasetId === selectedDatasetId;
     }
     return String(model?.dataset_name || "").trim() === selectedDatasetName;
   });
@@ -1301,9 +1316,7 @@ async function startTraining() {
     return;
   }
 
-  const dataset = datasets.value.find(
-    (item) => String(item.id) === String(selectedDataset.value),
-  );
+  const dataset = resolveSelectedDatasetRecord();
   if (!dataset) {
     await alertDialog(t("trainModelPage.dialogs.selectedDatasetMissing"), {
       title: t("trainModelPage.dialogs.startTitle"),
@@ -1335,6 +1348,7 @@ async function startTraining() {
 
   const requestPayload = {
     dataset_name: dataset.name,
+    dataset_id: toPositiveInteger(dataset.id),
     display_name: formattedModelName,
     model_type: selectedTrainingModel.value,
     framework: requestConfig.framework,

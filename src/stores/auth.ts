@@ -1,124 +1,108 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import type { User as FirebaseUser } from "firebase/auth";
 
 import {
-  getCurrentFirebaseUser,
+  clearStoredAccessToken,
+  getStoredAccessToken,
   isAuthConfigured,
-  loginWithGooglePopup,
   loginWithPassword,
   logoutCurrentUser,
   registerWithPassword,
+  storeAccessToken,
   updateCurrentUserProfile,
-  watchAuthSession,
 } from "@/services/authService";
 import { fetchCurrentUserApi } from "@/composables/backendApi";
-
-interface AuthUser {
-  uid: string;
-  email: string;
-  displayName: string;
-  photoURL: string;
-  providerId: string;
-}
 
 interface BackendUserProfile {
   id: number;
   org_id: number;
+  username?: string | null;
   email?: string | null;
+  email_verified?: boolean;
   display_name?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  staff_id?: string | null;
   photo_url?: string | null;
-  firebase_uid?: string | null;
-  auth_provider?: string | null;
+  gender?: string | null;
+  date_of_birth?: string | null;
   role?: string | null;
+  status?: string | null;
+  organization_name?: string | null;
+  organization_preset_values?: string[] | null;
 }
 
 interface AuthResult {
-  user: FirebaseUser;
-  idToken: string;
+  accessToken: string;
+  user: BackendUserProfile | null;
+}
+
+interface RegisterPayload {
+  username?: string;
+  email?: string;
+  password: string;
+  first_name?: string;
+  last_name?: string;
+  org_id: number;
+  date_of_birth?: string;
+  gender?: string;
+  staff_id?: string;
 }
 
 interface AuthProfileUpdatePayload {
-  displayName?: string;
-  photoURL?: string;
+  first_name?: string;
+  last_name?: string;
+  staff_id?: string;
+  date_of_birth?: string;
+  gender?: string;
+  photo_url?: string;
 }
-
-const mapFirebaseUser = (user: FirebaseUser | null): AuthUser | null => {
-  if (!user) {
-    return null;
-  }
-  return {
-    uid: String(user.uid || ""),
-    email: String(user.email || ""),
-    displayName: String(user.displayName || ""),
-    photoURL: String(user.photoURL || ""),
-    providerId: String(user.providerData?.[0]?.providerId || ""),
-  };
-};
 
 export const useAuthStore = defineStore(
   "auth",
   () => {
-    const firebaseUser = ref<AuthUser | null>(mapFirebaseUser(getCurrentFirebaseUser()));
+    const accessToken = ref<string | null>(getStoredAccessToken());
     const backendUser = ref<BackendUserProfile | null>(null);
     const initialized = ref(false);
     const syncingBackendProfile = ref(false);
     let initPromise: Promise<void> | null = null;
-    let stopWatchingAuth: (() => void) | null = null;
 
     const isConfigured = computed(() => isAuthConfigured());
-    const isAuthenticated = computed(() => Boolean(firebaseUser.value));
-    const canAccessApp = computed(
-      () => Boolean(firebaseUser.value && backendUser.value),
-    );
+    const isAuthenticated = computed(() => Boolean(accessToken.value));
+    const canAccessApp = computed(() => Boolean(accessToken.value && backendUser.value));
     const displayLabel = computed(
       () =>
-        firebaseUser.value?.displayName ||
-        firebaseUser.value?.email ||
-        "",
+        String(
+          backendUser.value?.display_name ||
+            backendUser.value?.username ||
+            backendUser.value?.email ||
+            "",
+        ).trim(),
     );
 
-    const syncBackendProfile = async (
-      options: { forceRefresh?: boolean; accessToken?: string } = {},
-    ) => {
-      if (!firebaseUser.value) {
+    const resetSession = () => {
+      accessToken.value = null;
+      backendUser.value = null;
+      clearStoredAccessToken();
+    };
+
+    const syncBackendProfile = async () => {
+      if (!accessToken.value) {
         backendUser.value = null;
         return null;
       }
+
       syncingBackendProfile.value = true;
       try {
-        const primaryConfig = {
-          firebaseForceRefresh: Boolean(options.forceRefresh),
-          headers: options.accessToken
-            ? {
-                Authorization: `Bearer ${options.accessToken}`,
-              }
-            : undefined,
-        };
-
-        try {
-          const response = await fetchCurrentUserApi(primaryConfig);
-          backendUser.value = (response?.data || null) as BackendUserProfile | null;
-          return backendUser.value;
-        } catch (error) {
-          const status = Number((error as { response?: { status?: number } })?.response?.status || 0);
-          if (status !== 401) {
-            throw error;
-          }
-
-          const refreshedAccessToken = await getCurrentFirebaseUser()?.getIdToken(true);
-          if (!refreshedAccessToken) {
-            throw error;
-          }
-
-          const retryResponse = await fetchCurrentUserApi({
-            headers: {
-              Authorization: `Bearer ${refreshedAccessToken}`,
-            },
-          });
-          backendUser.value = (retryResponse?.data || null) as BackendUserProfile | null;
-          return backendUser.value;
+        const response = await fetchCurrentUserApi();
+        backendUser.value = (response?.data || null) as BackendUserProfile | null;
+        return backendUser.value;
+      } catch (error) {
+        const status = Number((error as { response?: { status?: number } })?.response?.status || 0);
+        if (status === 401 || status === 403) {
+          resetSession();
         }
+        throw error;
       } finally {
         syncingBackendProfile.value = false;
       }
@@ -129,109 +113,77 @@ export const useAuthStore = defineStore(
         return initPromise;
       }
 
-      initPromise = new Promise((resolve) => {
-        if (!isAuthConfigured()) {
-          firebaseUser.value = null;
+      initPromise = (async () => {
+        accessToken.value = getStoredAccessToken();
+        if (!accessToken.value) {
           backendUser.value = null;
           initialized.value = true;
-          resolve();
           return;
         }
 
-        let settled = false;
-        stopWatchingAuth = watchAuthSession(async (nextUser) => {
-          firebaseUser.value = mapFirebaseUser(nextUser);
-          if (firebaseUser.value) {
-            try {
-              const accessToken = await nextUser?.getIdToken(true);
-              await syncBackendProfile({
-                accessToken: accessToken || undefined,
-                forceRefresh: !accessToken,
-              });
-            } catch (error) {
-              console.error("[auth] Backend profile sync failed.", error);
-              if (Number((error as { response?: { status?: number } })?.response?.status || 0) === 401) {
-                await logoutCurrentUser();
-                firebaseUser.value = null;
-              }
-              backendUser.value = null;
-            }
-          } else {
-            backendUser.value = null;
-          }
+        try {
+          await syncBackendProfile();
+        } catch (error) {
+          console.error("[auth] Backend profile sync failed.", error);
+        } finally {
           initialized.value = true;
-          if (!settled) {
-            settled = true;
-            resolve();
-          }
-        });
-      });
+        }
+      })();
 
       return initPromise;
     };
 
-    const loginWithEmail = async (email: string, password: string): Promise<AuthResult> => {
-      await ensureInitialized();
-      const { credential, idToken } = await loginWithPassword(email, password);
-      firebaseUser.value = mapFirebaseUser(credential.user);
-      return {
-        user: credential.user,
-        idToken,
-      };
-    };
-
-    const registerWithEmail = async (
-      email: string,
+    const loginWithCredentials = async (
+      username: string,
       password: string,
-      displayName = "",
     ): Promise<AuthResult> => {
       await ensureInitialized();
-      const { credential, idToken } = await registerWithPassword(email, password, displayName);
-      firebaseUser.value = mapFirebaseUser(credential.user);
+      const result = await loginWithPassword(username, password);
+      const nextToken = String(result.accessToken || "").trim();
+      accessToken.value = nextToken || null;
+      storeAccessToken(nextToken || null);
+      backendUser.value = (result.user || null) as BackendUserProfile | null;
       return {
-        user: credential.user,
-        idToken,
+        accessToken: nextToken,
+        user: backendUser.value,
       };
     };
 
-    const loginWithGoogle = async (): Promise<AuthResult> => {
+    const registerAccount = async (payload: RegisterPayload): Promise<AuthResult> => {
       await ensureInitialized();
-      const { credential, idToken } = await loginWithGooglePopup();
-      firebaseUser.value = mapFirebaseUser(credential.user);
+      const result = await registerWithPassword(payload);
+      const nextToken = String(result.accessToken || "").trim();
+      accessToken.value = nextToken || null;
+      storeAccessToken(nextToken || null);
+      backendUser.value = (result.user || null) as BackendUserProfile | null;
       return {
-        user: credential.user,
-        idToken,
+        accessToken: nextToken,
+        user: backendUser.value,
       };
     };
 
     const logout = async () => {
-      await logoutCurrentUser();
-      firebaseUser.value = null;
-      backendUser.value = null;
+      try {
+        await logoutCurrentUser();
+      } finally {
+        resetSession();
+      }
     };
 
     const updateCurrentProfile = async (
       payload: AuthProfileUpdatePayload,
     ): Promise<AuthResult> => {
       await ensureInitialized();
-      const { user, idToken } = await updateCurrentUserProfile(payload);
-      firebaseUser.value = mapFirebaseUser(user);
-      try {
-        await syncBackendProfile({
-          accessToken: idToken || undefined,
-          forceRefresh: !idToken,
-        });
-      } catch (error) {
-        console.error("[auth] Backend profile sync failed after profile update.", error);
-      }
+      const result = await updateCurrentUserProfile(payload);
+      backendUser.value = (result.user || null) as BackendUserProfile | null;
       return {
-        user,
-        idToken,
+        accessToken: String(result.accessToken || "").trim(),
+        user: backendUser.value,
       };
     };
 
     return {
-      firebaseUser,
+      accessToken,
       backendUser,
       initialized,
       syncingBackendProfile,
@@ -241,9 +193,8 @@ export const useAuthStore = defineStore(
       displayLabel,
       ensureInitialized,
       syncBackendProfile,
-      loginWithEmail,
-      registerWithEmail,
-      loginWithGoogle,
+      loginWithCredentials,
+      registerAccount,
       updateCurrentProfile,
       logout,
     };

@@ -9,7 +9,6 @@
           title-class="app-page-title app-page-title--flush page-title-with-info"
           line-collapse-storage-key="appPageHeaderLineCollapsed"
           :title="t('userAccessPage.title')"
-          :show-info="true"
           :info-aria-label="t('page.information')"
           :info-title="t('userAccessPage.infoTitle')"
           :info-lines="userAccessInfoLines"
@@ -291,10 +290,9 @@
                       <div class="users-actions-header">{{ t("userAccessPage.table.actions") }}</div>
                     </template>
                     <template #body="{ data }">
-                      <div class="users-actions-cell">
+                      <div class="users-actions-cell compact-icon-actions">
                         <AppIconActionButton
                           icon="edit"
-                          :icon-only="false"
                           :disabled="!currentSessionCanManage"
                           :aria-label="t('common.edit')"
                           :title="t('common.edit')"
@@ -303,7 +301,6 @@
                         />
                         <AppIconActionButton
                           icon="delete"
-                          :icon-only="false"
                           variant="delete"
                           :disabled="!currentSessionCanManage"
                           :aria-label="t('common.delete')"
@@ -534,13 +531,13 @@ const createEmptyUserForm = () => ({
 const userForm = ref(createEmptyUserForm());
 
 const normalizedCurrentUserEmail = computed(() =>
-  String(authStore.backendUser?.email || authStore.firebaseUser?.email || "")
+  String(authStore.backendUser?.email || "")
     .trim()
     .toLowerCase(),
 );
 
-const normalizedCurrentUserUid = computed(() =>
-  String(authStore.backendUser?.firebase_uid || authStore.firebaseUser?.uid || "").trim(),
+const normalizedCurrentUserUsername = computed(() =>
+  String(authStore.backendUser?.username || "").trim().toLowerCase(),
 );
 
 const userAccessInfoLines = computed(() => [
@@ -588,11 +585,10 @@ const normalizeBackendUser = (row) => {
   return {
     id: Number(row?.id || 0),
     orgId: Number(row?.org_id || 0),
-    displayName: String(row?.display_name || row?.email || row?.firebase_uid || "-").trim(),
+    username: String(row?.username || "").trim(),
+    displayName: String(row?.display_name || row?.username || row?.email || "-").trim(),
     email: String(row?.email || "").trim(),
     photoUrl: String(row?.photo_url || "").trim(),
-    firebaseUid: String(row?.firebase_uid || "").trim(),
-    authProvider: String(row?.auth_provider || "").trim(),
     organizationName: String(row?.organization_name || `Organization ${row?.org_id || ""}`).trim(),
     role: nextRole,
     status: nextStatus,
@@ -741,7 +737,7 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  () => [authStore.backendUser?.id, authStore.backendUser?.email, authStore.firebaseUser?.uid],
+  () => [authStore.backendUser?.id, authStore.backendUser?.email, authStore.backendUser?.username],
   () => {
     if (!authStore.isAuthenticated) {
       userRecords.value = [];
@@ -754,9 +750,9 @@ watch(
 const currentSessionRecord = computed(() =>
   userRecords.value.find((record) => {
     const sameEmail = normalizedCurrentUserEmail.value && String(record.email || "").trim().toLowerCase() === normalizedCurrentUserEmail.value;
-    const sameUid = normalizedCurrentUserUid.value && String(record.firebaseUid || "").trim() === normalizedCurrentUserUid.value;
+    const sameUsername = normalizedCurrentUserUsername.value && String(record.username || "").trim().toLowerCase() === normalizedCurrentUserUsername.value;
     const sameId = authStore.backendUser?.id != null && Number(record.id) === Number(authStore.backendUser.id);
-    return sameEmail || sameUid || sameId || record.isCurrentUser;
+    return sameEmail || sameUsername || sameId || record.isCurrentUser;
   }) || null,
 );
 
@@ -779,7 +775,7 @@ const filteredUsers = computed(() => {
     .filter((record) => {
       const matchesRole = roleFilter.value === "all" || record.role === roleFilter.value;
       const matchesStatus = statusFilter.value === "all" || record.status === statusFilter.value;
-      const haystack = [record.id, record.displayName, record.email, record.organizationName, record.role, record.status]
+      const haystack = [record.id, record.username, record.displayName, record.email, record.organizationName, record.role, record.status]
         .join(" ")
         .toLowerCase();
       const matchesSearch = !keyword || haystack.includes(keyword);

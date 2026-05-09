@@ -860,6 +860,12 @@
   overflow: hidden;
 }
 
+.modal-body .training-modal-dataset-option-copy {
+  display: grid;
+  gap: 2px;
+  white-space: normal;
+}
+
 .modal-body .training-modal-model-option {
   align-items: center;
   padding-top: 8px;

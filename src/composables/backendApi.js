@@ -24,15 +24,13 @@ apiClient.interceptors.request.use(async (config) => {
   if (config?.headers?.Authorization || config?.headers?.authorization) {
     return config;
   }
-  const forceRefresh = Boolean(config?.firebaseForceRefresh);
-  const accessToken = await getAccessToken(forceRefresh);
+  const accessToken = await getAccessToken();
   if (!accessToken) {
     return config;
   }
 
   const nextConfig = {
     ...config,
-    firebaseForceRefresh: undefined,
   };
 
   return {
@@ -84,6 +82,10 @@ const del = (path, config = {}) =>
 // fetchCurrentUserApi: Verify token with backend and load the local app profile.
 export const fetchCurrentUserApi = (config = {}) =>
   get("/auth/me", config);
+
+// fetchOrganizationsApi: Load organizations and preset values for registration/profile flows.
+export const fetchOrganizationsApi = (config = {}) =>
+  get("/auth/organizations", config);
 
 // fetchUsersApi: Load the authenticated user directory from backend database records.
 export const fetchUsersApi = (config = {}) =>
@@ -196,6 +198,10 @@ export const clearTrainingJobsApi = (completedOnly = false, config = {}) =>
 // deleteModelApi: Delete one trained model by model id.
 export const deleteModelApi = (modelId) =>
   del(`/models/${encodeURIComponent(String(modelId || "").trim())}/`);
+
+// updateModelApi: Patch one trained model's editable metadata.
+export const updateModelApi = (modelId, payload, config = {}) =>
+  patch(`/models/${encodeURIComponent(String(modelId || "").trim())}/`, payload, config);
 
 // fetchModelByIdApi: Fetch one model detail payload.
 export const fetchModelByIdApi = (modelId, fetchFull = true, config = {}) =>

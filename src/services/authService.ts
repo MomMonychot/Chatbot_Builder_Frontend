@@ -1,143 +1,135 @@
-import {
-  browserLocalPersistence,
-  createUserWithEmailAndPassword,
-  onIdTokenChanged,
-  reload,
-  setPersistence,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User as FirebaseUser,
-} from "firebase/auth";
+import axios from "axios";
 
-import { firebaseAuth, googleAuthProvider, isFirebaseConfigured } from "@/lib/firebase";
+import { API_BASE_URL } from "@/config/api";
 
-let persistencePromise: Promise<void> | null = null;
+const ACCESS_TOKEN_STORAGE_KEY = "chatbot_builder_access_token";
 
-const requireFirebaseAuth = () => {
-  if (!isFirebaseConfigured || !firebaseAuth) {
-    const error = new Error("Firebase auth is not configured.");
-    error.name = "FirebaseAuthNotConfiguredError";
-    throw error;
+const authClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "ngrok-skip-browser-warning": true,
+  },
+  withCredentials: true,
+});
+
+const canUseStorage = () => typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+
+export const isAuthConfigured = () => true;
+
+export const getStoredAccessToken = (): string | null => {
+  if (!canUseStorage()) {
+    return null;
   }
-  return firebaseAuth;
+  const rawValue = window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+  const normalized = String(rawValue || "").trim();
+  return normalized || null;
 };
 
-const ensurePersistence = async () => {
-  if (!isFirebaseConfigured || !firebaseAuth) {
+export const storeAccessToken = (accessToken: string | null | undefined) => {
+  if (!canUseStorage()) {
     return;
   }
-  if (!persistencePromise) {
-    persistencePromise = setPersistence(firebaseAuth, browserLocalPersistence).catch((error: unknown) => {
-      persistencePromise = null;
-      throw error;
-    });
+  const normalized = String(accessToken || "").trim();
+  if (!normalized) {
+    window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+    return;
   }
-  await persistencePromise;
+  window.localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, normalized);
 };
 
-export const isAuthConfigured = () => isFirebaseConfigured && Boolean(firebaseAuth);
-
-export const watchAuthSession = (
-  callback: (user: FirebaseUser | null) => void,
-) => {
-  if (!firebaseAuth) {
-    callback(null);
-    return () => {};
+export const clearStoredAccessToken = () => {
+  if (!canUseStorage()) {
+    return;
   }
-  void ensurePersistence();
-  return onIdTokenChanged(firebaseAuth, (user: FirebaseUser | null) => {
-    callback(user);
-  });
+  window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
 };
 
-export const loginWithPassword = async (email: string, password: string) => {
-  const auth = requireFirebaseAuth();
-  await ensurePersistence();
-  const credential = await signInWithEmailAndPassword(auth, String(email || "").trim(), password);
-  const idToken = await credential.user.getIdToken(true);
-  return { credential, idToken };
-};
-
-export const registerWithPassword = async (
-  email: string,
-  password: string,
-  displayName = "",
-) => {
-  const auth = requireFirebaseAuth();
-  await ensurePersistence();
-  const credential = await createUserWithEmailAndPassword(
-    auth,
-    String(email || "").trim(),
+export const loginWithPassword = async (username: string, password: string) => {
+  const response = await authClient.post("/auth/login", {
+    username: String(username || "").trim(),
     password,
-  );
-  const normalizedDisplayName = String(displayName || "").trim();
-  if (normalizedDisplayName) {
-    await updateProfile(credential.user, { displayName: normalizedDisplayName });
-  }
-  const idToken = await credential.user.getIdToken(true);
-  return { credential, idToken };
-};
-
-export const loginWithGooglePopup = async () => {
-  const auth = requireFirebaseAuth();
-  if (!googleAuthProvider) {
-    throw new Error("Google auth provider is not configured.");
-  }
-  await ensurePersistence();
-  const credential = await signInWithPopup(auth, googleAuthProvider);
-  const idToken = await credential.user.getIdToken(true);
-  return { credential, idToken };
-};
-
-export const logoutCurrentUser = async () => {
-  if (!firebaseAuth) {
-    return;
-  }
-  await signOut(firebaseAuth);
-};
-
-export const getCurrentFirebaseUser = () => firebaseAuth?.currentUser ?? null;
-
-export const updateCurrentUserProfile = async ({
-  displayName = "",
-  photoURL = "",
-}: {
-  displayName?: string;
-  photoURL?: string;
-}) => {
-  const currentUser = getCurrentFirebaseUser();
-  if (!currentUser) {
-    throw new Error("No authenticated user is available.");
-  }
-
-  const normalizedDisplayName = String(displayName || "").trim();
-  const normalizedPhotoURL = String(photoURL || "").trim();
-
-  await updateProfile(currentUser, {
-    displayName: normalizedDisplayName || null,
-    photoURL: normalizedPhotoURL || null,
   });
-  await reload(currentUser);
-
-  const refreshedUser = getCurrentFirebaseUser() || currentUser;
-  const idToken = await refreshedUser.getIdToken(true);
-
+  const accessToken = String(response?.data?.access_token || "").trim();
+  if (!accessToken) {
+    throw new Error("Login did not return an access token.");
+  }
+  storeAccessToken(accessToken);
   return {
-    user: refreshedUser,
-    idToken,
+    accessToken,
+    user: response?.data?.user || null,
+    response,
   };
 };
 
-export const getAccessToken = async (forceRefresh = false): Promise<string | null> => {
-  const currentUser = getCurrentFirebaseUser();
-  if (!currentUser) {
-    return null;
+export const registerWithPassword = async (payload: {
+  username?: string;
+  email?: string;
+  password: string;
+  first_name?: string;
+  last_name?: string;
+  org_id: number;
+  date_of_birth?: string;
+  gender?: string;
+  staff_id?: string;
+}) => {
+  const response = await authClient.post("/auth/register", payload);
+  const accessToken = String(response?.data?.access_token || "").trim();
+  if (!accessToken) {
+    throw new Error("Registration did not return an access token.");
   }
-  return currentUser.getIdToken(forceRefresh);
+  storeAccessToken(accessToken);
+  return {
+    accessToken,
+    user: response?.data?.user || null,
+    response,
+  };
 };
 
-export const getFirebaseAuthErrorCode = (error: unknown) => {
-  return String((error as { code?: unknown })?.code || "").trim();
+export const logoutCurrentUser = async () => {
+  const accessToken = getStoredAccessToken();
+  try {
+    if (accessToken) {
+      await authClient.post(
+        "/auth/logout",
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+    }
+  } finally {
+    clearStoredAccessToken();
+  }
+};
+
+export const getAccessToken = async (): Promise<string | null> => {
+  return getStoredAccessToken();
+};
+
+export const updateCurrentUserProfile = async (payload: {
+  first_name?: string;
+  last_name?: string;
+  staff_id?: string;
+  date_of_birth?: string;
+  gender?: string;
+  photo_url?: string;
+}) => {
+  const accessToken = getStoredAccessToken();
+  if (!accessToken) {
+    throw new Error("No authenticated session is available.");
+  }
+
+  const response = await authClient.patch("/auth/me", payload, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  return {
+    accessToken,
+    user: response?.data || null,
+    response,
+  };
 };

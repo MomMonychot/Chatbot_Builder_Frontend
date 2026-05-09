@@ -31,7 +31,7 @@
       <div class="sidebar-brand-block flex w-full justify-center px-2 text-center max-[768px]:hidden">
         <div
           class="sidebar-brand-content flex flex-col items-center gap-1"
-          :class="navStore.sidebarCollapsed ? 'w-[72px]' : 'w-full max-w-[206px]'"
+          :class="sidebarBrandContentClass"
         >
           <img
             src="/logo.png"
@@ -41,7 +41,9 @@
           />
           <p
             v-if="!navStore.sidebarCollapsed"
-            class="sidebar-brand-title m-0 max-w-[198px] text-center whitespace-normal font-extrabold text-[var(--brand-gold)]"
+            class="sidebar-brand-title m-0 w-full text-center font-extrabold text-[var(--brand-gold)]"
+            :style="sidebarBrandTitleStyle"
+            :title="t('app.brand.full')"
           >
             {{ t("app.brand.full") }}
           </p>
@@ -835,6 +837,37 @@ const languageStore = useLanguageStore();
 const authStore = useAuthStore();
 const { t, te } = useI18n();
 const { alertDialog, confirmDialog } = useAppDialog();
+const sidebarBrandContentClass = computed(() =>
+  navStore.sidebarCollapsed
+    ? "w-[72px]"
+    : "w-full max-w-[332px]",
+);
+const sidebarBrandTitleStyle = computed(() => {
+  const baseStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    minHeight: "48px",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    wordBreak: "keep-all",
+    textWrap: "nowrap",
+    fontWeight: "700",
+  };
+
+  if (languageStore.locale !== "km") {
+    return baseStyle;
+  }
+
+  return {
+    ...baseStyle,
+    fontSize: "1.08rem",
+    lineHeight: "1.1",
+    letterSpacing: "0",
+  };
+});
 const settingsLanguageLabel = "Language";
 const sidebarShellRef = ref(null);
 const settingsWrapRef = ref(null);
@@ -1348,10 +1381,14 @@ const resolvedUserInitials = computed(() => {
   return String(letters.slice(0, 2) || "?").toUpperCase();
 });
 const resolvedUserOrganizationLabel = computed(() => {
+  const explicitName = String(authStore.backendUser?.organization_name || "").trim();
+  if (explicitName) {
+    return explicitName;
+  }
   const orgId = authStore.backendUser?.org_id;
   return orgId == null ? "-" : String(orgId);
 });
-const resolvedStaffIdLabel = computed(() => "");
+const resolvedStaffIdLabel = computed(() => String(authStore.backendUser?.staff_id || "").trim());
 const splitNameParts = (value) => {
   const normalized = String(value || "").trim().replace(/\s+/g, " ");
   if (!normalized) {
@@ -1367,55 +1404,18 @@ const splitNameParts = (value) => {
   };
 };
 const profileMetaStorageKey = computed(() => {
-  const rawKey = String(
-    authStore.firebaseUser?.uid ||
-    authStore.backendUser?.firebase_uid ||
-    resolvedUserEmail.value ||
-    "",
-  ).trim();
+  const rawKey = String(authStore.backendUser?.id || "").trim();
   return rawKey ? `chatbot_builder_profile_meta:${rawKey}` : "";
 });
 const readStoredProfileMeta = () => {
-  const storageKey = profileMetaStorageKey.value;
-  if (!storageKey) {
-    return { firstName: "", lastName: "", dateOfBirth: "", gender: "" };
-  }
-  try {
-    const rawValue = window.localStorage.getItem(storageKey);
-    if (!rawValue) {
-      return { firstName: "", lastName: "", dateOfBirth: "", gender: "" };
-    }
-    const parsedValue = JSON.parse(rawValue);
-    return {
-      firstName: String(parsedValue?.firstName || "").trim(),
-      lastName: String(parsedValue?.lastName || "").trim(),
-      dateOfBirth: String(parsedValue?.dateOfBirth || "").trim(),
-      gender: String(parsedValue?.gender || "").trim(),
-    };
-  } catch (error) {
-    console.error("[sidebar] Could not read stored profile metadata.", error);
-    return { firstName: "", lastName: "", dateOfBirth: "", gender: "" };
-  }
+  return {
+    firstName: String(authStore.backendUser?.first_name || "").trim(),
+    lastName: String(authStore.backendUser?.last_name || "").trim(),
+    dateOfBirth: String(authStore.backendUser?.date_of_birth || "").trim(),
+    gender: String(authStore.backendUser?.gender || "").trim(),
+  };
 };
-const writeStoredProfileMeta = () => {
-  const storageKey = profileMetaStorageKey.value;
-  if (!storageKey) {
-    return;
-  }
-  try {
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        firstName: String(profileForm.value.firstName || "").trim(),
-        lastName: String(profileForm.value.lastName || "").trim(),
-        dateOfBirth: String(profileForm.value.dateOfBirth || "").trim(),
-        gender: String(profileForm.value.gender || "").trim(),
-      }),
-    );
-  } catch (error) {
-    console.error("[sidebar] Could not store profile metadata.", error);
-  }
-};
+const writeStoredProfileMeta = () => {};
 const profilePreviewDisplayName = computed(() => {
   const candidate = `${String(profileForm.value.firstName || "").trim()} ${String(
     profileForm.value.lastName || "",
@@ -1663,11 +1663,6 @@ const handleProfileModalSubmit = async () => {
   profileSaveError.value = "";
 
   try {
-    const nextDisplayName = `${String(profileForm.value.firstName || "").trim()} ${String(
-      profileForm.value.lastName || "",
-    ).trim()}`
-      .replace(/\s+/g, " ")
-      .trim();
     let nextPhotoUrl = String(profileForm.value.photoURL || "").trim();
     if (profilePhotoFile.value) {
       const uploadResponse = await uploadProfilePhotoApi(profilePhotoFile.value);
@@ -1679,8 +1674,11 @@ const handleProfileModalSubmit = async () => {
       profileForm.value.photoURL = uploadedPhotoUrl;
     }
     await authStore.updateCurrentProfile({
-      displayName: nextDisplayName,
-      photoURL: nextPhotoUrl,
+      first_name: String(profileForm.value.firstName || "").trim(),
+      last_name: String(profileForm.value.lastName || "").trim(),
+      date_of_birth: String(profileForm.value.dateOfBirth || "").trim(),
+      gender: String(profileForm.value.gender || "").trim(),
+      photo_url: nextPhotoUrl,
     });
     writeStoredProfileMeta();
     closeProfileModal(true);

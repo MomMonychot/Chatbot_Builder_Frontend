@@ -116,7 +116,7 @@ const props = defineProps({
   },
   showInfo: {
     type: Boolean,
-    default: true,
+    default: false,
   },
   infoAriaLabel: {
     type: String,

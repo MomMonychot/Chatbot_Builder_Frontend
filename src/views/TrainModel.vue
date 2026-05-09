@@ -15,7 +15,6 @@
           title-class="app-page-title app-page-title--flush page-title-with-info"
           line-collapse-storage-key="appPageHeaderLineCollapsed"
           :title="trainingPageTitle"
-          :show-info="true"
           :info-aria-label="t('page.information')"
           :info-title="t('trainModelPage.infoTitle')"
           :info-lines="translateList('trainModelPage.infoLines')"
@@ -156,6 +155,24 @@
                   </div>
                 </div>
               </div>
+              <div
+                class="trained-model-view-mode-toggle"
+                role="tablist"
+                :aria-label="t('trainModelPage.viewMode.label')"
+              >
+                <button
+                  v-for="option in trainedModelViewModeOptions"
+                  :key="`trained-model-view-mode-${option.value}`"
+                  type="button"
+                  class="trained-model-view-mode-button"
+                  :class="{ active: option.value === trainedModelViewMode }"
+                  role="tab"
+                  :aria-selected="String(option.value === trainedModelViewMode)"
+                  @click="setTrainedModelViewMode(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
               <button class="primary-action-button" @click="openTrainingModal">
                 {{ t("trainModelPage.trainNewModel") }}
               </button>
@@ -164,12 +181,6 @@
               v-show="!isHeaderControlsVisible"
               class="training-header-toggle-group"
             >
-              <PageTitleInfo
-                class="header-controls-hidden-info"
-                :aria-label="t('trainModelPage.hiddenControlsTitle')"
-                :title="t('trainModelPage.hiddenControlsTitle')"
-                :lines="translateList('trainModelPage.hiddenControlsLines')"
-              />
               <button
                 type="button"
                 class="header-controls-toggle"
@@ -222,8 +233,490 @@
               >
                 {{ t("trainModelPage.noModelsYet") }}
               </div>
+              <div
+                v-else-if="trainedModelViewMode === 'list'"
+                class="trained-model-table-stack"
+              >
+                <section class="trained-model-list-section">
+                  <div class="trained-model-table-shell">
+                    <div class="trained-model-table-wrap">
+                      <DataTable
+                        :value="paginatedTrainedModelRows"
+                        class="trained-model-table"
+                        :class="{
+                          'trained-model-table--with-organization':
+                            showTrainedModelTableOrganizationColumn,
+                        }"
+                        data-key="id"
+                        :row-class="(data) => getTrainedModelTableRowClass(data, 'list-main')"
+                        responsive-layout="scroll"
+                      >
+                        <Column field="display_name">
+                          <template #header>
+                            <div class="trained-model-table-name-header">
+                              {{ t("trainModelPage.table.model") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-name-cell">
+                              <button
+                                v-if="!isModelBeingRenamed(data, 'list-main')"
+                                type="button"
+                                class="trained-model-table-name-button"
+                                :title="getTrainedModelPrimaryLabel(data)"
+                                @click="goToModelDetail(data)"
+                              >
+                                {{ getTrainedModelPrimaryLabel(data) }}
+                              </button>
+                              <div
+                                v-else
+                                class="trained-model-table-rename-form"
+                                @click.stop
+                              >
+                                <input
+                                  :ref="setModelRenameInputRef"
+                                  v-model="inlineRenameModelName"
+                                  class="trained-model-card-rename-input trained-model-table-rename-input"
+                                  type="text"
+                                  :aria-label="t('common.rename')"
+                                  @click.stop
+                                  @blur="handleInlineModelRenameBlur(data, 'list-main')"
+                                  @keydown.enter.stop.prevent="
+                                    submitInlineModelRename(data, 'list-main')
+                                  "
+                                  @keydown.esc.stop.prevent="cancelInlineModelRename()"
+                                />
+                              </div>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          v-if="showTrainedModelTableOrganizationColumn"
+                          field="organization_name"
+                          :header-style="{ width: '16rem' }"
+                          :body-style="{ width: '16rem' }"
+                        >
+                          <template #header>
+                            <div class="trained-model-table-organization-header">
+                              {{ t("userAccessPage.table.organization") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-organization-cell-wrap">
+                              <span
+                                class="trained-model-table-organization-cell"
+                                :title="getTrainedModelScopeLabel(data)"
+                              >
+                                {{ getTrainedModelScopeLabel(data) }}
+                              </span>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column field="dataset_name">
+                          <template #header>
+                            <div class="trained-model-table-dataset-header">
+                              {{ t("trainModelPage.table.dataset") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-dataset-cell-wrap">
+                              <span
+                                class="trained-model-table-dataset-cell"
+                                :title="data.dataset_name"
+                              >
+                                {{ data.dataset_name }}
+                              </span>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          field="model_type"
+                          :header-style="{ width: '9rem', textAlign: 'center' }"
+                          :body-style="{ width: '9rem', textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="trained-model-table-metric-header">
+                              {{ t("trainModelPage.table.type") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-metric-cell">
+                              {{ getModelTypeLabel(data.model_type) }}
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          field="updated_at"
+                          :header-style="{ width: '12rem', textAlign: 'center' }"
+                          :body-style="{ width: '12rem', textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="trained-model-table-metric-header">
+                              {{ t("trainModelPage.table.created") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <span class="trained-model-table-meta-cell">
+                              {{ formatLocalizedDateTime(data.updated_at) }}
+                            </span>
+                          </template>
+                        </Column>
+                        <Column
+                          :header="t('common.actions')"
+                          class="table-actions-column"
+                          :header-style="{ width: '1%', textAlign: 'center' }"
+                          :body-style="{ textAlign: 'center' }"
+                        >
+                          <template #body="{ data }">
+                            <div class="table-actions trained-model-table-actions" @click.stop>
+                              <div
+                                class="file-menu-wrapper trained-model-table-actions-menu"
+                                :class="{
+                                  'menu-open':
+                                    activeTrainedModelTableActionMenuKey ===
+                                    getTrainedModelTableActionMenuKey(data, 'list-main'),
+                                }"
+                                @click.stop
+                              >
+                                <button
+                                  v-if="
+                                    activeTrainedModelTableActionMenuKey !==
+                                    getTrainedModelTableActionMenuKey(data, 'list-main')
+                                  "
+                                  type="button"
+                                  class="trained-model-table-actions-toggle"
+                                  :aria-label="t('common.actions')"
+                                  :title="t('common.actions')"
+                                  @click.stop="
+                                    toggleTrainedModelTableActionMenu(
+                                      getTrainedModelTableActionMenuKey(data, 'list-main'),
+                                    )
+                                  "
+                                >
+                                  <AppIcon name="mdi-dots-horizontal" />
+                                </button>
+                                <div
+                                  v-else
+                                  class="trained-model-table-actions-inline compact-icon-actions"
+                                >
+                                  <AppIconActionButton
+                                    icon="edit"
+                                    :aria-label="t('common.rename')"
+                                    :tooltip="t('common.rename')"
+                                    @click.stop="
+                                      activeTrainedModelTableActionMenuKey = '';
+                                      startInlineModelRename(data, 'list-main')
+                                    "
+                                  />
+                                  <AppIconActionButton
+                                    icon="chat"
+                                    variant="action"
+                                    :aria-label="t('trainModelPage.openInChat')"
+                                    :tooltip="t('trainModelPage.chat')"
+                                    @click.stop="
+                                      activeTrainedModelTableActionMenuKey = '';
+                                      goToChatWithModel(data)
+                                    "
+                                  />
+                                  <AppIconActionButton
+                                    icon="delete"
+                                    variant="delete"
+                                    :disabled="deletingModelId === resolveModelId(data)"
+                                    :aria-label="t('trainModelPage.deleteModel')"
+                                    :tooltip="t('common.delete')"
+                                    @click.stop="
+                                      activeTrainedModelTableActionMenuKey = '';
+                                      deleteModel(data)
+                                    "
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+                        </Column>
+                        <template #empty>
+                          {{ t("trainModelPage.noModelsMatch") }}
+                        </template>
+                      </DataTable>
+                    </div>
+                    <div class="trained-model-pagination-controls">
+                      <span>
+                        {{
+                          t("trainModelPage.table.showingResults", {
+                            start: trainedModelTableStartItem,
+                            end: trainedModelTableEndItem,
+                            total: filteredTrainedModels.length,
+                          })
+                        }}
+                      </span>
+                      <Paginator
+                        v-if="trainedModelTableTotalPages > 1"
+                        class="trained-model-prime-paginator"
+                        :rows="10"
+                        :total-records="filteredTrainedModels.length"
+                        :first="trainedModelTableStartIndex"
+                        :page-link-size="3"
+                        template="PrevPageLink PageLinks NextPageLink"
+                        @page="onTrainedModelTablePageChange"
+                      />
+                    </div>
+                  </div>
+                </section>
+                <section
+                  class="trained-model-list-section trained-model-list-section--recent-card"
+                >
+                  <div class="trained-model-list-section-header">
+                    <h2 class="trained-model-list-section-title">
+                      {{ t("trainModelPage.recentlyUsed") }}
+                    </h2>
+                    <div class="trained-model-list-section-actions">
+                      <span class="trained-model-list-section-count">
+                        {{ formatLocalizedNumber(recentlyUsedModels.length) }}
+                      </span>
+                      <button
+                        type="button"
+                        class="secondary-action-button compact"
+                        :disabled="recentlyUsedModels.length === 0"
+                        @click="clearRecentlyUsedModels"
+                      >
+                        {{ t("trainModelPage.clear") }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="trained-model-table-shell trained-model-recent-table-shell">
+                    <div class="trained-model-table-wrap">
+                      <DataTable
+                        :value="paginatedRecentlyUsedModelRows"
+                        class="trained-model-table"
+                        :class="{
+                          'trained-model-table--with-organization':
+                            showRecentlyUsedModelTableOrganizationColumn,
+                        }"
+                        data-key="id"
+                        :row-class="(data) => getTrainedModelTableRowClass(data, 'list-recent')"
+                        responsive-layout="scroll"
+                      >
+                        <Column field="display_name">
+                          <template #header>
+                            <div class="trained-model-table-name-header">
+                              {{ t("trainModelPage.table.model") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-name-cell">
+                              <button
+                                v-if="!isModelBeingRenamed(data, 'list-recent')"
+                                type="button"
+                                class="trained-model-table-name-button"
+                                :title="getTrainedModelPrimaryLabel(data)"
+                                @click="goToModelDetail(data)"
+                              >
+                                {{ getTrainedModelPrimaryLabel(data) }}
+                              </button>
+                              <div
+                                v-else
+                                class="trained-model-table-rename-form"
+                                @click.stop
+                              >
+                                <input
+                                  :ref="setModelRenameInputRef"
+                                  v-model="inlineRenameModelName"
+                                  class="trained-model-card-rename-input trained-model-table-rename-input"
+                                  type="text"
+                                  :aria-label="t('common.rename')"
+                                  @click.stop
+                                  @blur="handleInlineModelRenameBlur(data, 'list-recent')"
+                                  @keydown.enter.stop.prevent="
+                                    submitInlineModelRename(data, 'list-recent')
+                                  "
+                                  @keydown.esc.stop.prevent="cancelInlineModelRename()"
+                                />
+                              </div>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          v-if="showRecentlyUsedModelTableOrganizationColumn"
+                          field="organization_name"
+                          :header-style="{ width: '16rem' }"
+                          :body-style="{ width: '16rem' }"
+                        >
+                          <template #header>
+                            <div class="trained-model-table-organization-header">
+                              {{ t("userAccessPage.table.organization") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-organization-cell-wrap">
+                              <span
+                                class="trained-model-table-organization-cell"
+                                :title="getTrainedModelScopeLabel(data)"
+                              >
+                                {{ getTrainedModelScopeLabel(data) }}
+                              </span>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column field="dataset_name">
+                          <template #header>
+                            <div class="trained-model-table-dataset-header">
+                              {{ t("trainModelPage.table.dataset") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-dataset-cell-wrap">
+                              <span
+                                class="trained-model-table-dataset-cell"
+                                :title="data.dataset_name"
+                              >
+                                {{ data.dataset_name }}
+                              </span>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          field="model_type"
+                          :header-style="{ width: '9rem', textAlign: 'center' }"
+                          :body-style="{ width: '9rem', textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="trained-model-table-metric-header">
+                              {{ t("trainModelPage.table.type") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="trained-model-table-metric-cell">
+                              {{ getModelTypeLabel(data.model_type) }}
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          field="updated_at"
+                          :header-style="{ width: '12rem', textAlign: 'center' }"
+                          :body-style="{ width: '12rem', textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="trained-model-table-metric-header">
+                              {{ t("trainModelPage.table.created") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <span class="trained-model-table-meta-cell">
+                              {{ formatLocalizedDateTime(data.updated_at) }}
+                            </span>
+                          </template>
+                        </Column>
+                        <Column
+                          :header="t('common.actions')"
+                          class="table-actions-column"
+                          :header-style="{ width: '1%', textAlign: 'center' }"
+                          :body-style="{ textAlign: 'center' }"
+                        >
+                          <template #body="{ data }">
+                            <div class="table-actions trained-model-table-actions" @click.stop>
+                              <div
+                                class="file-menu-wrapper trained-model-table-actions-menu"
+                                :class="{
+                                  'menu-open':
+                                    activeTrainedModelTableActionMenuKey ===
+                                    getTrainedModelTableActionMenuKey(data, 'list-recent'),
+                                }"
+                                @click.stop
+                              >
+                                <button
+                                  v-if="
+                                    activeTrainedModelTableActionMenuKey !==
+                                    getTrainedModelTableActionMenuKey(data, 'list-recent')
+                                  "
+                                  type="button"
+                                  class="trained-model-table-actions-toggle"
+                                  :aria-label="t('common.actions')"
+                                  :title="t('common.actions')"
+                                  @click.stop="
+                                    toggleTrainedModelTableActionMenu(
+                                      getTrainedModelTableActionMenuKey(data, 'list-recent'),
+                                    )
+                                  "
+                                >
+                                  <AppIcon name="mdi-dots-horizontal" />
+                                </button>
+                                <div
+                                  v-else
+                                  class="trained-model-table-actions-inline compact-icon-actions"
+                                >
+                                  <AppIconActionButton
+                                    icon="edit"
+                                    :aria-label="t('common.rename')"
+                                    :tooltip="t('common.rename')"
+                                    @click.stop="
+                                      activeTrainedModelTableActionMenuKey = '';
+                                      startInlineModelRename(data, 'list-recent')
+                                    "
+                                  />
+                                  <AppIconActionButton
+                                    icon="chat"
+                                    variant="action"
+                                    :aria-label="t('trainModelPage.openInChat')"
+                                    :tooltip="t('trainModelPage.chat')"
+                                    @click.stop="
+                                      activeTrainedModelTableActionMenuKey = '';
+                                      goToChatWithModel(data)
+                                    "
+                                  />
+                                  <AppIconActionButton
+                                    icon="delete"
+                                    variant="delete"
+                                    :disabled="deletingModelId === resolveModelId(data)"
+                                    :aria-label="t('trainModelPage.deleteModel')"
+                                    :tooltip="t('common.delete')"
+                                    @click.stop="
+                                      activeTrainedModelTableActionMenuKey = '';
+                                      deleteModel(data)
+                                    "
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+                        </Column>
+                        <template #empty>
+                          {{ t("trainModelPage.noRecentlyUsed") }}
+                        </template>
+                      </DataTable>
+                    </div>
+                    <div class="trained-model-pagination-controls">
+                      <span>
+                        {{
+                          t("trainModelPage.table.showingRecentlyUsedResults", {
+                            start: recentlyUsedModelTableStartItem,
+                            end: recentlyUsedModelTableEndItem,
+                            total: recentlyUsedModels.length,
+                          })
+                        }}
+                      </span>
+                      <Paginator
+                        v-if="recentlyUsedModelTableTotalPages > 1"
+                        class="trained-model-prime-paginator"
+                        :rows="10"
+                        :total-records="recentlyUsedModels.length"
+                        :first="recentlyUsedModelTableStartIndex"
+                        :page-link-size="3"
+                        template="PrevPageLink PageLinks NextPageLink"
+                        @page="onRecentlyUsedModelTablePageChange"
+                      />
+                    </div>
+                  </div>
+                </section>
+              </div>
               <div v-else class="trained-model-rows">
-                <div class="trained-model-row-block">
+                <div
+                  class="trained-model-row-block"
+                  :class="{
+                    'is-single-group':
+                      trainedModelViewMode === 'column' &&
+                      hasSingleTrainedModelGroup,
+                  }"
+                >
                   <div
                     class="trained-model-row-head"
                     :class="{ collapsed: isTrainedModelsHidden }"
@@ -235,7 +728,9 @@
                       :aria-expanded="String(!isTrainedModelsHidden)"
                       aria-controls="trained-models-content"
                     >
-                      <h2>{{ t("trainModelPage.trainedModels") }}</h2>
+                      <span class="row-title-copy">
+                        <h2>{{ trainedModelSectionTitle }}</h2>
+                      </span>
                     </button>
                     <div class="trained-model-row-head-actions">
                       <button
@@ -302,13 +797,20 @@
                   <div
                     v-else-if="!isTrainedModelsHidden"
                     id="trained-models-content"
-                    class="trained-model-row-scroller"
-                    @wheel="handleModelRowWheel"
+                    :class="
+                      hasSingleTrainedModelGroup
+                        ? 'trained-model-row-scroller'
+                        : 'trained-model-groups'
+                    "
+                    @wheel="hasSingleTrainedModelGroup ? handleModelRowWheel : undefined"
                   >
-                    <div class="trained-model-row-track">
+                    <div
+                      v-if="hasSingleTrainedModelGroup"
+                      class="trained-model-row-track"
+                    >
                       <article
-                        v-for="(model, index) in filteredTrainedModels"
-                        :key="resolveModelId(model) || `model-${index}`"
+                        v-for="(model, index) in singleTrainedModelGroup?.items || []"
+                        :key="resolveModelId(model) || `single-model-${index}`"
                         class="trained-model-card row-card"
                         tabindex="0"
                         @click="goToModelDetail(model)"
@@ -316,11 +818,44 @@
                         @keydown.space.prevent="goToModelDetail(model)"
                       >
                         <h3
+                          v-if="
+                            !isModelBeingRenamed(
+                              model,
+                              `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                            )
+                          "
                           class="trained-model-name"
                           :title="getTrainedModelPrimaryLabel(model)"
                         >
                           {{ getTrainedModelPrimaryLabel(model) }}
                         </h3>
+                        <div
+                          v-else
+                          class="trained-model-card-rename-form"
+                          @click.stop
+                        >
+                          <input
+                            :ref="setModelRenameInputRef"
+                            v-model="inlineRenameModelName"
+                            class="trained-model-card-rename-input"
+                            type="text"
+                            :aria-label="t('common.rename')"
+                            @click.stop
+                            @blur="
+                              handleInlineModelRenameBlur(
+                                model,
+                                `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                              )
+                            "
+                            @keydown.enter.stop.prevent="
+                              submitInlineModelRename(
+                                model,
+                                `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                              )
+                            "
+                            @keydown.esc.stop.prevent="cancelInlineModelRename()"
+                          />
+                        </div>
                         <p class="trained-model-dataset-line">
                           <strong>{{ t("trainModelPage.dataset") }}:</strong>
                           <span
@@ -334,7 +869,21 @@
                           <strong>{{ t("trainModelPage.created") }}:</strong>
                           {{ formatLocalizedDateTime(model.updated_at) }}
                         </p>
-                        <div class="trained-model-actions">
+                        <div class="trained-model-actions compact-icon-actions">
+                          <AppIconActionButton
+                            icon="edit"
+                            variant="action"
+                            @click.stop="
+                              startInlineModelRename(
+                                model,
+                                `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                              )
+                            "
+                            @keydown-enter.stop
+                            @keydown-space.stop
+                            :aria-label="t('common.rename')"
+                            :tooltip="t('common.rename')"
+                          />
                           <AppIconActionButton
                             icon="chat"
                             variant="action"
@@ -359,9 +908,130 @@
                         </div>
                       </article>
                     </div>
+                    <section
+                      v-else
+                      v-for="group in trainedModelGroups"
+                      :key="group.key"
+                      class="trained-model-group-block"
+                    >
+                      <header
+                        class="trained-model-group-head"
+                      >
+                        <div class="trained-model-group-copy">
+                          <h3>{{ group.title }}</h3>
+                        </div>
+                        <span class="trained-model-group-count">
+                          {{ formatLocalizedNumber(group.items.length) }}
+                        </span>
+                      </header>
+                      <div
+                        class="trained-model-row-scroller trained-model-group-scroller"
+                        @wheel="handleModelRowWheel"
+                      >
+                        <div class="trained-model-row-track">
+                          <article
+                            v-for="(model, index) in group.items"
+                            :key="resolveModelId(model) || `model-${index}`"
+                            class="trained-model-card row-card"
+                            tabindex="0"
+                            @click="goToModelDetail(model)"
+                            @keydown.enter="goToModelDetail(model)"
+                            @keydown.space.prevent="goToModelDetail(model)"
+                          >
+                            <h3
+                              v-if="!isModelBeingRenamed(model, `column-group:${group.key}`)"
+                              class="trained-model-name"
+                              :title="getTrainedModelPrimaryLabel(model)"
+                            >
+                              {{ getTrainedModelPrimaryLabel(model) }}
+                            </h3>
+                            <div
+                              v-else
+                              class="trained-model-card-rename-form"
+                              @click.stop
+                            >
+                              <input
+                                :ref="setModelRenameInputRef"
+                                v-model="inlineRenameModelName"
+                                class="trained-model-card-rename-input"
+                                type="text"
+                                :aria-label="t('common.rename')"
+                                @click.stop
+                                @blur="
+                                  handleInlineModelRenameBlur(
+                                    model,
+                                    `column-group:${group.key}`,
+                                  )
+                                "
+                                @keydown.enter.stop.prevent="
+                                  submitInlineModelRename(
+                                    model,
+                                    `column-group:${group.key}`,
+                                  )
+                                "
+                                @keydown.esc.stop.prevent="cancelInlineModelRename()"
+                              />
+                            </div>
+                            <p class="trained-model-dataset-line">
+                              <strong>{{ t("trainModelPage.dataset") }}:</strong>
+                              <span
+                                class="trained-model-dataset-value"
+                                :title="model.dataset_name"
+                              >
+                                {{ model.dataset_name }}
+                              </span>
+                            </p>
+                            <p>
+                              <strong>{{ t("trainModelPage.created") }}:</strong>
+                              {{ formatLocalizedDateTime(model.updated_at) }}
+                            </p>
+                            <div class="trained-model-actions compact-icon-actions">
+                              <AppIconActionButton
+                                icon="edit"
+                                variant="action"
+                                @click.stop="
+                                  startInlineModelRename(
+                                    model,
+                                    `column-group:${group.key}`,
+                                  )
+                                "
+                                @keydown-enter.stop
+                                @keydown-space.stop
+                                :aria-label="t('common.rename')"
+                                :tooltip="t('common.rename')"
+                              />
+                              <AppIconActionButton
+                                icon="chat"
+                                variant="action"
+                                @click.stop="goToChatWithModel(model)"
+                                @keydown-enter.stop
+                                @keydown-space.stop
+                                :aria-label="t('trainModelPage.openInChat')"
+                                :tooltip="t('trainModelPage.chat')"
+                              />
+                              <AppIconActionButton
+                                icon="delete"
+                                variant="delete"
+                                :disabled="
+                                  deletingModelId === resolveModelId(model)
+                                "
+                                @click.stop="deleteModel(model)"
+                                @keydown-enter.stop
+                                @keydown-space.stop
+                                :aria-label="t('trainModelPage.deleteModel')"
+                                :tooltip="t('common.delete')"
+                              />
+                            </div>
+                          </article>
+                        </div>
+                      </div>
+                    </section>
                   </div>
                 </div>
-                <div class="trained-model-row-block recently-used-block">
+                <div
+                  v-if="trainedModelViewMode === 'column'"
+                  class="trained-model-row-block recently-used-block"
+                >
                   <div
                     class="trained-model-row-head"
                     :class="{ collapsed: isRecentlyUsedHidden }"
@@ -438,11 +1108,31 @@
                         @keydown.space.prevent="goToModelDetail(model)"
                       >
                         <h3
+                          v-if="!isModelBeingRenamed(model, 'column-recent')"
                           class="trained-model-name"
                           :title="getTrainedModelPrimaryLabel(model)"
                         >
                           {{ getTrainedModelPrimaryLabel(model) }}
                         </h3>
+                        <div
+                          v-else
+                          class="trained-model-card-rename-form"
+                          @click.stop
+                        >
+                          <input
+                            :ref="setModelRenameInputRef"
+                            v-model="inlineRenameModelName"
+                            class="trained-model-card-rename-input"
+                            type="text"
+                            :aria-label="t('common.rename')"
+                            @click.stop
+                            @blur="handleInlineModelRenameBlur(model, 'column-recent')"
+                            @keydown.enter.stop.prevent="
+                              submitInlineModelRename(model, 'column-recent')
+                            "
+                            @keydown.esc.stop.prevent="cancelInlineModelRename()"
+                          />
+                        </div>
                         <p class="trained-model-dataset-line">
                           <strong>{{ t("trainModelPage.dataset") }}:</strong>
                           <span
@@ -456,7 +1146,16 @@
                           <strong>{{ t("trainModelPage.created") }}:</strong>
                           {{ formatLocalizedDateTime(model.updated_at) }}
                         </p>
-                        <div class="trained-model-actions">
+                        <div class="trained-model-actions compact-icon-actions">
+                          <AppIconActionButton
+                            icon="edit"
+                            variant="action"
+                            @click.stop="startInlineModelRename(model, 'column-recent')"
+                            @keydown-enter.stop
+                            @keydown-space.stop
+                            :aria-label="t('common.rename')"
+                            :tooltip="t('common.rename')"
+                          />
                           <AppIconActionButton
                             icon="chat"
                             variant="action"
@@ -499,19 +1198,22 @@
  * Used by: Route `/train-model`
  * Created for: Manage trained model discovery, filters, and recently used models.
  */
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
+import DataTable from "primevue/datatable";
+import Column from "primevue/column";
+import Paginator from "primevue/paginator";
 import AppShell from "../components/AppShell.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import {
   deleteModelApi,
   fetchDatasetsApi,
   fetchTrainedModelsApi,
+  updateModelApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import {
@@ -547,6 +1249,8 @@ const MAX_RECENTLY_USED_MODELS = 20;
 const TRAINING_ROUTE_NAME = "training";
 const TRAIN_MODEL_HEADER_CONTROLS_VISIBILITY_KEY =
   "trainModelHeaderControlsVisible";
+const TRAIN_MODEL_VIEW_MODE_STORAGE_KEY = "trainModelViewMode";
+const TRAINED_MODELS_PER_PAGE = 10;
 
 const router = useRouter();
 const { t, tm, rt } = useI18n();
@@ -584,9 +1288,15 @@ const isLoadingModels = ref(true);
 const trainedModelsLoadError = ref("");
 const trainedModelSearchQuery = ref("");
 const deletingModelId = ref(null);
+const activeTrainedModelTableActionMenuKey = ref("");
+const inlineRenameModelContextKey = ref("");
+const inlineRenameModelName = ref("");
+const isInlineModelRenameSubmitting = ref(false);
+const modelRenameInputRef = ref(null);
 const trainedModelTypeFilter = ref("all");
 const trainedModelDateSort = ref("newest");
 const trainedModelDatasetFilter = ref("all");
+const trainedModelViewMode = ref("column");
 const isTrainedModelFilterMenuOpen = ref(false);
 const isDatasetFilterMenuOpen = ref(false);
 const isHeaderControlsVisible = ref(true);
@@ -595,6 +1305,8 @@ const datasetFilterDropdownRef = ref(null);
 const recentlyUsedModelIds = ref([]);
 const isTrainedModelsHidden = ref(false);
 const isRecentlyUsedHidden = ref(false);
+const trainedModelTableCurrentPage = ref(1);
+const recentlyUsedModelTableCurrentPage = ref(1);
 
 const trainingPageTitle = computed(() => t("trainModelPage.modelsTitle"));
 
@@ -608,28 +1320,48 @@ const trainedModelFilterOptions = computed(() => [
 ]);
 
 const trainedModelDatasetFilterOptions = computed(() => {
-  const datasetNamesFromDatasetList = datasets.value
-    .map((item) => String(item?.name || "").trim())
-    .filter((name) => name.length > 0);
+  const optionsByValue = new Map();
 
-  const datasetNamesFromTrainedModels = trainedModels.value
-    .map((model) => String(model?.dataset_name || "").trim())
-    .filter((name) => name.length > 0);
+  const registerDatasetOption = (record) => {
+    const value = getDatasetFilterValue(record);
+    const name = String(record?.dataset_name ?? record?.name ?? "").trim();
+    if (!value || !name || optionsByValue.has(value)) {
+      return;
+    }
 
-  const uniqueDatasetNames = Array.from(
-    new Set([...datasetNamesFromDatasetList, ...datasetNamesFromTrainedModels]),
-  ).sort((left, right) =>
-    left.localeCompare(right, undefined, {
-      sensitivity: "base",
-      numeric: true,
-    }),
+    optionsByValue.set(value, {
+      value,
+      label: `${name} - ${getRecordScopeLabel(record)}`,
+    });
+  };
+
+  datasets.value.forEach(registerDatasetOption);
+  trainedModels.value.forEach(registerDatasetOption);
+
+  const normalizedOptions = Array.from(optionsByValue.values()).sort(
+    (left, right) =>
+      left.label.localeCompare(right.label, undefined, {
+        sensitivity: "base",
+        numeric: true,
+      }),
   );
 
   return [
     { value: "all", label: t("trainModelPage.allDatasets") },
-    ...uniqueDatasetNames.map((name) => ({ value: name, label: name })),
+    ...normalizedOptions,
   ];
 });
+
+const trainedModelViewModeOptions = computed(() => [
+  {
+    value: "column",
+    label: t("trainModelPage.viewMode.column"),
+  },
+  {
+    value: "list",
+    label: t("trainModelPage.viewMode.list"),
+  },
+]);
 
 const selectedTrainedModelFilterLabel = computed(() => {
   const active = trainedModelFilterOptions.value.find(
@@ -651,6 +1383,37 @@ const selectedTrainedModelDatasetFilterLabel = computed(() => {
   return active ? active.label : t("trainModelPage.allDatasets");
 });
 
+const hasSingleTrainedModelGroup = computed(
+  () => trainedModelGroups.value.length === 1,
+);
+
+const singleTrainedModelGroup = computed(() =>
+  hasSingleTrainedModelGroup.value ? trainedModelGroups.value[0] || null : null,
+);
+
+const trainedModelSectionTitle = computed(() => {
+  if (hasSingleTrainedModelGroup.value) {
+    return (
+      singleTrainedModelGroup.value?.title ||
+      t("trainModelPage.trainedModels")
+    );
+  }
+  return t("trainModelPage.trainedModels");
+});
+
+const setModelRenameInputRef = (element) => {
+  if (element instanceof HTMLInputElement) {
+    modelRenameInputRef.value = element;
+  }
+};
+
+const getInlineRenameModelContextKey = (model, context = "list-main") =>
+  `${context}:${resolveModelId(model)}`;
+
+const isModelBeingRenamed = (model, context = "list-main") =>
+  getInlineRenameModelContextKey(model, context) ===
+  inlineRenameModelContextKey.value;
+
 const getFormattedModelDisplayName = (model) =>
   formatModelDisplayName(
     model?.display_name ?? "",
@@ -665,6 +1428,97 @@ const getTrainedModelPrimaryLabel = (model) => {
   return `${getModelTypeLabel(model?.model_type)} ${resolveModelId(model)}`.trim();
 };
 
+const getRecordVisibility = (record) =>
+  normalizeModelVisibility(
+    record?.visibility ?? (Number(record?.org_id) === 0 ? "global" : "organization"),
+  );
+
+const getRecordOrganizationName = (record) => {
+  const explicitName = String(record?.organization_name || "").trim();
+  if (explicitName) {
+    return explicitName;
+  }
+
+  if (getRecordVisibility(record) === "global") {
+    return t("common.global");
+  }
+
+  const orgId = Number(record?.org_id ?? 0);
+  return orgId > 0
+    ? t("common.organizationWithId", { id: orgId })
+    : t("userAccessPage.table.organization");
+};
+
+const getRecordScopeLabel = (record) =>
+  getRecordVisibility(record) === "global"
+    ? t("common.global")
+    : getRecordOrganizationName(record);
+
+const getTrainedModelGroupTitle = (model) =>
+  getTrainedModelVisibility(model) === "global"
+    ? t("trainModelPage.scope.globalGroupTitle")
+    : t("trainModelPage.scope.organizationGroupTitle", {
+      organization: getTrainedModelOrganizationName(model),
+    });
+
+const getTrainedModelGroupSubtitle = (model) =>
+  getTrainedModelVisibility(model) === "global"
+    ? t("trainModelPage.scope.globalGroupSubtitle")
+    : t("trainModelPage.scope.organizationGroupSubtitle");
+
+const getDatasetFilterValue = (record) => {
+  const datasetId = Number(record?.dataset_id ?? record?.id ?? 0);
+  if (Number.isInteger(datasetId) && datasetId > 0) {
+    return `dataset:${datasetId}`;
+  }
+
+  const datasetName = String(record?.dataset_name ?? record?.name ?? "").trim();
+  if (!datasetName) {
+    return "";
+  }
+
+  return `name:${datasetName.toLowerCase()}`;
+};
+
+const normalizeModelVisibility = (value) =>
+  String(value || "").trim().toLowerCase() === "global"
+    ? "global"
+    : "organization";
+
+const getTrainedModelVisibility = (model) =>
+  normalizeModelVisibility(
+    model?.visibility ?? (Number(model?.org_id) === 0 ? "global" : "organization"),
+  );
+
+const getTrainedModelOrganizationName = (model) => {
+  return getRecordOrganizationName(model);
+};
+
+const getTrainedModelScopeLabel = (model) =>
+  getRecordScopeLabel(model);
+
+const getTrainedModelScopeKey = (model) =>
+  getTrainedModelVisibility(model) === "global"
+    ? "global"
+    : `org:${String(model?.org_id ?? "")}`;
+
+const getTrainedModelTableActionMenuKey = (model, context = "list-main") =>
+  `trained-model-table-actions:${context}:${resolveModelId(model)}`;
+
+const getTrainedModelTableRowClass = (model, context = "list-main") => ({
+  "trained-model-table-row--renaming": isModelBeingRenamed(model, context),
+  "trained-model-table-row--menu-open":
+    activeTrainedModelTableActionMenuKey.value ===
+    getTrainedModelTableActionMenuKey(model, context),
+});
+
+const toggleTrainedModelTableActionMenu = (menuKey) => {
+  activeTrainedModelTableActionMenuKey.value =
+    activeTrainedModelTableActionMenuKey.value === menuKey
+      ? ""
+      : menuKey;
+};
+
 const filteredTrainedModels = computed(() => {
   const query = trainedModelSearchQuery.value.trim().toLowerCase();
   const filtered = trainedModels.value.filter((model) => {
@@ -672,16 +1526,18 @@ const filteredTrainedModels = computed(() => {
     const matchesType =
       trainedModelTypeFilter.value === "all" ||
       family === trainedModelTypeFilter.value;
-    const datasetName = String(model?.dataset_name || "").trim();
     const matchesDataset =
       trainedModelDatasetFilter.value === "all" ||
-      datasetName === trainedModelDatasetFilter.value;
+      getDatasetFilterValue(model) === trainedModelDatasetFilter.value;
 
     const searchableValues = [
       model.display_name,
       getFormattedModelDisplayName(model),
       model.model_type,
       model.dataset_name,
+      model.organization_name,
+      getTrainedModelScopeLabel(model),
+      `${String(model?.dataset_name || "").trim()} - ${getTrainedModelScopeLabel(model)}`,
       resolveModelId(model),
     ];
 
@@ -703,6 +1559,122 @@ const filteredTrainedModels = computed(() => {
       return leftTime - rightTime;
     }
     return rightTime - leftTime;
+  });
+});
+
+const showTrainedModelTableOrganizationColumn = computed(() => {
+  const scopeKeys = new Set(
+    filteredTrainedModels.value.map((model) => getTrainedModelScopeKey(model)),
+  );
+  return scopeKeys.size > 1;
+});
+
+const trainedModelTableTotalPages = computed(() =>
+  Math.max(
+    1,
+    Math.ceil(filteredTrainedModels.value.length / TRAINED_MODELS_PER_PAGE),
+  ),
+);
+
+const trainedModelTableStartIndex = computed(
+  () => (trainedModelTableCurrentPage.value - 1) * TRAINED_MODELS_PER_PAGE,
+);
+
+const trainedModelTableEndIndex = computed(
+  () => trainedModelTableStartIndex.value + TRAINED_MODELS_PER_PAGE,
+);
+
+const paginatedTrainedModelRows = computed(() =>
+  filteredTrainedModels.value.slice(
+    trainedModelTableStartIndex.value,
+    trainedModelTableEndIndex.value,
+  ),
+);
+
+const trainedModelTableStartItem = computed(() =>
+  filteredTrainedModels.value.length === 0
+    ? 0
+    : trainedModelTableStartIndex.value + 1,
+);
+
+const trainedModelTableEndItem = computed(() =>
+  filteredTrainedModels.value.length === 0
+    ? 0
+    : Math.min(
+      trainedModelTableEndIndex.value,
+      filteredTrainedModels.value.length,
+    ),
+);
+
+const recentlyUsedModelTableTotalPages = computed(() =>
+  Math.max(
+    1,
+    Math.ceil(recentlyUsedModels.value.length / TRAINED_MODELS_PER_PAGE),
+  ),
+);
+
+const recentlyUsedModelTableStartIndex = computed(
+  () => (recentlyUsedModelTableCurrentPage.value - 1) * TRAINED_MODELS_PER_PAGE,
+);
+
+const recentlyUsedModelTableEndIndex = computed(
+  () => recentlyUsedModelTableStartIndex.value + TRAINED_MODELS_PER_PAGE,
+);
+
+const paginatedRecentlyUsedModelRows = computed(() =>
+  recentlyUsedModels.value.slice(
+    recentlyUsedModelTableStartIndex.value,
+    recentlyUsedModelTableEndIndex.value,
+  ),
+);
+
+const recentlyUsedModelTableStartItem = computed(() =>
+  recentlyUsedModels.value.length === 0
+    ? 0
+    : recentlyUsedModelTableStartIndex.value + 1,
+);
+
+const recentlyUsedModelTableEndItem = computed(() =>
+  recentlyUsedModels.value.length === 0
+    ? 0
+    : Math.min(
+      recentlyUsedModelTableEndIndex.value,
+      recentlyUsedModels.value.length,
+    ),
+);
+
+const trainedModelGroups = computed(() => {
+  const groups = new Map();
+
+  filteredTrainedModels.value.forEach((model) => {
+    const visibility = getTrainedModelVisibility(model);
+    const groupKey = getTrainedModelScopeKey(model);
+    const existing = groups.get(groupKey);
+    if (existing) {
+      existing.items.push(model);
+      return;
+    }
+
+    groups.set(groupKey, {
+      key: groupKey,
+      visibility,
+      title: getTrainedModelGroupTitle(model),
+      subtitle: getTrainedModelGroupSubtitle(model),
+      items: [model],
+    });
+  });
+
+  return Array.from(groups.values()).sort((left, right) => {
+    if (left.visibility === "global" && right.visibility !== "global") {
+      return -1;
+    }
+    if (left.visibility !== "global" && right.visibility === "global") {
+      return 1;
+    }
+    return left.title.localeCompare(right.title, undefined, {
+      sensitivity: "base",
+      numeric: true,
+    });
   });
 });
 
@@ -735,6 +1707,13 @@ const recentlyUsedModels = computed(() => {
       (model) =>
         model && filteredTrainedModelIdSet.value.has(resolveModelId(model)),
     );
+});
+
+const showRecentlyUsedModelTableOrganizationColumn = computed(() => {
+  const scopeKeys = new Set(
+    recentlyUsedModels.value.map((model) => getTrainedModelScopeKey(model)),
+  );
+  return scopeKeys.size > 1;
 });
 
 const recentlyUsedTotalCount = computed(
@@ -907,6 +1886,59 @@ const toggleDatasetFilterMenu = () => {
   isDatasetFilterMenuOpen.value = !isDatasetFilterMenuOpen.value;
 };
 
+const persistTrainedModelViewMode = () => {
+  try {
+    localStorage.setItem(
+      TRAIN_MODEL_VIEW_MODE_STORAGE_KEY,
+      trainedModelViewMode.value,
+    );
+  } catch (error) {
+    console.warn("Unable to persist trained model view mode:", error);
+  }
+};
+
+const restoreTrainedModelViewMode = () => {
+  let restoredValue = "column";
+  try {
+    const rawValue = String(
+      localStorage.getItem(TRAIN_MODEL_VIEW_MODE_STORAGE_KEY) || "",
+    ).trim();
+    if (rawValue === "column" || rawValue === "list") {
+      restoredValue = rawValue;
+    }
+  } catch (error) {
+    console.warn("Unable to restore trained model view mode:", error);
+  }
+
+  trainedModelViewMode.value = restoredValue;
+};
+
+const setTrainedModelViewMode = (value) => {
+  const normalizedValue = value === "list" ? "list" : "column";
+  if (trainedModelViewMode.value === normalizedValue) {
+    return;
+  }
+  trainedModelViewMode.value = normalizedValue;
+  trainedModelTableCurrentPage.value = 1;
+  persistTrainedModelViewMode();
+};
+
+const onTrainedModelTablePageChange = (event) => {
+  const pageIndex = Number(event?.page);
+  if (!Number.isFinite(pageIndex) || pageIndex < 0) {
+    return;
+  }
+  trainedModelTableCurrentPage.value = pageIndex + 1;
+};
+
+const onRecentlyUsedModelTablePageChange = (event) => {
+  const pageIndex = Number(event?.page);
+  if (!Number.isFinite(pageIndex) || pageIndex < 0) {
+    return;
+  }
+  recentlyUsedModelTableCurrentPage.value = pageIndex + 1;
+};
+
 const persistHeaderControlsVisibility = () => {
   try {
     localStorage.setItem(
@@ -975,10 +2007,18 @@ useClickOutside([], (event) => {
   ) {
     isDatasetFilterMenuOpen.value = false;
   }
+
+  if (
+    activeTrainedModelTableActionMenuKey.value &&
+    !target.closest(".trained-model-table-actions-menu")
+  ) {
+    activeTrainedModelTableActionMenuKey.value = "";
+  }
 });
 
 onMounted(() => {
   restoreHeaderControlsVisibility();
+  restoreTrainedModelViewMode();
   restoreRecentlyUsedModelIds();
   fetchTrainedModels();
   fetchDatasets();
@@ -994,12 +2034,145 @@ watch([trainedModels, datasets], () => {
   }
 });
 
+watch(
+  [
+    trainedModelSearchQuery,
+    trainedModelTypeFilter,
+    trainedModelDatasetFilter,
+    trainedModelDateSort,
+    trainedModelViewMode,
+  ],
+  () => {
+    trainedModelTableCurrentPage.value = 1;
+    recentlyUsedModelTableCurrentPage.value = 1;
+  },
+);
+
+watch(trainedModelTableTotalPages, (pageCount) => {
+  if (trainedModelTableCurrentPage.value > pageCount) {
+    trainedModelTableCurrentPage.value = pageCount;
+  }
+});
+
+watch(recentlyUsedModelTableTotalPages, (pageCount) => {
+  if (recentlyUsedModelTableCurrentPage.value > pageCount) {
+    recentlyUsedModelTableCurrentPage.value = pageCount;
+  }
+  if (recentlyUsedModelTableCurrentPage.value < 1) {
+    recentlyUsedModelTableCurrentPage.value = 1;
+  }
+});
+
 function openTrainingModal() {
   router.push({ name: TRAINING_ROUTE_NAME });
 }
 
+function cancelInlineModelRename(force = false) {
+  if (isInlineModelRenameSubmitting.value && !force) {
+    return;
+  }
+  inlineRenameModelContextKey.value = "";
+  inlineRenameModelName.value = "";
+}
+
+async function startInlineModelRename(model, context = "list-main") {
+  const modelId = resolveModelId(model);
+  if (!model || !modelId) {
+    return;
+  }
+
+  inlineRenameModelContextKey.value = getInlineRenameModelContextKey(
+    model,
+    context,
+  );
+  inlineRenameModelName.value = String(
+    model.display_name || getTrainedModelPrimaryLabel(model) || "",
+  ).trim();
+  activeTrainedModelTableActionMenuKey.value = "";
+  await nextTick();
+  modelRenameInputRef.value?.focus?.();
+  modelRenameInputRef.value?.select?.();
+}
+
+function handleInlineModelRenameBlur(model, context = "list-main") {
+  window.setTimeout(() => {
+    if (
+      !isModelBeingRenamed(model, context) ||
+      isInlineModelRenameSubmitting.value
+    ) {
+      return;
+    }
+    cancelInlineModelRename();
+  }, 120);
+}
+
+function updateTrainedModelRecord(modelId, nextData) {
+  trainedModels.value = trainedModels.value.map((entry) =>
+    resolveModelId(entry) === modelId ? { ...entry, ...nextData } : entry,
+  );
+}
+
+async function submitInlineModelRename(model, context = "list-main") {
+  const modelId = resolveModelId(model);
+  if (!model || !modelId || isInlineModelRenameSubmitting.value) {
+    return;
+  }
+
+  isInlineModelRenameSubmitting.value = true;
+
+  const normalizedSourceName = String(
+    model.display_name || getTrainedModelPrimaryLabel(model) || "",
+  ).trim();
+  const normalizedTargetName = String(inlineRenameModelName.value || "").trim();
+
+  if (!normalizedTargetName) {
+    try {
+      await alertDialog(t("trainModelPage.dialogs.modelNameRequired"), {
+        title: t("trainModelPage.dialogs.renameModelTitle"),
+        variant: "warning",
+      });
+      await nextTick();
+      modelRenameInputRef.value?.focus?.();
+    } finally {
+      isInlineModelRenameSubmitting.value = false;
+    }
+    return;
+  }
+
+  if (normalizedTargetName === normalizedSourceName) {
+    isInlineModelRenameSubmitting.value = false;
+    cancelInlineModelRename(true);
+    return;
+  }
+
+  try {
+    const response = await updateModelApi(modelId, {
+      display_name: normalizedTargetName,
+    });
+    updateTrainedModelRecord(modelId, response?.data || {
+      display_name: normalizedTargetName,
+    });
+    cancelInlineModelRename(true);
+  } catch (error) {
+    console.error("Model rename failed:", error);
+    await alertDialog(
+      getApiErrorMessage(error, t("trainModelPage.dialogs.renameModelFailed")),
+      {
+        title: t("trainModelPage.dialogs.renameModelTitle"),
+        variant: "error",
+      },
+    );
+    await nextTick();
+    modelRenameInputRef.value?.focus?.();
+    modelRenameInputRef.value?.select?.();
+  } finally {
+    isInlineModelRenameSubmitting.value = false;
+  }
+}
+
 async function deleteModel(model) {
   const modelId = resolveModelId(model);
+  activeTrainedModelTableActionMenuKey.value = "";
   const modelName = model.display_name
     ? formatModelDisplayName(model.display_name, model.model_type)
     : `${getModelTypeLabel(model.model_type)} ${modelId}`;

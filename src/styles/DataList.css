@@ -831,6 +831,23 @@
   flex: 0 0 auto;
 }
 
+.data-list-description-edit.model-action-button.icon-only-button {
+  width: 2rem !important;
+  min-width: 2rem !important;
+  height: 2rem !important;
+  min-height: 2rem !important;
+  padding: 0 !important;
+  border-radius: 0.7rem !important;
+  box-sizing: border-box;
+  flex: 0 0 2rem;
+}
+
+.data-list-description-edit.model-action-button.icon-only-button .app-icon {
+  width: 0.92rem;
+  height: 0.92rem;
+  font-size: 0.92rem;
+}
+
 .data-list-description-body {
   border: 1px solid #e5e7eb;
   border-radius: var(--radius-md);

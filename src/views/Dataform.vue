@@ -327,12 +327,6 @@
                       v-else
                       class="dataform-header-toggle-group"
                     >
-                      <PageTitleInfo
-                        class="dataform-header-hidden-info"
-                        :aria-label="t('dataFormPage.controlsTitle')"
-                        :title="t('dataFormPage.controlsTitle')"
-                        :lines="translateList('dataFormPage.controlsLines')"
-                      />
                       <button
                         type="button"
                         class="dataform-controls-toggle"
@@ -660,7 +654,6 @@ import TiptapEditor from "../components/ui/TiptapEditor.vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
 import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
@@ -721,6 +714,18 @@ const currentTag = ref({
 const dbName = String(
   route.params.dbName ?? window.location.pathname.split("/")[2] ?? "",
 );
+const currentDatasetId = computed(() => parsePositiveInt(route.query.datasetId));
+
+const buildDatasetApiConfig = () => {
+  const datasetId = currentDatasetId.value;
+  return datasetId
+    ? {
+        params: {
+          dataset_id: datasetId,
+        },
+      }
+    : {};
+};
 
 // Pattern search + suggestion state.
 const patternSearchQuery = ref("");
@@ -1552,6 +1557,11 @@ watch(
 // buildDataListReturnQuery: Helper function used by this page.
 const buildDataListReturnQuery = () => {
   const query = {};
+  const datasetId = currentDatasetId.value;
+  if (datasetId) {
+    query.datasetId = String(datasetId);
+  }
+
   const page = parsePositiveInt(route.query.page);
   if (page && page > 1) {
     query.page = String(page);
@@ -1760,7 +1770,11 @@ onMounted(async () => {
   //read data when in edit mode
   if (isEditMode) {
     try {
-      const tag = await fetchDatasetIntentByTagApi(dbName, tagName);
+      const tag = await fetchDatasetIntentByTagApi(
+        dbName,
+        tagName,
+        buildDatasetApiConfig(),
+      );
       const rawResponses = tag.data?.responses;
       const directResponses = Array.isArray(rawResponses) ? rawResponses : [];
       const dynamicResponses = Array.isArray(rawResponses?.dynamic)
@@ -1837,7 +1851,7 @@ onUnmounted(() => {
 });
 // Cancel
 function cancelEdit() {
-  router.push("/data-list/" + dbName);
+  navigateBackToDataList();
 }
 
 // isDynamic: Computed value derived from reactive state.
@@ -1931,15 +1945,20 @@ async function updateTag() {
       return;
     }
 
-    await updateDatasetIntentByTagApi(dbName, tagName, {
-      tag: currentTag.value.name,
-      patterns: currentTag.value.questions,
-      responses: isDynamic.value
-        ? currentTag.value.answerGroups
-        : currentTag.value.answers,
-      context_set: currentTag.value.context_set || "",
-      context_filter: currentTag.value.context_filter || "",
-    });
+    await updateDatasetIntentByTagApi(
+      dbName,
+      tagName,
+      {
+        tag: currentTag.value.name,
+        patterns: currentTag.value.questions,
+        responses: isDynamic.value
+          ? currentTag.value.answerGroups
+          : currentTag.value.answers,
+        context_set: currentTag.value.context_set || "",
+        context_filter: currentTag.value.context_filter || "",
+      },
+      buildDatasetApiConfig(),
+    );
 
     await showIntentNotice(t("dataFormPage.dialogs.updated"), "success");
     navigateBackToDataList();
@@ -1966,17 +1985,21 @@ async function saveTag() {
   }
 
   try {
-    await createDatasetIntentsApi(dbName, [
-      {
-        tag: currentTag.value.name,
-        patterns: currentTag.value.questions,
-        responses: isDynamic.value
-          ? currentTag.value.answerGroups
-          : currentTag.value.answers,
-        context_set: currentTag.value.context_set || "",
-        context_filter: currentTag.value.context_filter || "",
-      },
-    ]);
+    await createDatasetIntentsApi(
+      dbName,
+      [
+        {
+          tag: currentTag.value.name,
+          patterns: currentTag.value.questions,
+          responses: isDynamic.value
+            ? currentTag.value.answerGroups
+            : currentTag.value.answers,
+          context_set: currentTag.value.context_set || "",
+          context_filter: currentTag.value.context_filter || "",
+        },
+      ],
+      buildDatasetApiConfig(),
+    );
 
     await showIntentNotice(t("dataFormPage.dialogs.created"), "success");
     navigateBackToDataList();
