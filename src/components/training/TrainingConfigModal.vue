@@ -58,7 +58,7 @@
               @click.stop="toggleTrainingModelMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingModelLabel }}</span>
-              <AppIcon name="mdi-chevron-down" />
+              <AppIcon name="chevron-down" />
             </button>
             <div v-if="isTrainingModelMenuOpen" class="training-modal-main-menu" role="listbox">
               <button
@@ -80,7 +80,7 @@
                   </span>
                 </span>
                 <AppIcon
-                  name="mdi-check"
+                  name="check"
                   class="training-modal-main-option-check"
                   :class="{ visible: String(option.value) === String(selectedTrainingModel) }"
                 />
@@ -106,7 +106,7 @@
               @click.stop="toggleTrainingDatasetMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingDatasetLabel }}</span>
-              <AppIcon name="mdi-chevron-down" />
+              <AppIcon name="chevron-down" />
             </button>
             <div v-if="isTrainingDatasetMenuOpen" class="training-modal-main-menu" role="listbox">
               <button
@@ -118,7 +118,7 @@
               >
                 <span class="training-modal-main-option-label">{{ t("training.selectDatasetPlaceholder") }}</span>
                 <AppIcon
-                  name="mdi-check"
+                  name="check"
                   class="training-modal-main-option-check"
                   :class="{ visible: String(selectedDataset || '') === '' }"
                 />
@@ -139,7 +139,7 @@
                   </span>
                 </span>
                 <AppIcon
-                  name="mdi-check"
+                  name="check"
                   class="training-modal-main-option-check"
                   :class="{ visible: String(d.id) === String(selectedDataset) }"
                 />

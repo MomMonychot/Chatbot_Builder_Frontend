@@ -592,7 +592,7 @@ export default {
     },
   },
   trainModelPage: {
-    modelsTitle: "Trained Models",
+    modelsTitle: "Training Models",
     trainingTitle: "Start New Training",
     infoTitle: "Training",
     infoLines: [

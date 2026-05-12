@@ -171,7 +171,7 @@
                             @click.stop="toggleIntentSearchModeMenu"
                           >
                             <span>{{ selectedIntentSearchMode.label }}</span>
-                            <AppIcon name="mdi-chevron-down" />
+                            <AppIcon name="chevron-down" />
                           </button>
 
                           <div
@@ -188,7 +188,7 @@
                             >
                               <span>{{ option.label }}</span>
                               <AppIcon
-                                name="mdi-check"
+                                name="check"
                                 :class="{
                                   visible: option.value === intentSearchMode,
                                 }"
@@ -1549,12 +1549,12 @@ const isIntentSortFieldActive = (field) =>
 
 const getIntentSortIconName = (field) => {
   if (!isIntentSortFieldActive(field)) {
-    return "mdi-sort-ascending";
+    return "sort-ascending";
   }
 
   return intentSortOrder.value === "desc"
-    ? "mdi-sort-descending"
-    : "mdi-sort-ascending";
+    ? "sort-descending"
+    : "sort-ascending";
 };
 
 const getIntentColumnSortLabel = (label, field) => {

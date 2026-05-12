@@ -597,7 +597,7 @@ export default {
     },
   },
   trainModelPage: {
-    modelsTitle: "ម៉ូដែលដែលបានបណ្តុះបណ្តាល",
+    modelsTitle: "បណ្តុះបណ្តាលម៉ូដែល",
     trainingTitle: "ចាប់ផ្តើមបណ្តុះបណ្តាលថ្មី",
     infoTitle: "ការបណ្តុះបណ្តាល",
     infoLines: [

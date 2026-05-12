@@ -64,7 +64,7 @@
                         @click.stop="toggleDatasetSearchModeMenu"
                       >
                         <span>{{ selectedDatasetSearchMode.label }}</span>
-                        <AppIcon name="mdi-chevron-down" />
+                        <AppIcon name="chevron-down" />
                       </button>
 
                       <div
@@ -83,7 +83,7 @@
                         >
                           <span>{{ option.label }}</span>
                           <AppIcon
-                            name="mdi-check"
+                            name="check"
                             :class="{
                               visible: option.value === datasetSearchMode,
                             }"
@@ -445,7 +445,7 @@
                                 )
                               "
                             >
-                              <AppIcon name="mdi-dots-horizontal" />
+                              <AppIcon name="ellipsis" />
                             </button>
                             <div
                               v-else
@@ -598,8 +598,8 @@
                         <AppIcon
                           :name="
                             isDatasetGroupHidden(group.key)
-                              ? 'mdi-chevron-right'
-                              : 'mdi-chevron-down'
+                              ? 'chevron-right'
+                              : 'chevron-down'
                           "
                         />
                       </button>

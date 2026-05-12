@@ -13,7 +13,7 @@
 
 <script setup>
 /**
- * Purpose: Map semantic icon names to MDI classes with consistent sizing.
+ * Purpose: Map app icon names to Lucide components with consistent sizing.
  * Used by: Sidebar, model cards, dataset actions, history/actions across pages.
  * Created for: Unify icon rendering and remove repeated raw icon markup.
  */
@@ -91,6 +91,14 @@ const props = defineProps({
 // ICON_COMPONENT_MAP: Constant options/config data for this component.
 const ICON_COMPONENT_MAP = {
   back: ChevronLeft,
+  check: Check,
+  close: X,
+  "alert-triangle": AlertTriangle,
+  "circle-alert": CircleAlert,
+  "circle-check": CircleCheck,
+  "circle-help": CircleHelp,
+  "arrow-right": ArrowRight,
+  "arrow-up": ArrowUp,
   "circle-chevron-left": CircleChevronLeft,
   "circle-chevron-right": CircleChevronRight,
   "chevron-left": ChevronLeft,
@@ -99,82 +107,50 @@ const ICON_COMPONENT_MAP = {
   "chevron-down": ChevronDown,
   chevronUp: ChevronUp,
   "chevron-up": ChevronUp,
+  ellipsis: Ellipsis,
   edit: Pencil,
   delete: Trash2,
   duplicate: Copy,
   export: Upload,
   import: Download,
+  "file-archive": FileArchive,
   chat: MessageSquare,
   history: History,
   data: Database,
   training: SlidersHorizontal,
   users: Users,
+  bot: Bot,
   search: Search,
   info: Info,
+  "map-pin": MapPin,
+  menu: PanelRightOpen,
+  "menu-open": PanelRightClose,
+  "menu-close": PanelRightOpen,
+  pause: CirclePause,
+  "sort-ascending": ArrowUpWideNarrow,
+  "sort-descending": ArrowDownWideNarrow,
   "sort-filter": SlidersHorizontal,
+  "square-edit": SquarePen,
   settings: Settings,
   profile: CircleUserRound,
-
-  // MDI compatibility aliases
-  "mdi-account-circle": CircleUserRound,
-  "mdi-alert": AlertTriangle,
-  "mdi-alert-circle-outline": CircleAlert,
-  "mdi-arrow-right": ArrowRight,
-  "mdi-arrow-up": ArrowUp,
-  "mdi-check": Check,
-  "mdi-check-circle-outline": CircleCheck,
-  "mdi-chevron-down": ChevronDown,
-  "mdi-chevron-up": ChevronUp,
-  "mdi-chevron-left": ChevronLeft,
-  "mdi-chevron-right": ChevronRight,
-  "mdi-close": X,
-  "mdi-cog-outline": Settings,
-  "mdi-content-copy": Copy,
-  "mdi-database-outline": Database,
-  "mdi-delete-outline": Trash2,
-  "mdi-dots-horizontal": Ellipsis,
-  "mdi-export-variant": Upload,
-  "mdi-folder-zip-outline": FileArchive,
-  "mdi-help-circle-outline": CircleHelp,
-  "mdi-history": History,
-  "mdi-import": Download,
-  "mdi-information-outline": Info,
-  "mdi-magnify": Search,
-  "mdi-map-marker-radius-outline": MapPin,
-  "mdi-menu": PanelRightOpen,
-  "mdi-menu-open": PanelRightClose,
-  "mdi-menu-close": PanelRightOpen,
-  "mdi-message-outline": MessageSquare,
-  "mdi-pencil-outline": Pencil,
-  "mdi-robot-outline": Bot,
-  "mdi-sort-ascending": ArrowUpWideNarrow,
-  "mdi-sort-descending": ArrowDownWideNarrow,
-  "mdi-square-edit-outline": SquarePen,
-  "mdi-stop": CirclePause,
-  "mdi-tune-variant": SlidersHorizontal,
-  "mdi-link": Link,
-  "mdi-format-bold": Bold,
-  "mdi-format-italic": Italic,
-  "mdi-format-underline": Underline,
-  "mdi-format-strikethrough-variant": Strikethrough,
-  "mdi-format-list-bulleted": List,
-  "mdi-format-list-numbered": ListOrdered,
-  "mdi-format-align-left": AlignLeft,
-  "mdi-format-align-center": AlignCenter,
-  "mdi-format-align-right": AlignRight,
-  "mdi-format-align-justify": AlignJustify,
-  "mdi-format-clear": Eraser,
+  bold: Bold,
+  italic: Italic,
+  underline: Underline,
+  strikethrough: Strikethrough,
+  list: List,
+  "list-ordered": ListOrdered,
+  "align-left": AlignLeft,
+  "align-center": AlignCenter,
+  "align-right": AlignRight,
+  "align-justify": AlignJustify,
+  link: Link,
+  eraser: Eraser,
 };
 
 const resolveIconKey = (rawName) => {
   const normalizedName = String(rawName ?? "").trim();
   if (!normalizedName) {
-    return "mdi-help-circle-outline";
-  }
-  const tokens = normalizedName.split(/\s+/).filter(Boolean);
-  const mdiToken = [...tokens].reverse().find((token) => token.startsWith("mdi-"));
-  if (mdiToken) {
-    return mdiToken;
+    return "circle-help";
   }
   return normalizedName;
 };
@@ -195,14 +171,11 @@ const sizeClass = computed(() => {
   return "text-[1.12rem]";
 });
 
-// resolvedStrokeWidth: Increase icon weight to visually match previous MDI glyph density.
+// resolvedStrokeWidth: Keep icon weight visually consistent with the existing UI.
 const resolvedStrokeWidth = computed(() => {
   const iconKey = resolvedIconKey.value;
   const normalizedSize = String(props.size ?? "md").trim().toLowerCase();
-  const isTrainingIcon =
-    iconKey === "training" ||
-    iconKey === "sort-filter" ||
-    iconKey === "mdi-tune-variant";
+  const isTrainingIcon = iconKey === "training" || iconKey === "sort-filter";
 
   if (isTrainingIcon) {
     if (normalizedSize === "sm") return 2.75;

@@ -134,8 +134,8 @@
                     <AppIcon
                       :name="
                         isTrainingInfoHidden
-                          ? 'mdi-chevron-right'
-                          : 'mdi-chevron-down'
+                          ? 'chevron-right'
+                          : 'chevron-down'
                       "
                     />
                   </button>
@@ -289,15 +289,15 @@
                                 <span class="training-progress-stepper-dot">
                                   <AppIcon
                                     v-if="step.status === 'complete'"
-                                    name="mdi-check"
+                                    name="check"
                                   />
                                   <AppIcon
                                     v-else-if="step.status === 'error'"
-                                    name="mdi-close"
+                                    name="close"
                                   />
                                   <AppIcon
                                     v-else-if="step.status === 'warning'"
-                                    name="mdi-alert"
+                                    name="alert-triangle"
                                   />
                                 </span>
                                 <span class="training-progress-stepper-label">{{

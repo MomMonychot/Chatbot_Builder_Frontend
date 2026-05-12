@@ -64,7 +64,7 @@
                     <span class="filter-trigger-text">
                       {{ selectedTrainedModelFilterLabel }}
                     </span>
-                    <AppIcon name="mdi-chevron-down" />
+                    <AppIcon name="chevron-down" />
                   </button>
 
                   <div
@@ -87,7 +87,7 @@
                     >
                       <span class="filter-option-label">{{ option.label }}</span>
                       <AppIcon
-                        name="mdi-check"
+                        name="check"
                         class="filter-option-check"
                         :class="{
                           visible: option.value === trainedModelTypeFilter,
@@ -121,7 +121,7 @@
                     <span class="filter-trigger-text">
                       {{ selectedTrainedModelDatasetFilterLabel }}
                     </span>
-                    <AppIcon name="mdi-chevron-down" />
+                    <AppIcon name="chevron-down" />
                   </button>
 
                   <div
@@ -144,7 +144,7 @@
                     >
                       <span class="filter-option-label">{{ option.label }}</span>
                       <AppIcon
-                        name="mdi-check"
+                        name="check"
                         class="filter-option-check"
                         :class="{
                           visible:
@@ -393,7 +393,7 @@
                                     )
                                   "
                                 >
-                                  <AppIcon name="mdi-dots-horizontal" />
+                                  <AppIcon name="ellipsis" />
                                 </button>
                                 <div
                                   v-else
@@ -638,7 +638,7 @@
                                     )
                                   "
                                 >
-                                  <AppIcon name="mdi-dots-horizontal" />
+                                  <AppIcon name="ellipsis" />
                                 </button>
                                 <div
                                   v-else
@@ -684,7 +684,10 @@
                         </template>
                       </DataTable>
                     </div>
-                    <div class="trained-model-pagination-controls">
+                    <div
+                      v-if="recentlyUsedModels.length > 0"
+                      class="trained-model-pagination-controls"
+                    >
                       <span>
                         {{
                           t("trainModelPage.table.showingRecentlyUsedResults", {
@@ -752,8 +755,8 @@
                         <AppIcon
                           :name="
                             trainedModelDateSort === 'newest'
-                              ? 'mdi-sort-descending'
-                              : 'mdi-sort-ascending'
+                              ? 'sort-descending'
+                              : 'sort-ascending'
                           "
                         />
                       </button>
@@ -777,8 +780,8 @@
                         <AppIcon
                           :name="
                             isTrainedModelsHidden
-                              ? 'mdi-chevron-right'
-                              : 'mdi-chevron-down'
+                              ? 'chevron-right'
+                              : 'chevron-down'
                           "
                         />
                       </button>
@@ -1075,8 +1078,8 @@
                         <AppIcon
                           :name="
                             isRecentlyUsedHidden
-                              ? 'mdi-chevron-right'
-                              : 'mdi-chevron-down'
+                              ? 'chevron-right'
+                              : 'chevron-down'
                           "
                         />
                       </button>

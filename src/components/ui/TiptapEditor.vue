@@ -20,7 +20,7 @@
         :aria-label="t('editor.bold')"
         :title="t('editor.bold')"
       >
-        <AppIcon name="mdi-format-bold" />
+        <AppIcon name="bold" />
       </button>
       <button
         type="button"
@@ -32,7 +32,7 @@
         :aria-label="t('editor.italic')"
         :title="t('editor.italic')"
       >
-        <AppIcon name="mdi-format-italic" />
+        <AppIcon name="italic" />
       </button>
       <button
         type="button"
@@ -44,7 +44,7 @@
         :aria-label="t('editor.underline')"
         :title="t('editor.underline')"
       >
-        <AppIcon name="mdi-format-underline" />
+        <AppIcon name="underline" />
       </button>
       <button
         type="button"
@@ -56,7 +56,7 @@
         :aria-label="t('editor.strikethrough')"
         :title="t('editor.strikethrough')"
       >
-        <AppIcon name="mdi-format-strikethrough-variant" />
+        <AppIcon name="strikethrough" />
       </button>
 
       <div class="mx-1 h-5 w-px bg-slate-300"></div>
@@ -75,7 +75,7 @@
           aria-label="Text formatting"
         >
           <span>{{ headingLabel }}</span>
-          <AppIcon name="mdi-chevron-down" />
+          <AppIcon name="chevron-down" />
         </button>
 
         <div
@@ -139,7 +139,7 @@
         :aria-label="t('editor.bulletList')"
         :title="t('editor.bulletList')"
       >
-        <AppIcon name="mdi-format-list-bulleted" />
+        <AppIcon name="list" />
       </button>
       <button
         type="button"
@@ -151,7 +151,7 @@
         :aria-label="t('editor.numberedList')"
         :title="t('editor.numberedList')"
       >
-        <AppIcon name="mdi-format-list-numbered" />
+        <AppIcon name="list-ordered" />
       </button>
 
       <div class="mx-1 h-5 w-px bg-slate-300"></div>
@@ -169,7 +169,7 @@
         :aria-label="t('editor.alignLeft')"
         :title="t('editor.alignLeft')"
       >
-        <AppIcon name="mdi-format-align-left" />
+        <AppIcon name="align-left" />
       </button>
       <button
         type="button"
@@ -183,7 +183,7 @@
         :aria-label="t('editor.alignCenter')"
         :title="t('editor.alignCenter')"
       >
-        <AppIcon name="mdi-format-align-center" />
+        <AppIcon name="align-center" />
       </button>
       <button
         type="button"
@@ -197,7 +197,7 @@
         :aria-label="t('editor.alignRight')"
         :title="t('editor.alignRight')"
       >
-        <AppIcon name="mdi-format-align-right" />
+        <AppIcon name="align-right" />
       </button>
       <button
         type="button"
@@ -211,7 +211,7 @@
         :aria-label="t('editor.alignJustify')"
         :title="t('editor.alignJustify')"
       >
-        <AppIcon name="mdi-format-align-justify" />
+        <AppIcon name="align-justify" />
       </button>
 
       <div class="mx-1 h-5 w-px bg-slate-300"></div>
@@ -227,7 +227,7 @@
         :aria-label="t('editor.insertLink')"
         :title="t('editor.insertLink')"
       >
-        <AppIcon name="mdi-link" />
+        <AppIcon name="link" />
       </button>
       <button
         type="button"
@@ -236,7 +236,7 @@
         :aria-label="t('editor.clearFormatting')"
         :title="t('editor.clearFormatting')"
       >
-        <AppIcon name="mdi-format-clear" />
+        <AppIcon name="eraser" />
       </button>
     </div>
 

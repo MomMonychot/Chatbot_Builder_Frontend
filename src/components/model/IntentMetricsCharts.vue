@@ -19,7 +19,7 @@
           class="dashboard-export-zip-btn inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-[#cfdcd4] bg-white px-2.5 text-[0.82rem] font-bold text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1] disabled:cursor-wait disabled:opacity-65"
           :disabled="isExportingDashboardZip"
           @click.stop="exportDashboardChartsZip">
-          <AppIcon name="mdi-folder-zip-outline" />
+          <AppIcon name="file-archive" />
           <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download Graphs ZIP" }}</span>
         </button>
       </div>
@@ -48,7 +48,7 @@
           <label for="intent-search-input" class="m-0 inline-flex min-h-6 items-center text-[0.77rem] font-semibold text-[#5b6572]">Intent / Search</label>
           <div ref="intentSearchBoxRef" class="intent-search-box relative w-full">
             <span class="intent-search-icon pointer-events-none absolute left-[10px] top-1/2 inline-flex -translate-y-1/2 items-center justify-center text-[17px] leading-none text-slate-500" aria-hidden="true">
-              <AppIcon name="mdi-magnify" />
+              <AppIcon name="search" />
             </span>
             <input
               id="intent-search-input"
@@ -63,7 +63,7 @@
               class="intent-search-clear absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border-none bg-transparent text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
               aria-label="Clear intent search"
               @click="clearIntentSearch">
-              <AppIcon name="mdi-close" />
+              <AppIcon name="close" />
             </button>
             <ul
               v-if="showIntentSuggestions && suggestedIntentOptions.length > 0"
@@ -117,14 +117,14 @@
                       class="metric-chip-remove inline-flex h-4 w-4 items-center justify-center rounded-full border-none bg-transparent p-0 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
                       :aria-label="`Remove ${getMetricLabel(metricKey)}`"
                       @mousedown.stop.prevent="removeMetric(metricKey)">
-                      <AppIcon name="mdi-close" class="text-xs leading-none" />
+                      <AppIcon name="close" class="text-xs leading-none" />
                     </button>
                   </span>
                 </template>
               </div>
 
               <div class="metric-trigger-actions inline-flex flex-none items-center gap-1.5 pt-px">
-                <AppIcon name="mdi-chevron-down" />
+                <AppIcon name="chevron-down" />
               </div>
             </div>
 
@@ -143,7 +143,7 @@
                 @mousedown.stop.prevent="toggleMetricOption(option.value)">
                 <span>{{ option.label }}</span>
                 <AppIcon
-                  name="mdi-check"
+                  name="check"
                   class="option-check text-base text-green-800"
                   :class="{ 'opacity-100': isMetricSelected(option.value), 'opacity-0': !isMetricSelected(option.value) }"
                 />
@@ -167,7 +167,7 @@
               ]" :disabled="isSortControlDisabled"
               aria-haspopup="listbox" :aria-expanded="isSortMenuOpen" @click.stop="toggleSortMenu">
               <span>{{ selectedSortLabel }}</span>
-              <AppIcon name="mdi-chevron-down" />
+              <AppIcon name="chevron-down" />
             </button>
 
             <div v-if="isSortMenuOpen"
@@ -179,7 +179,7 @@
                 @mousedown.stop.prevent="selectSortOption(option.value)">
                 <span>{{ option.label }}</span>
                 <AppIcon
-                  name="mdi-check"
+                  name="check"
                   class="option-check text-base text-green-800"
                   :class="{ 'opacity-100': option.value === sortMode, 'opacity-0': option.value !== sortMode }"
                 />
@@ -203,7 +203,7 @@
               ]" :disabled="isFocusControlDisabled"
               aria-haspopup="listbox" :aria-expanded="isFocusMenuOpen" @click.stop="toggleFocusMenu">
               <span>{{ selectedFocusLabel }}</span>
-              <AppIcon name="mdi-chevron-down" />
+              <AppIcon name="chevron-down" />
             </button>
 
             <div v-if="isFocusMenuOpen"
@@ -215,7 +215,7 @@
                 @mousedown.stop.prevent="selectFocusOption(option.value)">
                 <span>{{ option.label }}</span>
                 <AppIcon
-                  name="mdi-check"
+                  name="check"
                   class="option-check text-base text-green-800"
                   :class="{ 'opacity-100': option.value === focusMode, 'opacity-0': option.value !== focusMode }"
                 />
@@ -229,7 +229,7 @@
           <button id="dashboard-export-inline" type="button"
             class="dashboard-export-zip-btn inline-control-btn inline-flex h-[38px] w-full min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[#cfdcd4] bg-white px-2.5 text-[0.82rem] font-bold text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1] disabled:cursor-wait disabled:opacity-65"
             :disabled="isExportingDashboardZip" @click.stop="exportDashboardChartsZip">
-            <AppIcon name="mdi-folder-zip-outline" />
+            <AppIcon name="file-archive" />
             <span>{{ isExportingDashboardZip ? "Preparing ZIP..." : "Download ZIP" }}</span>
           </button>
         </div>
@@ -247,7 +247,7 @@
               class="chart-export-button relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#cfdcd4] bg-white text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1]"
               aria-label="Export intent distribution chart as PNG"
               data-tooltip="Export PNG" @click.stop="exportChart('primary')">
-              <AppIcon name="mdi-export-variant" />
+              <AppIcon name="export" />
             </button>
           </div>
           <div v-if="showMetricLegend" class="metric-series-legend flex flex-wrap gap-2.5">
@@ -310,7 +310,7 @@
               class="chart-export-button relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#cfdcd4] bg-white text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1]"
               aria-label="Export support vs metric chart as PNG"
               data-tooltip="Export PNG" @click.stop="exportChart('bubble')">
-              <AppIcon name="mdi-export-variant" />
+              <AppIcon name="export" />
             </button>
           </div>
         </div>
@@ -367,7 +367,7 @@
               class="chart-export-button relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#cfdcd4] bg-white text-green-800 transition-[background-color,border-color,color] duration-150 hover:border-green-800 hover:bg-[#eef7f1]"
               aria-label="Export quality distribution chart as PNG"
               data-tooltip="Export PNG" @click.stop="exportChart('quality')">
-              <AppIcon name="mdi-export-variant" />
+              <AppIcon name="export" />
             </button>
           </div>
         </div>

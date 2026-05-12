@@ -119,15 +119,15 @@ const toneIconClass = computed(() => {
 // iconName: Computed value derived from reactive state.
 const iconName = computed(() => {
   if (tone.value === "success") {
-    return "mdi-check-circle-outline";
+    return "circle-check";
   }
   if (tone.value === "warning") {
-    return "mdi-help-circle-outline";
+    return "circle-help";
   }
   if (tone.value === "error") {
-    return "mdi-alert-circle-outline";
+    return "circle-alert";
   }
-  return "mdi-information-outline";
+  return "info";
 });
 
 // handleWindowKeydown: Helper function used by this component.

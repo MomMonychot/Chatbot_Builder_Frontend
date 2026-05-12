@@ -118,7 +118,7 @@
                           :aria-label="t('modelPage.closeConfigurationDetails')"
                           @click="closeConfigurationDetailsModal"
                         >
-                          <AppIcon name="mdi-close" />
+                          <AppIcon name="close" />
                         </button>
                       </div>
                       <p class="model-config-modal-subtitle">
@@ -296,7 +296,7 @@
                               "
                               @click="handlePerformanceSummaryExportPng"
                             >
-                              <AppIcon name="mdi-export-variant" />
+                              <AppIcon name="export" />
                             </button>
                           </span>
                         </div>
@@ -331,7 +331,7 @@
                           <p><strong>{{ t("modelPage.performanceDetails") }}:</strong></p>
                           <div class="performance-table-toolbar">
                             <div class="performance-search-input">
-                              <AppIcon name="mdi-magnify" />
+                              <AppIcon name="search" />
                               <input
                                 v-model.trim="performanceSearchQuery"
                                 type="text"
@@ -353,7 +353,7 @@
                                 <span>{{
                                   selectedPerformanceSortOptionLabel
                                 }}</span>
-                                <AppIcon name="mdi-chevron-down" />
+                                <AppIcon name="chevron-down" />
                               </button>
 
                               <div
@@ -374,7 +374,7 @@
                                 >
                                   <span>{{ option.label }}</span>
                                   <AppIcon
-                                    name="mdi-check"
+                                    name="check"
                                     :class="{
                                       visible:
                                         option.value === performanceSortKey,
@@ -407,9 +407,9 @@
                                 :disabled="!canExportPerformance"
                                 @click.stop="togglePerformanceExportMenu"
                               >
-                                <AppIcon name="mdi-export-variant" />
+                                <AppIcon name="export" />
                                 {{ t("common.export") }}
-                                <AppIcon name="mdi-chevron-down" />
+                                <AppIcon name="chevron-down" />
                               </button>
 
                               <div

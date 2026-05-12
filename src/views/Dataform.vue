@@ -159,7 +159,7 @@
                           >
                             <span>{{ t("dataFormPage.defaultOrder") }}</span>
                             <AppIcon
-                              name="mdi-check"
+                              name="check"
                               :class="{ visible: !selectedQuestionPresetId }"
                             />
                           </button>
@@ -175,7 +175,7 @@
                           >
                             <span>{{ preset.label }}</span>
                             <AppIcon
-                              name="mdi-check"
+                              name="check"
                               :class="{
                                 visible:
                                   preset.id === selectedQuestionPresetId,
@@ -237,7 +237,7 @@
                                 @click.stop="toggleDataformSearchModeMenu"
                               >
                                 <span>{{ selectedDataformSearchMode.label }}</span>
-                                <AppIcon name="mdi-chevron-down" />
+                                <AppIcon name="chevron-down" />
                               </button>
 
                               <div
@@ -258,7 +258,7 @@
                                 >
                                   <span>{{ option.label }}</span>
                                   <AppIcon
-                                    name="mdi-check"
+                                    name="check"
                                     :class="{
                                       visible: option.value === dataformSearchMode,
                                     }"

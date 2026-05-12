@@ -126,7 +126,7 @@
           :aria-label="t('chat.historyItemActions')"
           @click.stop="$emit('toggle-menu', $event)"
         >
-          <AppIcon name="mdi-dots-horizontal" />
+          <AppIcon name="ellipsis" />
         </button>
 
         <div
@@ -155,7 +155,7 @@
             role="menuitem"
             @click.stop="$emit('rename')"
           >
-            <AppIcon name="mdi-pencil-outline" class="history-item-menu-item-icon" />
+            <AppIcon name="edit" class="history-item-menu-item-icon" />
             <span class="history-item-menu-item-label">
               {{ t("common.rename") }}
             </span>
@@ -167,7 +167,7 @@
             role="menuitem"
             @click.stop="$emit('delete')"
           >
-            <AppIcon name="mdi-delete-outline" class="history-item-menu-item-icon" />
+            <AppIcon name="delete" class="history-item-menu-item-icon" />
             <span class="history-item-menu-item-label">
               {{ t("common.delete") }}
             </span>

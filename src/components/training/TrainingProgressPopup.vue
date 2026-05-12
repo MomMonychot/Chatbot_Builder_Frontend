@@ -17,9 +17,9 @@
         <div v-for="(step, stepIndex) in stepItems" :key="`training-step-${stepIndex}`"
           class="training-progress-stepper-item" :class="`is-${step.status}`">
           <span class="training-progress-stepper-dot">
-            <AppIcon v-if="step.status === 'complete'" name="mdi-check" />
-            <AppIcon v-else-if="step.status === 'error'" name="mdi-close" />
-            <AppIcon v-else-if="step.status === 'warning'" name="mdi-stop" />
+            <AppIcon v-if="step.status === 'complete'" name="check" />
+            <AppIcon v-else-if="step.status === 'error'" name="close" />
+            <AppIcon v-else-if="step.status === 'warning'" name="pause" />
           </span>
           <span class="training-progress-stepper-label">{{ step.label }}</span>
         </div>

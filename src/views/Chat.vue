@@ -25,7 +25,7 @@
             :aria-label="t('chat.startNewChat')"
             @click="startNewChat"
           >
-            <AppIcon name="mdi-square-edit-outline" />
+            <AppIcon name="square-edit" />
             <span>{{ t("chat.newChat") }}</span>
           </button>
 
@@ -57,7 +57,7 @@
                   :aria-label="t('chat.closeHistory')"
                   @click="closeHistoryPanel"
                 >
-                  <AppIcon name="mdi-close" />
+                  <AppIcon name="close" />
                 </button>
               </div>
             </header>
@@ -150,7 +150,7 @@
                   @click="toggleDatasetMenu"
                 >
                   <span class="trigger-text">{{ selectedDatasetLabel }}</span>
-                  <AppIcon name="mdi-chevron-down" />
+                  <AppIcon name="chevron-down" />
                 </button>
 
                 <div
@@ -178,7 +178,7 @@
                   >
                     <span class="option-title">{{ option.label }}</span>
                     <AppIcon
-                      name="mdi-check"
+                      name="check"
                       class="option-check"
                       :class="{ visible: option.value === selectedDatasetName }"
                     />
@@ -200,7 +200,7 @@
                   <span class="trigger-text">{{
                     selectedChatModelId ? selectedModelLabel : t("chat.modelVersion")
                   }}</span>
-                  <AppIcon name="mdi-chevron-down" />
+                  <AppIcon name="chevron-down" />
                 </button>
 
                 <div
@@ -246,7 +246,7 @@
                       <span class="option-copy">
                         <span class="option-title">{{ family.label }}</span>
                       </span>
-                      <AppIcon name="mdi-chevron-right" class="submenu-chevron" />
+                      <AppIcon name="chevron-right" class="submenu-chevron" />
                     </div>
                   </div>
                   <div
@@ -283,7 +283,7 @@
                         }}</span>
                       </span>
                       <AppIcon
-                        name="mdi-check"
+                        name="check"
                         class="option-check"
                         :class="{ visible: version.value === selectedChatModelId }"
                       />

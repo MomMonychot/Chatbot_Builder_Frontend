@@ -66,7 +66,7 @@
                       @click.stop="toggleRoleFilterMenu"
                     >
                       <span>{{ selectedRoleFilterLabel }}</span>
-                      <AppIcon name="mdi-chevron-down" />
+                      <AppIcon name="chevron-down" />
                     </button>
 
                     <div
@@ -83,7 +83,7 @@
                       >
                         <span>{{ option.label }}</span>
                         <AppIcon
-                          name="mdi-check"
+                          name="check"
                           :class="{ visible: option.value === roleFilter }"
                         />
                       </button>
@@ -102,7 +102,7 @@
                       @click.stop="toggleStatusFilterMenu"
                     >
                       <span>{{ selectedStatusFilterLabel }}</span>
-                      <AppIcon name="mdi-chevron-down" />
+                      <AppIcon name="chevron-down" />
                     </button>
 
                     <div
@@ -119,7 +119,7 @@
                       >
                         <span>{{ option.label }}</span>
                         <AppIcon
-                          name="mdi-check"
+                          name="check"
                           :class="{ visible: option.value === statusFilter }"
                         />
                       </button>
@@ -250,32 +250,35 @@
                             class="users-inline-role-trigger users-role-badge"
                             :class="data.role === 'admin' ? 'is-admin' : 'is-user'"
                             :disabled="!currentSessionCanManage || savingInlineRoleUserId === data.id"
-                            @click.stop="toggleInlineRoleMenu(data.id)"
+                            @click.stop="toggleInlineRoleMenu(data.id, $event)"
                           >
                             <span>{{ resolveRoleLabel(data.role) }}</span>
-                            <AppIcon name="mdi-chevron-down" />
+                            <AppIcon name="chevron-down" />
                           </button>
 
-                          <div
-                            v-if="openInlineRoleMenuUserId === data.id"
-                            class="users-inline-role-options"
-                          >
-                            <button
-                              v-for="option in assignableRoleOptions"
-                              :key="`users-inline-role-${data.id}-${option.value}`"
-                              type="button"
-                              class="users-inline-role-option"
-                              :class="{ active: option.value === data.role }"
-                              :disabled="savingInlineRoleUserId === data.id"
-                              @click.stop="selectInlineRole(data, option.value)"
+                          <Teleport to="body">
+                            <div
+                              v-if="openInlineRoleMenuUserId === data.id"
+                              class="users-inline-role-options users-inline-role-options--floating"
+                              :style="inlineRoleMenuStyle"
                             >
-                              <span>{{ option.label }}</span>
-                              <AppIcon
-                                name="mdi-check"
-                                :class="{ visible: option.value === data.role }"
-                              />
-                            </button>
-                          </div>
+                              <button
+                                v-for="option in assignableRoleOptions"
+                                :key="`users-inline-role-${data.id}-${option.value}`"
+                                type="button"
+                                class="users-inline-role-option"
+                                :class="{ active: option.value === data.role }"
+                                :disabled="savingInlineRoleUserId === data.id"
+                                @click.stop="selectInlineRole(data, option.value)"
+                              >
+                                <span>{{ option.label }}</span>
+                                <AppIcon
+                                  name="check"
+                                  :class="{ visible: option.value === data.role }"
+                                />
+                              </button>
+                            </div>
+                          </Teleport>
                         </div>
                       </div>
                     </template>
@@ -336,7 +339,7 @@
                     :aria-label="t('common.previous')"
                     @click="goToPreviousPage"
                   >
-                    <AppIcon name="mdi-chevron-left" />
+                    <AppIcon name="chevron-left" />
                   </button>
 
                   <button
@@ -358,7 +361,7 @@
                     :aria-label="t('common.next')"
                     @click="goToNextPage"
                   >
-                    <AppIcon name="mdi-chevron-right" />
+                    <AppIcon name="chevron-right" />
                   </button>
                 </div>
               </div>
@@ -386,7 +389,7 @@
               :aria-label="t('common.close')"
               @click="closeUserModal"
             >
-              <AppIcon name="mdi-close" />
+              <AppIcon name="close" />
             </button>
           </header>
 
@@ -463,7 +466,7 @@
             :aria-label="t('common.close')"
             @click="closeUserPhotoPreview"
           >
-            <AppIcon name="mdi-close" />
+            <AppIcon name="close" />
           </button>
           <img
             :src="previewPhotoUrl"
@@ -518,6 +521,10 @@ const previewPhotoUserName = ref("");
 const isSavingUser = ref(false);
 const userFormError = ref("");
 const editingUserId = ref(null);
+const inlineRoleMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+});
 
 const createEmptyUserForm = () => ({
   id: null,
@@ -625,6 +632,26 @@ const closeInlineRoleMenu = () => {
   openInlineRoleMenuUserId.value = null;
 };
 
+const updateInlineRoleMenuPosition = (triggerElement) => {
+  const rect = triggerElement?.getBoundingClientRect?.();
+  if (!rect) {
+    return;
+  }
+
+  const estimatedMenuWidth = 160;
+  const viewportPadding = 16;
+  const centeredLeft = rect.left + rect.width / 2;
+  const clampedLeft = Math.min(
+    window.innerWidth - viewportPadding - estimatedMenuWidth / 2,
+    Math.max(viewportPadding + estimatedMenuWidth / 2, centeredLeft),
+  );
+
+  inlineRoleMenuStyle.value = {
+    top: `${Math.round(rect.bottom + 8)}px`,
+    left: `${Math.round(clampedLeft)}px`,
+  };
+};
+
 const toggleRoleFilterMenu = () => {
   isRoleFilterMenuOpen.value = !isRoleFilterMenuOpen.value;
   if (isRoleFilterMenuOpen.value) {
@@ -649,13 +676,18 @@ const selectStatusFilter = (value) => {
   isStatusFilterMenuOpen.value = false;
 };
 
-const toggleInlineRoleMenu = (userId) => {
+const toggleInlineRoleMenu = (userId, event) => {
   if (!currentSessionCanManage.value) {
     return;
   }
   const normalizedUserId = Number(userId);
-  openInlineRoleMenuUserId.value =
-    openInlineRoleMenuUserId.value === normalizedUserId ? null : normalizedUserId;
+  if (openInlineRoleMenuUserId.value === normalizedUserId) {
+    closeInlineRoleMenu();
+    return;
+  }
+
+  updateInlineRoleMenuPosition(event?.currentTarget);
+  openInlineRoleMenuUserId.value = normalizedUserId;
 };
 
 const selectInlineRole = async (record, nextRoleValue) => {
@@ -722,7 +754,10 @@ const handleUsersPagePointerDown = (event) => {
   ) {
     isStatusFilterMenuOpen.value = false;
   }
-  if (!target?.closest?.(".users-inline-role-menu")) {
+  if (
+    !target?.closest?.(".users-inline-role-menu") &&
+    !target?.closest?.(".users-inline-role-options--floating")
+  ) {
     closeInlineRoleMenu();
   }
 };
@@ -730,10 +765,14 @@ const handleUsersPagePointerDown = (event) => {
 onMounted(() => {
   loadUsers();
   document.addEventListener("pointerdown", handleUsersPagePointerDown);
+  window.addEventListener("resize", closeInlineRoleMenu);
+  document.addEventListener("scroll", closeInlineRoleMenu, true);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", handleUsersPagePointerDown);
+  window.removeEventListener("resize", closeInlineRoleMenu);
+  document.removeEventListener("scroll", closeInlineRoleMenu, true);
 });
 
 watch(

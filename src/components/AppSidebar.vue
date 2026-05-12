@@ -535,7 +535,7 @@
               @click="handleLogoutAction"
             >
               <span class="sidebar-auth-menu-item-icon" aria-hidden="true">
-                <AppIcon name="mdi-arrow-right" />
+                <AppIcon name="arrow-right" />
               </span>
               <span class="sidebar-auth-menu-item-label">{{ resolvedLoginLabel }}</span>
             </button>
@@ -567,7 +567,7 @@
               :aria-label="t('common.close')"
               @click="closeProfileModal"
             >
-              <AppIcon name="mdi-close" />
+              <AppIcon name="close" />
             </button>
           </div>
 
@@ -951,7 +951,7 @@ const sidebarItemOrderMap = new Map(
 const resolveIconName = (item) => {
   const rawValue = String(item?.iconName ?? item?.icon ?? "").trim();
   if (!rawValue || rawValue.includes("<")) {
-    return "mdi-help-circle-outline";
+    return "circle-help";
   }
   return rawValue;
 };

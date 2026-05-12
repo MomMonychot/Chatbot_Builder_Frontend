@@ -22,7 +22,7 @@
         }"
       >
         <span class="assistant-avatar">
-          <AppIcon name="mdi-robot-outline" />
+          <AppIcon name="bot" />
         </span>
         <div class="assistant-content">
           <p class="assistant-line">
@@ -54,7 +54,7 @@
               @load="$emit('map-frame-load')"
             />
             <div v-else class="assistant-map-fallback">
-              <AppIcon name="mdi-map-marker-radius-outline" />
+              <AppIcon name="map-pin" />
               <span>{{ message.map.label || "Map preview unavailable for this link" }}</span>
               <a
                 class="assistant-map-open"
@@ -74,7 +74,7 @@
   <div v-if="isSending" class="row assistant assistant-thinking-row">
     <div class="assistant-inline">
       <span class="assistant-avatar">
-        <AppIcon name="mdi-robot-outline" />
+        <AppIcon name="bot" />
       </span>
       <div class="assistant-content">
         <p class="assistant-thinking-text" role="status" aria-live="polite">

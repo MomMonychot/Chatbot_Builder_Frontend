@@ -37,7 +37,7 @@
         :disabled="!canSend"
         :aria-label="t('chat.sendMessage')"
       >
-        <AppIcon name="mdi-arrow-up" class="send-icon" />
+        <AppIcon name="arrow-up" class="send-icon" />
       </button>
       </div>
     </div>
