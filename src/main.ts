@@ -1,6 +1,6 @@
 import './assets/main.css'
-import './assets/mdi-subset.css'
 import './styles/sweetalert-fsa.css'
+import '@mdi/font/css/materialdesignicons.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
