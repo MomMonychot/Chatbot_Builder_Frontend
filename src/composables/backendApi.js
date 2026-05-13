@@ -5,6 +5,7 @@
  */
 import axios from "axios";
 import { API_BASE_URL } from "../config/api";
+import { getAccessToken } from "../services/authService";
 
 // baseRequestConfig: Shared axios options applied to every backend call.
 const baseRequestConfig = {
@@ -13,6 +14,33 @@ const baseRequestConfig = {
   },
   withCredentials: true,
 };
+
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  ...baseRequestConfig,
+});
+
+apiClient.interceptors.request.use(async (config) => {
+  if (config?.headers?.Authorization || config?.headers?.authorization) {
+    return config;
+  }
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    return config;
+  }
+
+  const nextConfig = {
+    ...config,
+  };
+
+  return {
+    ...nextConfig,
+    headers: {
+      ...(nextConfig.headers || {}),
+      Authorization: `Bearer ${accessToken}`,
+    },
+  };
+});
 
 // buildRequestConfig: Merge base axios config with call-specific overrides.
 const buildRequestConfig = (extraConfig = {}) => {
@@ -33,23 +61,50 @@ const encodeSegment = (value) =>
 
 // get: Thin axios GET wrapper with global base URL/config.
 const get = (path, config = {}) =>
-  axios.get(`${API_BASE_URL}${path}`, buildRequestConfig(config));
+  apiClient.get(path, buildRequestConfig(config));
 
 // post: Thin axios POST wrapper with global base URL/config.
 const post = (path, payload, config = {}) =>
-  axios.post(`${API_BASE_URL}${path}`, payload, buildRequestConfig(config));
+  apiClient.post(path, payload, buildRequestConfig(config));
 
 // patch: Thin axios PATCH wrapper with global base URL/config.
 const patch = (path, payload, config = {}) =>
-  axios.patch(`${API_BASE_URL}${path}`, payload, buildRequestConfig(config));
+  apiClient.patch(path, payload, buildRequestConfig(config));
 
 // put: Thin axios PUT wrapper with global base URL/config.
 const put = (path, payload, config = {}) =>
-  axios.put(`${API_BASE_URL}${path}`, payload, buildRequestConfig(config));
+  apiClient.put(path, payload, buildRequestConfig(config));
 
 // del: Thin axios DELETE wrapper with global base URL/config.
 const del = (path, config = {}) =>
-  axios.delete(`${API_BASE_URL}${path}`, buildRequestConfig(config));
+  apiClient.delete(path, buildRequestConfig(config));
+
+// fetchCurrentUserApi: Verify token with backend and load the local app profile.
+export const fetchCurrentUserApi = (config = {}) =>
+  get("/auth/me", config);
+
+// fetchOrganizationsApi: Load organizations and preset values for registration/profile flows.
+export const fetchOrganizationsApi = (config = {}) =>
+  get("/auth/organizations", config);
+
+// fetchUsersApi: Load the authenticated user directory from backend database records.
+export const fetchUsersApi = (config = {}) =>
+  get("/auth/users", config);
+
+// updateUserRoleApi: Update one user's role in the backend users table.
+export const updateUserRoleApi = (userId, payload, config = {}) =>
+  patch(`/auth/users/${encodeSegment(userId)}`, payload, config);
+
+// deleteUserApi: Delete one user from the backend users table.
+export const deleteUserApi = (userId, config = {}) =>
+  del(`/auth/users/${encodeSegment(userId)}`, config);
+
+// uploadProfilePhotoApi: Upload a local profile image file to backend static storage.
+export const uploadProfilePhotoApi = (file, config = {}) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return post("/upload/", formData, config);
+};
 
 // fetchTrainingConfigDefaultsApi: Get backend default training configuration presets.
 export const fetchTrainingConfigDefaultsApi = (config = {}) =>
@@ -144,6 +199,10 @@ export const clearTrainingJobsApi = (completedOnly = false, config = {}) =>
 export const deleteModelApi = (modelId) =>
   del(`/models/${encodeURIComponent(String(modelId || "").trim())}/`);
 
+// updateModelApi: Patch one trained model's editable metadata.
+export const updateModelApi = (modelId, payload, config = {}) =>
+  patch(`/models/${encodeURIComponent(String(modelId || "").trim())}/`, payload, config);
+
 // fetchModelByIdApi: Fetch one model detail payload.
 export const fetchModelByIdApi = (modelId, fetchFull = true, config = {}) =>
   get(
@@ -174,21 +233,43 @@ export const fetchChatModelsApi = (config = {}) =>
     ...config,
   });
 
-// fetchChatBootstrapApi: Fetch datasets + model families/versions in one payload.
-export const fetchChatBootstrapApi = (config = {}) =>
-  get("/chatbot/bootstrap", config);
+// fetchChatOptionsApi: Fetch datasets + model families/versions in one payload.
+export const fetchChatOptionsApi = (config = {}) =>
+  get("/chatbot/options", config);
 
 // sendChatRequestApi: Submit chat prompt and receive model response.
 export const sendChatRequestApi = (payload, config = {}) =>
   post("/chatbot/handle-chat-request/", payload, config);
 
 // fetchChatHistoryListApi: Fetch all chat history conversation summaries.
-export const fetchChatHistoryListApi = () =>
-  get("/chatbot/history/");
+export const fetchChatHistoryListApi = (config = {}) =>
+  get("/chatbot/history/", {
+    ...config,
+    headers: {
+      ...(config.headers || {}),
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+    params: {
+      ...(config.params || {}),
+      _ts: Date.now(),
+    },
+  });
 
 // fetchChatHistoryDetailApi: Fetch one conversation full message history.
 export const fetchChatHistoryDetailApi = (historyId, config = {}) =>
-  get(`/chatbot/history/${encodeURIComponent(String(historyId || "").trim())}/`, config);
+  get(`/chatbot/history/${encodeURIComponent(String(historyId || "").trim())}/`, {
+    ...config,
+    headers: {
+      ...(config.headers || {}),
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+    params: {
+      ...(config.params || {}),
+      _ts: Date.now(),
+    },
+  });
 
 // deleteChatHistoryByIdApi: Delete one conversation history by id.
 export const deleteChatHistoryByIdApi = (historyId) =>

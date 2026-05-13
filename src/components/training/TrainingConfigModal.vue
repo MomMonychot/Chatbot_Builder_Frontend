@@ -1,45 +1,47 @@
 <!-- File: src/components/training/TrainingConfigModal.vue | Purpose: TrainingConfigModal reusable UI component. -->
 <template>
-  <div v-if="visible" class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-content">
-      <div class="modal-header">
-        <div class="modal-header-title-row">
-          <h2>Start New Training</h2>
+  <div
+    v-if="visible"
+    :class="asPage ? 'training-config-page' : 'modal-overlay'"
+    @click.self="handleContainerClick"
+  >
+    <div class="modal-content" :class="{ 'modal-content-page': asPage }">
+      <div v-if="!asPage" class="modal-header">
+        <div class="modal-header-title-row flex items-center gap-2">
+          <h2>{{ t("training.startNewTraining") }}</h2>
           <span
             ref="trainingStartInfoRef"
-            class="training-start-info-anchor dataset-search-help-wrap"
+            class="relative inline-flex shrink-0 items-center"
             @click.stop
           >
             <button
               type="button"
-              class="dataset-search-help-btn"
-              aria-label="Toggle start training help"
+              class="relative z-[5] inline-flex h-5 w-5 min-w-5 items-center justify-center self-center rounded-full border-0 bg-transparent p-0 text-green-700 transition-colors duration-150 hover:text-green-800 focus-visible:text-green-800 focus-visible:outline-none"
+              :aria-label="t('training.toggleStartTrainingHelp')"
               :aria-expanded="showTrainingStartHint ? 'true' : 'false'"
               @click.stop="toggleTrainingStartHint"
             >
-              <AppIcon name="info" />
+              <AppIcon name="info" size="sm" />
             </button>
             <div
               v-if="showTrainingStartHint"
-              class="search-help-popover search-help-popover--training-start"
+              class="absolute right-0 top-[calc(100%+8px)] z-[290] w-[min(320px,calc(100vw-40px))] rounded-[10px] border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
             >
-              <p class="search-help-title">Start training</p>
-              <ul>
-                <li>Select model type and dataset.</li>
-                <li>Set model display name for easier tracking.</li>
-                <li>Use Advanced Settings only when you need custom parameters.</li>
+              <p class="mb-2 text-[0.9rem] font-bold text-slate-900">{{ t("training.startTrainingHelp") }}</p>
+              <ul class="m-0 grid gap-[5px] pl-[18px]">
+                <li v-for="line in startTrainingHelpLines" :key="line">{{ line }}</li>
               </ul>
             </div>
           </span>
         </div>
       </div>
       <div class="modal-body">
-        <div class="form-group">
-          <label>Model Display Name</label>
-          <input :value="modelName" class="form-input" placeholder="Set a name for your model" @input="onModelNameInput" />
+        <div v-if="showSelectionTab" class="form-group">
+          <label>{{ t("training.modelDisplayName") }}</label>
+          <input :value="modelName" class="form-input" :placeholder="t('training.modelDisplayNamePlaceholder')" @input="onModelNameInput" />
         </div>
-        <div class="form-group">
-          <label>Select Model</label>
+        <div v-if="showSelectionTab" class="form-group">
+          <label>{{ t("training.selectModel") }}</label>
           <div
             ref="trainingModelDropdownRef"
             class="training-modal-main-dropdown"
@@ -52,34 +54,42 @@
               :class="{ open: isTrainingModelMenuOpen }"
               aria-haspopup="listbox"
               :aria-expanded="isTrainingModelMenuOpen ? 'true' : 'false'"
-              aria-label="Select model"
+              :aria-label="t('training.selectModelAria')"
               @click.stop="toggleTrainingModelMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingModelLabel }}</span>
-              <i class="mdi mdi-chevron-down" aria-hidden="true" />
+              <AppIcon name="chevron-down" />
             </button>
             <div v-if="isTrainingModelMenuOpen" class="training-modal-main-menu" role="listbox">
               <button
                 v-for="option in trainingModelOptions"
                 :key="`training-model-option-${option.value}`"
                 type="button"
-                class="training-modal-main-option"
+                class="training-modal-main-option training-modal-model-option"
                 :class="{ active: String(option.value) === String(selectedTrainingModel) }"
                 :aria-selected="String(String(option.value) === String(selectedTrainingModel))"
                 @click.stop="selectTrainingModel(option.value)"
               >
-                <span class="training-modal-main-option-label">{{ option.label }}</span>
-                <i
-                  class="mdi mdi-check training-modal-main-option-check"
+                <span class="training-modal-main-option-copy">
+                  <span class="training-modal-main-option-label">{{ option.label }}</span>
+                  <span
+                    v-if="String(option.description || '').trim()"
+                    class="training-modal-main-option-description"
+                  >
+                    ({{ option.description }})
+                  </span>
+                </span>
+                <AppIcon
+                  name="check"
+                  class="training-modal-main-option-check"
                   :class="{ visible: String(option.value) === String(selectedTrainingModel) }"
-                  aria-hidden="true"
                 />
               </button>
             </div>
           </div>
         </div>
-        <div class="form-group">
-          <label>Select Dataset</label>
+        <div v-if="showSelectionTab" class="form-group">
+          <label>{{ t("training.selectDataset") }}</label>
           <div
             ref="trainingDatasetDropdownRef"
             class="training-modal-main-dropdown"
@@ -92,11 +102,11 @@
               :class="{ open: isTrainingDatasetMenuOpen }"
               aria-haspopup="listbox"
               :aria-expanded="isTrainingDatasetMenuOpen ? 'true' : 'false'"
-              aria-label="Select dataset"
+              :aria-label="t('training.selectDatasetAria')"
               @click.stop="toggleTrainingDatasetMenu"
             >
               <span class="training-modal-main-trigger-text">{{ selectedTrainingDatasetLabel }}</span>
-              <i class="mdi mdi-chevron-down" aria-hidden="true" />
+              <AppIcon name="chevron-down" />
             </button>
             <div v-if="isTrainingDatasetMenuOpen" class="training-modal-main-menu" role="listbox">
               <button
@@ -106,11 +116,11 @@
                 :aria-selected="String(String(selectedDataset || '') === '')"
                 @click.stop="selectTrainingDataset('')"
               >
-                <span class="training-modal-main-option-label">-- Please select a dataset --</span>
-                <i
-                  class="mdi mdi-check training-modal-main-option-check"
+                <span class="training-modal-main-option-label">{{ t("training.selectDatasetPlaceholder") }}</span>
+                <AppIcon
+                  name="check"
+                  class="training-modal-main-option-check"
                   :class="{ visible: String(selectedDataset || '') === '' }"
-                  aria-hidden="true"
                 />
               </button>
               <button
@@ -122,59 +132,62 @@
                 :aria-selected="String(String(d.id) === String(selectedDataset))"
                 @click.stop="selectTrainingDataset(d.id)"
               >
-                <span class="training-modal-main-option-label">{{ d.name }}</span>
-                <i
-                  class="mdi mdi-check training-modal-main-option-check"
+                <span class="training-modal-main-option-copy training-modal-dataset-option-copy">
+                  <span class="training-modal-main-option-label">{{ d.name }}</span>
+                  <span class="training-modal-main-option-description">
+                    {{ getTrainingDatasetScopeLabel(d) }}
+                  </span>
+                </span>
+                <AppIcon
+                  name="check"
+                  class="training-modal-main-option-check"
                   :class="{ visible: String(d.id) === String(selectedDataset) }"
-                  aria-hidden="true"
                 />
               </button>
             </div>
           </div>
         </div>
-        <div class="form-group">
-          <label>Description</label>
-          <input v-model.trim="trainingConfig.description" class="form-input" placeholder="Describe this training setup" />
+        <div v-if="showSelectionTab" class="form-group">
+          <label>{{ t("training.description") }}</label>
+          <input v-model.trim="trainingConfig.description" class="form-input" :placeholder="t('training.descriptionPlaceholder')" />
         </div>
 
-        <div class="advanced-config-toggle-wrap">
-          <button type="button" class="advanced-config-toggle" :class="{ open: showAdvancedTrainingConfig }" @click="toggleAdvanced">
-            <span class="advanced-config-toggle-main">
-              <i class="mdi mdi-tune-variant advanced-config-leading" aria-hidden="true" />
-              <span class="advanced-config-toggle-label">{{ showAdvancedTrainingConfig ? "Hide Advanced Settings" : "Advanced Settings" }}</span>
-            </span>
-            <span class="advanced-config-toggle-state" :class="{ active: showAdvancedTrainingConfig }">{{ showAdvancedTrainingConfig ? "On" : "Default" }}</span>
-            <i class="mdi mdi-chevron-down advanced-config-chevron" aria-hidden="true" />
-          </button>
-        </div>
-
-        <section v-if="showAdvancedTrainingConfig" class="hyperparameter-panel" aria-label="Hyperparameter configuration">
-          <h3 class="hyperparameter-title training-config-title-row">
-            <span class="training-config-title-text">Training Configuration</span>
-            <span ref="trainingConfigInfoRef" class="training-config-info-anchor dataset-search-help-wrap" @click.stop>
-              <button
-                type="button"
-                class="dataset-search-help-btn"
-                aria-label="Toggle training configuration info"
-                :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
-                @click.stop="toggleTrainingConfigHint"
-              >
-                <AppIcon name="info" />
-              </button>
-              <div
-                v-if="showTrainingConfigHint"
-                class="search-help-popover search-help-popover--training"
-              >
-                <p class="search-help-title">{{ trainingConfigHelp.title }}</p>
-                <ul>
-                  <li v-for="line in trainingConfigHelp.lines" :key="line">
-                    {{ line }}
-                  </li>
-                </ul>
-              </div>
-            </span>
-          </h3>
-          <div style="border-top: 2px dashed #d7dde5; margin: 10px 0 16px;"></div>
+        <section
+          v-if="showHyperparameterPage"
+          class="hyperparameter-panel"
+          :class="{ 'hyperparameter-page-panel': asPage && showAdvancedTab }"
+          aria-label="Hyperparameter configuration"
+        >
+          <template v-if="!asPage">
+            <h3 class="hyperparameter-title training-config-title-row inline-flex items-center gap-2">
+              <span class="training-config-title-text">
+                {{ showAdvancedTab ? t("training.advancedSettings") : t("training.trainingConfiguration") }}
+              </span>
+              <span ref="trainingConfigInfoRef" class="relative ml-0 inline-flex shrink-0 items-center" @click.stop>
+                <button
+                  type="button"
+                  class="relative z-[5] inline-flex h-5 w-5 min-w-5 items-center justify-center self-center rounded-full border-0 bg-transparent p-0 text-green-700 transition-colors duration-150 hover:text-green-800 focus-visible:text-green-800 focus-visible:outline-none"
+                  aria-label="Toggle training configuration info"
+                  :aria-expanded="showTrainingConfigHint ? 'true' : 'false'"
+                  @click.stop="toggleTrainingConfigHint"
+                >
+                  <AppIcon name="info" size="sm" />
+                </button>
+                <div
+                  v-if="showTrainingConfigHint"
+                  class="absolute left-0 top-[calc(100%+8px)] z-[290] w-[min(320px,calc(100vw-40px))] rounded-[10px] border border-[#d1d5db] bg-white px-3 py-2.5 shadow-[0_14px_28px_rgba(15,23,42,0.16)]"
+                >
+                  <p class="mb-2 text-[0.9rem] font-bold text-slate-900">{{ trainingConfigHelp.title }}</p>
+                  <ul class="m-0 grid gap-[5px] pl-[18px]">
+                    <li v-for="line in trainingConfigHelp.lines" :key="line" class="text-left text-[0.82rem] leading-[1.3] text-slate-700">
+                      {{ line }}
+                    </li>
+                  </ul>
+                </div>
+              </span>
+            </h3>
+            <div style="border-top: 2px dashed #d7dde5; margin: 10px 0 16px;"></div>
+          </template>
 
           <div v-if="selectedTrainingModel === 'sgdclassifier'" class="hyperparameter-grid">
             <p v-if="sgdModelConfigEntries.length > 0" class="config-section-title">Model Config</p>
@@ -324,7 +337,7 @@
               <label>Optimizer</label>
               <AppDropdownSelect
                 v-model="trainingConfig.training_config.optimizer"
-                :options="xlmrOptimizerOptions"
+                :options="bilstmOptimizerOptions"
                 aria-label="Optimizer"
               />
             </div>
@@ -346,6 +359,49 @@
             </div>
           </div>
 
+          <div v-if="isSklearnModelSelected" class="hyperparameter-grid">
+            <p class="config-section-title">Imbalance Strategy</p>
+            <div class="form-group compact">
+              <label>Strategy</label>
+              <AppDropdownSelect
+                :model-value="selectedImbalanceStrategy"
+                :options="imbalanceStrategyOptions"
+                aria-label="Imbalance Strategy"
+                @update:model-value="handleImbalanceStrategyChange"
+              />
+            </div>
+
+            <div v-if="selectedImbalanceStrategy === 'oversampler'" class="form-group compact">
+              <label>Oversampler</label>
+              <AppDropdownSelect
+                :model-value="selectedOversamplerAlgorithm"
+                :options="oversamplerAlgorithmOptions"
+                aria-label="Oversampler algorithm"
+                @update:model-value="handleOversamplerAlgorithmChange"
+              />
+            </div>
+
+            <div v-if="selectedImbalanceStrategy === 'undersampler'" class="form-group compact">
+              <label>Undersampler</label>
+              <AppDropdownSelect
+                :model-value="selectedUndersamplerAlgorithm"
+                :options="undersamplerAlgorithmOptions"
+                aria-label="Undersampler algorithm"
+                @update:model-value="handleUndersamplerAlgorithmChange"
+              />
+            </div>
+
+            <div v-if="selectedImbalanceStrategy === 'hybridsampler'" class="form-group compact">
+              <label>Hybridsampler</label>
+              <AppDropdownSelect
+                :model-value="selectedHybridsamplerAlgorithm"
+                :options="hybridsamplerAlgorithmOptions"
+                aria-label="Hybrid sampler algorithm"
+                @update:model-value="handleHybridsamplerAlgorithmChange"
+              />
+            </div>
+          </div>
+
           <div class="form-group compact config-version-group">
             <label>Version</label>
             <input v-model.trim="trainingConfig.version" class="form-input" type="text" />
@@ -353,9 +409,16 @@
         </section>
       </div>
       <div class="modal-footer">
-        <button class="secondary-action-button" :disabled="isStarting" @click="$emit('close')">Cancel</button>
+        <button
+          v-if="!asPage"
+          class="secondary-action-button"
+          :disabled="isStarting"
+          @click="$emit('close')"
+        >
+          {{ t("common.cancel") }}
+        </button>
         <button class="primary-action-button" :disabled="isStarting" @click="$emit('start')">
-          {{ isStarting ? "Starting..." : "Start Training" }}
+          {{ isStarting ? t("training.starting") : t("training.startTraining") }}
         </button>
       </div>
     </div>
@@ -369,9 +432,11 @@
  * Created for: Extract training form UI from page-level logic.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../ui/AppIcon.vue";
 import AppDropdownSelect from "../ui/AppDropdownSelect.vue";
 
+const { t, tm } = useI18n();
 const showTrainingConfigHint = ref(false);
 const showTrainingStartHint = ref(false);
 const trainingConfigInfoRef = ref(null);
@@ -390,8 +455,10 @@ const props = defineProps({
   trainingConfig: { type: Object, required: true },
   trainingModelOptions: { type: Array, default: () => [] },
   showAdvancedTrainingConfig: { type: Boolean, default: false },
+  pageTab: { type: String, default: "selection" },
   isConfigDefaultsLoading: { type: Boolean, default: false },
   isStarting: { type: Boolean, default: false },
+  asPage: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -405,6 +472,65 @@ const emit = defineEmits([
   'update:showAdvancedTrainingConfig',
 ]);
 
+const getArrayMessage = (key) => {
+  const value = tm(key);
+  return Array.isArray(value) ? value.map((line) => String(line)) : [];
+};
+
+const startTrainingHelpLines = computed(() =>
+  getArrayMessage("training.startTrainingHelpLines"),
+);
+
+const TECHNICAL_CONFIG_HELP = {
+  sgdclassifier: {
+    title: "Training controls (SGDClassifier)",
+    lines: [
+      "Fields are loaded from backend defaults for SGDClassifier.",
+      "Model Config and Training Config sections map directly to backend payload sections.",
+      "Edit only the parameters you want to override from backend defaults.",
+    ],
+  },
+  svm: {
+    title: "Training controls (SVM)",
+    lines: [
+      "Max Iter: maximum optimizer iterations. Increase if model does not converge.",
+    ],
+  },
+  mnb: {
+    title: "Training controls (MNB)",
+    lines: [
+      "No extra training hyperparameters are required for MNB in this form.",
+    ],
+  },
+  dnn: {
+    title: "Training controls (MLP)",
+    lines: [
+      "Learning Rate: update step size; smaller is more stable, larger trains faster.",
+      "Batch Size: samples per update; larger uses more memory.",
+      "Epochs: full passes over training data.",
+      "Early Stopping + Patience: stop when validation stops improving.",
+      "Gradient Clipping: prevents unstable gradient spikes.",
+    ],
+  },
+  bilstm: {
+    title: "Training controls (BiLSTM)",
+    lines: [
+      "Learning Rate: keep small for stable sequence-model training.",
+      "Batch Size: larger is faster but needs more memory.",
+      "Epochs: full passes over training data.",
+      "Weight Decay: regularization to reduce overfitting.",
+      "Warmup Ratio + Scheduler: stabilize optimization at early steps.",
+      "Early Stopping Patience: stop when validation no longer improves.",
+      "Gradient Clipping: improves training stability.",
+    ],
+  },
+};
+
+const handleContainerClick = () => {
+  if (props.asPage) return;
+  emit("close");
+};
+
 const booleanSelectOptions = [
   { value: true, label: "True" },
   { value: false, label: "False" },
@@ -415,7 +541,7 @@ const dnnOptimizerOptions = [
   { value: "adamw", label: "adamw" },
 ];
 
-const xlmrOptimizerOptions = [
+const bilstmOptimizerOptions = [
   { value: "adamw", label: "adamw" },
   { value: "adam", label: "adam" },
 ];
@@ -423,6 +549,35 @@ const xlmrOptimizerOptions = [
 const schedulerOptions = [
   { value: "linear", label: "linear" },
   { value: "cosine", label: "cosine" },
+];
+
+const sklearnModelFamilies = new Set(["sgdclassifier", "svm", "mnb"]);
+
+const imbalanceStrategyOptions = [
+  { value: "none", label: "none" },
+  { value: "oversampler", label: "oversampler" },
+  { value: "undersampler", label: "undersampler" },
+  { value: "hybridsampler", label: "hybridsampler" },
+];
+
+const oversamplerAlgorithmOptions = [
+  { value: "smote", label: "smote" },
+  { value: "adasyn", label: "adasyn" },
+  { value: "borderlinesmote", label: "borderlinesmote" },
+  { value: "svmsmote", label: "svmsmote" },
+  { value: "kmeanssmote", label: "kmeanssmote" },
+];
+
+const undersamplerAlgorithmOptions = [
+  { value: "randomundersampler", label: "randomundersampler" },
+  { value: "nearmiss", label: "nearmiss" },
+  { value: "tomeklinks", label: "tomeklinks" },
+  { value: "editednearestneighbours", label: "editednearestneighbours" },
+];
+
+const hybridsamplerAlgorithmOptions = [
+  { value: "smotetomek", label: "smotetomek" },
+  { value: "smoteenn", label: "smoteenn" },
 ];
 
 const onModelNameInput = (event) => {
@@ -436,19 +591,59 @@ const selectedTrainingModelLabel = computed(() => {
   const matched = props.trainingModelOptions.find(
     (option) => String(option?.value ?? "") === selectedValue
   );
-  return String(matched?.label ?? "Select model").trim() || "Select model";
+  return String(matched?.label ?? t("training.selectModel")).trim() || t("training.selectModel");
 });
 
 const selectedTrainingDatasetLabel = computed(() => {
   const selectedValue = String(props.selectedDataset ?? "").trim();
   if (!selectedValue) {
-    return "-- Please select a dataset --";
+    return t("training.selectDatasetPlaceholder");
   }
   const matched = props.datasets.find(
     (dataset) => String(dataset?.id ?? "") === selectedValue
   );
-  return String(matched?.name ?? "-- Please select a dataset --").trim() || "-- Please select a dataset --";
+  return formatTrainingDatasetLabel(matched);
 });
+
+const normalizeTrainingDatasetVisibility = (value) =>
+  String(value || "").trim().toLowerCase() === "global"
+    ? "global"
+    : "organization";
+
+const getTrainingDatasetVisibility = (dataset) =>
+  normalizeTrainingDatasetVisibility(
+    dataset?.visibility ?? (Number(dataset?.org_id) === 0 ? "global" : "organization")
+  );
+
+const getTrainingDatasetOrganizationName = (dataset) => {
+  const explicitName = String(dataset?.organization_name || "").trim();
+  if (explicitName) {
+    return explicitName;
+  }
+
+  if (getTrainingDatasetVisibility(dataset) === "global") {
+    return t("common.global");
+  }
+
+  const orgId = Number(dataset?.org_id ?? 0);
+  return orgId > 0
+    ? t("common.organizationWithId", { id: orgId })
+    : t("userAccessPage.table.organization");
+};
+
+const getTrainingDatasetScopeLabel = (dataset) =>
+  getTrainingDatasetVisibility(dataset) === "global"
+    ? t("common.global")
+    : getTrainingDatasetOrganizationName(dataset);
+
+const formatTrainingDatasetLabel = (dataset) => {
+  const name = String(dataset?.name || "").trim();
+  if (!name) {
+    return t("training.selectDatasetPlaceholder");
+  }
+
+  return `${name} - ${getTrainingDatasetScopeLabel(dataset)}`;
+};
 
 const closePrimaryDropdownMenus = () => {
   isTrainingModelMenuOpen.value = false;
@@ -492,9 +687,17 @@ const selectTrainingDataset = (value) => {
   isTrainingDatasetMenuOpen.value = false;
 };
 
-const toggleAdvanced = () => {
-  emit('update:showAdvancedTrainingConfig', !Boolean(props.showAdvancedTrainingConfig));
-};
+const showSelectionTab = computed(() =>
+  props.asPage ? props.pageTab === "selection" : true,
+);
+
+const showAdvancedTab = computed(() =>
+  props.asPage ? props.pageTab === "advanced" : false,
+);
+
+const showHyperparameterPage = computed(() =>
+  props.asPage ? showAdvancedTab.value : Boolean(props.showAdvancedTrainingConfig),
+);
 
 const toggleTrainingConfigHint = () => {
   showTrainingConfigHint.value = !showTrainingConfigHint.value;
@@ -549,6 +752,12 @@ const ensureSection = (sectionName) => {
   return props.trainingConfig[sectionName];
 };
 
+const isSklearnModelSelected = computed(() =>
+  sklearnModelFamilies.has(
+    String(props.selectedTrainingModel || "").trim().toLowerCase(),
+  ),
+);
+
 const readConfigField = (sectionName, key) => {
   const section = props.trainingConfig?.[sectionName];
   if (!isConfigObject(section)) return "";
@@ -580,63 +789,107 @@ const writeBooleanField = (sectionName, key, rawValue) => {
   section[key] = String(rawValue).trim().toLowerCase() === "true";
 };
 
+const normalizeImbalanceStrategy = (rawValue) => {
+  const normalized = String(rawValue || "").trim().toLowerCase();
+  if (normalized === "hybrid") {
+    return "hybridsampler";
+  }
+  if (imbalanceStrategyOptions.some((option) => option.value === normalized)) {
+    return normalized;
+  }
+  return "none";
+};
+
+const selectedImbalanceStrategy = computed(() =>
+  normalizeImbalanceStrategy(readConfigField("data_config", "imbalance_strategy")),
+);
+
+const selectedOversamplerAlgorithm = computed(() => {
+  const rawValue = String(readConfigField("data_config", "oversampler") || "")
+    .trim()
+    .toLowerCase();
+  if (oversamplerAlgorithmOptions.some((option) => option.value === rawValue)) {
+    return rawValue;
+  }
+  return oversamplerAlgorithmOptions[0].value;
+});
+
+const selectedUndersamplerAlgorithm = computed(() => {
+  const rawValue = String(readConfigField("data_config", "undersampler") || "")
+    .trim()
+    .toLowerCase();
+  if (
+    undersamplerAlgorithmOptions.some((option) => option.value === rawValue)
+  ) {
+    return rawValue;
+  }
+  return undersamplerAlgorithmOptions[0].value;
+});
+
+const selectedHybridsamplerAlgorithm = computed(() => {
+  const rawValue = String(readConfigField("data_config", "hybridsampler") || "")
+    .trim()
+    .toLowerCase();
+  if (
+    hybridsamplerAlgorithmOptions.some((option) => option.value === rawValue)
+  ) {
+    return rawValue;
+  }
+  return hybridsamplerAlgorithmOptions[0].value;
+});
+
+const handleImbalanceStrategyChange = (rawValue) => {
+  const strategy = normalizeImbalanceStrategy(rawValue);
+  const section = ensureSection("data_config");
+  section.imbalance_strategy = strategy;
+
+  if (strategy === "oversampler") {
+    section.oversampler = selectedOversamplerAlgorithm.value;
+    delete section.undersampler;
+    delete section.hybridsampler;
+    return;
+  }
+
+  if (strategy === "undersampler") {
+    section.undersampler = selectedUndersamplerAlgorithm.value;
+    delete section.oversampler;
+    delete section.hybridsampler;
+    return;
+  }
+
+  if (strategy === "hybridsampler") {
+    section.hybridsampler = selectedHybridsamplerAlgorithm.value;
+    delete section.oversampler;
+    delete section.undersampler;
+    return;
+  }
+
+  delete section.oversampler;
+  delete section.undersampler;
+  delete section.hybridsampler;
+};
+
+const handleOversamplerAlgorithmChange = (rawValue) => {
+  const section = ensureSection("data_config");
+  section.oversampler = String(rawValue || "").trim().toLowerCase();
+  section.imbalance_strategy = "oversampler";
+};
+
+const handleUndersamplerAlgorithmChange = (rawValue) => {
+  const section = ensureSection("data_config");
+  section.undersampler = String(rawValue || "").trim().toLowerCase();
+  section.imbalance_strategy = "undersampler";
+};
+
+const handleHybridsamplerAlgorithmChange = (rawValue) => {
+  const section = ensureSection("data_config");
+  section.hybridsampler = String(rawValue || "").trim().toLowerCase();
+  section.imbalance_strategy = "hybridsampler";
+};
+
 const trainingConfigHelp = computed(() => {
   const modelType = String(props.selectedTrainingModel || "").trim().toLowerCase();
-
-  if (modelType === "sgdclassifier") {
-    return {
-      title: "Training controls (SGDClassifier)",
-      lines: [
-        "Fields are loaded from backend defaults for SGDClassifier.",
-        "Model Config and Training Config sections map directly to backend payload sections.",
-        "Edit only the parameters you want to override from backend defaults.",
-      ],
-    };
-  }
-
-  if (modelType === "svm") {
-    return {
-      title: "Training controls (SVM)",
-      lines: [
-        "Max Iter: maximum optimizer iterations. Increase if model does not converge.",
-      ],
-    };
-  }
-
-  if (modelType === "mnb") {
-    return {
-      title: "Training controls (MNB)",
-      lines: [
-        "No extra training hyperparameters are required for MNB in this form.",
-      ],
-    };
-  }
-
-  if (modelType === "dnn") {
-    return {
-      title: "Training controls (DNN)",
-      lines: [
-        "Learning Rate: update step size; smaller is more stable, larger trains faster.",
-        "Batch Size: samples per update; larger uses more memory.",
-        "Epochs: full passes over training data.",
-        "Early Stopping + Patience: stop when validation stops improving.",
-        "Gradient Clipping: prevents unstable gradient spikes.",
-      ],
-    };
-  }
-
-  return {
-    title: "Training controls (XLM-R)",
-    lines: [
-      "Learning Rate: keep small for transformer fine-tuning.",
-      "Batch Size: larger is faster but needs more memory.",
-      "Epochs: full passes over training data.",
-      "Weight Decay: regularization to reduce overfitting.",
-      "Warmup Ratio + Scheduler: stabilize optimization at early steps.",
-      "Early Stopping Patience: stop when validation no longer improves.",
-      "Gradient Clipping: improves training stability.",
-    ],
-  };
+  return TECHNICAL_CONFIG_HELP[modelType] || TECHNICAL_CONFIG_HELP.bilstm;
 });
 
 const handleDocumentClick = (event) => {
@@ -701,105 +954,3 @@ onBeforeUnmount(() => {
   document.removeEventListener("click", handleDocumentClick);
 });
 </script>
-
-<style scoped>
-.modal-header-title-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.training-start-info-anchor {
-  display: inline-flex;
-  align-items: center;
-}
-
-.training-config-info-anchor {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0;
-}
-
-.training-config-title-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 8px;
-}
-
-.training-config-title-text {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1.2;
-}
-
-.dataset-search-help-btn {
-  width: auto;
-  min-width: 0;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #64748b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: color 0.15s ease;
-  margin-right: 0;
-  position: relative;
-  z-index: 5;
-  padding: 0;
-}
-
-.dataset-search-help-wrap {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.dataset-search-help-btn:hover,
-.dataset-search-help-btn:focus-visible {
-  background: transparent;
-  color: #166534;
-  outline: none;
-}
-
-.dataset-search-help-wrap .search-help-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 290;
-  width: min(320px, calc(100vw - 40px));
-  background: #ffffff;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
-  padding: 10px 12px;
-}
-
-.dataset-search-help-wrap .search-help-title {
-  margin: 0 0 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.dataset-search-help-wrap .search-help-popover ul {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 5px;
-}
-
-.dataset-search-help-wrap .search-help-popover li {
-  font-size: 0.82rem;
-  line-height: 1.3;
-  color: #334155;
-  text-align: left;
-}
-
-.search-help-popover--training-start {
-  left: auto;
-  right: 0;
-}
-</style>

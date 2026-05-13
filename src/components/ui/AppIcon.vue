@@ -1,15 +1,76 @@
 <!-- File: src/components/ui/AppIcon.vue | Purpose: AppIcon reusable UI component. -->
 <template>
-  <i class="mdi app-icon" :class="[resolvedIconClass, sizeClass]" :aria-hidden="decorative ? 'true' : undefined" />
+  <component
+    :is="resolvedIconComponent"
+    class="app-icon inline-flex shrink-0 items-center justify-center align-middle leading-none"
+    :class="sizeClass"
+    size="1em"
+    :stroke-width="resolvedStrokeWidth"
+    :absolute-stroke-width="true"
+    :aria-hidden="decorative ? 'true' : undefined"
+  />
 </template>
 
 <script setup>
 /**
- * Purpose: Map semantic icon names to MDI classes with consistent sizing.
+ * Purpose: Map app icon names to Lucide components with consistent sizing.
  * Used by: Sidebar, model cards, dataset actions, history/actions across pages.
  * Created for: Unify icon rendering and remove repeated raw icon markup.
  */
 import { computed } from "vue";
+import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+  AlertTriangle,
+  ArrowDownWideNarrow,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpWideNarrow,
+  Bold,
+  Bot,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  CircleChevronLeft,
+  CircleChevronRight,
+  CircleAlert,
+  CircleCheck,
+  CircleHelp,
+  CirclePause,
+  CircleUserRound,
+  Copy,
+  Database,
+  Download,
+  Ellipsis,
+  Eraser,
+  FileArchive,
+  History,
+  Import,
+  Info,
+  Italic,
+  Link,
+  List,
+  ListOrdered,
+  MapPin,
+  MessageSquare,
+  PanelRightClose,
+  PanelRightOpen,
+  Pencil,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  SquarePen,
+  Strikethrough,
+  Trash2,
+  Underline,
+  Upload,
+  Users,
+  X,
+} from "lucide-vue-next";
 
 // props: Component props definition.
 const props = defineProps({
@@ -27,60 +88,105 @@ const props = defineProps({
   },
 });
 
-// ICON_CLASS_MAP: Constant options/config data for this component.
-const ICON_CLASS_MAP = {
-  back: "mdi-chevron-left",
-  "chevron-left": "mdi-chevron-left",
-  chevronDown: "mdi-chevron-down",
-  "chevron-down": "mdi-chevron-down",
-  edit: "mdi-pencil-outline",
-  delete: "mdi-delete-outline",
-  duplicate: "mdi-content-copy",
-  export: "mdi-export-variant",
-  import: "mdi-import",
-  chat: "mdi-message-outline",
-  history: "mdi-history",
-  data: "mdi-database-outline",
-  training: "mdi-tune-variant",
-  search: "mdi-magnify",
-  info: "mdi-information-outline",
-  "sort-filter": "mdi-tune-variant",
-  settings: "mdi-cog-outline",
-  profile: "mdi-account-circle",
+// ICON_COMPONENT_MAP: Constant options/config data for this component.
+const ICON_COMPONENT_MAP = {
+  back: ChevronLeft,
+  check: Check,
+  close: X,
+  "alert-triangle": AlertTriangle,
+  "circle-alert": CircleAlert,
+  "circle-check": CircleCheck,
+  "circle-help": CircleHelp,
+  "arrow-right": ArrowRight,
+  "arrow-up": ArrowUp,
+  "circle-chevron-left": CircleChevronLeft,
+  "circle-chevron-right": CircleChevronRight,
+  "chevron-left": ChevronLeft,
+  "chevron-right": ChevronRight,
+  chevronDown: ChevronDown,
+  "chevron-down": ChevronDown,
+  chevronUp: ChevronUp,
+  "chevron-up": ChevronUp,
+  ellipsis: Ellipsis,
+  edit: Pencil,
+  delete: Trash2,
+  duplicate: Copy,
+  export: Upload,
+  import: Download,
+  "file-archive": FileArchive,
+  chat: MessageSquare,
+  history: History,
+  data: Database,
+  training: SlidersHorizontal,
+  users: Users,
+  bot: Bot,
+  search: Search,
+  info: Info,
+  "map-pin": MapPin,
+  menu: PanelRightOpen,
+  "menu-open": PanelRightClose,
+  "menu-close": PanelRightOpen,
+  pause: CirclePause,
+  "sort-ascending": ArrowUpWideNarrow,
+  "sort-descending": ArrowDownWideNarrow,
+  "sort-filter": SlidersHorizontal,
+  "square-edit": SquarePen,
+  settings: Settings,
+  profile: CircleUserRound,
+  bold: Bold,
+  italic: Italic,
+  underline: Underline,
+  strikethrough: Strikethrough,
+  list: List,
+  "list-ordered": ListOrdered,
+  "align-left": AlignLeft,
+  "align-center": AlignCenter,
+  "align-right": AlignRight,
+  "align-justify": AlignJustify,
+  link: Link,
+  eraser: Eraser,
 };
 
-// resolvedIconClass: Computed value derived from reactive state.
-const resolvedIconClass = computed(() => {
-  const normalizedName = String(props.name ?? "").trim();
-  return ICON_CLASS_MAP[normalizedName] || normalizedName || "mdi-help-circle-outline";
-});
+const resolveIconKey = (rawName) => {
+  const normalizedName = String(rawName ?? "").trim();
+  if (!normalizedName) {
+    return "circle-help";
+  }
+  return normalizedName;
+};
+
+const resolvedIconKey = computed(() => resolveIconKey(props.name));
+
+// resolvedIconComponent: Computed value derived from reactive state.
+const resolvedIconComponent = computed(
+  () => ICON_COMPONENT_MAP[resolvedIconKey.value] || CircleHelp,
+);
 
 // sizeClass: Computed value derived from reactive state.
 const sizeClass = computed(() => {
   const normalizedSize = String(props.size ?? "md").trim().toLowerCase();
-  if (normalizedSize === "sm") return "app-icon--sm";
-  if (normalizedSize === "lg") return "app-icon--lg";
-  return "app-icon--md";
+  if (normalizedSize === "sm") return "text-[0.95rem]";
+  if (normalizedSize === "xl") return "text-[1.85rem]";
+  if (normalizedSize === "lg") return "text-[1.35rem]";
+  return "text-[1.12rem]";
+});
+
+// resolvedStrokeWidth: Keep icon weight visually consistent with the existing UI.
+const resolvedStrokeWidth = computed(() => {
+  const iconKey = resolvedIconKey.value;
+  const normalizedSize = String(props.size ?? "md").trim().toLowerCase();
+  const isTrainingIcon = iconKey === "training" || iconKey === "sort-filter";
+
+  if (isTrainingIcon) {
+    if (normalizedSize === "sm") return 2.75;
+    if (normalizedSize === "xl") return 3.65;
+    if (normalizedSize === "lg") return 3.35;
+    return 3.15;
+  }
+
+  if (normalizedSize === "sm") return 2.4;
+  if (normalizedSize === "xl") return 3.2;
+  if (normalizedSize === "lg") return 2.6;
+  return 2.5;
 });
 </script>
-
-<style scoped>
-.app-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
-.app-icon--sm {
-  font-size: 0.95rem;
-}
-
-.app-icon--md {
-  font-size: 1.12rem;
-}
-
-.app-icon--lg {
-  font-size: 1.35rem;
-}
-</style>

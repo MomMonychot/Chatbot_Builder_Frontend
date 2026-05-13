@@ -3,80 +3,70 @@
   <AppShell>
     <main class="feature-stage">
       <div class="main-container">
+        <AppPageHeader
+          container-class="app-page-header app-page-header--title-centered dataform-page-header"
+          left-class="app-page-header-left dataform-top-actions-left dataform-page-header-left"
+          right-class="app-page-header-right dataform-top-actions-right dataform-page-header-right"
+          title-class="app-page-title app-page-title--centered dataform-page-title"
+          line-collapse-storage-key="appPageHeaderLineCollapsed"
+          :title="
+            isEditMode
+              ? t('dataFormPage.editTitle')
+              : t('dataFormPage.addTitle')
+          "
+          :show-info="false"
+          :info-aria-label="t('page.information')"
+          :info-title="t('dataFormPage.infoTitle')"
+          :info-lines="translateList('dataFormPage.infoLines')"
+          :show-back-button="true"
+          @back="cancelEdit"
+        >
+          <template #left>
+            <button
+              v-if="showPatternJumpButton"
+              type="button"
+              class="dataform-search-jump-btn"
+              :aria-label="t('dataFormPage.jumpToPatternSearch')"
+              @click="jumpToPatternSearch"
+            >
+              <AppIcon name="search" />
+            </button>
+          </template>
+
+          <template #right>
+            <button
+              class="dataform-header-action-button dataform-header-action-button--secondary"
+              @click="cancelEdit"
+              type="button"
+            >
+              {{ t("common.cancel") }}
+            </button>
+            <button
+              type="submit"
+              form="intent-form"
+              class="dataform-header-action-button dataform-header-action-button--primary"
+              :disabled="isSaving"
+            >
+              {{ t("common.save") }}
+            </button>
+          </template>
+        </AppPageHeader>
         <div ref="contentWrapperRef" class="content-wrapper">
           <div class="data-form-page">
-            <!-- Page Header -->
-            <div class="dataform-top-actions">
-              <div class="dataform-top-actions-left">
-                <button @click="cancelEdit()" class="back-btn">
-                  <AppIcon name="back" />
-                  Back
-                </button>
-                <button
-                  v-if="showPatternJumpButton"
-                  type="button"
-                  class="dataform-search-jump-btn"
-                  aria-label="Jump to pattern search"
-                  @click="jumpToPatternSearch"
-                >
-                  <AppIcon name="search" />
-                </button>
-              </div>
-              <h1 class="top-title dataform-inline-title page-title-with-info">
-                <span class="page-title-text">{{
-                  isEditMode ? "Edit Intent" : "Add New Intent"
-                }}</span>
-                <PageTitleInfo
-                  aria-label="Data form page information"
-                  title="Data Form"
-                  :lines="[
-                    'Edit one intent: tag, context set/filter, and patterns.',
-                    'Switch response type between static and dynamic.',
-                    'Use quick presets and pattern search to work faster.',
-                  ]"
-                />
-              </h1>
-              <div class="dataform-top-actions-right">
-                <button
-                  class="dataform-header-action-button dataform-header-action-button--secondary"
-                  @click="cancelEdit"
-                  type="button"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  form="intent-form"
-                  class="dataform-header-action-button dataform-header-action-button--primary"
-                  :disabled="isSaving"
-                >
-                  Save
-                </button>
-              </div>
-            </div>
-
-            <!-- Form -->
             <form
               id="intent-form"
               @submit.prevent="isEditMode ? updateTag() : saveTag()"
             >
               <div class="form-container">
-                <!-- Tag info -->
-                <div
-                  class="form-section section-container"
-                  :class="{ collapsed: collapsedSections.tags }"
-                >
+                <section class="form-section section-container dataform-intent-info-section">
+                  <div class="section-header section-header--static">
+                    <h3 class="title">{{ t("dataFormPage.intentInfo") }}</h3>
+                  </div>
                   <div class="form-group">
-                    <div class="section-header" @click="toggleSection('tags')">
-                      <h2 class="title">Intent Info</h2>
-                      <span class="section-toggle-icon">
-                        <AppIcon name="chevronDown" />
-                      </span>
-                    </div>
                     <div class="section-content">
                       <label for="tag-name-input" class="label">
                         <h4>
-                          Tag Name
+                          {{ t("dataFormPage.tagName") }}
                           <RequiredMark />
                         </h4>
                       </label>
@@ -84,475 +74,565 @@
                         id="tag-name-input"
                         class="form-input"
                         type="text"
-                        placeholder="e.g., askAboutFTCLocation"
+                        :placeholder="t('dataFormPage.tagNamePlaceholder')"
                         v-model="currentTag.name"
                         required
                       />
                       <label for="tag-name-input" class="label">
-                        <h4>Context Set</h4>
+                        <h4>{{ t("dataFormPage.contextSet") }}</h4>
                       </label>
                       <input
                         id="tag-name-input"
                         class="form-input"
                         type="text"
-                        placeholder="e.g., bookAppointment"
+                        :placeholder="t('dataFormPage.contextSetPlaceholder')"
                         v-model="currentTag.context_set"
                       />
                       <label for="tag-name-input" class="label">
-                        <h4>Context Filter</h4>
+                        <h4>{{ t("dataFormPage.contextFilter") }}</h4>
                       </label>
                       <input
                         id="tag-name-input"
                         class="form-input"
                         type="text"
-                        placeholder="e.g., providePhoneNumber,provideEmail"
+                        :placeholder="t('dataFormPage.contextFilterPlaceholder')"
                         v-model="currentTag.context_filter"
                       />
                     </div>
                   </div>
-                </div>
+                </section>
 
-                <!-- Questions -->
-                <div
-                  class="form-section section-container"
-                  :class="{ collapsed: collapsedSections.questions }"
-                >
-                  <div
-                    class="section-header"
-                    @click="toggleSection('questions')"
-                  >
-                    <h2 class="title">Patterns</h2>
-                    <span class="section-toggle-icon">
-                      <AppIcon name="chevronDown" />
-                    </span>
-                  </div>
-                  <div class="section-content">
+                <section class="dataform-tabbed-section">
+                  <div class="dataform-tabs-toolbar">
+                    <div class="page-segmented-tabs-wrap dataform-segmented-tabs-wrap">
+                      <AppSegmentedTabs
+                        v-model="activeFormTab"
+                        :aria-label="t('dataFormPage.infoTitle')"
+                        :options="dataformSectionTabs"
+                      />
+                    </div>
+
                     <div
-                      ref="patternSearchBoxRef"
-                      class="pattern-search-wrapper mb-4"
+                      v-if="isDataformToolbarControlsVisible"
+                      class="dataform-tabs-controls-group"
                     >
-                      <div class="dataform-pattern-search-row">
-                        <div class="dataform-pattern-search-controls">
-                          <HeaderSearchField
-                            v-model="patternSearchQuery"
-                            aria-label="Search patterns"
-                            placeholder="Search patterns"
-                            :show-leading-icon="false"
-                            :show-trailing-search-button="true"
-                            trailing-button-aria-label="Search patterns"
-                            @search-click="handlePatternSearchEnter"
-                            @enter="handlePatternSearchEnter"
-                            @focus="openPatternSearchSuggestions"
-                            @blur="handlePatternSearchBlur"
-                            @escape="closePatternSearchSuggestions"
-                            @arrow-down="movePatternSuggestion(1)"
-                            @arrow-up="movePatternSuggestion(-1)"
-                          />
-                        </div>
-                        <div
-                          ref="questionPresetMenuRef"
-                          class="question-preset-sort-menu"
-                          @click.stop
-                        >
-                          <button
-                            type="button"
-                            class="question-preset-sort-btn"
-                            :class="{ open: isQuestionPresetMenuOpen }"
-                            :aria-label="`Sort patterns by preset: ${selectedQuestionPresetLabel}`"
-                            @click.stop="toggleQuestionPresetMenu"
-                          >
-                            <AppIcon name="sort-filter" />
-                          </button>
+                      <button
+                        type="button"
+                        class="dataform-controls-toggle"
+                        aria-expanded="true"
+                        :aria-label="t('dataFormPage.hideControls')"
+                        :title="t('dataFormPage.hideControls')"
+                        @click="toggleDataformToolbarControlsVisibility"
+                      >
+                        <AppIcon name="chevron-right" />
+                      </button>
 
-                          <div
-                            v-if="isQuestionPresetMenuOpen"
-                            class="question-preset-sort-options"
-                          >
-                            <button
-                              type="button"
-                              class="question-preset-sort-option"
-                              :class="{ active: !selectedQuestionPresetId }"
-                              @click.stop="selectQuestionPreset('')"
-                            >
-                              <span>Default order</span>
-                              <i
-                                class="mdi mdi-check"
-                                :class="{ visible: !selectedQuestionPresetId }"
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <button
-                              v-for="preset in keyPresets"
-                              :key="`question-sort-${preset.id}`"
-                              type="button"
-                              class="question-preset-sort-option"
-                              :class="{
-                                active: preset.id === selectedQuestionPresetId,
-                              }"
-                              @click.stop="selectQuestionPreset(preset.id)"
-                            >
-                              <span>{{ preset.label }}</span>
-                              <i
-                                class="mdi mdi-check"
-                                :class="{
-                                  visible:
-                                    preset.id === selectedQuestionPresetId,
-                                }"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </div>
-                        </div>
+                      <div
+                        v-if="activeFormTab === 'questions'"
+                        ref="questionPresetMenuRef"
+                        class="question-preset-sort-menu"
+                        @click.stop
+                      >
+                        <button
+                          type="button"
+                          class="question-preset-sort-btn"
+                          :class="{ open: isQuestionPresetMenuOpen }"
+                          :aria-label="
+                            t('dataFormPage.sortPatternsByPreset', {
+                              label: selectedQuestionPresetLabel,
+                            })
+                          "
+                          @click.stop="toggleQuestionPresetMenu"
+                        >
+                          <AppIcon name="sort-filter" />
+                        </button>
+
                         <div
-                          ref="patternToolsHelpRef"
-                          class="question-preset-help-wrap"
-                          @click.stop
+                          v-if="isQuestionPresetMenuOpen"
+                          class="question-preset-sort-options"
                         >
                           <button
                             type="button"
-                            class="question-preset-help-btn"
-                            aria-label="Pattern tools help"
-                            @click.stop="togglePatternToolsHelp"
+                            class="question-preset-sort-option"
+                            :class="{ active: !selectedQuestionPresetId }"
+                            @click.stop="selectQuestionPreset('')"
                           >
-                            <AppIcon name="info" />
+                            <span>{{ t("dataFormPage.defaultOrder") }}</span>
+                            <AppIcon
+                              name="check"
+                              :class="{ visible: !selectedQuestionPresetId }"
+                            />
                           </button>
-                          <div
-                            v-if="isPatternToolsHelpOpen"
-                            class="search-help-popover search-help-popover--dataform"
+                          <button
+                            v-for="preset in keyPresets"
+                            :key="`question-sort-${preset.id}`"
+                            type="button"
+                            class="question-preset-sort-option"
+                            :class="{
+                              active: preset.id === selectedQuestionPresetId,
+                            }"
+                            @click.stop="selectQuestionPreset(preset.id)"
                           >
-                            <p class="search-help-title">Pattern tools</p>
-                            <ul>
-                              <li>
-                                Search by keyword to find matching patterns.
-                              </li>
-                              <li>
-                                Press <strong>Enter</strong> to jump to first
-                                match.
-                              </li>
-                              <li>Use sort icon to reorder by quick preset.</li>
-                              <li>Default order restores normal sequence.</li>
-                            </ul>
-                          </div>
+                            <span>{{ preset.label }}</span>
+                            <AppIcon
+                              name="check"
+                              :class="{
+                                visible:
+                                  preset.id === selectedQuestionPresetId,
+                              }"
+                            />
+                          </button>
                         </div>
                       </div>
 
                       <div
-                        v-if="showPatternSearchPopup"
-                        class="dataform-pattern-search-popup"
+                        v-if="activeFormTab === 'answers'"
+                        class="dataform-response-mode-wrap"
                       >
+                        <span class="dataform-response-mode-title">
+                          {{ t("dataFormPage.responseType") }}
+                        </span>
                         <button
-                          v-for="(item, index) in patternSearchSuggestions"
-                          :key="`pattern-search-suggestion-${item.index}-${index}`"
                           type="button"
-                          class="dataform-pattern-search-popup-item"
-                          :class="{
-                            active:
-                              index === activePatternSearchSuggestionIndex,
-                          }"
-                          @mousedown.prevent="
-                            selectPatternSearchSuggestion(item)
-                          "
+                          class="dataform-response-mode-switch"
+                          :class="{ 'is-dynamic': isDynamic }"
+                          :aria-label="t('dataFormPage.responseType')"
+                          :aria-pressed="String(isDynamic)"
+                          @click="isDynamic = !isDynamic"
                         >
-                          <span class="dataform-pattern-search-popup-primary">{{
-                            item.primary
-                          }}</span>
                           <span
-                            class="dataform-pattern-search-popup-secondary"
-                            >{{ item.secondary }}</span
+                            class="dataform-response-mode-option"
+                            :class="{ 'is-active': !isDynamic }"
                           >
+                            {{ t("dataFormPage.static") }}
+                          </span>
+                          <span
+                            class="dataform-response-mode-option"
+                            :class="{ 'is-active': isDynamic }"
+                          >
+                            {{ t("dataFormPage.dynamic") }}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            class="dataform-response-mode-thumb"
+                          />
                         </button>
-                        <div
-                          v-if="
-                            patternSearchSuggestions.length === 0 &&
-                            patternSearchQuery.trim()
-                          "
-                          class="dataform-pattern-search-popup-state"
-                        >
-                          No patterns match your search.
-                        </div>
                       </div>
-                    </div>
-                    <div id="questions-list">
-                      <div v-for="item in allQuestions" :key="item.index">
-                        <div :ref="(el) => setQuestionItemRef(item.index, el)">
-                          <h4>Question {{ item.index + 1 }}</h4>
-                          <div class="question-item">
-                            <textarea
-                              class="form-input"
-                              v-model="currentTag.questions[item.index]"
-                              placeholder="Enter a user question or phrase"
-                              required
-                            ></textarea>
-                            <button
-                              type="button"
-                              class="delete-item-btn"
-                              @click="removeQuestion(item.index)"
+
+                      <div
+                        ref="patternSearchBoxRef"
+                        class="pattern-search-wrapper dataform-pattern-search-toolbar"
+                      >
+                        <div class="dataform-pattern-search-row">
+                          <div class="dataform-pattern-search-controls">
+                            <div
+                              ref="dataformSearchModeMenuRef"
+                              class="dataform-search-mode-menu"
+                              :class="{ 'menu-open': isDataformSearchModeMenuOpen }"
+                              @click.stop
                             >
-                              &times;
-                            </button>
+                              <button
+                                type="button"
+                                class="dataform-search-mode-trigger"
+                                @click.stop="toggleDataformSearchModeMenu"
+                              >
+                                <span>{{ selectedDataformSearchMode.label }}</span>
+                                <AppIcon name="chevron-down" />
+                              </button>
+
+                              <div
+                                v-if="isDataformSearchModeMenuOpen"
+                                class="dataform-search-mode-options"
+                              >
+                                <button
+                                  v-for="option in dataformSearchModeOptions"
+                                  :key="`dataform-search-mode-${option.value}`"
+                                  type="button"
+                                  class="dataform-search-mode-option"
+                                  :class="{
+                                    active: option.value === dataformSearchMode,
+                                  }"
+                                  @click.stop="
+                                    selectDataformSearchMode(option.value)
+                                  "
+                                >
+                                  <span>{{ option.label }}</span>
+                                  <AppIcon
+                                    name="check"
+                                    :class="{
+                                      visible: option.value === dataformSearchMode,
+                                    }"
+                                  />
+                                </button>
+                              </div>
+                            </div>
+
+                            <HeaderSearchField
+                              v-model="patternSearchQuery"
+                              :aria-label="dataformSearchAriaLabel"
+                              :placeholder="dataformSearchPlaceholder"
+                              :show-leading-icon="false"
+                              :show-trailing-search-button="true"
+                              :trailing-button-aria-label="dataformSearchAriaLabel"
+                              @search-click="handlePatternSearchEnter"
+                              @enter="handlePatternSearchEnter"
+                              @focus="openPatternSearchSuggestions"
+                              @blur="handlePatternSearchBlur"
+                              @escape="closePatternSearchSuggestions"
+                              @arrow-down="movePatternSuggestion(1)"
+                              @arrow-up="movePatternSuggestion(-1)"
+                            />
+                          </div>
+                        </div>
+
+                        <div
+                          v-if="showPatternSearchPopup"
+                          class="dataform-pattern-search-popup"
+                        >
+                          <button
+                            v-for="(item, index) in patternSearchSuggestions"
+                            :key="`pattern-search-suggestion-${item.index}-${index}`"
+                            type="button"
+                            class="dataform-pattern-search-popup-item"
+                            :class="{
+                              active:
+                                index === activePatternSearchSuggestionIndex,
+                            }"
+                            @mousedown.prevent="
+                              selectPatternSearchSuggestion(item)
+                            "
+                          >
+                            <span class="dataform-pattern-search-popup-primary">{{
+                              item.primary
+                            }}</span>
+                            <span
+                              class="dataform-pattern-search-popup-secondary"
+                              >{{ item.secondary }}</span
+                            >
+                          </button>
+                          <div
+                            v-if="
+                              patternSearchSuggestions.length === 0 &&
+                              patternSearchQuery.trim()
+                            "
+                            class="dataform-pattern-search-popup-state"
+                          >
+                            {{ t("common.noMatchesFound") }}
                           </div>
                         </div>
                       </div>
                     </div>
-                    <button
-                      class="add-more-btn mt-4"
-                      @click="addQuestion"
-                      type="button"
+
+                    <div
+                      v-else
+                      class="dataform-header-toggle-group"
                     >
-                      + Add Question
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Response Type -->
-                <div
-                  class="form-section section-container"
-                  :class="{ collapsed: collapsedSections.answers }"
-                >
-                  <div class="section-header" @click="toggleSection('answers')">
-                    <h2 class="title">Responses</h2>
-                    <span class="section-toggle-icon">
-                      <AppIcon name="chevronDown" />
-                    </span>
-                  </div>
-                  <div class="section-content">
-                    <div class="form-group border-b pb-6 response-box">
-                      <h4 class="response-type-title">Response Type</h4>
-                      <div class="toggle-switch-container">
-                        <span>Static</span>
-                        <label class="toggle-switch">
-                          <input type="checkbox" v-model="isDynamic" />
-                          <span class="slider"></span>
-                        </label>
-                        <span>Dynamic</span>
-                      </div>
+                      <button
+                        type="button"
+                        class="dataform-controls-toggle"
+                        aria-expanded="false"
+                        :aria-label="t('dataFormPage.showControls')"
+                        :title="t('dataFormPage.showControls')"
+                        @click="toggleDataformToolbarControlsVisibility"
+                      >
+                        <AppIcon name="chevron-left" />
+                      </button>
                     </div>
+                  </div>
 
-                    <!-- Normal Answers -->
-                    <div v-if="!isDynamic" class="mt-4">
-                      <div id="answers-list">
-                        <div
-                          v-for="(answer, index) in currentTag.answers"
-                          :key="index"
-                        >
-                          <h4>Answer {{ index + 1 }}</h4>
-                          <div class="answer-item">
-                            <div class="textBox">
-                              <TiptapEditor
-                                v-model="currentTag.answers[index]"
-                                placeholder="Enter a bot answer"
-                              />
+                  <!-- Questions -->
+                  <div
+                    v-show="activeFormTab === 'questions'"
+                    class="form-section section-container dataform-tab-panel"
+                  >
+                    <div class="section-content">
+                      <div id="questions-list">
+                        <div v-for="item in allQuestions" :key="item.index">
+                          <div :ref="(el) => setQuestionItemRef(item.index, el)">
+                            <h4>
+                              {{
+                                t("dataFormPage.question", {
+                                  number: item.index + 1,
+                                })
+                              }}
+                            </h4>
+                            <div class="question-item">
+                              <textarea
+                                class="form-input"
+                                v-model="currentTag.questions[item.index]"
+                                :placeholder="
+                                  t('dataFormPage.questionPlaceholder')
+                                "
+                                required
+                              ></textarea>
+                              <button
+                                type="button"
+                                class="delete-item-btn"
+                                @click="removeQuestion(item.index)"
+                              >
+                                &times;
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              class="delete-item-btn"
-                              @click="removeAnswer(index)"
-                            >
-                              &times;
-                            </button>
                           </div>
                         </div>
                       </div>
                       <button
                         class="add-more-btn"
-                        @click="addAnswer"
+                        @click="addQuestion"
                         type="button"
                       >
-                        + Add Answer
+                        {{ t("dataFormPage.addQuestion") }}
                       </button>
                     </div>
+                  </div>
 
-                    <!-- Dynamic Answers -->
-                    <div v-else class="mt-4">
-                      <div class="response-groups-container">
-                        <div
-                          v-for="(group, gIndex) in currentTag.answerGroups"
-                          :key="gIndex"
-                          class="response-group-card section-container"
-                          :class="{
-                            collapsed: collapsedGroups.includes(gIndex),
-                          }"
-                        >
+                  <!-- Response Type -->
+                  <div
+                    v-show="activeFormTab === 'answers'"
+                    class="form-section section-container dataform-tab-panel"
+                  >
+                    <div class="section-content">
+                      <!-- Normal Answers -->
+                      <div v-if="!isDynamic">
+                        <div id="answers-list">
                           <div
-                            class="response-group-header section-header"
-                            @click="toggleGroup(gIndex)"
+                            v-for="(answer, index) in currentTag.answers"
+                            :key="index"
+                            :ref="(el) => setStaticAnswerItemRef(index, el)"
                           >
-                            <h3>Group {{ gIndex + 1 }}</h3>
-                            <div class="header-actions">
+                            <h4>
+                              {{
+                                t("dataFormPage.answer", {
+                                  number: index + 1,
+                                })
+                              }}
+                            </h4>
+                            <div class="answer-item">
+                              <div class="textBox">
+                                <TiptapEditor
+                                  v-model="currentTag.answers[index]"
+                                  :placeholder="
+                                    t('dataFormPage.answerPlaceholder')
+                                  "
+                                />
+                              </div>
                               <button
                                 type="button"
-                                class="delete-item-btn delete-group-btn"
-                                @click.stop="removeGroup(gIndex)"
+                                class="delete-item-btn"
+                                @click="removeAnswer(index)"
                               >
                                 &times;
-                              </button>
-                              <span class="section-toggle-icon">
-                                <AppIcon name="chevronDown" />
-                              </span>
-                            </div>
-                          </div>
-                          <div class="response-group-body section-content">
-                            <!-- Keys -->
-                            <div class="keys-section">
-                              <h3>Keys</h3>
-                              <div class="key-presets-toolbar">
-                                <span class="key-presets-label"
-                                  >Quick presets</span
-                                >
-                                <div class="preset-toggle-switch-container">
-                                  <span
-                                    class="preset-toggle-label"
-                                    :class="{ active: !allowMultiPresetAdd }"
-                                  >
-                                    Single
-                                  </span>
-                                  <label class="toggle-switch">
-                                    <input
-                                      type="checkbox"
-                                      v-model="allowMultiPresetAdd"
-                                    />
-                                    <span class="slider"></span>
-                                  </label>
-                                  <span
-                                    class="preset-toggle-label"
-                                    :class="{ active: allowMultiPresetAdd }"
-                                  >
-                                    Multiple
-                                  </span>
-                                  <div
-                                    class="question-preset-help-wrap key-presets-help-wrap"
-                                    @click.stop
-                                  >
-                                    <button
-                                      type="button"
-                                      class="question-preset-help-btn"
-                                      aria-label="Quick presets help"
-                                      @click.stop="toggleKeyPresetHelp(gIndex)"
-                                    >
-                                      <AppIcon name="info" />
-                                    </button>
-                                    <div
-                                      v-if="isKeyPresetHelpVisible(gIndex)"
-                                      class="search-help-popover search-help-popover--dataform key-presets-help-popover key-presets-help-popover--right"
-                                    >
-                                      <p class="search-help-title">
-                                        Quick presets
-                                      </p>
-                                      <ul>
-                                        <li>
-                                          Each preset stores organization names
-                                          as keys.
-                                        </li>
-                                        <li>
-                                          Click a preset to auto-fill those
-                                          names into the
-                                          <strong>Keys</strong> field.
-                                        </li>
-                                        <li>
-                                          <strong>Single</strong> replaces keys.
-                                          <strong>Multiple</strong> combines
-                                          presets.
-                                        </li>
-                                      </ul>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                              <div class="key-presets">
-                                <button
-                                  v-for="preset in keyPresets"
-                                  :key="preset.id"
-                                  type="button"
-                                  class="key-preset-chip"
-                                  :class="{
-                                    active: isPresetSelected(gIndex, preset.id),
-                                  }"
-                                  @click="toggleKeyPreset(gIndex, preset.id)"
-                                >
-                                  {{ preset.label }}
-                                </button>
-                              </div>
-                              <div class="keys-list">
-                                <div
-                                  v-for="(k, kIndex) in group.key"
-                                  :key="kIndex"
-                                  class="key-item"
-                                >
-                                  <input
-                                    class="form-input"
-                                    v-model="
-                                      currentTag.answerGroups[gIndex].key[
-                                        kIndex
-                                      ]
-                                    "
-                                    @input="clearPresetSelection(gIndex)"
-                                    placeholder="Enter a key"
-                                  />
-                                  <button
-                                    class="delete-item-btn"
-                                    @click="removeKey(gIndex, kIndex)"
-                                  >
-                                    &times;
-                                  </button>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                class="add-more-btn"
-                                @click="addKey(gIndex)"
-                              >
-                                + Add Key
-                              </button>
-                            </div>
-                            <!-- Answers -->
-                            <div class="answers-section">
-                              <h3>Answers</h3>
-                              <div class="answers-list">
-                                <div
-                                  v-for="(ans, aIndex) in group.values"
-                                  :key="aIndex"
-                                  class="answer-item"
-                                >
-                                  <div class="textBox">
-                                    <TiptapEditor
-                                      v-model="
-                                        currentTag.answerGroups[gIndex].values[
-                                          aIndex
-                                        ]
-                                      "
-                                      placeholder="Enter a bot answer"
-                                    />
-                                  </div>
-                                  <button
-                                    type="button"
-                                    class="delete-item-btn"
-                                    @click="removeGroupAnswer(gIndex, aIndex)"
-                                  >
-                                    &times;
-                                  </button>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                class="add-more-btn"
-                                @click="addGroupAnswer(gIndex)"
-                              >
-                                + Add Answer
                               </button>
                             </div>
                           </div>
                         </div>
+                        <button
+                          class="add-more-btn"
+                          @click="addAnswer"
+                          type="button"
+                        >
+                          {{ t("dataFormPage.addAnswer") }}
+                        </button>
                       </div>
-                      <button
-                        class="add-more-btn mt-4"
-                        @click="addGroup"
-                        type="button"
-                      >
-                        + Add Response Group
-                      </button>
+
+                      <!-- Dynamic Answers -->
+                      <div v-else>
+                        <div class="response-groups-container">
+                          <div
+                            v-for="(group, gIndex) in currentTag.answerGroups"
+                            :key="gIndex"
+                            class="response-group-card section-container"
+                            :class="{
+                              collapsed: collapsedGroups.includes(gIndex),
+                            }"
+                          >
+                            <div
+                              class="response-group-header section-header"
+                              @click="toggleGroup(gIndex)"
+                            >
+                              <h3>
+                                {{
+                                  t("dataFormPage.group", {
+                                    number: gIndex + 1,
+                                  })
+                                }}
+                              </h3>
+                              <div class="header-actions">
+                                <button
+                                  type="button"
+                                  class="delete-item-btn delete-group-btn"
+                                  @click.stop="removeGroup(gIndex)"
+                                >
+                                  &times;
+                                </button>
+                                <span class="section-toggle-icon">
+                                  <AppIcon name="chevronDown" />
+                                </span>
+                              </div>
+                            </div>
+                            <div class="response-group-body section-content">
+                              <!-- Keys -->
+                              <div class="keys-section">
+                                <h3>{{ t("dataFormPage.keys") }}</h3>
+                                <div class="key-presets-toolbar">
+                                  <span class="key-presets-label">
+                                    {{ t("dataFormPage.quickPresets") }}
+                                  </span>
+                                  <div class="preset-toggle-switch-container">
+                                    <span
+                                      class="preset-toggle-label"
+                                      :class="{ active: !allowMultiPresetAdd }"
+                                    >
+                                      {{ t("dataFormPage.single") }}
+                                    </span>
+                                    <label class="toggle-switch">
+                                      <input
+                                        type="checkbox"
+                                        v-model="allowMultiPresetAdd"
+                                      />
+                                      <span class="slider"></span>
+                                    </label>
+                                    <span
+                                      class="preset-toggle-label"
+                                      :class="{ active: allowMultiPresetAdd }"
+                                    >
+                                      {{ t("dataFormPage.multiple") }}
+                                    </span>
+                                    <div
+                                      class="question-preset-help-wrap key-presets-help-wrap"
+                                      @click.stop
+                                    >
+                                      <button
+                                        type="button"
+                                        class="question-preset-help-btn"
+                                        :aria-label="
+                                          t('dataFormPage.quickPresetsHelp')
+                                        "
+                                        @click.stop="toggleKeyPresetHelp(gIndex)"
+                                      >
+                                        <AppIcon name="info" />
+                                      </button>
+                                      <div
+                                        v-if="isKeyPresetHelpVisible(gIndex)"
+                                        class="search-help-popover search-help-popover--dataform key-presets-help-popover key-presets-help-popover--right"
+                                      >
+                                        <p class="search-help-title">
+                                          {{ t("dataFormPage.quickPresetsTitle") }}
+                                        </p>
+                                        <ul>
+                                          <li
+                                            v-for="line in translateList('dataFormPage.quickPresetsLines')"
+                                            :key="line"
+                                          >
+                                            {{ line }}
+                                          </li>
+                                        </ul>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="key-presets">
+                                  <button
+                                    v-for="preset in keyPresets"
+                                    :key="preset.id"
+                                    type="button"
+                                    class="key-preset-chip"
+                                    :class="{
+                                      active: isPresetSelected(gIndex, preset.id),
+                                    }"
+                                    @click="toggleKeyPreset(gIndex, preset.id)"
+                                  >
+                                    {{ preset.label }}
+                                  </button>
+                                </div>
+                                <div class="keys-list">
+                                <div
+                                  v-for="(k, kIndex) in group.key"
+                                  :key="kIndex"
+                                  class="key-item"
+                                  :ref="(el) => setGroupKeyItemRef(gIndex, kIndex, el)"
+                                >
+                                  <input
+                                    class="form-input"
+                                    v-model="
+                                        currentTag.answerGroups[gIndex].key[
+                                          kIndex
+                                        ]
+                                      "
+                                      @input="clearPresetSelection(gIndex)"
+                                      :placeholder="
+                                        t('dataFormPage.keyPlaceholder')
+                                      "
+                                    />
+                                    <button
+                                      class="delete-item-btn"
+                                      @click="removeKey(gIndex, kIndex)"
+                                    >
+                                      &times;
+                                    </button>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  class="add-more-btn"
+                                  @click="addKey(gIndex)"
+                                >
+                                  {{ t("dataFormPage.addKey") }}
+                                </button>
+                              </div>
+                              <!-- Answers -->
+                              <div class="answers-section">
+                                <h3>{{ t("dataFormPage.responses") }}</h3>
+                                <div class="answers-list">
+                                  <div
+                                    v-for="(ans, aIndex) in group.values"
+                                    :key="aIndex"
+                                    class="answer-item"
+                                    :ref="(el) => setGroupAnswerItemRef(gIndex, aIndex, el)"
+                                  >
+                                    <div class="textBox">
+                                      <TiptapEditor
+                                        v-model="
+                                          currentTag.answerGroups[gIndex].values[
+                                            aIndex
+                                          ]
+                                        "
+                                        :placeholder="
+                                          t('dataFormPage.answerPlaceholder')
+                                        "
+                                      />
+                                    </div>
+                                    <button
+                                      type="button"
+                                      class="delete-item-btn"
+                                      @click="removeGroupAnswer(gIndex, aIndex)"
+                                    >
+                                      &times;
+                                    </button>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  class="add-more-btn"
+                                  @click="addGroupAnswer(gIndex)"
+                                >
+                                  {{ t("dataFormPage.addAnswer") }}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          class="add-more-btn mt-3"
+                          @click="addGroup"
+                          type="button"
+                        >
+                          {{ t("dataFormPage.addResponseGroup") }}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </section>
               </div>
             </form>
           </div>
@@ -568,11 +648,13 @@
  * Created for: Centralize intent authoring workflow with validation and quick presets.
  */
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import TiptapEditor from "../components/ui/TiptapEditor.vue";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import {
@@ -589,12 +671,25 @@ import { useAppDialog } from "../composables/useAppDialog";
 const router = useRouter(); // for go to other page
 // route: Current route object (params/query/path info).
 const route = useRoute(); // for accessing route parameters
+const { t, tm, rt } = useI18n();
+const translateList = (key) => {
+  const value = tm(key);
+  return Array.isArray(value) ? value.map((item) => rt(item)) : [];
+};
+const activeFormTab = ref("questions");
+const dataformSectionTabs = computed(() => [
+  { value: "questions", label: t("dataFormPage.patterns") },
+  { value: "answers", label: t("dataFormPage.responses") },
+]);
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog } = useAppDialog();
 
 // Standardized alert wrapper for intent-level actions.
 const showIntentNotice = (message, variant = "info") =>
-  alertDialog(message, { title: "Intent", variant });
+  alertDialog(message, {
+    title: t("dataFormPage.dialogs.intentTitle"),
+    variant,
+  });
 
 // Route-derived mode and saved snapshot for change detection.
 const tagName = route.params.tag ?? "";
@@ -619,6 +714,18 @@ const currentTag = ref({
 const dbName = String(
   route.params.dbName ?? window.location.pathname.split("/")[2] ?? "",
 );
+const currentDatasetId = computed(() => parsePositiveInt(route.query.datasetId));
+
+const buildDatasetApiConfig = () => {
+  const datasetId = currentDatasetId.value;
+  return datasetId
+    ? {
+        params: {
+          dataset_id: datasetId,
+        },
+      }
+    : {};
+};
 
 // Pattern search + suggestion state.
 const patternSearchQuery = ref("");
@@ -626,6 +733,10 @@ const patternSearchQuery = ref("");
 const contentWrapperRef = ref(null);
 // patternSearchBoxRef: Reactive state bound to template behavior.
 const patternSearchBoxRef = ref(null);
+// dataformSearchModeMenuRef: Reactive state bound to template behavior.
+const dataformSearchModeMenuRef = ref(null);
+// isDataformToolbarControlsVisible: Reactive state bound to template behavior.
+const isDataformToolbarControlsVisible = ref(true);
 // showPatternJumpButton: Reactive state bound to template behavior.
 const showPatternJumpButton = ref(false);
 // showPatternSearchSuggestions: Reactive state bound to template behavior.
@@ -636,26 +747,68 @@ const patternSearchSuggestions = ref([]);
 const activePatternSearchSuggestionIndex = ref(-1);
 // isPatternSearchFocused: Reactive state bound to template behavior.
 const isPatternSearchFocused = ref(false);
+// dataformSearchMode: Reactive state bound to template behavior.
+const dataformSearchMode = ref("pattern");
+// isDataformSearchModeMenuOpen: Reactive state bound to template behavior.
+const isDataformSearchModeMenuOpen = ref(false);
 // questionPresetMenuRef: Reactive state bound to template behavior.
 const questionPresetMenuRef = ref(null);
-// patternToolsHelpRef: Reactive state bound to template behavior.
-const patternToolsHelpRef = ref(null);
 // isQuestionPresetMenuOpen: Reactive state bound to template behavior.
 const isQuestionPresetMenuOpen = ref(false);
-// isPatternToolsHelpOpen: Reactive state bound to template behavior.
-const isPatternToolsHelpOpen = ref(false);
 // keyPresetHelpOpenGroupIndex: Reactive state bound to template behavior.
 const keyPresetHelpOpenGroupIndex = ref(-1);
 // selectedQuestionPresetId: Reactive state bound to template behavior.
 const selectedQuestionPresetId = ref("");
 // questionItemRefs: Reactive state bound to template behavior.
 const questionItemRefs = ref({});
+// staticAnswerItemRefs: Reactive state bound to template behavior.
+const staticAnswerItemRefs = ref({});
+// groupAnswerItemRefs: Reactive state bound to template behavior.
+const groupAnswerItemRefs = ref({});
+// groupKeyItemRefs: Reactive state bound to template behavior.
+const groupKeyItemRefs = ref({});
 
 // Normalization utilities used by search/preset ranking.
 const normalizeSearchText = (value) =>
   String(value ?? "")
     .trim()
     .toLowerCase();
+
+const dataformSearchModeOptions = computed(() => [
+  {
+    value: "pattern",
+    label: t("dataFormPage.searchMode.pattern"),
+    placeholder: t("dataFormPage.searchMode.patternPlaceholder"),
+    ariaLabel: t("dataFormPage.searchMode.patternAria"),
+  },
+  {
+    value: "answer",
+    label: t("dataFormPage.searchMode.answer"),
+    placeholder: t("dataFormPage.searchMode.answerPlaceholder"),
+    ariaLabel: t("dataFormPage.searchMode.answerAria"),
+  },
+  {
+    value: "key",
+    label: t("dataFormPage.searchMode.key"),
+    placeholder: t("dataFormPage.searchMode.keyPlaceholder"),
+    ariaLabel: t("dataFormPage.searchMode.keyAria"),
+  },
+]);
+
+const selectedDataformSearchMode = computed(
+  () =>
+    dataformSearchModeOptions.value.find(
+      (option) => option.value === dataformSearchMode.value,
+    ) || dataformSearchModeOptions.value[0],
+);
+
+const dataformSearchPlaceholder = computed(
+  () => selectedDataformSearchMode.value.placeholder,
+);
+
+const dataformSearchAriaLabel = computed(
+  () => selectedDataformSearchMode.value.ariaLabel,
+);
 
 // truncateText: Helper function used by this page.
 const truncateText = (value, maxLength = 90) => {
@@ -675,17 +828,8 @@ const selectedQuestionPreset = computed(
 
 // selectedQuestionPresetLabel: Computed value derived from reactive state.
 const selectedQuestionPresetLabel = computed(
-  () => selectedQuestionPreset.value?.label || "Default order",
+  () => selectedQuestionPreset.value?.label || t("dataFormPage.defaultOrder"),
 );
-
-// togglePatternToolsHelp: Helper function used by this page.
-const togglePatternToolsHelp = () => {
-  isPatternToolsHelpOpen.value = !isPatternToolsHelpOpen.value;
-  if (isPatternToolsHelpOpen.value) {
-    isQuestionPresetMenuOpen.value = false;
-    keyPresetHelpOpenGroupIndex.value = -1;
-  }
-};
 
 // isKeyPresetHelpVisible: Helper function used by this page.
 const isKeyPresetHelpVisible = (groupIndex) =>
@@ -697,8 +841,8 @@ const toggleKeyPresetHelp = (groupIndex) => {
     keyPresetHelpOpenGroupIndex.value === groupIndex ? -1 : groupIndex;
 
   if (keyPresetHelpOpenGroupIndex.value >= 0) {
+    isDataformSearchModeMenuOpen.value = false;
     isQuestionPresetMenuOpen.value = false;
-    isPatternToolsHelpOpen.value = false;
     closePatternSearchSuggestions();
   }
 };
@@ -765,35 +909,131 @@ const showPatternSearchPopup = computed(() => {
   return Boolean(String(patternSearchQuery.value || "").trim());
 });
 
-// Builds ranked pattern suggestions from current question list.
+const normalizeRichTextSearchText = (value) =>
+  normalizeSearchText(
+    String(value ?? "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/g, " "),
+  );
+
+const toPlainSearchText = (value) =>
+  String(value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const buildGroupSearchLabel = (groupIndex, itemLabel) =>
+  `${t("dataFormPage.group", { number: groupIndex + 1 })} / ${itemLabel}`;
+
 const buildPatternSearchSuggestions = () => {
   const query = normalizeSearchText(patternSearchQuery.value);
   const suggestions = [];
+  const appendSuggestion = (payload) => {
+    const rawValue = String(payload.rawValue ?? "").trim();
+    const searchableValue = String(payload.searchableValue ?? "").trim();
+    if (!rawValue || !searchableValue) {
+      return;
+    }
 
-  for (let index = 0; index < currentTag.value.questions.length; index += 1) {
-    const pattern = String(currentTag.value.questions[index] ?? "").trim();
-    if (!pattern) continue;
-
-    const normalizedPattern = normalizeSearchText(pattern);
-    const matchIndex = query ? normalizedPattern.indexOf(query) : 0;
+    const matchIndex = query ? searchableValue.indexOf(query) : 0;
     if (query && matchIndex < 0) {
-      continue;
+      return;
     }
 
     suggestions.push({
-      index,
-      pattern,
-      primary: truncateText(pattern, 100),
-      secondary: `Question ${index + 1}`,
+      ...payload,
+      primary: truncateText(rawValue, 100),
       rank: matchIndex === 0 ? 0 : 1,
       position: matchIndex >= 0 ? matchIndex : 9999,
     });
+  };
+
+  if (dataformSearchMode.value === "pattern") {
+    for (let index = 0; index < currentTag.value.questions.length; index += 1) {
+      const pattern = String(currentTag.value.questions[index] ?? "").trim();
+      appendSuggestion({
+        targetType: "question",
+        index,
+        rawValue: pattern,
+        searchableValue: normalizeSearchText(pattern),
+        secondary: t("dataFormPage.question", { number: index + 1 }),
+      });
+    }
+  } else if (dataformSearchMode.value === "answer") {
+    if (isDynamic.value) {
+      for (
+        let groupIndex = 0;
+        groupIndex < currentTag.value.answerGroups.length;
+        groupIndex += 1
+      ) {
+        const values = Array.isArray(currentTag.value.answerGroups[groupIndex]?.values)
+          ? currentTag.value.answerGroups[groupIndex].values
+          : [];
+        for (let answerIndex = 0; answerIndex < values.length; answerIndex += 1) {
+          appendSuggestion({
+            targetType: "group-answer",
+            groupIndex,
+            answerIndex,
+            rawValue: toPlainSearchText(values[answerIndex]),
+            searchableValue: normalizeRichTextSearchText(values[answerIndex]),
+            secondary: buildGroupSearchLabel(
+              groupIndex,
+              t("dataFormPage.answer", { number: answerIndex + 1 }),
+            ),
+          });
+        }
+      }
+    } else {
+      for (let index = 0; index < currentTag.value.answers.length; index += 1) {
+        appendSuggestion({
+          targetType: "static-answer",
+          index,
+          rawValue: toPlainSearchText(currentTag.value.answers[index]),
+          searchableValue: normalizeRichTextSearchText(currentTag.value.answers[index]),
+          secondary: t("dataFormPage.answer", { number: index + 1 }),
+        });
+      }
+    }
+  } else if (dataformSearchMode.value === "key" && isDynamic.value) {
+    for (
+      let groupIndex = 0;
+      groupIndex < currentTag.value.answerGroups.length;
+      groupIndex += 1
+    ) {
+      const keys = Array.isArray(currentTag.value.answerGroups[groupIndex]?.key)
+        ? currentTag.value.answerGroups[groupIndex].key
+        : [];
+      for (let keyIndex = 0; keyIndex < keys.length; keyIndex += 1) {
+        const keyValue = String(keys[keyIndex] ?? "").trim();
+        appendSuggestion({
+          targetType: "group-key",
+          groupIndex,
+          keyIndex,
+          rawValue: keyValue,
+          searchableValue: normalizeSearchText(keyValue),
+          secondary: buildGroupSearchLabel(
+            groupIndex,
+            t("dataFormPage.key", { number: keyIndex + 1 }),
+          ),
+        });
+      }
+    }
   }
 
   suggestions.sort((a, b) => {
     if (a.rank !== b.rank) return a.rank - b.rank;
     if (a.position !== b.position) return a.position - b.position;
-    return a.index - b.index;
+    if (Number(a.groupIndex ?? -1) !== Number(b.groupIndex ?? -1)) {
+      return Number(a.groupIndex ?? -1) - Number(b.groupIndex ?? -1);
+    }
+    if (Number(a.answerIndex ?? -1) !== Number(b.answerIndex ?? -1)) {
+      return Number(a.answerIndex ?? -1) - Number(b.answerIndex ?? -1);
+    }
+    if (Number(a.keyIndex ?? -1) !== Number(b.keyIndex ?? -1)) {
+      return Number(a.keyIndex ?? -1) - Number(b.keyIndex ?? -1);
+    }
+    return Number(a.index ?? -1) - Number(b.index ?? -1);
   });
 
   return suggestions.slice(0, 80);
@@ -815,8 +1055,8 @@ const closePatternSearchSuggestions = () => {
 // openPatternSearchSuggestions: Helper function used by this page.
 const openPatternSearchSuggestions = () => {
   isPatternSearchFocused.value = true;
+  isDataformSearchModeMenuOpen.value = false;
   isQuestionPresetMenuOpen.value = false;
-  isPatternToolsHelpOpen.value = false;
   keyPresetHelpOpenGroupIndex.value = -1;
   showPatternSearchSuggestions.value = true;
   refreshPatternSearchSuggestions();
@@ -855,6 +1095,9 @@ const movePatternSuggestion = (direction) => {
     currentIndex < 0 ? total - 1 : (currentIndex - 1 + total) % total;
 };
 
+const makeGroupedItemRefKey = (groupIndex, itemIndex) =>
+  `${groupIndex}:${itemIndex}`;
+
 // setQuestionItemRef: Helper function used by this page.
 const setQuestionItemRef = (index, element) => {
   if (element) {
@@ -864,10 +1107,40 @@ const setQuestionItemRef = (index, element) => {
   delete questionItemRefs.value[index];
 };
 
+const setStaticAnswerItemRef = (index, element) => {
+  if (element) {
+    staticAnswerItemRefs.value[index] = element;
+    return;
+  }
+  delete staticAnswerItemRefs.value[index];
+};
+
+const setGroupAnswerItemRef = (groupIndex, answerIndex, element) => {
+  const refKey = makeGroupedItemRefKey(groupIndex, answerIndex);
+  if (element) {
+    groupAnswerItemRefs.value[refKey] = element;
+    return;
+  }
+  delete groupAnswerItemRefs.value[refKey];
+};
+
+const setGroupKeyItemRef = (groupIndex, keyIndex, element) => {
+  const refKey = makeGroupedItemRefKey(groupIndex, keyIndex);
+  if (element) {
+    groupKeyItemRefs.value[refKey] = element;
+    return;
+  }
+  delete groupKeyItemRefs.value[refKey];
+};
+
 // updatePatternJumpButtonVisibility: Helper function used by this page.
 const updatePatternJumpButtonVisibility = () => {
   const scrollContainer = contentWrapperRef.value;
   const searchBox = patternSearchBoxRef.value;
+  if (activeFormTab.value !== "questions") {
+    showPatternJumpButton.value = false;
+    return;
+  }
   if (!scrollContainer || !searchBox) {
     showPatternJumpButton.value = false;
     return;
@@ -891,6 +1164,8 @@ const updatePatternJumpButtonVisibility = () => {
 
 // jumpToPatternSearch: Async helper function used by this page.
 const jumpToPatternSearch = async () => {
+  activeFormTab.value = "questions";
+  dataformSearchMode.value = "pattern";
   collapsedSections.value.questions = false;
   await nextTick();
 
@@ -911,6 +1186,30 @@ const jumpToPatternSearch = async () => {
   }, 240);
 };
 
+const focusSearchFieldWithin = (target) => {
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  const textControl = target.querySelector("textarea, input");
+  if (
+    textControl instanceof HTMLTextAreaElement ||
+    textControl instanceof HTMLInputElement
+  ) {
+    textControl.focus({ preventScroll: true });
+    const valueLength = String(textControl.value ?? "").length;
+    textControl.setSelectionRange(valueLength, valueLength);
+    return;
+  }
+
+  const richTextControl = target.querySelector(
+    "[contenteditable='true'], .tiptap",
+  );
+  if (richTextControl instanceof HTMLElement) {
+    richTextControl.focus({ preventScroll: true });
+  }
+};
+
 // focusQuestionAtIndex: Async helper function used by this page.
 const focusQuestionAtIndex = async (
   targetIndex,
@@ -924,6 +1223,7 @@ const focusQuestionAtIndex = async (
     patternSearchQuery.value = "";
   }
 
+  activeFormTab.value = "questions";
   collapsedSections.value.questions = false;
 
   await nextTick();
@@ -934,34 +1234,194 @@ const focusQuestionAtIndex = async (
     }
 
     target.scrollIntoView({ behavior: "smooth", block: "center" });
-    const textarea = target.querySelector("textarea");
-    if (!(textarea instanceof HTMLTextAreaElement)) {
+    window.setTimeout(() => {
+      focusSearchFieldWithin(target);
+    }, 240);
+  }, 50);
+};
+
+const expandDynamicGroup = (groupIndex) => {
+  const currentIndex = collapsedGroups.value.indexOf(groupIndex);
+  if (currentIndex >= 0) {
+    collapsedGroups.value.splice(currentIndex, 1);
+  }
+};
+
+const focusStaticAnswerAtIndex = async (
+  targetIndex,
+  { clearSearch = false } = {},
+) => {
+  if (!Number.isInteger(targetIndex) || targetIndex < 0) {
+    return;
+  }
+
+  if (clearSearch) {
+    patternSearchQuery.value = "";
+  }
+
+  activeFormTab.value = "answers";
+
+  await nextTick();
+  window.setTimeout(() => {
+    const target = staticAnswerItemRefs.value[targetIndex];
+    if (!target || typeof target.scrollIntoView !== "function") {
       return;
     }
 
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
     window.setTimeout(() => {
-      textarea.focus({ preventScroll: true });
-      const valueLength = String(textarea.value ?? "").length;
-      textarea.setSelectionRange(valueLength, valueLength);
+      focusSearchFieldWithin(target);
+    }, 240);
+  }, 50);
+};
+
+const focusGroupAnswerAtIndex = async (
+  groupIndex,
+  answerIndex,
+  { clearSearch = false } = {},
+) => {
+  if (
+    !Number.isInteger(groupIndex) ||
+    groupIndex < 0 ||
+    !Number.isInteger(answerIndex) ||
+    answerIndex < 0
+  ) {
+    return;
+  }
+
+  if (clearSearch) {
+    patternSearchQuery.value = "";
+  }
+
+  activeFormTab.value = "answers";
+  expandDynamicGroup(groupIndex);
+
+  await nextTick();
+  window.setTimeout(() => {
+    const target =
+      groupAnswerItemRefs.value[makeGroupedItemRefKey(groupIndex, answerIndex)];
+    if (!target || typeof target.scrollIntoView !== "function") {
+      return;
+    }
+
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => {
+      focusSearchFieldWithin(target);
+    }, 240);
+  }, 50);
+};
+
+const focusGroupKeyAtIndex = async (
+  groupIndex,
+  keyIndex,
+  { clearSearch = false } = {},
+) => {
+  if (
+    !Number.isInteger(groupIndex) ||
+    groupIndex < 0 ||
+    !Number.isInteger(keyIndex) ||
+    keyIndex < 0
+  ) {
+    return;
+  }
+
+  if (clearSearch) {
+    patternSearchQuery.value = "";
+  }
+
+  activeFormTab.value = "answers";
+  expandDynamicGroup(groupIndex);
+
+  await nextTick();
+  window.setTimeout(() => {
+    const target = groupKeyItemRefs.value[makeGroupedItemRefKey(groupIndex, keyIndex)];
+    if (!target || typeof target.scrollIntoView !== "function") {
+      return;
+    }
+
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => {
+      focusSearchFieldWithin(target);
     }, 240);
   }, 50);
 };
 
 // selectPatternSearchSuggestion: Helper function used by this page.
 const selectPatternSearchSuggestion = (item) => {
-  if (!item || !Number.isInteger(item.index)) {
+  if (!item) {
     return;
   }
-  patternSearchQuery.value = String(item.pattern ?? "").trim();
+  patternSearchQuery.value = String(item.rawValue ?? "").trim();
   closePatternSearchSuggestions();
-  void focusQuestionAtIndex(item.index);
+
+  if (item.targetType === "question") {
+    void focusQuestionAtIndex(item.index);
+    return;
+  }
+
+  if (item.targetType === "static-answer") {
+    void focusStaticAnswerAtIndex(item.index);
+    return;
+  }
+
+  if (item.targetType === "group-answer") {
+    void focusGroupAnswerAtIndex(item.groupIndex, item.answerIndex);
+    return;
+  }
+
+  if (item.targetType === "group-key") {
+    void focusGroupKeyAtIndex(item.groupIndex, item.keyIndex);
+  }
+};
+
+const toggleDataformSearchModeMenu = () => {
+  isDataformSearchModeMenuOpen.value = !isDataformSearchModeMenuOpen.value;
+  if (isDataformSearchModeMenuOpen.value) {
+    isQuestionPresetMenuOpen.value = false;
+    keyPresetHelpOpenGroupIndex.value = -1;
+    closePatternSearchSuggestions();
+  }
+};
+
+const toggleDataformToolbarControlsVisibility = async () => {
+  isDataformToolbarControlsVisible.value =
+    !isDataformToolbarControlsVisible.value;
+
+  if (!isDataformToolbarControlsVisible.value) {
+    isDataformSearchModeMenuOpen.value = false;
+    isQuestionPresetMenuOpen.value = false;
+    keyPresetHelpOpenGroupIndex.value = -1;
+    closePatternSearchSuggestions();
+  }
+
+  await nextTick();
+  updatePatternJumpButtonVisibility();
+};
+
+const selectDataformSearchMode = (mode) => {
+  const normalizedMode = String(mode || "").trim().toLowerCase();
+  if (
+    !dataformSearchModeOptions.value.some(
+      (option) => option.value === normalizedMode,
+    )
+  ) {
+    return;
+  }
+
+  dataformSearchMode.value = normalizedMode;
+  isDataformSearchModeMenuOpen.value = false;
+
+  if (isPatternSearchFocused.value) {
+    showPatternSearchSuggestions.value = true;
+    refreshPatternSearchSuggestions();
+  }
 };
 
 // toggleQuestionPresetMenu: Helper function used by this page.
 const toggleQuestionPresetMenu = () => {
   isQuestionPresetMenuOpen.value = !isQuestionPresetMenuOpen.value;
   if (isQuestionPresetMenuOpen.value) {
-    isPatternToolsHelpOpen.value = false;
+    isDataformSearchModeMenuOpen.value = false;
     keyPresetHelpOpenGroupIndex.value = -1;
     closePatternSearchSuggestions();
   }
@@ -1003,12 +1463,10 @@ const handlePatternSearchEnter = () => {
     return;
   }
 
-  const matchedIndex = currentTag.value.questions.findIndex((question) =>
-    normalizeSearchText(question).includes(query),
-  );
-  if (matchedIndex >= 0) {
+  const firstSuggestion = buildPatternSearchSuggestions()[0];
+  if (firstSuggestion) {
     closePatternSearchSuggestions();
-    void focusQuestionAtIndex(matchedIndex);
+    selectPatternSearchSuggestion(firstSuggestion);
   }
 };
 
@@ -1027,10 +1485,10 @@ const handleGlobalPointerDown = (event) => {
   }
 
   if (
-    isPatternToolsHelpOpen.value &&
-    !patternToolsHelpRef.value?.contains(target)
+    isDataformSearchModeMenuOpen.value &&
+    !dataformSearchModeMenuRef.value?.contains(target)
   ) {
-    isPatternToolsHelpOpen.value = false;
+    isDataformSearchModeMenuOpen.value = false;
   }
 
   if (
@@ -1080,7 +1538,13 @@ watch(
 );
 
 watch(
-  () => currentTag.value.questions,
+  () => [
+    currentTag.value.questions,
+    currentTag.value.answers,
+    currentTag.value.answerGroups,
+    dataformSearchMode.value,
+    currentTag.value.responseType,
+  ],
   () => {
     if (showPatternSearchSuggestions.value) {
       refreshPatternSearchSuggestions();
@@ -1093,6 +1557,11 @@ watch(
 // buildDataListReturnQuery: Helper function used by this page.
 const buildDataListReturnQuery = () => {
   const query = {};
+  const datasetId = currentDatasetId.value;
+  if (datasetId) {
+    query.datasetId = String(datasetId);
+  }
+
   const page = parsePositiveInt(route.query.page);
   if (page && page > 1) {
     query.page = String(page);
@@ -1301,7 +1770,11 @@ onMounted(async () => {
   //read data when in edit mode
   if (isEditMode) {
     try {
-      const tag = await fetchDatasetIntentByTagApi(dbName, tagName);
+      const tag = await fetchDatasetIntentByTagApi(
+        dbName,
+        tagName,
+        buildDatasetApiConfig(),
+      );
       const rawResponses = tag.data?.responses;
       const directResponses = Array.isArray(rawResponses) ? rawResponses : [];
       const dynamicResponses = Array.isArray(rawResponses?.dynamic)
@@ -1352,7 +1825,7 @@ onMounted(async () => {
       await scrollToMatchedPatternFromRoute();
     } catch (error) {
       await showIntentNotice(
-        getApiErrorMessage(error, "Failed to load the selected intent."),
+        getApiErrorMessage(error, t("dataFormPage.dialogs.loadFailed")),
         "error",
       );
       navigateBackToDataList();
@@ -1378,7 +1851,7 @@ onUnmounted(() => {
 });
 // Cancel
 function cancelEdit() {
-  router.push("/data-list/" + dbName);
+  navigateBackToDataList();
 }
 
 // isDynamic: Computed value derived from reactive state.
@@ -1416,7 +1889,7 @@ function validateTag() {
       currentTag.value.answerGroups.length === 0
     ) {
       void showIntentNotice(
-        "At least one dynamic group is required.",
+        t("dataFormPage.dialogs.dynamicGroupRequired"),
         "warning",
       );
       return false;
@@ -1431,7 +1904,7 @@ function validateTag() {
 
       if (!hasKey || !hasAnswer) {
         void showIntentNotice(
-          "Each dynamic group must have at least one key and one answer.",
+          t("dataFormPage.dialogs.dynamicGroupInvalid"),
           "warning",
         );
         return false;
@@ -1445,7 +1918,7 @@ function validateTag() {
 
     if (!hasStaticAnswer) {
       void showIntentNotice(
-        "At least one valid answer is required.",
+        t("dataFormPage.dialogs.answerRequired"),
         "warning",
       );
       return false;
@@ -1468,28 +1941,33 @@ async function updateTag() {
     const isChanged =
       JSON.stringify(originalData.value) !== JSON.stringify(currentTag.value);
     if (!isChanged) {
-      await showIntentNotice("No changes detected. Nothing to save.", "info");
+      await showIntentNotice(t("dataFormPage.dialogs.noChanges"), "info");
       return;
     }
 
-    await updateDatasetIntentByTagApi(dbName, tagName, {
-      tag: currentTag.value.name,
-      patterns: currentTag.value.questions,
-      responses: isDynamic.value
-        ? currentTag.value.answerGroups
-        : currentTag.value.answers,
-      context_set: currentTag.value.context_set || "",
-      context_filter: currentTag.value.context_filter || "",
-    });
+    await updateDatasetIntentByTagApi(
+      dbName,
+      tagName,
+      {
+        tag: currentTag.value.name,
+        patterns: currentTag.value.questions,
+        responses: isDynamic.value
+          ? currentTag.value.answerGroups
+          : currentTag.value.answers,
+        context_set: currentTag.value.context_set || "",
+        context_filter: currentTag.value.context_filter || "",
+      },
+      buildDatasetApiConfig(),
+    );
 
-    await showIntentNotice("Intent updated successfully.", "success");
+    await showIntentNotice(t("dataFormPage.dialogs.updated"), "success");
     navigateBackToDataList();
   } catch (error) {
     console.error("Failed to update intent:", error);
     await showIntentNotice(
       getApiErrorMessage(
         error,
-        "An error occurred while updating the tag. Please try again.",
+        t("dataFormPage.dialogs.updateFailed"),
       ),
       "error",
     );
@@ -1507,25 +1985,29 @@ async function saveTag() {
   }
 
   try {
-    await createDatasetIntentsApi(dbName, [
-      {
-        tag: currentTag.value.name,
-        patterns: currentTag.value.questions,
-        responses: isDynamic.value
-          ? currentTag.value.answerGroups
-          : currentTag.value.answers,
-        context_set: currentTag.value.context_set || "",
-        context_filter: currentTag.value.context_filter || "",
-      },
-    ]);
+    await createDatasetIntentsApi(
+      dbName,
+      [
+        {
+          tag: currentTag.value.name,
+          patterns: currentTag.value.questions,
+          responses: isDynamic.value
+            ? currentTag.value.answerGroups
+            : currentTag.value.answers,
+          context_set: currentTag.value.context_set || "",
+          context_filter: currentTag.value.context_filter || "",
+        },
+      ],
+      buildDatasetApiConfig(),
+    );
 
-    await showIntentNotice("Intent added successfully.", "success");
+    await showIntentNotice(t("dataFormPage.dialogs.created"), "success");
     navigateBackToDataList();
   } catch (error) {
     await showIntentNotice(
       getApiErrorMessage(
         error,
-        "An error occurred while creating the intent. Please try again.",
+        t("dataFormPage.dialogs.createFailed"),
       ),
       "error",
     );
@@ -1547,10 +2029,19 @@ watch(
   },
 );
 
-// --- Methods ---
-function toggleSection(section) {
-  collapsedSections.value[section] = !collapsedSections.value[section];
-}
+watch(activeFormTab, async () => {
+  dataformSearchMode.value =
+    activeFormTab.value === "questions" ? "pattern" : "answer";
+  isDataformSearchModeMenuOpen.value = false;
+  if (activeFormTab.value !== "questions") {
+    isQuestionPresetMenuOpen.value = false;
+  }
+  await nextTick();
+  if (showPatternSearchSuggestions.value) {
+    refreshPatternSearchSuggestions();
+  }
+  updatePatternJumpButtonVisibility();
+});
 
 // toggleGroup: Function handling page workflow.
 function toggleGroup(groupId) {

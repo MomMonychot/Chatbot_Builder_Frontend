@@ -6,23 +6,23 @@
 export const MODEL_TYPE_SGD = "sgdclassifier";
 export const MODEL_TYPE_SVM = "svm";
 export const MODEL_TYPE_MNB = "mnb";
-export const MODEL_TYPE_XLMR = "xlmr";
 export const MODEL_TYPE_DNN = "dnn";
+export const MODEL_TYPE_BILSTM = "bilstm";
 
 const TYPE_LABEL_MAP = {
   [MODEL_TYPE_SGD]: "SGDClassifier",
   [MODEL_TYPE_SVM]: "SVM",
   [MODEL_TYPE_MNB]: "MNB",
-  [MODEL_TYPE_XLMR]: "XLM-R",
-  [MODEL_TYPE_DNN]: "DNN",
+  [MODEL_TYPE_DNN]: "MLP",
+  [MODEL_TYPE_BILSTM]: "BiLSTM",
 };
 
 const MODEL_TYPE_VALUES = new Set([
   MODEL_TYPE_SGD,
   MODEL_TYPE_SVM,
   MODEL_TYPE_MNB,
-  MODEL_TYPE_XLMR,
   MODEL_TYPE_DNN,
+  MODEL_TYPE_BILSTM,
 ]);
 
 export const normalizeModelType = (rawType, options = {}) => {
@@ -31,7 +31,22 @@ export const normalizeModelType = (rawType, options = {}) => {
     : "";
 
   const normalized = String(rawType ?? "").trim().toLowerCase();
-  return MODEL_TYPE_VALUES.has(normalized) ? normalized : defaultValue;
+  if (MODEL_TYPE_VALUES.has(normalized)) {
+    return normalized;
+  }
+
+  // Legacy compatibility: old persisted xlmr type should be treated as BiLSTM.
+  if (
+    normalized === "xlmr" ||
+    normalized.includes("xlm") ||
+    normalized.includes("roberta") ||
+    normalized.includes("transformer") ||
+    normalized.includes("bert")
+  ) {
+    return MODEL_TYPE_BILSTM;
+  }
+
+  return defaultValue;
 };
 
 export const normalizeModelTypeLoose = (rawType, options = {}) => {
@@ -71,15 +86,6 @@ export const normalizeModelTypeLoose = (rawType, options = {}) => {
   }
 
   if (
-    normalized === MODEL_TYPE_XLMR ||
-    normalized.includes("xlm") ||
-    normalized.includes("roberta") ||
-    normalized.includes("transformer")
-  ) {
-    return MODEL_TYPE_XLMR;
-  }
-
-  if (
     normalized === MODEL_TYPE_DNN ||
     normalized.includes("dnn") ||
     normalized.includes("mlp") ||
@@ -87,6 +93,28 @@ export const normalizeModelTypeLoose = (rawType, options = {}) => {
     normalized.includes("neural")
   ) {
     return MODEL_TYPE_DNN;
+  }
+
+  if (
+    normalized === MODEL_TYPE_BILSTM ||
+    normalized === "lstm" ||
+    normalized === "bi_lstm" ||
+    normalized === "bi-lstm" ||
+    normalized.includes("bilstm") ||
+    normalized.includes("lstm")
+  ) {
+    return MODEL_TYPE_BILSTM;
+  }
+
+  // Legacy compatibility: treat old XLM-R family names as BiLSTM.
+  if (
+    normalized === "xlmr" ||
+    normalized.includes("xlm") ||
+    normalized.includes("roberta") ||
+    normalized.includes("transformer") ||
+    normalized.includes("bert")
+  ) {
+    return MODEL_TYPE_BILSTM;
   }
 
   return defaultValue;
@@ -110,4 +138,30 @@ export const getModelTypeLabel = (rawType, options = {}) => {
     return asText;
   }
   return fallback;
+};
+
+const LEGACY_DNN_TOKEN_PATTERN = /(^|[^a-z0-9])dnn(?=[^a-z0-9]|$)/i;
+const LEGACY_DNN_TOKEN_PATTERN_GLOBAL = /(^|[^a-z0-9])dnn(?=[^a-z0-9]|$)/gi;
+
+export const formatModelDisplayName = (rawDisplayName, rawType = "") => {
+  const displayName = String(rawDisplayName ?? "").trim();
+  if (!displayName) {
+    return "";
+  }
+
+  const normalizedType = normalizeModelTypeLoose(rawType, {
+    defaultValue: "",
+  });
+  const shouldRewriteLegacyDnn =
+    normalizedType === MODEL_TYPE_DNN ||
+    LEGACY_DNN_TOKEN_PATTERN.test(displayName);
+
+  if (!shouldRewriteLegacyDnn) {
+    return displayName;
+  }
+
+  return displayName.replace(
+    LEGACY_DNN_TOKEN_PATTERN_GLOBAL,
+    (_match, prefix = "") => `${prefix}mlp`,
+  );
 };

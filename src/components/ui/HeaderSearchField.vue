@@ -1,35 +1,28 @@
 <!-- File: src/components/ui/HeaderSearchField.vue | Purpose: HeaderSearchField reusable UI component. -->
 <template>
   <label
-    class="header-search-field"
+    class="header-search-field inline-flex min-h-[42px] w-full items-center gap-2.5 rounded-[18px] border border-[#c4cfdf] bg-white px-3.5 box-border"
     :class="{
       'has-leading-icon': showLeadingIcon,
       'has-trailing-button': showTrailingSearchButton,
     }"
-    :aria-label="ariaLabel"
+    :aria-label="resolvedAriaLabel"
   >
-    <span v-if="showLeadingIcon" class="header-search-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle
-          cx="11"
-          cy="11"
-          r="6.5"
-          stroke="currentColor"
-          stroke-width="2.5"
-        />
-        <path
-          d="M16 16L21 21"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-        />
+    <span
+      v-if="showLeadingIcon"
+      class="inline-flex h-5 w-5 shrink-0 items-center justify-center text-slate-400"
+      aria-hidden="true"
+    >
+      <svg class="block h-full w-full" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
+        <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
       </svg>
     </span>
     <input
       :value="modelValue"
       type="search"
-      class="header-search-input"
-      :placeholder="placeholder"
+      class="header-search-input min-w-0 flex-1 border-none bg-transparent p-0 text-[0.95rem] leading-[1.3] text-slate-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-75"
+      :placeholder="resolvedPlaceholder"
       :disabled="disabled"
       @input="$emit('update:modelValue', $event.target.value)"
       @keydown.enter.prevent="$emit('enter')"
@@ -42,25 +35,14 @@
     <button
       v-if="showTrailingSearchButton"
       type="button"
-      class="header-search-action"
-      :aria-label="trailingButtonAriaLabel"
+      class="header-search-action inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border-0 bg-transparent text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:bg-slate-100 focus-visible:text-slate-700 focus-visible:outline-none"
+      :aria-label="resolvedTrailingButtonAriaLabel"
       @mousedown.prevent
       @click="$emit('search-click')"
     >
-      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle
-          cx="11"
-          cy="11"
-          r="6.5"
-          stroke="currentColor"
-          stroke-width="2.5"
-        />
-        <path
-          d="M16 16L21 21"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-        />
+      <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.5" />
+        <path d="M16 16L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
       </svg>
     </button>
   </label>
@@ -72,18 +54,23 @@
  * Used by: src/views/Dataset.vue and src/views/Training.vue
  * Created for: Keep search control style/behavior consistent.
  */
-defineProps({
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
+const props = defineProps({
   modelValue: {
     type: String,
     default: "",
   },
   placeholder: {
     type: String,
-    default: "Search",
+    default: "",
   },
   ariaLabel: {
     type: String,
-    default: "Search",
+    default: "",
   },
   disabled: {
     type: Boolean,
@@ -99,9 +86,15 @@ defineProps({
   },
   trailingButtonAriaLabel: {
     type: String,
-    default: "Run search",
+    default: "",
   },
 });
+
+const resolvedPlaceholder = computed(() => props.placeholder || t("common.search"));
+const resolvedAriaLabel = computed(() => props.ariaLabel || t("common.search"));
+const resolvedTrailingButtonAriaLabel = computed(
+  () => props.trailingButtonAriaLabel || t("common.search"),
+);
 
 defineEmits([
   "update:modelValue",
@@ -114,88 +107,3 @@ defineEmits([
   "search-click",
 ]);
 </script>
-
-<style scoped>
-.header-search-field {
-  width: min(100%, 420px);
-  border: 2px solid #c4cfdf;
-  border-radius: 18px;
-  min-height: 42px;
-  background: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  box-sizing: border-box;
-}
-
-.header-search-icon {
-  width: 20px;
-  height: 20px;
-  color: #9ca3af;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-}
-
-.header-search-icon svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.header-search-field:not(.has-leading-icon) .header-search-input {
-  padding-left: 0;
-}
-
-.header-search-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  color: #1f2937;
-  font-size: 0.95rem;
-  line-height: 1.3;
-  outline: none;
-  padding: 0;
-}
-
-.header-search-input:disabled {
-  cursor: not-allowed;
-  opacity: 0.75;
-}
-
-.header-search-input::placeholder {
-  color: #9ca3af;
-}
-
-.header-search-action {
-  width: 34px;
-  height: 34px;
-  border: none;
-  border-radius: 12px;
-  background: transparent;
-  color: #6b7280;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background-color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.header-search-action:hover,
-.header-search-action:focus-visible {
-  background: #f3f4f6;
-  color: #374151;
-  outline: none;
-}
-
-.header-search-action svg {
-  width: 18px;
-  height: 18px;
-}
-</style>

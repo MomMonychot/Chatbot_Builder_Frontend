@@ -3,6 +3,7 @@
  * Used by: Training view.
  * Created for: Reduce Training.vue size and keep training-job behavior consistent.
  */
+import { translate as t } from "../i18n";
 export const TRAINING_ACTIVE_STATES = new Set([
   "starting",
   "pending",
@@ -22,7 +23,16 @@ export const getJobStepItems = (job) => {
   const state = String(job?.state || "").toLowerCase();
   const isCanceled = ["canceled", "revoked"].includes(state);
   const hasError = ["failure", "error"].includes(state);
-  const labels = ["Request", "Queue", "Train", isCanceled ? "Canceled" : hasError ? "Failed" : "Done"];
+  const labels = [
+    t("trainModelPage.steps.request"),
+    t("trainModelPage.steps.queue"),
+    t("trainModelPage.steps.train"),
+    isCanceled
+      ? t("trainModelPage.steps.canceled")
+      : hasError
+        ? t("trainModelPage.steps.failed")
+        : t("trainModelPage.steps.done"),
+  ];
 
   const activeIndex =
     state === "success" || isCanceled || hasError
@@ -74,14 +84,16 @@ export const getJobStepperToneClass = (job) => {
 
 export const getJobStateLabel = (state) => {
   const key = String(state || "").toLowerCase();
-  if (key === "starting") return "Starting";
-  if (key === "pending") return "Queued";
-  if (key === "running") return "Running";
-  if (key === "success") return "Completed";
-  if (key === "canceling") return "Canceling";
-  if (key === "canceled" || key === "revoked") return "Canceled";
-  if (key === "failure" || key === "error") return "Failed";
-  return "Unknown";
+  if (key === "starting") return t("trainModelPage.jobStates.starting");
+  if (key === "pending") return t("trainModelPage.jobStates.queued");
+  if (key === "running") return t("trainModelPage.jobStates.running");
+  if (key === "success") return t("trainModelPage.jobStates.completed");
+  if (key === "canceling") return t("trainModelPage.jobStates.canceling");
+  if (key === "canceled" || key === "revoked")
+    return t("trainModelPage.jobStates.canceled");
+  if (key === "failure" || key === "error")
+    return t("trainModelPage.jobStates.failed");
+  return t("trainModelPage.jobStates.unknown");
 };
 
 export const shouldShowInlineJobStage = (job) => {
@@ -94,19 +106,23 @@ export const formatJobStage = (job) => {
   const raw = String(job?.stage || "").trim();
 
   if (!raw) {
-    if (state === "success") return "Training completed successfully.";
-    if (state === "pending" || state === "starting") return "Waiting for worker...";
-    if (state === "running") return "Training in progress...";
-    if (state === "canceling") return "Cancel requested...";
-    if (state === "canceled" || state === "revoked") return "Training canceled.";
-    if (state === "failure" || state === "error") return "Training failed.";
+    if (state === "success") return t("trainModelPage.stages.completed");
+    if (state === "pending" || state === "starting")
+      return t("trainModelPage.stages.waitingWorker");
+    if (state === "running") return t("trainModelPage.stages.inProgress");
+    if (state === "canceling")
+      return t("trainModelPage.stages.cancelRequestedShort");
+    if (state === "canceled" || state === "revoked")
+      return t("trainModelPage.stages.canceled");
+    if (state === "failure" || state === "error")
+      return t("trainModelPage.stages.failed");
     return "-";
   }
 
   const normalized = raw.replace(/\btraning\b/gi, "training").replace(/\s+/g, " ").trim();
 
   if (state === "success") {
-    return "Training completed successfully.";
+    return t("trainModelPage.stages.completed");
   }
   return normalized;
 };

@@ -2,100 +2,42 @@
 <template>
   <AppShell>
     <main class="chat-stage">
-      <div class="page-header chat-page-header">
-        <div class="page-title-with-info">
-          <h1>Chat</h1>
-          <PageTitleInfo
-            aria-label="Chat page information"
-            title="Chat"
-            :lines="[
-              'Select dataset first, then model and version before sending a message.',
-              'Use New chat to start a clean conversation.',
-              'History panel supports rename, delete, and restore.',
-            ]"
-          />
-        </div>
-        <div class="chat-header-controls">
+      <AppPageHeader
+        container-class="app-page-header"
+        left-class="app-page-header-left"
+        right-class="app-page-header-right chat-header-controls"
+        title-class="app-page-title app-page-title--flush page-title-with-info"
+        line-collapse-storage-key="appPageHeaderLineCollapsed"
+        :title="t('chat.pageTitle')"
+        :info-aria-label="t('page.information')"
+        :info-title="t('chat.pageTitle')"
+        :info-lines="[
+          t('chat.datasetSelectorInfo1'),
+          t('chat.datasetSelectorInfo2'),
+          t('chat.datasetSelectorInfo3'),
+        ]"
+      >
+        <template #right>
           <button
             type="button"
             class="new-chat-trigger"
             :disabled="isSending"
-            aria-label="Start new chat"
+            :aria-label="t('chat.startNewChat')"
             @click="startNewChat"
           >
-            <i class="mdi mdi-square-edit-outline" aria-hidden="true" />
-            <span>New chat</span>
+            <AppIcon name="square-edit" />
+            <span>{{ t("chat.newChat") }}</span>
           </button>
-
-          <button
-            ref="historyTriggerRef"
-            type="button"
-            class="history-trigger"
-            :class="{ open: isHistoryPanelOpen }"
-            :aria-expanded="isHistoryPanelOpen"
-            aria-controls="chat-history-panel"
-            aria-label="Open chat history"
-            @click.stop="toggleHistoryPanel"
-          >
-            <i class="mdi mdi-history" aria-hidden="true" />
-            <span>History</span>
-          </button>
-
-          <div
-            ref="datasetDropdownRef"
-            class="dropdown model-dropdown dataset-dropdown"
-          >
-            <button
-              type="button"
-              class="dropdown-trigger"
-              :class="{ open: isDatasetMenuOpen }"
-              aria-haspopup="listbox"
-              :aria-expanded="isDatasetMenuOpen"
-              @click="toggleDatasetMenu"
-            >
-              <span class="trigger-text">{{ selectedDatasetLabel }}</span>
-              <i class="mdi mdi-chevron-down" aria-hidden="true" />
-            </button>
-
-            <div
-              v-if="isDatasetMenuOpen"
-              class="dropdown-menu dark-menu bootstrap-dropdown-menu"
-              role="listbox"
-            >
-              <button
-                v-if="datasetOptions.length === 0"
-                type="button"
-                class="dropdown-option dropdown-item"
-                disabled
-              >
-                No dataset available
-              </button>
-              <button
-                v-for="option in datasetOptions"
-                :key="option.value"
-                type="button"
-                class="dropdown-option dropdown-item dataset-option"
-                @click.stop="selectDataset(option.value)"
-              >
-                <span class="option-title">{{ option.label }}</span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: option.value === selectedDatasetName }"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
 
           <section
             v-if="isHistoryPanelOpen"
             id="chat-history-panel"
             ref="historyPanelRef"
             class="history-panel"
-            aria-label="Chat history"
+            :aria-label="t('chat.historyPanelTitle')"
           >
             <header class="history-panel-header">
-              <h2>Chat History</h2>
+              <h2>{{ t("chat.historyPanelTitle") }}</h2>
               <div class="history-header-actions">
                 <button
                   type="button"
@@ -107,15 +49,15 @@
                   "
                   @click="clearAllHistory"
                 >
-                  Clear all
+                  {{ t("chat.clearAllHistory") }}
                 </button>
                 <button
                   type="button"
                   class="history-close-btn"
-                  aria-label="Close chat history"
-                  @click="isHistoryPanelOpen = false"
+                  :aria-label="t('chat.closeHistory')"
+                  @click="closeHistoryPanel"
                 >
-                  <i class="mdi mdi-close" aria-hidden="true" />
+                  <AppIcon name="close" />
                 </button>
               </div>
             </header>
@@ -126,7 +68,7 @@
               @click="handleHistoryPanelBodyClick"
             >
               <p v-if="isHistoryLoading" class="history-state-text">
-                Loading history...
+                {{ t("chat.loadingHistory") }}
               </p>
               <p v-else-if="historyLoadError" class="history-state-text error">
                 {{ historyLoadError }}
@@ -135,7 +77,7 @@
                 v-else-if="chatHistoryItems.length === 0"
                 class="history-state-text"
               >
-                No chat history yet.
+                {{ t("chat.noHistoryYet") }}
               </p>
 
               <template v-else>
@@ -159,106 +101,8 @@
               </template>
             </div>
           </section>
-        </div>
-      </div>
-
-      <div class="version-controls">
-        <div
-          ref="modelDropdownRef"
-          class="dropdown version-dropdown model-version-dropdown btn-group"
-        >
-          <button
-            type="button"
-            class="dropdown-trigger btn btn-secondary dropdown-toggle"
-            :class="{ open: isModelMenuOpen }"
-            aria-haspopup="listbox"
-            :aria-expanded="isModelMenuOpen"
-            @click="toggleModelMenu"
-          >
-            <span class="trigger-text">{{ selectedModelLabel }}</span>
-            <i class="mdi mdi-chevron-down" aria-hidden="true" />
-          </button>
-
-          <div
-            v-if="isModelMenuOpen"
-            class="dropdown-menu dropdown-menu-right dark-menu version-menu model-version-menu bootstrap-dropdown-menu"
-            role="listbox"
-          >
-            <button
-              v-if="!selectedDatasetName"
-              type="button"
-              class="dropdown-option dropdown-item"
-              disabled
-            >
-              Select dataset first
-            </button>
-            <button
-              v-else-if="modelFamilyMenus.length === 0"
-              type="button"
-              class="dropdown-option dropdown-item"
-              disabled
-            >
-              No model available
-            </button>
-            <div
-              v-for="family in modelFamilyMenus"
-              :key="family.value"
-              class="model-family-row-wrap"
-              @mouseenter="setActiveModelSubmenu(family.value)"
-              @mousemove="setActiveModelSubmenu(family.value)"
-              @click.stop="setActiveModelSubmenu(family.value)"
-            >
-              <div
-                class="dropdown-option dropdown-item model-family-option"
-                :class="{ active: activeModelSubmenuFamily === family.value }"
-                role="presentation"
-                aria-disabled="true"
-              >
-                <span class="option-copy">
-                  <span class="option-title">{{ family.label }}</span>
-                </span>
-              </div>
-            </div>
-            <div
-              v-if="activeModelFamilyMenu"
-              class="dropdown-menu model-version-submenu dark-menu bootstrap-dropdown-menu"
-              role="listbox"
-            >
-              <button
-                v-if="activeModelFamilyMenu.versions.length === 0"
-                type="button"
-                class="dropdown-option dropdown-item"
-                disabled
-              >
-                No version available
-              </button>
-              <button
-                v-for="version in activeModelFamilyMenu.versions"
-                :key="version.value"
-                type="button"
-                class="dropdown-option dropdown-item version-submenu-option"
-                @click.stop="
-                  selectModelVersion(activeModelFamilyMenu.value, version.value)
-                "
-              >
-                <span class="version-option-copy">
-                  <span class="version-option-model">{{
-                    version.modelNameLabel
-                  }}</span>
-                  <span class="version-option-accuracy">{{
-                    version.accuracyLabel
-                  }}</span>
-                </span>
-                <i
-                  class="mdi mdi-check option-check"
-                  :class="{ visible: version.value === selectedChatModelId }"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+        </template>
+      </AppPageHeader>
 
       <div
         class="conversation-column"
@@ -286,12 +130,170 @@
           v-model="newMessage"
           :is-sending="isSending"
           :has-selected-model="Boolean(selectedChatModelId)"
-          placeholder="Ask me anything"
           @submit="sendMessage"
           @cancel="cancelSendMessage"
           @input="handlePromptInput"
           @keydown="handlePromptKeydown"
-        />
+        >
+          <template #controls>
+            <div class="prompt-controls-row">
+              <div
+                ref="datasetDropdownRef"
+                class="dropdown model-dropdown dataset-dropdown prompt-dataset-dropdown"
+              >
+                <button
+                  type="button"
+                  class="dropdown-trigger dataset-trigger"
+                  :class="{ open: isDatasetMenuOpen }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isDatasetMenuOpen"
+                  @click="toggleDatasetMenu"
+                >
+                  <span class="trigger-text">{{ selectedDatasetLabel }}</span>
+                  <AppIcon name="chevron-down" />
+                </button>
+
+                <div
+                  v-if="isDatasetMenuOpen"
+                  class="dropdown-menu dark-menu app-dropdown-menu"
+                  role="listbox"
+                >
+                  <div class="dropdown-menu-title">
+                    {{ t("chat.datasetMenuTitle") }}
+                  </div>
+                  <button
+                    v-if="datasetOptions.length === 0"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    {{ t("chat.noDatasetAvailable") }}
+                  </button>
+                  <button
+                    v-for="option in datasetOptions"
+                    :key="option.value"
+                    type="button"
+                    class="dropdown-option dropdown-item dataset-option"
+                    @click.stop="selectDataset(option.value)"
+                  >
+                    <span class="option-title">{{ option.label }}</span>
+                    <AppIcon
+                      name="check"
+                      class="option-check"
+                      :class="{ visible: option.value === selectedDatasetName }"
+                    />
+                  </button>
+                </div>
+              </div>
+              <div
+                ref="modelDropdownRef"
+                class="dropdown version-dropdown model-version-dropdown model-version-group prompt-model-dropdown"
+              >
+                <button
+                  type="button"
+                  class="dropdown-trigger model-version-trigger"
+                  :class="{ open: isModelMenuOpen }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isModelMenuOpen"
+                  @click="toggleModelMenu"
+                >
+                  <span class="trigger-text">{{
+                    selectedChatModelId ? selectedModelLabel : t("chat.modelVersion")
+                  }}</span>
+                  <AppIcon name="chevron-down" />
+                </button>
+
+                <div
+                  v-if="isModelMenuOpen"
+                  class="dropdown-menu dark-menu version-menu model-version-menu app-dropdown-menu app-dropdown-menu-right"
+                  role="listbox"
+                >
+                  <div class="dropdown-menu-title">
+                    {{ t("chat.modelMenuTitle") }}
+                  </div>
+                  <button
+                    v-if="!selectedDatasetName"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    {{ t("chat.selectDatasetFirst") }}
+                  </button>
+                  <button
+                    v-else-if="modelFamilyMenus.length === 0"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    {{ t("chat.noModelAvailable") }}
+                  </button>
+                  <div
+                    v-for="family in modelFamilyMenus"
+                    :key="family.value"
+                    class="model-family-row-wrap"
+                    @mouseenter="setActiveModelSubmenu(family.value)"
+                    @mousemove="setActiveModelSubmenu(family.value)"
+                    @click.stop="setActiveModelSubmenu(family.value)"
+                  >
+                    <div
+                      class="dropdown-option dropdown-item model-family-option"
+                      :class="{
+                        active: activeModelSubmenuFamily === family.value,
+                      }"
+                      role="presentation"
+                      aria-disabled="true"
+                    >
+                      <span class="option-copy">
+                        <span class="option-title">{{ family.label }}</span>
+                      </span>
+                      <AppIcon name="chevron-right" class="submenu-chevron" />
+                    </div>
+                  </div>
+                  <div
+                    v-if="activeModelFamilyMenu"
+                    class="dropdown-menu model-version-submenu dark-menu app-dropdown-menu"
+                    role="listbox"
+                  >
+                    <div class="dropdown-menu-title">
+                      {{ t("chat.versionsMenuTitle") }}
+                    </div>
+                    <button
+                      v-if="activeModelFamilyMenu.versions.length === 0"
+                      type="button"
+                      class="dropdown-option dropdown-item"
+                      disabled
+                    >
+                      {{ t("chat.noVersionAvailable") }}
+                    </button>
+                    <button
+                      v-for="version in activeModelFamilyMenu.versions"
+                      :key="version.value"
+                      type="button"
+                      class="dropdown-option dropdown-item version-submenu-option"
+                      @click.stop="
+                        selectModelVersion(activeModelFamilyMenu.value, version.value)
+                      "
+                      >
+                        <span class="version-option-copy">
+                        <span class="version-option-model">{{
+                          version.modelNameLabel
+                        }}</span>
+                        <span class="version-option-accuracy">{{
+                          version.accuracyLabel
+                        }}</span>
+                      </span>
+                      <AppIcon
+                        name="check"
+                        class="option-check"
+                        :class="{ visible: version.value === selectedChatModelId }"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </ChatPromptComposer>
       </div>
     </main>
   </AppShell>
@@ -305,12 +307,14 @@
  * rendering to child components.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import ChatMessageList from "../components/chat/ChatMessageList.vue";
 import ChatPromptComposer from "../components/chat/ChatPromptComposer.vue";
 import HistoryItemCard from "../components/chat/HistoryItemCard.vue";
-import PageTitleInfo from "../components/ui/PageTitleInfo.vue";
+import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import AppIcon from "../components/ui/AppIcon.vue";
 import {
   fetchDatasetsApi,
   clearChatHistoryApi,
@@ -323,11 +327,12 @@ import {
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import {
+  MODEL_TYPE_BILSTM,
   MODEL_TYPE_SGD,
   MODEL_TYPE_SVM,
   MODEL_TYPE_MNB,
-  MODEL_TYPE_XLMR,
   MODEL_TYPE_DNN,
+  formatModelDisplayName,
   getModelTypeLabel,
   normalizeModelTypeLoose,
 } from "../composables/modelType";
@@ -363,6 +368,25 @@ const { alertDialog, confirmDialog } = useAppDialog();
 const route = useRoute();
 // router: Router instance used for navigation actions.
 const router = useRouter();
+const { t } = useI18n();
+
+// readRouteQueryValue: Helper function used by this page.
+const readRouteQueryValue = (rawValue) =>
+  Array.isArray(rawValue) ? rawValue[0] : rawValue;
+
+const isRouteQueryFlagEnabled = (value) => {
+  const normalized = String(readRouteQueryValue(value) ?? "")
+    .trim()
+    .toLowerCase();
+  return (
+    normalized === "1" ||
+    normalized === "true" ||
+    normalized === "yes" ||
+    normalized === "y" ||
+    normalized === "open" ||
+    normalized === "on"
+  );
+};
 
 // Template refs and UI dropdown/panel toggles.
 const chatPromptComposerRef = ref(null);
@@ -372,8 +396,6 @@ const chatMessagesContainerRef = ref(null);
 const datasetDropdownRef = ref(null);
 // modelDropdownRef: Reactive state bound to template behavior.
 const modelDropdownRef = ref(null);
-// historyTriggerRef: Reactive state bound to template behavior.
-const historyTriggerRef = ref(null);
 // historyPanelRef: Reactive state bound to template behavior.
 const historyPanelRef = ref(null);
 // isDatasetMenuOpen: Reactive state bound to template behavior.
@@ -401,10 +423,20 @@ const historyActionMenuStyle = ref({
   top: "0px",
   left: "0px",
 });
+const isHistoryPanelRequested = computed(() =>
+  isRouteQueryFlagEnabled(route.query.history ?? route.query.historyPanel),
+);
+const requestedResumeHistoryId = computed(() =>
+  String(
+    readRouteQueryValue(route.query.resume_history ?? route.query.resumeHistoryId) ?? "",
+  ).trim(),
+);
 // isMessageAreaNearBottom: Reactive state bound to template behavior.
 const isMessageAreaNearBottom = ref(true);
 // SCROLL_BOTTOM_THRESHOLD: Local value/helper used by this page.
 const SCROLL_BOTTOM_THRESHOLD = 56;
+const isHistoryResumeReady = ref(false);
+const isResumingHistoryConversation = ref(false);
 
 // Backend-provided model options + currently selected family/version.
 const availableChatModels = ref([]);
@@ -424,6 +456,12 @@ const activeModelSubmenuFamily = ref("");
 const CHAT_SESSION_STORAGE_KEY = "fsa:chat:active-session";
 // CHAT_SESSION_TTL_MS: Local state/helper used by this page.
 const CHAT_SESSION_TTL_MS = 60 * 60 * 1000;
+// CHAT_HISTORY_MESSAGE_CACHE_KEY: Local state/helper used by this page.
+const CHAT_HISTORY_MESSAGE_CACHE_KEY = "fsa:chat:history-message-cache-v1";
+// MAX_HISTORY_CACHE_CONVERSATIONS: Local state/helper used by this page.
+const MAX_HISTORY_CACHE_CONVERSATIONS = 60;
+// MAX_HISTORY_CACHE_MESSAGES_PER_CONVERSATION: Local state/helper used by this page.
+const MAX_HISTORY_CACHE_MESSAGES_PER_CONVERSATION = 500;
 // MAX_RECENTLY_USED_MODELS: Local state/helper used by this page.
 const MAX_RECENTLY_USED_MODELS = 20;
 
@@ -433,46 +471,175 @@ const normalizeDatasetName = (rawValue) => String(rawValue ?? "").trim();
 const normalizeDatasetMatchKey = (rawValue) =>
   normalizeDatasetName(rawValue).toLowerCase();
 
+// normalizeCacheHistoryMessages: Helper function used by this page.
+const normalizeCacheHistoryMessages = (rawMessages) => {
+  const source = Array.isArray(rawMessages) ? rawMessages : [];
+  return source
+    .map((message, index) => {
+      const sender = normalizeSender(message?.sender);
+      const text = String(message?.text ?? "").trim();
+      if (!text) {
+        return null;
+      }
+      const messageId = String(message?.id ?? `cached-${Date.now()}-${index}`);
+      const map =
+        sender === "assistant" && message?.map && typeof message.map === "object"
+          ? {
+              lat:
+                typeof message.map.lat === "number" ? message.map.lat : null,
+              lng:
+                typeof message.map.lng === "number" ? message.map.lng : null,
+              label: String(message.map.label || "").trim(),
+              embedUrl: String(message.map.embedUrl || "").trim(),
+              openUrl: String(message.map.openUrl || "").trim(),
+            }
+          : null;
+      return {
+        id: messageId,
+        sender,
+        text,
+        map,
+      };
+    })
+    .filter(Boolean)
+    .slice(-MAX_HISTORY_CACHE_MESSAGES_PER_CONVERSATION);
+};
+
+// readHistoryMessageCache: Helper function used by this page.
+const readHistoryMessageCache = () => {
+  const raw = readLocalStorageJson(CHAT_HISTORY_MESSAGE_CACHE_KEY, {});
+  return raw && typeof raw === "object" ? raw : {};
+};
+
+// writeHistoryMessageCache: Helper function used by this page.
+const writeHistoryMessageCache = (cache) => {
+  const normalized = cache && typeof cache === "object" ? cache : {};
+  writeLocalStorageJson(CHAT_HISTORY_MESSAGE_CACHE_KEY, normalized);
+};
+
+// cacheConversationMessages: Helper function used by this page.
+const cacheConversationMessages = (conversationId, rawMessages) => {
+  const normalizedConversationId = String(conversationId ?? "").trim();
+  if (!normalizedConversationId) {
+    return;
+  }
+
+  const normalizedMessages = normalizeCacheHistoryMessages(rawMessages);
+  if (normalizedMessages.length === 0) {
+    return;
+  }
+
+  const cache = readHistoryMessageCache();
+  cache[normalizedConversationId] = {
+    updatedAt: new Date().toISOString(),
+    messages: normalizedMessages,
+  };
+
+  const orderedConversationIds = Object.entries(cache)
+    .sort(([, left], [, right]) => {
+      const leftTs = new Date(left?.updatedAt || 0).getTime() || 0;
+      const rightTs = new Date(right?.updatedAt || 0).getTime() || 0;
+      return rightTs - leftTs;
+    })
+    .map(([id]) => id);
+
+  if (orderedConversationIds.length > MAX_HISTORY_CACHE_CONVERSATIONS) {
+    const staleConversationIds = orderedConversationIds.slice(
+      MAX_HISTORY_CACHE_CONVERSATIONS,
+    );
+    for (const staleId of staleConversationIds) {
+      delete cache[staleId];
+    }
+  }
+
+  writeHistoryMessageCache(cache);
+};
+
+// getCachedConversationMessages: Helper function used by this page.
+const getCachedConversationMessages = (conversationId) => {
+  const normalizedConversationId = String(conversationId ?? "").trim();
+  if (!normalizedConversationId) {
+    return [];
+  }
+  const cache = readHistoryMessageCache();
+  return normalizeCacheHistoryMessages(
+    cache?.[normalizedConversationId]?.messages ?? [],
+  );
+};
+
+// removeCachedConversationMessages: Helper function used by this page.
+const removeCachedConversationMessages = (...conversationIds) => {
+  const normalizedIds = Array.from(
+    new Set(
+      conversationIds
+        .flat()
+        .map((id) => String(id ?? "").trim())
+        .filter(Boolean),
+    ),
+  );
+  if (normalizedIds.length === 0) {
+    return;
+  }
+
+  const cache = readHistoryMessageCache();
+  let changed = false;
+  for (const id of normalizedIds) {
+    if (Object.prototype.hasOwnProperty.call(cache, id)) {
+      delete cache[id];
+      changed = true;
+    }
+  }
+  if (changed) {
+    writeHistoryMessageCache(cache);
+  }
+};
+
 // normalizeModelFamilyValue: Helper function used by this page.
 const normalizeModelFamilyValue = (rawValue, defaultValue = "") =>
   normalizeModelTypeLoose(rawValue, { defaultValue });
 
 // modelFamilyOptions: Constant options/config data for this page.
-const modelFamilyOptions = [
+const modelFamilyOptions = computed(() => [
   {
     value: MODEL_TYPE_SGD,
     label: "SGDClassifier",
-    subtitle: "Fast baseline for classic intent classification",
+    subtitle: t("chat.family.sgdSubtitle"),
   },
   {
     value: MODEL_TYPE_SVM,
     label: "SVM",
-    subtitle: "Classical margin-based text intent classifier",
+    subtitle: t("chat.family.svmSubtitle"),
   },
   {
     value: MODEL_TYPE_MNB,
     label: "MNB",
-    subtitle: "Multinomial Naive Bayes baseline for sparse text features",
-  },
-  {
-    value: MODEL_TYPE_XLMR,
-    label: "XLM-R",
-    subtitle: "Transformer model for multilingual language understanding",
+    subtitle: t("chat.family.mnbSubtitle"),
   },
   {
     value: MODEL_TYPE_DNN,
-    label: "DNN",
-    subtitle: "Dense neural network on sentence embedding features",
+    label: "MLP",
+    subtitle: t("chat.family.mlpSubtitle"),
   },
-];
+  {
+    value: MODEL_TYPE_BILSTM,
+    label: "BiLSTM",
+    subtitle: t("chat.family.bilstmSubtitle"),
+  },
+]);
 
-const modelFamilyOptionMap = new Map(
-  modelFamilyOptions.map((option) => [option.value, option]),
+const modelFamilyOptionMap = computed(
+  () => new Map(modelFamilyOptions.value.map((option) => [option.value, option])),
 );
 
 // Version list is derived from selected model family.
 const formatVersionLabel = (label) =>
   `${label || ""}`.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+
+const resolveDisplayModelName = (model) =>
+  formatModelDisplayName(
+    model?.display_name ?? model?.model_name ?? model?.name ?? model?.model_id,
+    model?.model_type ?? model?.classifier,
+  );
 
 // classifyModelFamily: Helper function used by this page.
 const classifyModelFamily = (model) => {
@@ -593,13 +760,11 @@ const resolveModelAccuracy = (model) => {
 
 const formatAccuracyLabel = (accuracyValue) =>
   accuracyValue === null
-    ? "Accuracy N/A"
-    : `Accuracy ${(accuracyValue * 100).toFixed(2)}%`;
+    ? t("chat.accuracyNa")
+    : t("chat.accuracyValue", { value: (accuracyValue * 100).toFixed(2) });
 
 const resolveModelNameLabel = (model) =>
-  formatVersionLabel(
-    model?.display_name ?? model?.model_name ?? model?.name ?? model?.model_id,
-  );
+  formatVersionLabel(resolveDisplayModelName(model));
 
 const buildVersionOption = (model) => {
   const accuracy = resolveModelAccuracy(model);
@@ -607,7 +772,7 @@ const buildVersionOption = (model) => {
   return {
     value: toModelIdString(model?.model_id),
     label: formatVersionLabel(
-      model?.version || model?.display_name || model?.model_id,
+      model?.version || resolveDisplayModelName(model) || model?.model_id,
     ),
     modelNameLabel,
     accuracy,
@@ -653,7 +818,7 @@ const datasetOptions = computed(() => {
 // selectedDatasetLabel: Computed value derived from reactive state.
 const selectedDatasetLabel = computed(() => {
   if (!selectedDatasetName.value) {
-    return "Select dataset";
+    return t("chat.datasetLabel");
   }
   return selectedDatasetName.value;
 });
@@ -682,7 +847,7 @@ const modelFamilyMenus = computed(() => {
 
   return Array.from(groupedByFamily.entries())
     .map(([family, models]) => {
-      const optionMeta = modelFamilyOptionMap.get(family);
+      const optionMeta = modelFamilyOptionMap.value.get(family);
       const versions = models
         .map((model) => buildVersionOption(model))
         .filter((entry) => Boolean(entry.value))
@@ -691,7 +856,7 @@ const modelFamilyMenus = computed(() => {
       return {
         value: family,
         label: optionMeta?.label || getModelTypeLabel(family, { loose: true }),
-        subtitle: optionMeta?.subtitle || "Intent classifier",
+        subtitle: optionMeta?.subtitle || t("chat.family.genericSubtitle"),
         versions,
       };
     })
@@ -722,14 +887,14 @@ const selectedModelLabel = computed(() => {
   if (!matchedModel) {
     return selectedModelFamily.value
       ? getModelTypeLabel(selectedModelFamily.value, { loose: true })
-      : "Select model";
+      : t("chat.modelVersion");
   }
   const familyLabel = getModelTypeLabel(classifyModelFamily(matchedModel), {
     loose: true,
   });
   const versionLabel = formatVersionLabel(
     matchedModel?.version ||
-      matchedModel?.display_name ||
+      resolveDisplayModelName(matchedModel) ||
       matchedModel?.model_id,
   );
   return [familyLabel, versionLabel].filter(Boolean).join(" - ");
@@ -828,24 +993,6 @@ const restoreChatModelSelection = () => {
   if (versionExists) {
     selectedChatModelId.value = storedSelection.modelId;
   }
-};
-
-// readRouteQueryValue: Helper function used by this page.
-const readRouteQueryValue = (rawValue) =>
-  Array.isArray(rawValue) ? rawValue[0] : rawValue;
-
-// isRouteQueryFlagEnabled: Helper function used by this page.
-const isRouteQueryFlagEnabled = (rawValue) => {
-  const normalized = String(readRouteQueryValue(rawValue) ?? "")
-    .trim()
-    .toLowerCase();
-  return (
-    normalized === "1" ||
-    normalized === "true" ||
-    normalized === "yes" ||
-    normalized === "y" ||
-    normalized === "on"
-  );
 };
 
 // readChatLaunchSelection: Helper function used by this page.
@@ -955,6 +1102,25 @@ const clearChatLaunchQuery = async () => {
     });
 };
 
+const clearResumeHistoryQuery = async () => {
+  const nextQuery = { ...route.query };
+  delete nextQuery.resume_history;
+  delete nextQuery.resumeHistoryId;
+
+  if (Object.keys(nextQuery).length === Object.keys(route.query).length) {
+    return;
+  }
+
+  await router
+    .replace({
+      path: route.path,
+      query: nextQuery,
+    })
+    .catch(() => {
+      // Ignore duplicate navigation errors.
+    });
+};
+
 // Destructured helpers/state imported from a composable or utility.
 const {
   messages,
@@ -1038,7 +1204,9 @@ const resolveModelLabelById = (modelId) => {
   if (!matchedModel) {
     return "";
   }
-  return formatVersionLabel(matchedModel.display_name || matchedModel.model_id);
+  return formatVersionLabel(
+    resolveDisplayModelName(matchedModel) || matchedModel.model_id,
+  );
 };
 
 // attachHistoryModelMeta: Helper function used by this page.
@@ -1066,7 +1234,8 @@ const attachHistoryModelMeta = (entry) => {
       backendMeta.model_display_name ??
       "",
   ).trim();
-  const modelLabel = modelLabelRaw || resolveModelLabelById(modelId);
+  const modelLabelRawFormatted = formatModelDisplayName(modelLabelRaw, modelFamily);
+  const modelLabel = modelLabelRawFormatted || resolveModelLabelById(modelId);
   const modelFamilyLabel = getModelFamilyLabel(modelFamily);
   const modelSummary = [modelFamilyLabel, modelLabel]
     .filter(Boolean)
@@ -1092,12 +1261,31 @@ const normalizeHistoryItems = (payload) => {
   return rawList.map((entry, index) => {
     const messages = normalizeHistoryMessages(entry?.messages);
 
-    const historyId = String(
-      entry?.conversation_id ?? entry?.id ?? `history-${index}`,
-    );
+    const historyRecordId = String(
+      entry?.id ??
+        entry?.history_id ??
+        entry?.historyId ??
+        entry?.record_id ??
+        "",
+    ).trim();
+    const conversationId = String(
+      entry?.conversation_id ??
+        entry?.conversationId ??
+        entry?.conversation?.conversation_id ??
+        entry?.conversation?.id ??
+        historyRecordId ??
+        "",
+    ).trim();
+    const normalizedConversationId =
+      conversationId || historyRecordId || `history-${index}`;
+    const normalizedHistoryId =
+      historyRecordId || conversationId || `history-${index}`;
 
     const previewRaw = messages[0]?.text || String(entry?.preview ?? "").trim();
-    const preview = looksLikeConversationId(previewRaw, historyId)
+    const preview = looksLikeConversationId(
+      previewRaw,
+      conversationId || normalizedConversationId,
+    )
       ? ""
       : String(previewRaw ?? "").trim();
 
@@ -1105,12 +1293,17 @@ const normalizeHistoryItems = (payload) => {
 
     const incomingTitle = String(entry?.title ?? "").trim();
     const normalizedTitle =
-      sanitizeHistoryTitle(incomingTitle, historyId) ||
+      sanitizeHistoryTitle(
+        incomingTitle,
+        conversationId || normalizedConversationId,
+      ) ||
       String(preview ?? "").trim() ||
       `Conversation ${index + 1}`;
 
     return attachHistoryModelMeta({
-      id: historyId,
+      id: normalizedHistoryId,
+      historyRecordId,
+      conversationId,
       title: normalizedTitle,
       preview,
       updatedAtRaw: timestamp,
@@ -1130,10 +1323,29 @@ const normalizeHistoryItems = (payload) => {
 
 // extractHistoryModelMetaFromPayload: Helper function used by this page.
 const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
-  attachHistoryModelMeta({
-    id: String(
-      historyId || payload?.conversation_id || payload?.id || "",
-    ).trim(),
+  (() => {
+    const historyRecordId = String(
+      payload?.id ??
+        payload?.history_id ??
+        payload?.historyId ??
+        payload?.record_id ??
+        historyId ??
+        "",
+    ).trim();
+    const conversationId = String(
+      payload?.conversation_id ??
+        payload?.conversationId ??
+        payload?.conversation?.conversation_id ??
+        payload?.conversation?.id ??
+        historyId ??
+        historyRecordId ??
+        "",
+    ).trim();
+
+    return attachHistoryModelMeta({
+      id: conversationId || historyRecordId,
+      historyRecordId,
+      conversationId,
     model: payload?.model ?? null,
     modelIdRaw: toModelIdString(payload?.model_id ?? payload?.model?.model_id),
     modelFamilyRaw: normalizeModelFamilyValue(
@@ -1142,7 +1354,8 @@ const extractHistoryModelMetaFromPayload = (payload, historyId = "") =>
     modelLabelRaw: String(
       payload?.model_display_name ?? payload?.model?.model_display_name ?? "",
     ).trim(),
-  });
+    });
+  })();
 
 // cleanupHistoryItemsForDeletedModels: Async helper function used by this page.
 const cleanupHistoryItemsForDeletedModels = async (items) => {
@@ -1172,6 +1385,9 @@ const cleanupHistoryItemsForDeletedModels = async (items) => {
   const staleIds = new Set(
     staleItems.map((entry) => String(entry.id ?? "").trim()),
   );
+  const staleConversationIds = new Set(
+    staleItems.map((entry) => String(entry?.conversationId ?? "").trim()),
+  );
   for (const staleItem of staleItems) {
     try {
       await deleteHistoryByIdRemote(staleItem.id);
@@ -1180,12 +1396,20 @@ const cleanupHistoryItemsForDeletedModels = async (items) => {
     }
   }
 
-  if (staleIds.has(String(currentConversationId.value ?? "").trim())) {
+  if (
+    staleIds.has(String(currentConversationId.value ?? "").trim()) ||
+    staleConversationIds.has(String(currentConversationId.value ?? "").trim())
+  ) {
     currentConversationId.value = "";
     messages.value = [];
     newMessage.value = "";
     clearStoredChatSession();
   }
+
+  removeCachedConversationMessages(
+    Array.from(staleIds),
+    Array.from(staleConversationIds),
+  );
 
   return items.filter((item) => !staleIds.has(String(item.id ?? "").trim()));
 };
@@ -1197,29 +1421,69 @@ const fetchHistoryList = async () => {
 };
 
 // fetchHistoryDetailMessages: Async helper function used by this page.
-const fetchHistoryDetailMessages = async (historyId) => {
-  const response = await fetchChatHistoryDetailApi(historyId, {
-    params: {
-      limit: 100,
-    },
-  });
+const fetchHistoryDetailMessages = async (entryOrId) => {
+  const lookupIds = Array.from(
+    new Set(
+      (
+        typeof entryOrId === "object" && entryOrId
+          ? [
+              entryOrId?.historyRecordId,
+              entryOrId?.historyId,
+              entryOrId?.id,
+              entryOrId?.conversationId,
+              entryOrId?.conversation_id,
+            ]
+          : [entryOrId]
+      )
+        .map((value) => String(value ?? "").trim())
+        .filter(Boolean),
+    ),
+  );
 
-  const normalized = normalizeHistoryItems({ history: [response.data] });
-  const detailModelMeta =
-    normalized.length > 0
-      ? normalized[0]
-      : extractHistoryModelMetaFromPayload(response.data, historyId);
+  let lastError = null;
 
-  if (normalized.length > 0 && normalized[0].messages.length > 0) {
-    return {
-      messages: normalized[0].messages,
-      modelMeta: detailModelMeta,
-    };
+  for (const lookupId of lookupIds) {
+    try {
+      const response = await fetchChatHistoryDetailApi(lookupId, {
+        params: {
+          limit: 100,
+        },
+      });
+
+      const normalized = normalizeHistoryItems({ history: [response.data] });
+      const detailModelMeta =
+        normalized.length > 0
+          ? normalized[0]
+          : extractHistoryModelMetaFromPayload(response.data, lookupId);
+
+      if (normalized.length > 0 && normalized[0].messages.length > 0) {
+        return {
+          messages: normalized[0].messages,
+          modelMeta: detailModelMeta,
+        };
+      }
+
+      const fallbackMessages = normalizeHistoryMessages(response?.data?.messages);
+      if (fallbackMessages.length > 0) {
+        return {
+          messages: fallbackMessages,
+          modelMeta: detailModelMeta,
+        };
+      }
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  if (lastError) {
+    throw lastError;
   }
 
   return {
-    messages: normalizeHistoryMessages(response?.data?.messages),
-    modelMeta: detailModelMeta,
+    messages: [],
+    modelMeta: attachHistoryModelMeta(
+      typeof entryOrId === "object" && entryOrId ? entryOrId : null,
+    ),
   };
 };
 
@@ -1346,6 +1610,7 @@ watch(
   [messages, newMessage, currentConversationId],
   () => {
     persistChatSession();
+    cacheConversationMessages(currentConversationId.value, messages.value);
   },
   { deep: true },
 );
@@ -1430,23 +1695,79 @@ const openHistoryPanel = async () => {
     console.error("Failed to load chat history:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not load history from backend.",
+      t("chat.historyLoadFailed"),
     );
   } finally {
     isHistoryLoading.value = false;
   }
 };
 
-// toggleHistoryPanel: Async helper function used by this page.
-const toggleHistoryPanel = async () => {
-  if (isHistoryPanelOpen.value) {
-    isHistoryPanelOpen.value = false;
-    openHistoryActionMenuId.value = "";
-    cancelHistoryRename();
+const syncHistoryPanelQuery = async (isOpen) => {
+  const nextQuery = { ...route.query };
+  if (isOpen) {
+    nextQuery.history = "1";
+  } else {
+    delete nextQuery.history;
+    delete nextQuery.historyPanel;
+  }
+
+  const nextEntries = Object.entries(nextQuery).sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+  const currentEntries = Object.entries(route.query).sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+
+  if (JSON.stringify(nextEntries) === JSON.stringify(currentEntries)) {
     return;
   }
-  await openHistoryPanel();
+
+  await router.replace({
+    path: route.path,
+    query: nextQuery,
+  });
 };
+
+const closeHistoryPanel = async (syncRoute = true) => {
+  isHistoryPanelOpen.value = false;
+  openHistoryActionMenuId.value = "";
+  cancelHistoryRename();
+
+  if (syncRoute && isHistoryPanelRequested.value) {
+    await syncHistoryPanelQuery(false);
+  }
+};
+
+watch(isHistoryPanelRequested, async (shouldOpen) => {
+  if (shouldOpen) {
+    if (!isHistoryPanelOpen.value) {
+      await openHistoryPanel();
+    }
+    return;
+  }
+
+  if (isHistoryPanelOpen.value) {
+    await closeHistoryPanel(false);
+  }
+});
+
+watch(
+  [requestedResumeHistoryId, isHistoryResumeReady],
+  async ([historyId, isReady]) => {
+    if (!isReady || !historyId || isResumingHistoryConversation.value) {
+      return;
+    }
+
+    isResumingHistoryConversation.value = true;
+    try {
+      await continueConversationFromHistory(historyId, { closePanel: true });
+    } finally {
+      isResumingHistoryConversation.value = false;
+      await clearResumeHistoryQuery();
+    }
+  },
+  { immediate: true },
+);
 
 // handleHistoryPanelScroll: Helper function used by this page.
 const handleHistoryPanelScroll = () => {
@@ -1485,7 +1806,10 @@ const handleHistoryPanelBodyClick = (event) => {
 };
 
 // cancelHistoryRename: Helper function used by this page.
-const cancelHistoryRename = () => {
+const cancelHistoryRename = (force = false) => {
+  if (isHistoryActionInProgress.value && !force) {
+    return;
+  }
   editingHistoryId.value = "";
   historyRenameDraft.value = "";
 };
@@ -1572,7 +1896,7 @@ const saveHistoryRename = async (entry) => {
     const nowIso = new Date().toISOString();
     const renamed = await renameHistoryByIdRemote(historyId, nextTitle);
     if (!renamed) {
-      historyLoadError.value = "Could not rename the selected history.";
+      historyLoadError.value = t("chat.historyRenameFailed");
       return;
     }
     chatHistoryItems.value = sortHistoryItems(
@@ -1587,13 +1911,21 @@ const saveHistoryRename = async (entry) => {
           : item,
       ),
     );
-    cancelHistoryRename();
+    cancelHistoryRename(true);
   } catch (error) {
     console.error("Failed to rename history entry:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not rename the selected history.",
+      t("chat.historyRenameFailed"),
     );
+    await nextTick();
+    const renameInput = historyPanelRef.value?.querySelector(
+      ".history-rename-input",
+    );
+    if (renameInput instanceof HTMLInputElement) {
+      renameInput.focus();
+      renameInput.select();
+    }
   } finally {
     isHistoryActionInProgress.value = false;
   }
@@ -1609,11 +1941,11 @@ const deleteHistoryEntry = async (entry) => {
     cancelHistoryRename();
   }
 
-  const confirmed = await confirmDialog("Delete this conversation history?", {
-    title: "Chat History",
+  const confirmed = await confirmDialog(t("chat.deleteHistoryConfirm"), {
+    title: t("chat.historyPanelTitle"),
     variant: "warning",
-    confirmText: "Delete",
-    cancelText: "Cancel",
+    confirmText: t("common.delete"),
+    cancelText: t("common.cancel"),
   });
   if (!confirmed) {
     return;
@@ -1624,21 +1956,30 @@ const deleteHistoryEntry = async (entry) => {
   try {
     const deleted = await deleteHistoryByIdRemote(entry.id);
     if (!deleted) {
-      historyLoadError.value = "Could not delete the selected history.";
+      historyLoadError.value = t("chat.historyDeleteFailed");
       return;
     }
 
     chatHistoryItems.value = chatHistoryItems.value.filter(
       (item) => item.id !== entry.id,
     );
-    if (currentConversationId.value === entry.id) {
+
+    const activeConversationId = String(currentConversationId.value ?? "").trim();
+    const entryConversationId = String(entry?.conversationId ?? "").trim();
+    const entryHistoryId = String(entry?.id ?? "").trim();
+    if (
+      activeConversationId &&
+      (activeConversationId === entryConversationId ||
+        activeConversationId === entryHistoryId)
+    ) {
       currentConversationId.value = "";
     }
+    removeCachedConversationMessages(entryConversationId, entryHistoryId);
   } catch (error) {
     console.error("Failed to delete history entry:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not delete the selected history.",
+      t("chat.historyDeleteFailed"),
     );
   } finally {
     isHistoryActionInProgress.value = false;
@@ -1653,11 +1994,11 @@ const clearAllHistory = async () => {
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
 
-  const confirmed = await confirmDialog("Clear all chat history?", {
-    title: "Chat History",
+  const confirmed = await confirmDialog(t("chat.clearHistoryConfirm"), {
+    title: t("chat.historyPanelTitle"),
     variant: "warning",
-    confirmText: "Clear all",
-    cancelText: "Cancel",
+    confirmText: t("chat.clearAllHistory"),
+    cancelText: t("common.cancel"),
   });
   if (!confirmed) {
     return;
@@ -1668,7 +2009,7 @@ const clearAllHistory = async () => {
   try {
     const cleared = await clearAllHistoryRemote();
     if (!cleared) {
-      historyLoadError.value = "Could not clear chat history.";
+      historyLoadError.value = t("chat.historyClearFailed");
       return;
     }
 
@@ -1677,35 +2018,40 @@ const clearAllHistory = async () => {
     newMessage.value = "";
     currentConversationId.value = "";
     clearStoredChatSession();
-    await alertDialog("All chat history has been cleared.", {
-      title: "Chat History",
+    writeHistoryMessageCache({});
+    await alertDialog(t("chat.historyCleared"), {
+      title: t("chat.historyPanelTitle"),
       variant: "success",
     });
   } catch (error) {
     console.error("Failed to clear all history:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not clear chat history.",
+      t("chat.historyClearFailed"),
     );
   } finally {
     isHistoryActionInProgress.value = false;
   }
 };
 
-// applyHistoryConversation: Async helper function used by this page.
-const applyHistoryConversation = async (entry) => {
-  if (!entry) {
+const continueConversationFromHistory = async (
+  entryOrId,
+  { closePanel = true } = {},
+) => {
+  if (!entryOrId) {
     return;
   }
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
 
   let historyMessages = [];
-  let historyModelMeta = attachHistoryModelMeta(entry);
+  const sourceEntry =
+    typeof entryOrId === "object" && entryOrId ? entryOrId : null;
+  let historyModelMeta = attachHistoryModelMeta(sourceEntry);
   let detailFetchFailed = false;
 
   try {
-    const detailResult = await fetchHistoryDetailMessages(entry.id);
+    const detailResult = await fetchHistoryDetailMessages(entryOrId);
     if (
       Array.isArray(detailResult?.messages) &&
       detailResult.messages.length > 0
@@ -1714,7 +2060,7 @@ const applyHistoryConversation = async (entry) => {
     }
     if (detailResult?.modelMeta) {
       historyModelMeta = attachHistoryModelMeta({
-        ...entry,
+        ...(sourceEntry || {}),
         ...detailResult.modelMeta,
       });
     }
@@ -1723,31 +2069,41 @@ const applyHistoryConversation = async (entry) => {
     console.error("Failed to load history conversation details:", error);
     historyLoadError.value = getApiErrorMessage(
       error,
-      "Could not load selected conversation.",
+      t("chat.historyLoadFailed"),
     );
   }
 
   if (
     historyMessages.length === 0 &&
-    Array.isArray(entry?.messages) &&
-    entry.messages.length > 0
+    Array.isArray(sourceEntry?.messages) &&
+    sourceEntry.messages.length > 0
   ) {
-    historyMessages = entry.messages;
+    historyMessages = sourceEntry.messages;
   }
 
   if (!Array.isArray(historyMessages) || historyMessages.length === 0) {
     historyLoadError.value = detailFetchFailed
-      ? "Could not load selected conversation."
-      : "Selected history has no messages yet.";
+      ? t("chat.historyLoadFailed")
+      : t("chat.historyNoMessages");
     return;
   }
 
   historyLoadError.value = "";
   applyHistoryModelSelection(historyModelMeta);
   const resolvedConversationId = String(
-    historyModelMeta?.id ?? entry?.id ?? "",
+    historyModelMeta?.conversationId ??
+      sourceEntry?.conversationId ??
+      historyModelMeta?.id ??
+      sourceEntry?.id ??
+      "",
   ).trim();
   currentConversationId.value = resolvedConversationId;
+
+  const cachedConversationMessages =
+    getCachedConversationMessages(resolvedConversationId);
+  if (cachedConversationMessages.length > historyMessages.length) {
+    historyMessages = cachedConversationMessages;
+  }
 
   messages.value = historyMessages.map((message, index) => ({
     id: buildHistoryMessageStableId(resolvedConversationId, message, index),
@@ -1755,12 +2111,19 @@ const applyHistoryConversation = async (entry) => {
     text: message.text,
     map:
       message.sender === "assistant"
-        ? (message.map ?? extractMapDataFromPayload(message, message.text))
+        ? extractMapDataFromPayload(message, message.text)
         : null,
   }));
-  isHistoryPanelOpen.value = false;
-  openHistoryActionMenuId.value = "";
+  cacheConversationMessages(resolvedConversationId, messages.value);
+  if (closePanel) {
+    await closeHistoryPanel();
+  }
   scrollToBottom({ force: true, behavior: "auto" });
+};
+
+// applyHistoryConversation: Async helper function used by this page.
+const applyHistoryConversation = async (entry) => {
+  await continueConversationFromHistory(entry, { closePanel: true });
 };
 
 // Handle all "click outside" logic for all floating menus in the chat page
@@ -1782,12 +2145,9 @@ useClickOutside([], (event) => {
   // 3. History Panel
   if (isHistoryPanelOpen.value) {
     const isOutsidePanel = !historyPanelRef.value?.contains(target);
-    const isOutsideTrigger = !historyTriggerRef.value?.contains(target);
 
-    if (isOutsidePanel && isOutsideTrigger) {
-      isHistoryPanelOpen.value = false;
-      openHistoryActionMenuId.value = "";
-      cancelHistoryRename();
+    if (isOutsidePanel) {
+      void closeHistoryPanel();
     }
   }
 });
@@ -1917,9 +2277,7 @@ const startNewChat = async () => {
     return;
   }
 
-  isHistoryPanelOpen.value = false;
-  openHistoryActionMenuId.value = "";
-  cancelHistoryRename();
+  await closeHistoryPanel();
   resetSession();
   await nextTick();
   autoResizePromptInput();
@@ -1943,29 +2301,30 @@ const resolveMissingSelectionWarning = () => {
 
   if (!hasDataset) {
     return {
-      title: "Selection Required",
-      message:
-        "Please select dataset, model, and version before sending a message.",
+      title: t("chat.selectionRequiredTitle"),
+      message: t("chat.selectionRequiredMessage"),
     };
   }
 
   if (modelsForSelectedDataset.value.length === 0) {
     return {
-      title: "No Trained Model",
-      message: `Dataset "${selectedDatasetName.value}" has no trained model yet. Please train a model first.`,
+      title: t("chat.noTrainedModelTitle"),
+      message: t("chat.noTrainedModelMessage", {
+        dataset: selectedDatasetName.value,
+      }),
     };
   }
 
   if (!hasModelFamily) {
     return {
-      title: "Model Required",
-      message: "Please select a model before sending a message.",
+      title: t("chat.modelRequiredTitle"),
+      message: t("chat.modelRequiredMessage"),
     };
   }
 
   return {
-    title: "Version Required",
-    message: "Please select a model version before sending a message.",
+    title: t("chat.versionRequiredTitle"),
+    message: t("chat.versionRequiredMessage"),
   };
 };
 
@@ -1985,7 +2344,7 @@ const sendMessage = async () => {
     await alertDialog(missingSelectionWarning.message, {
       title: missingSelectionWarning.title,
       icon: "warning",
-      confirmButtonText: "OK",
+      confirmButtonText: t("common.ok"),
     });
     return;
   }
@@ -2037,6 +2396,12 @@ onMounted(async () => {
 
   if (launchSelection.hasLaunchTarget || launchSelection.forceNewChat) {
     await clearChatLaunchQuery();
+  }
+
+  isHistoryResumeReady.value = true;
+
+  if (isHistoryPanelRequested.value) {
+    await openHistoryPanel();
   }
 
   nextTick(() => {

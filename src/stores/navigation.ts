@@ -10,17 +10,30 @@ export const useNavStore = defineStore(
   "navigation",
   () => {
     const savedPaths = ref<SavedPaths>({
-      data: '/',
-      training: '/training'
-    })
+      data: '/dataset',
+      training: '/train-model'
+    });
+    const sidebarCollapsed = ref(false);
     // 2. Action: Update a specific category
     function setPath(category: keyof SavedPaths, path:string) {
       if (savedPaths.value.hasOwnProperty(category)) {
         savedPaths.value[category] = path;
       }
     }
+    function setSidebarCollapsed(value: boolean) {
+      sidebarCollapsed.value = Boolean(value);
+    }
+    function toggleSidebarCollapsed() {
+      sidebarCollapsed.value = !sidebarCollapsed.value;
+    }
     // This is the magic line that saves data to LocalStorage
-    return { savedPaths, setPath };
+    return {
+      savedPaths,
+      sidebarCollapsed,
+      setPath,
+      setSidebarCollapsed,
+      toggleSidebarCollapsed,
+    };
   },
   {
     persist: true,

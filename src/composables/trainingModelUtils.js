@@ -5,15 +5,15 @@
  */
 import {
   MODEL_TYPE_DNN,
+  MODEL_TYPE_BILSTM,
   MODEL_TYPE_MNB,
   MODEL_TYPE_SGD,
   MODEL_TYPE_SVM,
-  MODEL_TYPE_XLMR,
   normalizeModelType as normalizeModelTypeBase,
   normalizeModelTypeLoose,
 } from "./modelType";
 
-const PYTORCH_MODEL_TYPES = new Set([MODEL_TYPE_XLMR, MODEL_TYPE_DNN]);
+const PYTORCH_MODEL_TYPES = new Set([MODEL_TYPE_BILSTM, MODEL_TYPE_DNN]);
 
 const isPytorchModelFamily = (modelKey) =>
   PYTORCH_MODEL_TYPES.has(
@@ -34,6 +34,8 @@ export const createEmptyTrainingPreset = (modelKey = MODEL_TYPE_SGD) => ({
   training_config: {},
   imbalance_config: {},
   oversampler_config: {},
+  undersampler_config: {},
+  hybridsampler_config: {},
   version: "1.0.0",
   description: "",
 });
@@ -72,6 +74,18 @@ export const normalizeTrainingPresetPayload = (rawPreset, modelKey) => {
       !Array.isArray(source.oversampler_config)
         ? { ...source.oversampler_config }
         : {},
+    undersampler_config:
+      source.undersampler_config &&
+      typeof source.undersampler_config === "object" &&
+      !Array.isArray(source.undersampler_config)
+        ? { ...source.undersampler_config }
+        : {},
+    hybridsampler_config:
+      source.hybridsampler_config &&
+      typeof source.hybridsampler_config === "object" &&
+      !Array.isArray(source.hybridsampler_config)
+        ? { ...source.hybridsampler_config }
+        : {},
     version: String(source.version || "1.0.0"),
     description: String(source.description || ""),
   };
@@ -84,7 +98,7 @@ export const normalizeTrainingPresetCollection = (payload) => {
     [MODEL_TYPE_SGD]: normalizeTrainingPresetPayload(source[MODEL_TYPE_SGD], MODEL_TYPE_SGD),
     [MODEL_TYPE_SVM]: normalizeTrainingPresetPayload(source[MODEL_TYPE_SVM], MODEL_TYPE_SVM),
     [MODEL_TYPE_MNB]: normalizeTrainingPresetPayload(source[MODEL_TYPE_MNB], MODEL_TYPE_MNB),
-    [MODEL_TYPE_XLMR]: normalizeTrainingPresetPayload(source[MODEL_TYPE_XLMR], MODEL_TYPE_XLMR),
+    [MODEL_TYPE_BILSTM]: normalizeTrainingPresetPayload(source[MODEL_TYPE_BILSTM], MODEL_TYPE_BILSTM),
     [MODEL_TYPE_DNN]: normalizeTrainingPresetPayload(source[MODEL_TYPE_DNN], MODEL_TYPE_DNN),
   };
 };
@@ -106,8 +120,8 @@ const MODEL_NAME_PREFIX_MAP = {
   [MODEL_TYPE_SGD]: "sgd-model",
   [MODEL_TYPE_SVM]: "svm-model",
   [MODEL_TYPE_MNB]: "mnb-model",
-  [MODEL_TYPE_XLMR]: "xlmr-model",
-  [MODEL_TYPE_DNN]: "dnn-model",
+  [MODEL_TYPE_BILSTM]: "bilstm-model",
+  [MODEL_TYPE_DNN]: "mlp-model",
 };
 
 export function createDefaultModelName(modelFamily = MODEL_TYPE_SGD) {

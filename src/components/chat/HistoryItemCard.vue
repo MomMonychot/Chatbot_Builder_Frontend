@@ -1,44 +1,132 @@
 <!-- File: src/components/chat/HistoryItemCard.vue | Purpose: HistoryItemCard reusable UI component. -->
 <template>
-  <article class="history-item-card">
-    <div class="history-item-row">
+  <article
+    :class="[
+      'relative w-full overflow-visible',
+      props.variant === 'sidebar-inline'
+        ? 'group/history-item rounded-[14px] border-none bg-transparent transition-colors duration-100 hover:bg-white/8 focus-within:bg-white/8'
+        : props.variant === 'sidebar-popup'
+          ? 'group/history-item rounded-[16px] border-none bg-slate-100/90 transition-colors duration-100 hover:bg-slate-200/70 focus-within:bg-slate-200/70'
+          : 'rounded-[10px] border border-[#e5e7eb] bg-white hover:border-[#cbd5e1]',
+    ]"
+  >
+    <div
+      :class="[
+        'flex w-full gap-0',
+        props.variant === 'sidebar-popup' ? 'items-center' : 'items-stretch',
+      ]"
+    >
       <button
         v-if="!isEditing"
         type="button"
-        class="history-item"
+        :class="[
+          'flex min-w-0 flex-1 cursor-pointer flex-col gap-[0.2rem] border-none text-left',
+          props.variant === 'sidebar-inline'
+            ? 'rounded-[14px] bg-transparent pl-[0.55rem] pr-[0.2rem] py-[0.45rem] hover:bg-transparent'
+            : props.variant === 'sidebar-popup'
+              ? 'min-h-[38px] justify-center rounded-[16px] bg-transparent pl-[0.9rem] pr-[0.58rem] py-[0.5rem] hover:bg-transparent'
+            : 'rounded-none bg-transparent px-[0.65rem] py-[0.6rem] hover:bg-slate-50',
+        ]"
         :disabled="isActionInProgress"
         @click="$emit('select')"
       >
-        <span class="history-item-title">{{ entry.title }}</span>
-        <span class="history-item-time">{{ entry.updatedAtLabel }}</span>
+        <span
+          :class="[
+            'block overflow-hidden text-ellipsis whitespace-nowrap text-[0.92rem] leading-[1.25]',
+            props.variant === 'sidebar-inline' ? 'font-normal' : '',
+            props.variant === 'sidebar-popup'
+              ? 'text-[0.88rem] font-normal leading-[1.16] text-slate-900'
+              : '',
+            props.variant !== 'sidebar-inline' && props.variant !== 'sidebar-popup'
+              ? 'font-semibold'
+              : '',
+            props.variant === 'sidebar-inline' ? 'text-white' : 'text-slate-900',
+          ]"
+        >
+          {{ entry.title }}
+        </span>
+        <span
+          v-if="props.showTimestamp"
+          :class="[
+            'overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem]',
+            props.variant === 'sidebar-inline' ? 'text-white/66' : 'text-slate-400',
+          ]"
+        >
+          {{ entry.updatedAtLabel }}
+        </span>
       </button>
 
-      <div v-else class="history-item history-item-editing">
-        <div class="history-rename-row">
+      <div
+        v-else
+        :class="[
+          'history-item-editing flex min-w-0 flex-1 flex-col gap-[0.2rem] border-none bg-transparent text-left',
+          props.variant === 'sidebar-inline'
+            ? 'rounded-[10px] pl-[0.55rem] pr-[0.2rem] py-[0.45rem]'
+            : props.variant === 'sidebar-popup'
+              ? 'min-h-[38px] justify-center rounded-[16px] pl-[0.9rem] pr-[0.58rem] py-[0.5rem]'
+            : 'rounded-none px-[0.65rem] py-[0.6rem]',
+        ]"
+      >
+        <div class="flex items-center gap-0">
           <input
+            ref="renameInputRef"
             :value="renameDraft"
             type="text"
-            class="history-rename-input"
+            :size="Math.max(String(renameDraft || '').length, 1)"
+            :class="[
+              'history-rename-input inline-block min-w-[1ch] max-w-full border-none bg-transparent p-0 font-inherit text-[0.92rem] leading-[1.25] outline-none',
+              props.variant === 'sidebar-popup'
+                ? 'text-[0.88rem] leading-[1.16]'
+                : '',
+              props.variant === 'sidebar-inline' || props.variant === 'sidebar-popup'
+                ? 'font-normal'
+                : 'font-semibold',
+              props.variant === 'sidebar-inline' ? 'text-white' : 'text-slate-900',
+            ]"
             maxlength="120"
-            aria-label="Rename conversation"
+            :aria-label="t('chat.renameConversation')"
             @input="onDraftInput"
-            @keydown.enter.prevent="$emit('save-rename')"
-            @keydown.esc.prevent="$emit('cancel-rename')"
+            @keydown.enter.stop.prevent="$emit('save-rename')"
+            @keydown.esc.stop.prevent="$emit('cancel-rename')"
             @blur="$emit('cancel-rename')"
           />
         </div>
-        <span class="history-item-time">{{ entry.updatedAtLabel }}</span>
+        <span
+          v-if="props.showTimestamp"
+          :class="[
+            'overflow-hidden text-ellipsis whitespace-nowrap text-[0.74rem]',
+            props.variant === 'sidebar-inline' ? 'text-white/66' : 'text-slate-400',
+          ]"
+        >
+          {{ entry.updatedAtLabel }}
+        </span>
       </div>
 
-      <div class="history-item-actions">
+      <div
+        :class="[
+          'history-item-actions relative shrink-0',
+          props.variant === 'sidebar-popup'
+            ? 'self-center px-[0.58rem] py-0'
+            : props.variant === 'sidebar-inline'
+              ? 'self-center px-[0.28rem] py-0'
+              : 'px-[0.28rem] pb-0 pt-[0.28rem]',
+        ]"
+      >
         <button
           type="button"
-          class="history-item-more"
+          :class="[
+            'grid h-[30px] w-[30px] min-w-[30px] place-items-center rounded-lg border-none bg-transparent transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-55',
+            props.variant === 'sidebar-inline'
+              ? 'text-white/72 group-hover/history-item:text-white group-focus-within/history-item:text-white hover:bg-transparent hover:text-white focus-visible:bg-transparent focus-visible:text-white'
+              : props.variant === 'sidebar-popup'
+                ? 'h-[24px] w-[24px] min-w-[24px] rounded-full text-slate-500 group-hover/history-item:text-slate-900 group-focus-within/history-item:text-slate-900 hover:bg-transparent hover:text-slate-900 focus-visible:bg-transparent focus-visible:text-slate-900'
+              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
+          ]"
           :disabled="isActionInProgress || isEditing"
-          aria-label="History item actions"
+          :aria-label="t('chat.historyItemActions')"
           @click.stop="$emit('toggle-menu', $event)"
         >
-          <i class="mdi mdi-dots-horizontal" aria-hidden="true" />
+          <AppIcon name="ellipsis" />
         </button>
 
         <div
@@ -48,24 +136,41 @@
           role="menu"
         >
           <button
+            v-if="showContinueAction"
             type="button"
-            class="history-item-menu-btn"
+            class="history-item-menu-item"
+            :disabled="isActionInProgress"
+            role="menuitem"
+            @click.stop="$emit('continue')"
+          >
+            <AppIcon name="chat" class="history-item-menu-item-icon" />
+            <span class="history-item-menu-item-label">
+              {{ t("chat.continueConversation") }}
+            </span>
+          </button>
+          <button
+            type="button"
+            class="history-item-menu-item"
             :disabled="isActionInProgress"
             role="menuitem"
             @click.stop="$emit('rename')"
           >
-            <i class="mdi mdi-pencil-outline" aria-hidden="true" />
-            Rename
+            <AppIcon name="edit" class="history-item-menu-item-icon" />
+            <span class="history-item-menu-item-label">
+              {{ t("common.rename") }}
+            </span>
           </button>
           <button
             type="button"
-            class="history-item-menu-btn danger"
+            class="history-item-menu-item history-item-menu-item--danger"
             :disabled="isActionInProgress"
             role="menuitem"
             @click.stop="$emit('delete')"
           >
-            <i class="mdi mdi-delete-outline" aria-hidden="true" />
-            Delete
+            <AppIcon name="delete" class="history-item-menu-item-icon" />
+            <span class="history-item-menu-item-label">
+              {{ t("common.delete") }}
+            </span>
           </button>
         </div>
       </div>
@@ -79,6 +184,13 @@
  * Used by: src/views/Chat.vue
  * Created for: Keep history card UI/actions reusable and isolated.
  */
+import AppIcon from "../ui/AppIcon.vue";
+import { nextTick, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+const renameInputRef = ref(null);
+
 const props = defineProps({
   entry: {
     type: Object,
@@ -100,6 +212,18 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  showContinueAction: {
+    type: Boolean,
+    default: false,
+  },
+  showTimestamp: {
+    type: Boolean,
+    default: true,
+  },
+  variant: {
+    type: String,
+    default: "default",
+  },
   menuStyle: {
     type: Object,
     default: () => ({}),
@@ -110,6 +234,7 @@ const props = defineProps({
 const emit = defineEmits([
   "select",
   "toggle-menu",
+  "continue",
   "rename",
   "delete",
   "save-rename",
@@ -121,182 +246,97 @@ const emit = defineEmits([
 const onDraftInput = (event) => {
   emit("update:renameDraft", event?.target?.value ?? "");
 };
+
+watch(
+  () => props.isEditing,
+  async (isEditing) => {
+    if (!isEditing) {
+      return;
+    }
+
+    await nextTick();
+    const renameInput = renameInputRef.value;
+    if (!(renameInput instanceof HTMLInputElement)) {
+      return;
+    }
+
+    renameInput.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      renameInput.select();
+    });
+  },
+  { flush: "post" },
+);
 </script>
 
 <style scoped>
-.history-item {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  border-radius: 0;
-  padding: 0.6rem 0.65rem;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  cursor: pointer;
-}
-
-.history-item:hover {
-  background: #f9fafb;
-}
-
-.history-item-editing {
-  cursor: default;
-  gap: 0.35rem;
-}
-
-.history-rename-row {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-.history-rename-input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #111827;
-  font-size: 0.88rem;
-  padding: 0 0.55rem;
-  font-family: inherit;
-}
-
-.history-rename-input:focus {
-  outline: none;
-  border-color: #94a3b8;
-}
-
-.history-item-card {
-  width: 100%;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  border-radius: 10px;
-  overflow: visible;
-  position: relative;
-}
-
-.history-item-card:hover {
-  border-color: #cbd5e1;
-}
-
-.history-item-row {
-  width: 100%;
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-}
-
-.history-item-actions {
-  position: relative;
-  padding: 0.28rem 0.28rem 0 0;
-  flex-shrink: 0;
-}
-
-.history-item-more {
-  border: none;
-  border-radius: 8px;
-  min-width: 30px;
-  width: 30px;
-  height: 30px;
-  background: transparent;
-  color: #6b7280;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: color 120ms ease, background-color 120ms ease;
-}
-
-.history-item-more:hover:not(:disabled) {
-  color: #111827;
-  background: #f3f4f6;
-}
-
-.history-item-more:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 .history-item-menu {
   position: fixed;
-  min-width: 132px;
   z-index: 220;
   display: flex;
+  width: max-content;
+  min-width: 0;
+  max-width: min(164px, calc(100vw - 16px));
   flex-direction: column;
   gap: 0;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  padding: 2px;
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.14);
+  box-sizing: border-box;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  padding: 0.22rem;
+  box-shadow: var(--dropdown-shadow);
 }
 
-.history-item-menu-btn {
-  width: 100%;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #374151;
-  text-align: left;
+.history-item-menu-item {
   display: inline-flex;
+  width: max-content;
+  min-width: 100%;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.2;
-  min-height: 32px;
-  margin: 0;
-  padding: 6px 8px;
-  cursor: pointer;
+  gap: 7px;
+  padding: 0.34rem 0.72rem;
+  border: 0;
+  border-radius: var(--dropdown-item-radius);
+  background: transparent;
+  color: var(--dropdown-item-hover-text);
+  text-align: left;
+  font-size: 0.84rem;
+  font-weight: 400;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
-.history-item-menu-btn i {
-  font-size: 0.95rem;
-  width: 14px;
-  text-align: center;
-  flex-shrink: 0;
+.history-item-menu-item:hover:not(:disabled),
+.history-item-menu-item:focus-visible {
+  background: var(--dropdown-item-hover-bg);
+  color: var(--dropdown-item-hover-text);
+  outline: none;
 }
 
-.history-item-menu-btn:hover:not(:disabled) {
-  background: #f3f4f6;
+.history-item-menu-item--danger {
+  color: #dc2626;
 }
 
-.history-item-menu-btn.danger {
-  color: #b91c1c;
+.history-item-menu-item--danger:hover:not(:disabled),
+.history-item-menu-item--danger:focus-visible {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
-.history-item-menu-btn.danger:hover:not(:disabled) {
-  background: #fff1f2;
-}
-
-.history-item-menu-btn:disabled {
+.history-item-menu-item:disabled {
   opacity: 0.55;
-  cursor: not-allowed;
 }
 
-.history-item-title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  word-break: normal;
-  font-size: 0.92rem;
-  color: #111827;
-  font-weight: 600;
-  line-height: 1.25;
+.history-item-menu-item-icon {
+  width: 12px;
+  min-width: 12px;
+  flex: 0 0 12px;
+  text-align: center;
+  font-size: 0.8rem;
 }
 
-.history-item-time {
+.history-item-menu-item-label {
+  min-width: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.74rem;
-  color: #9ca3af;
 }
 </style>
