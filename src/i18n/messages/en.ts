@@ -90,6 +90,7 @@ export default {
       roleUser: "User",
       statusOnline: "Online",
       statusOffline: "Offline",
+      statusDisabled: "Disabled",
     },
     table: {
       profile: "Profile",

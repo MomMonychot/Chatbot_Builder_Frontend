@@ -11,7 +11,7 @@
 .auth-shell {
   display: grid;
   grid-template-columns: minmax(22rem, 28rem) minmax(22rem, 30rem);
-  width: min(100%, 68rem);
+  /* width: min(100%, 68rem); */
   overflow: hidden;
   border: 1px solid #d9e3dc;
   border-radius: 2rem;

@@ -368,7 +368,7 @@
 }
 
 .inline-empty {
-  margin: 0;
+  margin: 0.7rem 0 0;
   padding: 1rem;
   min-height: 82px;
 }
@@ -402,6 +402,21 @@
   outline: none;
 }
 
+.trained-model-card.renaming {
+  cursor: default;
+  border-color: #c9d7cf;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
+.trained-model-card.renaming:hover,
+.trained-model-card.renaming:focus-visible {
+  transform: none;
+  border-color: #c9d7cf;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trained-model-card {
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
@@ -433,6 +448,7 @@
 }
 
 .trained-model-card-rename-form {
+  display: block;
   width: 100%;
   margin-bottom: var(--app-field-gap);
 }
@@ -440,21 +456,26 @@
 .trained-model-card-rename-input {
   width: 100%;
   min-width: 0;
-  border: 1px solid #bbf7d0;
-  border-radius: 0.75rem;
-  background: #ffffff;
-  padding: 0.45rem 0.65rem;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
   color: #166534;
   font-size: var(--app-text-xl);
   font-weight: 600;
   line-height: 1.35;
   box-sizing: border-box;
+  box-shadow: none;
+  caret-color: #166534;
+  appearance: none;
 }
 
 .trained-model-card-rename-input:focus {
   outline: none;
-  border-color: #15803d;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.14);
+  border: 0;
+  box-shadow: none;
 }
 
 .trained-model-card p {

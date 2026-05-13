@@ -589,6 +589,11 @@
   color: #475569;
 }
 
+.users-status-badge.is-disabled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .users-role-badge.is-admin {
   background: #fef3c7;
   color: #92400e;

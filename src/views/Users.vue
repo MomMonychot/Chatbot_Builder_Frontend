@@ -222,7 +222,7 @@
                       <div class="users-status-cell">
                         <span
                           class="users-status-badge"
-                          :class="data.status === 'online' ? 'is-online' : 'is-offline'"
+                          :class="resolveStatusBadgeClass(data.status)"
                         >
                           {{ resolveStatusLabel(data.status) }}
                         </span>
@@ -496,6 +496,7 @@ const ROLE_ADMIN = "admin";
 const ROLE_USER = "user";
 const STATUS_ONLINE = "online";
 const STATUS_OFFLINE = "offline";
+const STATUS_DISABLED = "disabled";
 
 const authStore = useAuthStore();
 const { t } = useI18n();
@@ -563,6 +564,7 @@ const statusFilterOptions = computed(() => [
   { value: "all", label: t("userAccessPage.filters.allStatuses") },
   { value: STATUS_ONLINE, label: t("userAccessPage.filters.statusOnline") },
   { value: STATUS_OFFLINE, label: t("userAccessPage.filters.statusOffline") },
+  { value: STATUS_DISABLED, label: t("userAccessPage.filters.statusDisabled") },
 ]);
 
 const assignableRoleOptions = computed(() => [
@@ -582,12 +584,43 @@ const selectedStatusFilterLabel = computed(
     t("userAccessPage.filters.allStatuses"),
 );
 
+const normalizeUserStatus = (row) => {
+  const rawStatus = String(row?.status ?? row?.account_status ?? "")
+    .trim()
+    .toLowerCase();
+  const isDisabledByStatus =
+    rawStatus === STATUS_DISABLED ||
+    rawStatus === "disable" ||
+    rawStatus === "inactive";
+  const isDisabledByFlag =
+    row?.disabled === true ||
+    row?.is_disabled === true ||
+    row?.active === false ||
+    row?.is_active === false ||
+    row?.enabled === false ||
+    row?.is_enabled === false;
+
+  if (isDisabledByStatus || isDisabledByFlag) {
+    return STATUS_DISABLED;
+  }
+
+  if (rawStatus === STATUS_ONLINE) {
+    return STATUS_ONLINE;
+  }
+
+  if (rawStatus === STATUS_OFFLINE) {
+    return STATUS_OFFLINE;
+  }
+
+  return Boolean(row?.is_current_user) ? STATUS_ONLINE : STATUS_OFFLINE;
+};
+
 const normalizeBackendUser = (row) => {
   const isCurrentUser = Boolean(row?.is_current_user);
   const nextRole = String(row?.role || ROLE_USER).trim().toLowerCase() === ROLE_ADMIN
     ? ROLE_ADMIN
     : ROLE_USER;
-  const nextStatus = isCurrentUser ? STATUS_ONLINE : STATUS_OFFLINE;
+  const nextStatus = normalizeUserStatus(row);
 
   return {
     id: Number(row?.id || 0),
@@ -883,7 +916,18 @@ const closeUserPhotoPreview = () => {
 };
 
 const resolveStatusLabel = (value) =>
-  value === STATUS_ONLINE ? t("userAccessPage.filters.statusOnline") : t("userAccessPage.filters.statusOffline");
+  value === STATUS_ONLINE
+    ? t("userAccessPage.filters.statusOnline")
+    : value === STATUS_DISABLED
+      ? t("userAccessPage.filters.statusDisabled")
+      : t("userAccessPage.filters.statusOffline");
+
+const resolveStatusBadgeClass = (value) =>
+  value === STATUS_ONLINE
+    ? "is-online"
+    : value === STATUS_DISABLED
+      ? "is-disabled"
+      : "is-offline";
 
 const resolveRoleLabel = (value) =>
   value === ROLE_ADMIN ? t("userAccessPage.filters.roleAdmin") : t("userAccessPage.filters.roleUser");
@@ -927,7 +971,12 @@ const openManageUserModal = async (record) => {
     email: String(record.email || ""),
     organizationName: String(record.organizationName || ""),
     role: record.role === ROLE_ADMIN ? ROLE_ADMIN : ROLE_USER,
-    status: record.status === STATUS_ONLINE ? STATUS_ONLINE : STATUS_OFFLINE,
+    status:
+      record.status === STATUS_ONLINE
+        ? STATUS_ONLINE
+        : record.status === STATUS_DISABLED
+          ? STATUS_DISABLED
+          : STATUS_OFFLINE,
   };
   userFormError.value = "";
   isUserModalOpen.value = true;

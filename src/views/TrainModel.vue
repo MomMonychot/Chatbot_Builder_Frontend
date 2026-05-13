@@ -815,10 +815,31 @@
                         v-for="(model, index) in singleTrainedModelGroup?.items || []"
                         :key="resolveModelId(model) || `single-model-${index}`"
                         class="trained-model-card row-card"
+                        :class="{
+                          renaming: isModelBeingRenamed(
+                            model,
+                            `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                          ),
+                        }"
                         tabindex="0"
-                        @click="goToModelDetail(model)"
-                        @keydown.enter="goToModelDetail(model)"
-                        @keydown.space.prevent="goToModelDetail(model)"
+                        @click="
+                          handleTrainedModelCardClick(
+                            model,
+                            `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                          )
+                        "
+                        @keydown.enter="
+                          handleTrainedModelCardClick(
+                            model,
+                            `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                          )
+                        "
+                        @keydown.space.prevent="
+                          handleTrainedModelCardClick(
+                            model,
+                            `column-main:${singleTrainedModelGroup?.key || 'single'}`,
+                          )
+                        "
                       >
                         <h3
                           v-if="
@@ -936,10 +957,31 @@
                             v-for="(model, index) in group.items"
                             :key="resolveModelId(model) || `model-${index}`"
                             class="trained-model-card row-card"
+                            :class="{
+                              renaming: isModelBeingRenamed(
+                                model,
+                                `column-group:${group.key}`,
+                              ),
+                            }"
                             tabindex="0"
-                            @click="goToModelDetail(model)"
-                            @keydown.enter="goToModelDetail(model)"
-                            @keydown.space.prevent="goToModelDetail(model)"
+                            @click="
+                              handleTrainedModelCardClick(
+                                model,
+                                `column-group:${group.key}`,
+                              )
+                            "
+                            @keydown.enter="
+                              handleTrainedModelCardClick(
+                                model,
+                                `column-group:${group.key}`,
+                              )
+                            "
+                            @keydown.space.prevent="
+                              handleTrainedModelCardClick(
+                                model,
+                                `column-group:${group.key}`,
+                              )
+                            "
                           >
                             <h3
                               v-if="!isModelBeingRenamed(model, `column-group:${group.key}`)"
@@ -1105,10 +1147,17 @@
                         v-for="(model, index) in recentlyUsedModels"
                         :key="resolveModelId(model) || `recent-model-${index}`"
                         class="trained-model-card row-card recently-used-card"
+                        :class="{
+                          renaming: isModelBeingRenamed(model, 'column-recent'),
+                        }"
                         tabindex="0"
-                        @click="goToModelDetail(model)"
-                        @keydown.enter="goToModelDetail(model)"
-                        @keydown.space.prevent="goToModelDetail(model)"
+                        @click="handleTrainedModelCardClick(model, 'column-recent')"
+                        @keydown.enter="
+                          handleTrainedModelCardClick(model, 'column-recent')
+                        "
+                        @keydown.space.prevent="
+                          handleTrainedModelCardClick(model, 'column-recent')
+                        "
                       >
                         <h3
                           v-if="!isModelBeingRenamed(model, 'column-recent')"
@@ -2171,6 +2220,13 @@ async function submitInlineModelRename(model, context = "list-main") {
   } finally {
     isInlineModelRenameSubmitting.value = false;
   }
+}
+
+function handleTrainedModelCardClick(model, context = "list-main") {
+  if (isModelBeingRenamed(model, context)) {
+    return;
+  }
+  goToModelDetail(model);
 }
 
 async function deleteModel(model) {
