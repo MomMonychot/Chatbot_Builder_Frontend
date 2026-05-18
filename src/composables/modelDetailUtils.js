@@ -239,6 +239,8 @@ export const buildTrainingConfiguration = (rawModelValue) => {
   const modelValue = rawModelValue || {};
   const modelParameters = toObject(modelValue.parameters);
   const rootConfig = pickFirstObject(
+    modelValue.config_snapshot,
+    modelValue.configSnapshot,
     modelValue.training_configuration,
     modelValue.trainingConfiguration,
     modelValue.config,
@@ -312,6 +314,15 @@ export const buildTrainingConfiguration = (rawModelValue) => {
     rootConfig.hybridsamplerConfig
   );
 
+  const execution = pickFirstObject(
+    modelValue.execution,
+    modelValue.executionConfig,
+    modelParameters.execution,
+    modelParameters.executionConfig,
+    rootConfig.execution,
+    rootConfig.executionConfig
+  );
+
   const payload = {};
 
   if (modelValue.dataset_name) {
@@ -350,6 +361,9 @@ export const buildTrainingConfiguration = (rawModelValue) => {
   if (isObjectWithKeys(hybridsamplerConfig)) {
     payload.hybridsampler_config = hybridsamplerConfig;
   }
+  if (isObjectWithKeys(execution)) {
+    payload.execution = execution;
+  }
   if (modelValue.version) {
     payload.version = modelValue.version;
   }
@@ -369,7 +383,8 @@ export const hasTrainingConfigurationSections = (config) => {
     isObjectWithKeys(source.imbalance_config) ||
     isObjectWithKeys(source.oversampler_config) ||
     isObjectWithKeys(source.undersampler_config) ||
-    isObjectWithKeys(source.hybridsampler_config)
+    isObjectWithKeys(source.hybridsampler_config) ||
+    isObjectWithKeys(source.execution)
   );
 };
 

@@ -23,7 +23,7 @@
 }
 
 .auth-shell--register {
-  grid-template-columns: minmax(22rem, 28rem) minmax(30rem, 42rem);
+  grid-template-columns: minmax(22rem, 28rem) minmax(30rem, 35rem);
 }
 
 .auth-panel {
@@ -74,14 +74,6 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
   text-overflow: clip;
 }
 
-.auth-brand-copy,
-.auth-brand-note {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.84);
-  font-size: 0.98rem;
-  line-height: 1.6;
-}
-
 .auth-card {
   display: flex;
   flex-direction: column;
@@ -102,12 +94,6 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
   font-size: 1.9rem;
   font-weight: 700;
   line-height: 1.15;
-}
-
-.auth-card-copy {
-  margin: 0;
-  color: #475569;
-  line-height: 1.55;
 }
 
 .auth-alert {
@@ -145,24 +131,62 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
 }
 
 .auth-input {
-  min-height: 3.4rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 1rem;
-  padding: 0.9rem 1rem;
-  color: #0f172a;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid #d1d5db;
+  border-radius: var(--app-control-radius);
+  padding: 0.625rem 0.75rem;
+  box-sizing: border-box;
+  color: #1f2937;
   background: #fff;
-  font: inherit;
+  font-family: inherit;
+  font-size: var(--app-text-base);
+  line-height: var(--app-copy-line-height);
   outline: none;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .auth-input:focus {
-  border-color: #1f7a46;
-  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+  border-color: #166534;
+  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.2);
 }
 
 .auth-input::placeholder {
   color: #94a3b8;
+}
+
+.auth-password-field {
+  position: relative;
+  width: 100%;
+}
+
+.auth-input--password {
+  width: 100%;
+  padding-right: 2.75rem;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.auth-password-toggle:hover,
+.auth-password-toggle:focus-visible {
+  color: #1f7a46;
+  outline: none;
 }
 
 .auth-select-menu {
@@ -171,6 +195,7 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
 
 .auth-select-trigger {
   width: 100%;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -184,8 +209,8 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
 }
 
 .auth-select-trigger.is-open {
-  border-color: #1f7a46;
-  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+  border-color: #166534;
+  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.2);
 }
 
 .auth-select-trigger .app-icon {
@@ -198,22 +223,26 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
 }
 
 .auth-select-trigger__label {
+  display: block;
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: var(--app-copy-line-height);
+  padding-block: 0.08rem;
 }
 
 .auth-select-dropdown {
   position: absolute;
-  top: calc(100% + 0.45rem);
+  top: calc(100% + 0.6rem);
   left: 0;
-  right: auto;
-  width: 100%;
+  right: 0;
   z-index: var(--dropdown-z-index);
   min-width: 100%;
-  max-width: 100%;
+  max-height: var(--dropdown-max-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--dropdown-border);
   border-radius: var(--dropdown-radius);
   background: var(--dropdown-bg);
@@ -231,13 +260,19 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
   padding: var(--dropdown-item-padding);
   font: inherit;
   font-weight: 400;
-  line-height: 1.4;
+  line-height: var(--app-copy-line-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   cursor: pointer;
   text-align: left;
+}
+
+.auth-select-option > span {
+  display: block;
+  line-height: inherit;
+  padding-block: 0.08rem;
 }
 
 .auth-select-option:hover,
@@ -351,7 +386,7 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
 
   .auth-shell {
     grid-template-columns: 1fr;
-    width: min(100%, 32rem);
+    /* width: min(100%, 32rem); */
   }
 
   .auth-panel,

@@ -567,7 +567,7 @@
               :aria-label="t('common.close')"
               @click="closeProfileModal"
             >
-              <AppIcon name="close" />
+              <span class="app-close-glyph" aria-hidden="true"></span>
             </button>
           </div>
 
@@ -2399,17 +2399,30 @@ onBeforeUnmount(() => {
 }
 
 .sidebar-profile-modal-close {
+  --app-close-glyph-size: 0.94rem;
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 36px;
   min-width: 36px;
   height: 36px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0;
   border: 1px solid rgba(226, 232, 240, 0.96);
   border-radius: 999px;
   background: #ffffff;
   color: #475569;
+  line-height: 0;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-profile-modal-close :deep(.app-icon) {
+  display: block;
+  margin: 0;
+  line-height: 1;
 }
 
 .sidebar-profile-modal-close:hover,
@@ -2484,18 +2497,30 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 0;
   right: 0;
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   min-width: 40px;
   height: 40px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0;
   border: 1px solid rgba(226, 232, 240, 0.96);
   border-radius: 999px;
   background: #ffffff;
   color: #475569;
+  line-height: 0;
   transform: none;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-profile-modal-edit :deep(.app-icon) {
+  display: block;
+  margin: 0;
+  line-height: 1;
 }
 
 .sidebar-profile-modal-edit:hover,

@@ -370,7 +370,7 @@
                                 class="delete-item-btn"
                                 @click="removeQuestion(item.index)"
                               >
-                                &times;
+                                <span class="app-close-glyph" aria-hidden="true"></span>
                               </button>
                             </div>
                           </div>
@@ -421,7 +421,7 @@
                                 class="delete-item-btn"
                                 @click="removeAnswer(index)"
                               >
-                                &times;
+                                <span class="app-close-glyph" aria-hidden="true"></span>
                               </button>
                             </div>
                           </div>
@@ -463,7 +463,7 @@
                                   class="delete-item-btn delete-group-btn"
                                   @click.stop="removeGroup(gIndex)"
                                 >
-                                  &times;
+                                  <span class="app-close-glyph" aria-hidden="true"></span>
                                 </button>
                                 <span class="section-toggle-icon">
                                   <AppIcon name="chevronDown" />
@@ -568,7 +568,7 @@
                                       class="delete-item-btn"
                                       @click="removeKey(gIndex, kIndex)"
                                     >
-                                      &times;
+                                      <span class="app-close-glyph" aria-hidden="true"></span>
                                     </button>
                                   </div>
                                 </div>
@@ -607,7 +607,7 @@
                                       class="delete-item-btn"
                                       @click="removeGroupAnswer(gIndex, aIndex)"
                                     >
-                                      &times;
+                                      <span class="app-close-glyph" aria-hidden="true"></span>
                                     </button>
                                   </div>
                                 </div>

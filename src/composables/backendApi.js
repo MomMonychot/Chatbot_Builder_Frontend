@@ -87,6 +87,10 @@ export const fetchCurrentUserApi = (config = {}) =>
 export const fetchOrganizationsApi = (config = {}) =>
   get("/auth/organizations", config);
 
+// updateOrganizationPresetsApi: Update one organization's preset key list.
+export const updateOrganizationPresetsApi = (organizationId, payload, config = {}) =>
+  patch(`/auth/organizations/${encodeSegment(organizationId)}`, payload, config);
+
 // fetchUsersApi: Load the authenticated user directory from backend database records.
 export const fetchUsersApi = (config = {}) =>
   get("/auth/users", config);
@@ -95,9 +99,13 @@ export const fetchUsersApi = (config = {}) =>
 export const createUserApi = (payload, config = {}) =>
   post("/auth/users", payload, config);
 
-// updateUserRoleApi: Update one user's role in the backend users table.
-export const updateUserRoleApi = (userId, payload, config = {}) =>
+// updateUserApi: Update one user's editable fields in the backend users table.
+export const updateUserApi = (userId, payload, config = {}) =>
   patch(`/auth/users/${encodeSegment(userId)}`, payload, config);
+
+// updateUserRoleApi: Backward-compatible alias for inline role updates.
+export const updateUserRoleApi = (userId, payload, config = {}) =>
+  updateUserApi(userId, payload, config);
 
 // deleteUserApi: Delete one user from the backend users table.
 export const deleteUserApi = (userId, config = {}) =>

@@ -151,7 +151,6 @@
           <label>{{ t("training.description") }}</label>
           <input v-model.trim="trainingConfig.description" class="form-input" :placeholder="t('training.descriptionPlaceholder')" />
         </div>
-
         <section
           v-if="showHyperparameterPage"
           class="hyperparameter-panel"

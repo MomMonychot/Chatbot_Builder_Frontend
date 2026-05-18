@@ -25,6 +25,39 @@ select {
     font-family: var(--app-font-family);
 }
 
+.app-close-glyph {
+    --app-close-glyph-size: 1rem;
+    --app-close-glyph-stroke: 1.5px;
+    position: relative;
+    display: inline-block;
+    width: var(--app-close-glyph-size);
+    min-width: var(--app-close-glyph-size);
+    height: var(--app-close-glyph-size);
+    flex: 0 0 auto;
+    color: currentColor;
+}
+
+.app-close-glyph::before,
+.app-close-glyph::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--app-close-glyph-size) * 0.95);
+    height: var(--app-close-glyph-stroke);
+    border-radius: 999px;
+    background: currentColor;
+    transform-origin: center;
+}
+
+.app-close-glyph::before {
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.app-close-glyph::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+
 html[lang="km"] {
     --app-font-family: var(--app-font-family-km);
 }

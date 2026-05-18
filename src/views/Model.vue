@@ -118,12 +118,9 @@
                           :aria-label="t('modelPage.closeConfigurationDetails')"
                           @click="closeConfigurationDetailsModal"
                         >
-                          <AppIcon name="close" />
+                          <span class="app-close-glyph" aria-hidden="true"></span>
                         </button>
                       </div>
-                      <p class="model-config-modal-subtitle">
-                        {{ configurationModalSubtitle }}
-                      </p>
                       <div v-if="hasTrainingConfiguration" class="config-grid">
                         <div
                           v-if="
@@ -810,18 +807,6 @@ const fullTrainingConfiguration = computed(() =>
 // hasTrainingConfiguration: Computed value derived from reactive state.
 const hasTrainingConfiguration = computed(() => {
   return hasTrainingConfigurationSections(fullTrainingConfiguration.value);
-});
-
-// configurationModalSubtitle: Computed value derived from reactive state.
-const configurationModalSubtitle = computed(() => {
-  const modelLabel =
-    resolveModelDisplayLabel(model.value) ||
-    model.value?.model_id ||
-    resolveModelIdentifier(model.value, routeModelId.value) ||
-    "N/A";
-  const versionLabel =
-    fullTrainingConfiguration.value?.version || model.value?.version || "N/A";
-  return `${t("modelPage.model")}: ${modelLabel} • ${t("modelPage.version")}: ${versionLabel}`;
 });
 
 // totalIntentCount: Computed value derived from reactive state.

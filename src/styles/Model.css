@@ -336,8 +336,14 @@
 }
 
 .model-config-modal-close {
+  --app-close-glyph-size: 0.92rem;
+  appearance: none;
+  -webkit-appearance: none;
   width: 34px;
   height: 34px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0;
   border: 1px solid #d1d5db;
   border-radius: var(--app-control-radius);
   background: #ffffff;
@@ -345,6 +351,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 0;
   cursor: pointer;
 }
 
@@ -353,15 +360,10 @@
 }
 
 .model-config-modal-close .app-icon {
+  display: block;
+  margin: 0;
   font-size: 1rem;
   line-height: 1;
-}
-
-.model-config-modal-subtitle {
-  margin: 0 0 0.7rem;
-  font-size: var(--app-text-sm);
-  line-height: 1.4;
-  color: #334155;
 }
 
 .config-empty-state {

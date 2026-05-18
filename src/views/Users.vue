@@ -12,7 +12,18 @@
           :info-aria-label="t('page.information')"
           :info-title="t('userAccessPage.infoTitle')"
           :info-lines="userAccessInfoLines"
-        />
+        >
+          <template #right>
+            <button
+              type="button"
+              class="secondary-action-button users-page-header-button"
+              :disabled="!currentSessionCanManage"
+              @click="openOrganizationPresetModal"
+            >
+              {{ t("userAccessPage.organizationPresets.button") }}
+            </button>
+          </template>
+        </AppPageHeader>
 
         <div class="content-wrapper">
           <div class="users-page">
@@ -384,13 +395,20 @@
       <div
         v-if="isUserModalOpen"
         class="users-modal-backdrop"
-        @click.self="closeUserModal"
       >
-        <section class="users-modal" role="dialog" aria-modal="true" aria-labelledby="users-modal-title">
+        <section
+          class="users-modal"
+          :class="{
+            'users-modal--compact': true,
+            'users-modal--create': isCreatingUser,
+          }"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="users-modal-title"
+        >
           <header class="users-modal-header">
             <div class="users-modal-header-copy">
               <h2 id="users-modal-title" class="users-modal-title">{{ userModalTitle }}</h2>
-              <p class="users-modal-subtitle">{{ userModalSubtitle }}</p>
             </div>
             <button
               type="button"
@@ -398,12 +416,19 @@
               :aria-label="t('common.close')"
               @click="closeUserModal"
             >
-              <AppIcon name="close" />
+              <span class="app-close-glyph" aria-hidden="true"></span>
             </button>
           </header>
 
-          <form class="users-modal-form" @submit.prevent="handleSaveUser">
-            <div class="users-modal-grid">
+          <form
+            class="users-modal-form"
+            :class="{ 'users-modal-form--create': isCreatingUser }"
+            @submit.prevent="handleSaveUser"
+          >
+            <div
+              class="users-modal-grid"
+              :class="{ 'users-modal-grid--create': isCreatingUser }"
+            >
               <template v-if="isCreatingUser">
                 <label class="users-modal-field">
                   <span class="users-modal-label">{{ t("auth.profile.lastNameLabel") }}</span>
@@ -427,10 +452,192 @@
                   />
                 </label>
 
-                <div class="users-modal-field">
-                  <span class="users-modal-label">{{ t("auth.generatedUsernameLabel") }}</span>
-                  <div class="users-modal-readonly">{{ generatedCreateUsername || "-" }}</div>
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.emailLabel") }}</span>
+                  <input
+                    v-model.trim="userForm.email"
+                    type="email"
+                    class="users-modal-input"
+                    :placeholder="t('auth.emailPlaceholder')"
+                    autocomplete="email"
+                  />
+                </label>
+
+                <div ref="createOrganizationMenuRef" class="users-modal-field users-modal-field--menu">
+                  <span class="users-modal-label">{{ t("auth.organizationLabel") }}</span>
+                  <div class="users-modal-select-shell">
+                    <button
+                      type="button"
+                      class="users-modal-input users-modal-select-trigger"
+                      :class="{ 'is-open': isCreateOrganizationMenuOpen }"
+                      :aria-expanded="isCreateOrganizationMenuOpen ? 'true' : 'false'"
+                      aria-haspopup="listbox"
+                      :disabled="organizations.length === 0"
+                      @click="toggleCreateOrganizationMenu($event)"
+                    >
+                      <span
+                        class="users-modal-select-trigger-text"
+                        :class="{ 'is-placeholder': !selectedCreateOrganizationLabel }"
+                      >
+                        {{ selectedCreateOrganizationLabel || t("auth.organizationPlaceholder") }}
+                      </span>
+                      <AppIcon name="chevron-down" size="sm" />
+                    </button>
+
+                    <Teleport to="body">
+                      <div
+                        v-if="isCreateOrganizationMenuOpen"
+                        class="users-modal-select-dropdown users-modal-select-dropdown--floating"
+                        :style="createOrganizationMenuStyle"
+                        role="listbox"
+                        :aria-label="t('auth.organizationLabel')"
+                      >
+                        <button
+                          v-for="organization in organizations"
+                          :key="`users-modal-org-${organization.id}`"
+                          type="button"
+                          class="users-modal-select-option"
+                          :class="{ active: Number(organization.id) === Number(userForm.orgId) }"
+                          :aria-selected="Number(organization.id) === Number(userForm.orgId) ? 'true' : 'false'"
+                          @click="selectCreateOrganization(organization)"
+                        >
+                          <span>{{ organization.name }}</span>
+                          <AppIcon
+                            name="check"
+                            size="sm"
+                            class="users-modal-select-option-check"
+                            :class="{ visible: Number(organization.id) === Number(userForm.orgId) }"
+                          />
+                        </button>
+                      </div>
+                    </Teleport>
+                  </div>
                 </div>
+
+                <div ref="userRoleMenuRef" class="users-modal-field users-modal-field--menu">
+                  <span class="users-modal-label">{{ t("userAccessPage.modal.roleLabel") }}</span>
+                  <div class="users-modal-select-shell">
+                    <button
+                      type="button"
+                      class="users-modal-input users-modal-select-trigger"
+                      :class="{ 'is-open': isUserRoleMenuOpen }"
+                      :aria-expanded="isUserRoleMenuOpen ? 'true' : 'false'"
+                      aria-haspopup="listbox"
+                      @click="toggleUserRoleMenu($event)"
+                    >
+                      <span class="users-modal-select-trigger-text">
+                        {{ selectedUserRoleLabel }}
+                      </span>
+                      <AppIcon name="chevron-down" size="sm" />
+                    </button>
+
+                    <Teleport to="body">
+                      <div
+                        v-if="isUserRoleMenuOpen"
+                        class="users-modal-select-dropdown users-modal-select-dropdown--floating"
+                        :style="userRoleMenuStyle"
+                        role="listbox"
+                        :aria-label="t('userAccessPage.modal.roleLabel')"
+                      >
+                        <button
+                          v-for="option in assignableRoleOptions"
+                          :key="`users-modal-create-role-${option.value}`"
+                          type="button"
+                          class="users-modal-select-option"
+                          :class="{ active: option.value === userForm.role }"
+                          :aria-selected="option.value === userForm.role ? 'true' : 'false'"
+                          @click="selectUserRole(option.value)"
+                        >
+                          <span>{{ option.label }}</span>
+                          <AppIcon
+                            name="check"
+                            size="sm"
+                            class="users-modal-select-option-check"
+                            :class="{ visible: option.value === userForm.role }"
+                          />
+                        </button>
+                      </div>
+                    </Teleport>
+                  </div>
+                </div>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.passwordLabel") }}</span>
+                  <div class="users-modal-password-field">
+                    <input
+                      v-model="userForm.password"
+                      :type="isCreatePasswordVisible ? 'text' : 'password'"
+                      class="users-modal-input users-modal-input--password"
+                      :placeholder="t('auth.passwordPlaceholder')"
+                      autocomplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      class="users-modal-password-toggle"
+                      :aria-label="isCreatePasswordVisible ? t('auth.hidePassword') : t('auth.showPassword')"
+                      @click="isCreatePasswordVisible = !isCreatePasswordVisible"
+                    >
+                      <AppIcon :name="isCreatePasswordVisible ? 'eye-off' : 'eye'" size="sm" />
+                    </button>
+                  </div>
+                </label>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.confirmPasswordLabel") }}</span>
+                  <div class="users-modal-password-field">
+                    <input
+                      v-model="userForm.confirmPassword"
+                      :type="isCreateConfirmPasswordVisible ? 'text' : 'password'"
+                      class="users-modal-input users-modal-input--password"
+                      :placeholder="t('auth.confirmPasswordPlaceholder')"
+                      autocomplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      class="users-modal-password-toggle"
+                      :aria-label="isCreateConfirmPasswordVisible ? t('auth.hidePassword') : t('auth.showPassword')"
+                      @click="isCreateConfirmPasswordVisible = !isCreateConfirmPasswordVisible"
+                    >
+                      <AppIcon :name="isCreateConfirmPasswordVisible ? 'eye-off' : 'eye'" size="sm" />
+                    </button>
+                  </div>
+                </label>
+
+              </template>
+
+              <template v-else>
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.profile.firstNameLabel") }}</span>
+                  <input
+                    v-model.trim="userForm.firstName"
+                    type="text"
+                    class="users-modal-input"
+                    :placeholder="t('auth.profile.firstNamePlaceholder')"
+                    autocomplete="given-name"
+                  />
+                </label>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.profile.lastNameLabel") }}</span>
+                  <input
+                    v-model.trim="userForm.lastName"
+                    type="text"
+                    class="users-modal-input"
+                    :placeholder="t('auth.profile.lastNamePlaceholder')"
+                    autocomplete="family-name"
+                  />
+                </label>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.usernameLabel") }}</span>
+                  <input
+                    v-model.trim="userForm.username"
+                    type="text"
+                    class="users-modal-input"
+                    :placeholder="t('auth.usernamePlaceholder')"
+                    autocomplete="username"
+                  />
+                </label>
 
                 <label class="users-modal-field">
                   <span class="users-modal-label">{{ t("auth.emailLabel") }}</span>
@@ -443,79 +650,88 @@
                   />
                 </label>
 
-                <label class="users-modal-field">
+                <div ref="createOrganizationMenuRef" class="users-modal-field users-modal-field--menu">
                   <span class="users-modal-label">{{ t("auth.organizationLabel") }}</span>
-                  <select
-                    v-model.number="userForm.orgId"
-                    class="users-modal-input users-modal-select"
-                  >
-                    <option value="0">{{ t("auth.organizationPlaceholder") }}</option>
-                    <option
-                      v-for="organization in organizations"
-                      :key="`users-org-option-${organization.id}`"
-                      :value="organization.id"
+                  <div class="users-modal-select-shell">
+                    <button
+                      type="button"
+                      class="users-modal-input users-modal-select-trigger"
+                      :class="{ 'is-open': isCreateOrganizationMenuOpen }"
+                      :aria-expanded="isCreateOrganizationMenuOpen ? 'true' : 'false'"
+                      aria-haspopup="listbox"
+                      :disabled="organizations.length === 0"
+                      @click="toggleCreateOrganizationMenu($event)"
                     >
-                      {{ organization.name }}
-                    </option>
-                  </select>
-                </label>
+                      <span
+                        class="users-modal-select-trigger-text"
+                        :class="{ 'is-placeholder': !selectedCreateOrganizationLabel }"
+                      >
+                        {{ selectedCreateOrganizationLabel || t("auth.organizationPlaceholder") }}
+                      </span>
+                      <AppIcon name="chevron-down" size="sm" />
+                    </button>
+
+                    <Teleport to="body">
+                      <div
+                        v-if="isCreateOrganizationMenuOpen"
+                        class="users-modal-select-dropdown users-modal-select-dropdown--floating"
+                        :style="createOrganizationMenuStyle"
+                        role="listbox"
+                        :aria-label="t('auth.organizationLabel')"
+                      >
+                        <button
+                          v-for="organization in organizations"
+                          :key="`users-modal-edit-org-${organization.id}`"
+                          type="button"
+                          class="users-modal-select-option"
+                          :class="{ active: Number(organization.id) === Number(userForm.orgId) }"
+                          :aria-selected="Number(organization.id) === Number(userForm.orgId) ? 'true' : 'false'"
+                          @click="selectCreateOrganization(organization)"
+                        >
+                          <span>{{ organization.name }}</span>
+                          <AppIcon
+                            name="check"
+                            size="sm"
+                            class="users-modal-select-option-check"
+                            :class="{ visible: Number(organization.id) === Number(userForm.orgId) }"
+                          />
+                        </button>
+                      </div>
+                    </Teleport>
+                  </div>
+                </div>
 
                 <label class="users-modal-field">
                   <span class="users-modal-label">{{ t("auth.passwordLabel") }}</span>
-                  <input
-                    v-model="userForm.password"
-                    type="password"
-                    class="users-modal-input"
-                    :placeholder="t('auth.passwordPlaceholder')"
-                    autocomplete="new-password"
-                  />
-                </label>
-
-                <label class="users-modal-field">
-                  <span class="users-modal-label">{{ t("auth.confirmPasswordLabel") }}</span>
-                  <input
-                    v-model="userForm.confirmPassword"
-                    type="password"
-                    class="users-modal-input"
-                    :placeholder="t('auth.confirmPasswordPlaceholder')"
-                    autocomplete="new-password"
-                  />
+                  <div class="users-modal-password-field">
+                    <input
+                      v-model="userForm.password"
+                      :type="isEditPasswordVisible ? 'text' : 'password'"
+                      class="users-modal-input users-modal-input--password"
+                      :placeholder="t('auth.passwordPlaceholder')"
+                      autocomplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      class="users-modal-password-toggle"
+                      :aria-label="isEditPasswordVisible ? t('auth.hidePassword') : t('auth.showPassword')"
+                      @click="isEditPasswordVisible = !isEditPasswordVisible"
+                    >
+                      <AppIcon :name="isEditPasswordVisible ? 'eye-off' : 'eye'" size="sm" />
+                    </button>
+                  </div>
                 </label>
               </template>
-
-              <div v-else class="users-modal-field">
-                <span class="users-modal-label">{{ t("userAccessPage.modal.nameLabel") }}</span>
-                <div class="users-modal-readonly">{{ userForm.displayName || "-" }}</div>
-              </div>
-
-              <div v-if="!isCreatingUser" class="users-modal-field">
-                <span class="users-modal-label">{{ t("userAccessPage.modal.emailLabel") }}</span>
-                <div class="users-modal-readonly">{{ userForm.email || "-" }}</div>
-              </div>
-
-              <div v-if="!isCreatingUser" class="users-modal-field">
-                <span class="users-modal-label">{{ t("userAccessPage.modal.organizationLabel") }}</span>
-                <div class="users-modal-readonly">{{ userForm.organizationName || "-" }}</div>
-              </div>
-
-              <div v-if="!isCreatingUser" class="users-modal-field">
-                <span class="users-modal-label">{{ t("userAccessPage.modal.statusLabel") }}</span>
-                <div class="users-modal-readonly">{{ resolveStatusLabel(userForm.status) }}</div>
-              </div>
-
-              <label class="users-modal-field">
-                <span class="users-modal-label">{{ t("userAccessPage.modal.roleLabel") }}</span>
-                <select v-model="userForm.role" class="users-modal-input users-modal-select">
-                  <option value="admin">{{ t("userAccessPage.filters.roleAdmin") }}</option>
-                  <option value="user">{{ t("userAccessPage.filters.roleUser") }}</option>
-                </select>
-              </label>
             </div>
 
             <p v-if="userFormError" class="users-modal-error">{{ userFormError }}</p>
 
-            <footer class="users-modal-footer">
+            <footer
+              class="users-modal-footer"
+              :class="{ 'users-modal-footer--create': isCreatingUser }"
+            >
               <button
+                v-if="!isCreatingUser"
                 type="button"
                 class="secondary-action-button"
                 :disabled="isSavingUser"
@@ -526,9 +742,154 @@
               <button
                 type="submit"
                 class="primary-action-button"
+                :class="{ 'users-modal-submit--create': isCreatingUser }"
                 :disabled="isSavingUser"
               >
                 {{ isSavingUser ? t("userAccessPage.modal.saving") : userModalSubmitLabel }}
+              </button>
+            </footer>
+          </form>
+        </section>
+      </div>
+    </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="isOrganizationPresetModalOpen"
+        class="users-modal-backdrop"
+      >
+        <section
+          class="users-modal users-modal--compact users-org-presets-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="users-org-presets-title"
+        >
+          <header class="users-modal-header">
+            <div class="users-modal-header-copy">
+              <h2 id="users-org-presets-title" class="users-modal-title">
+                {{ t("userAccessPage.organizationPresets.title") }}
+              </h2>
+            </div>
+            <button
+              type="button"
+              class="users-modal-close"
+              :aria-label="t('common.close')"
+              @click="closeOrganizationPresetModal"
+            >
+              <span class="app-close-glyph" aria-hidden="true"></span>
+            </button>
+          </header>
+
+          <form class="users-modal-form" @submit.prevent="handleSaveOrganizationPresets">
+            <div
+              ref="organizationPresetMenuRef"
+              class="users-modal-field users-modal-field--menu"
+            >
+              <span class="users-modal-label">{{ t("auth.organizationLabel") }}</span>
+              <div class="users-modal-select-shell">
+                <button
+                  type="button"
+                  class="users-modal-input users-modal-select-trigger"
+                  :class="{ 'is-open': isOrganizationPresetMenuOpen }"
+                  :aria-expanded="isOrganizationPresetMenuOpen ? 'true' : 'false'"
+                  aria-haspopup="listbox"
+                  :disabled="organizations.length === 0"
+                  @click="toggleOrganizationPresetMenu($event)"
+                >
+                  <span
+                    class="users-modal-select-trigger-text"
+                    :class="{ 'is-placeholder': !selectedOrganizationPresetLabel }"
+                  >
+                    {{ selectedOrganizationPresetLabel || t("auth.organizationPlaceholder") }}
+                  </span>
+                  <AppIcon name="chevron-down" size="sm" />
+                </button>
+
+                <Teleport to="body">
+                  <div
+                    v-if="isOrganizationPresetMenuOpen"
+                    class="users-modal-select-dropdown users-modal-select-dropdown--floating"
+                    :style="organizationPresetMenuStyle"
+                    role="listbox"
+                    :aria-label="t('auth.organizationLabel')"
+                  >
+                    <button
+                      v-for="organization in organizations"
+                      :key="`users-org-preset-${organization.id}`"
+                      type="button"
+                      class="users-modal-select-option"
+                      :class="{ active: Number(organization.id) === Number(selectedOrganizationPresetId) }"
+                      :aria-selected="Number(organization.id) === Number(selectedOrganizationPresetId) ? 'true' : 'false'"
+                      @click="selectOrganizationPresetOrg(organization)"
+                    >
+                      <span>{{ organization.name }}</span>
+                      <AppIcon
+                        name="check"
+                        size="sm"
+                        class="users-modal-select-option-check"
+                        :class="{ visible: Number(organization.id) === Number(selectedOrganizationPresetId) }"
+                      />
+                    </button>
+                  </div>
+                </Teleport>
+              </div>
+            </div>
+
+            <div class="users-org-presets-list">
+              <div
+                v-for="(presetValue, index) in organizationPresetDraft"
+                :key="`users-org-preset-row-${index}`"
+                class="users-org-presets-row"
+              >
+                <input
+                  v-model="organizationPresetDraft[index]"
+                  type="text"
+                  class="users-modal-input users-org-presets-input"
+                  :placeholder="t('userAccessPage.organizationPresets.keysPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="users-org-presets-remove"
+                  :aria-label="t('common.delete')"
+                  :title="t('common.delete')"
+                  @click="removeOrganizationPresetField(index)"
+                >
+                  <span class="app-close-glyph" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-action-button users-org-presets-add"
+              @click="addOrganizationPresetField"
+            >
+              {{ t("userAccessPage.organizationPresets.addKey") }}
+            </button>
+
+            <p v-if="organizationPresetError" class="users-modal-error">
+              {{ organizationPresetError }}
+            </p>
+
+            <footer class="users-modal-footer">
+              <button
+                type="button"
+                class="secondary-action-button"
+                :disabled="isSavingOrganizationPresets"
+                @click="closeOrganizationPresetModal"
+              >
+                {{ t("common.cancel") }}
+              </button>
+              <button
+                type="submit"
+                class="primary-action-button"
+                :disabled="isSavingOrganizationPresets"
+              >
+                {{
+                  isSavingOrganizationPresets
+                    ? t("userAccessPage.organizationPresets.saving")
+                    : t("userAccessPage.organizationPresets.save")
+                }}
               </button>
             </footer>
           </form>
@@ -554,7 +915,7 @@
             :aria-label="t('common.close')"
             @click="closeUserPhotoPreview"
           >
-            <AppIcon name="close" />
+            <span class="app-close-glyph" aria-hidden="true"></span>
           </button>
           <img
             :src="previewPhotoUrl"
@@ -579,7 +940,16 @@ import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import { useAuthStore } from "../stores/auth";
 import { useAppDialog } from "../composables/useAppDialog";
-import { createUserApi, deleteUserApi, fetchOrganizationsApi, fetchUsersApi, updateUserRoleApi } from "../composables/backendApi";
+import {
+  createUserApi,
+  deleteUserApi,
+  fetchOrganizationsApi,
+  fetchUsersApi,
+  updateOrganizationPresetsApi,
+  updateUserApi,
+  updateUserRoleApi,
+} from "../composables/backendApi";
+
 const ROLE_ADMIN = "admin";
 const ROLE_USER = "user";
 const STATUS_ONLINE = "online";
@@ -601,6 +971,9 @@ const openInlineRoleMenuUserId = ref(null);
 const savingInlineRoleUserId = ref(null);
 const roleFilterMenuRef = ref(null);
 const statusFilterMenuRef = ref(null);
+const createOrganizationMenuRef = ref(null);
+const userRoleMenuRef = ref(null);
+const organizationPresetMenuRef = ref(null);
 const isLoadingUsers = ref(false);
 const userRecords = ref([]);
 const organizations = ref([]);
@@ -614,6 +987,38 @@ const isSavingUser = ref(false);
 const userFormError = ref("");
 const editingUserId = ref(null);
 const userModalMode = ref(USER_MODAL_MODE_EDIT);
+const isCreateOrganizationMenuOpen = ref(false);
+const isUserRoleMenuOpen = ref(false);
+const isOrganizationPresetModalOpen = ref(false);
+const isOrganizationPresetMenuOpen = ref(false);
+const isCreatePasswordVisible = ref(false);
+const isCreateConfirmPasswordVisible = ref(false);
+const isEditPasswordVisible = ref(false);
+const isSavingOrganizationPresets = ref(false);
+const organizationPresetError = ref("");
+const selectedOrganizationPresetId = ref(0);
+const organizationPresetDraft = ref([]);
+const createOrganizationMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+  width: "0px",
+  maxHeight: "320px",
+  transform: "none",
+});
+const userRoleMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+  width: "0px",
+  maxHeight: "320px",
+  transform: "none",
+});
+const organizationPresetMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+  width: "0px",
+  maxHeight: "320px",
+  transform: "none",
+});
 const inlineRoleMenuStyle = ref({
   top: "0px",
   left: "0px",
@@ -632,6 +1037,12 @@ const createEmptyUserForm = () => ({
   status: STATUS_OFFLINE,
   password: "",
   confirmPassword: "",
+});
+
+const createDefaultCreateUserForm = () => ({
+  ...createEmptyUserForm(),
+  orgId: organizations.value[0]?.id || 0,
+  organizationName: organizations.value[0]?.name || "",
 });
 
 const userForm = ref(createEmptyUserForm());
@@ -682,6 +1093,24 @@ const selectedStatusFilterLabel = computed(
     t("userAccessPage.filters.allStatuses"),
 );
 
+const selectedCreateOrganizationLabel = computed(
+  () =>
+    organizations.value.find(
+      (organization) => Number(organization.id) === Number(userForm.value.orgId),
+    )?.name || "",
+);
+
+const selectedOrganizationPreset = computed(
+  () =>
+    organizations.value.find(
+      (organization) => Number(organization.id) === Number(selectedOrganizationPresetId.value),
+    ) || null,
+);
+
+const selectedOrganizationPresetLabel = computed(
+  () => selectedOrganizationPreset.value?.name || "",
+);
+
 const isCreatingUser = computed(() => userModalMode.value === USER_MODAL_MODE_CREATE);
 
 const userModalTitle = computed(() =>
@@ -690,16 +1119,16 @@ const userModalTitle = computed(() =>
     : t("userAccessPage.modal.editTitle"),
 );
 
-const userModalSubtitle = computed(() =>
-  isCreatingUser.value
-    ? t("userAccessPage.modal.createTitleHint")
-    : t("userAccessPage.modal.titleHint"),
-);
-
 const userModalSubmitLabel = computed(() =>
   isCreatingUser.value
     ? t("userAccessPage.modal.saveCreate")
     : t("userAccessPage.modal.saveUpdate"),
+);
+
+const selectedUserRoleLabel = computed(() =>
+  userForm.value.role === ROLE_ADMIN
+    ? t("userAccessPage.filters.roleAdmin")
+    : t("userAccessPage.filters.roleUser"),
 );
 
 const normalizeUsername = (value) =>
@@ -718,6 +1147,39 @@ const generatedCreateUsername = computed(() => {
   const emailLocalPart = String(userForm.value.email || "").trim().split("@")[0];
   return normalizeUsername(emailLocalPart);
 });
+
+const resolveEditableNameFields = (record) => {
+  const firstName = String(record?.firstName || "").trim();
+  const lastName = String(record?.lastName || "").trim();
+
+  if (firstName || lastName) {
+    return {
+      firstName,
+      lastName,
+    };
+  }
+
+  const displayName = String(record?.displayName || "").trim();
+  if (!displayName || displayName === "-" || displayName.includes("@")) {
+    return {
+      firstName: "",
+      lastName: "",
+    };
+  }
+
+  const parts = displayName.split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) {
+    return {
+      firstName: parts[0] || "",
+      lastName: "",
+    };
+  }
+
+  return {
+    firstName: parts.slice(1).join(" "),
+    lastName: parts[0] || "",
+  };
+};
 
 const normalizeUserStatus = (row) => {
   const rawStatus = String(row?.status ?? row?.account_status ?? "")
@@ -756,12 +1218,17 @@ const normalizeBackendUser = (row) => {
     ? ROLE_ADMIN
     : ROLE_USER;
   const nextStatus = normalizeUserStatus(row);
+  const firstName = String(row?.first_name || "").trim();
+  const lastName = String(row?.last_name || "").trim();
+  const fallbackDisplayName = [lastName, firstName].filter(Boolean).join(" ").trim();
 
   return {
     id: Number(row?.id || 0),
     orgId: Number(row?.org_id || 0),
+    firstName,
+    lastName,
     username: String(row?.username || "").trim(),
-    displayName: String(row?.display_name || row?.username || row?.email || "-").trim(),
+    displayName: String(row?.display_name || fallbackDisplayName || row?.username || row?.email || "-").trim(),
     email: String(row?.email || "").trim(),
     photoUrl: String(row?.photo_url || "").trim(),
     organizationName: String(row?.organization_name || `Organization ${row?.org_id || ""}`).trim(),
@@ -769,6 +1236,38 @@ const normalizeBackendUser = (row) => {
     status: nextStatus,
     isCurrentUser,
   };
+};
+
+const createOrganizationPresetDraft = (values = []) => {
+  const nextValues = Array.isArray(values)
+    ? values
+      .map((candidate) => String(candidate || "").trim())
+      .filter(Boolean)
+    : [];
+
+  return nextValues.length > 0 ? nextValues : [""];
+};
+
+const normalizePresetValues = (value) => {
+  const normalizedValues = [];
+  const seenValues = new Set();
+
+  for (const candidate of Array.isArray(value) ? value : []) {
+    const normalizedCandidate = String(candidate || "").trim();
+    if (!normalizedCandidate) {
+      continue;
+    }
+
+    const dedupeKey = normalizedCandidate.toLowerCase();
+    if (seenValues.has(dedupeKey)) {
+      continue;
+    }
+
+    seenValues.add(dedupeKey);
+    normalizedValues.push(normalizedCandidate);
+  }
+
+  return normalizedValues;
 };
 
 const loadUsers = async () => {
@@ -799,6 +1298,11 @@ const loadOrganizations = async () => {
       .map((row) => ({
         id: Number(row?.id || 0),
         name: String(row?.name || "").trim(),
+        presetValues: Array.isArray(row?.preset_values)
+          ? row.preset_values
+            .map((candidate) => String(candidate || "").trim())
+            .filter(Boolean)
+          : [],
       }))
       .filter((row) => row.id > 0 && row.name);
   } catch (error) {
@@ -810,6 +1314,53 @@ const loadOrganizations = async () => {
 const closeFilterMenus = () => {
   isRoleFilterMenuOpen.value = false;
   isStatusFilterMenuOpen.value = false;
+};
+
+const closeUserModalMenus = () => {
+  isCreateOrganizationMenuOpen.value = false;
+  isUserRoleMenuOpen.value = false;
+};
+
+const closeOrganizationPresetMenu = () => {
+  isOrganizationPresetMenuOpen.value = false;
+};
+
+const buildFloatingSelectMenuStyle = (triggerElement) => {
+  const rect = triggerElement?.getBoundingClientRect?.();
+  if (!rect) {
+    return {
+      top: "0px",
+      left: "0px",
+      width: "0px",
+      maxHeight: "320px",
+      transform: "none",
+    };
+  }
+
+  const viewportPadding = 16;
+  const preferredMaxHeight = 320;
+  const availableBelow = Math.max(160, window.innerHeight - rect.bottom - viewportPadding - 8);
+  const availableAbove = Math.max(160, rect.top - viewportPadding - 8);
+  const shouldOpenUpward = availableBelow < 220 && availableAbove > availableBelow;
+  const safeWidth = Math.min(rect.width, window.innerWidth - viewportPadding * 2);
+  const safeLeft = Math.min(
+    window.innerWidth - viewportPadding - safeWidth,
+    Math.max(viewportPadding, rect.left),
+  );
+
+  return {
+    top: `${Math.round(shouldOpenUpward ? rect.top - 8 : rect.bottom + 8)}px`,
+    left: `${Math.round(safeLeft)}px`,
+    width: `${Math.round(safeWidth)}px`,
+    maxHeight: `${Math.round(Math.min(preferredMaxHeight, shouldOpenUpward ? availableAbove : availableBelow))}px`,
+    transform: shouldOpenUpward ? "translateY(-100%)" : "none",
+  };
+};
+
+const resetPasswordVisibility = () => {
+  isCreatePasswordVisible.value = false;
+  isCreateConfirmPasswordVisible.value = false;
+  isEditPasswordVisible.value = false;
 };
 
 const closeInlineRoleMenu = () => {
@@ -858,6 +1409,67 @@ const selectRoleFilter = (value) => {
 const selectStatusFilter = (value) => {
   statusFilter.value = String(value || "all");
   isStatusFilterMenuOpen.value = false;
+};
+
+const toggleCreateOrganizationMenu = (event) => {
+  if (organizations.value.length === 0) {
+    return;
+  }
+  isCreateOrganizationMenuOpen.value = !isCreateOrganizationMenuOpen.value;
+  if (isCreateOrganizationMenuOpen.value) {
+    isUserRoleMenuOpen.value = false;
+    createOrganizationMenuStyle.value = buildFloatingSelectMenuStyle(event?.currentTarget);
+  }
+};
+
+const selectCreateOrganization = (organization) => {
+  userForm.value.orgId = Number(organization?.id || 0);
+  userForm.value.organizationName = String(organization?.name || "").trim();
+  isCreateOrganizationMenuOpen.value = false;
+};
+
+const applyOrganizationPresetSelection = (organization) => {
+  selectedOrganizationPresetId.value = Number(organization?.id || 0);
+  organizationPresetDraft.value = createOrganizationPresetDraft(organization?.presetValues);
+  organizationPresetError.value = "";
+  closeOrganizationPresetMenu();
+};
+
+const addOrganizationPresetField = () => {
+  organizationPresetDraft.value = [...organizationPresetDraft.value, ""];
+};
+
+const removeOrganizationPresetField = (index) => {
+  const nextValues = organizationPresetDraft.value.filter((_, rowIndex) => rowIndex !== index);
+  organizationPresetDraft.value = nextValues.length > 0 ? nextValues : [""];
+};
+
+const toggleOrganizationPresetMenu = (event) => {
+  if (organizations.value.length === 0) {
+    return;
+  }
+  isOrganizationPresetMenuOpen.value = !isOrganizationPresetMenuOpen.value;
+  if (isOrganizationPresetMenuOpen.value) {
+    organizationPresetMenuStyle.value = buildFloatingSelectMenuStyle(event?.currentTarget);
+  }
+};
+
+const selectOrganizationPresetOrg = (organization) => {
+  applyOrganizationPresetSelection(organization);
+};
+
+const toggleUserRoleMenu = (event) => {
+  isUserRoleMenuOpen.value = !isUserRoleMenuOpen.value;
+  if (isUserRoleMenuOpen.value) {
+    isCreateOrganizationMenuOpen.value = false;
+    userRoleMenuStyle.value = buildFloatingSelectMenuStyle(event?.currentTarget);
+  }
+};
+
+const selectUserRole = (roleValue) => {
+  userForm.value.role =
+    String(roleValue || "").trim().toLowerCase() === ROLE_ADMIN ? ROLE_ADMIN : ROLE_USER;
+  isUserRoleMenuOpen.value = false;
 };
 
 const toggleInlineRoleMenu = (userId, event) => {
@@ -939,6 +1551,27 @@ const handleUsersPagePointerDown = (event) => {
     isStatusFilterMenuOpen.value = false;
   }
   if (
+    createOrganizationMenuRef.value &&
+    !createOrganizationMenuRef.value.contains(target) &&
+    !target?.closest?.(".users-modal-select-dropdown--floating")
+  ) {
+    isCreateOrganizationMenuOpen.value = false;
+  }
+  if (
+    userRoleMenuRef.value &&
+    !userRoleMenuRef.value.contains(target) &&
+    !target?.closest?.(".users-modal-select-dropdown--floating")
+  ) {
+    isUserRoleMenuOpen.value = false;
+  }
+  if (
+    organizationPresetMenuRef.value &&
+    !organizationPresetMenuRef.value.contains(target) &&
+    !target?.closest?.(".users-modal-select-dropdown--floating")
+  ) {
+    closeOrganizationPresetMenu();
+  }
+  if (
     !target?.closest?.(".users-inline-role-menu") &&
     !target?.closest?.(".users-inline-role-options--floating")
   ) {
@@ -946,18 +1579,29 @@ const handleUsersPagePointerDown = (event) => {
   }
 };
 
+const handleViewportFloatingMenuReset = (event) => {
+  const target = event?.target;
+  if (target?.closest?.(".users-modal-select-dropdown--floating")) {
+    return;
+  }
+
+  closeInlineRoleMenu();
+  closeUserModalMenus();
+  closeOrganizationPresetMenu();
+};
+
 onMounted(() => {
   loadOrganizations();
   loadUsers();
   document.addEventListener("pointerdown", handleUsersPagePointerDown);
-  window.addEventListener("resize", closeInlineRoleMenu);
-  document.addEventListener("scroll", closeInlineRoleMenu, true);
+  window.addEventListener("resize", handleViewportFloatingMenuReset);
+  document.addEventListener("scroll", handleViewportFloatingMenuReset, true);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", handleUsersPagePointerDown);
-  window.removeEventListener("resize", closeInlineRoleMenu);
-  document.removeEventListener("scroll", closeInlineRoleMenu, true);
+  window.removeEventListener("resize", handleViewportFloatingMenuReset);
+  document.removeEventListener("scroll", handleViewportFloatingMenuReset, true);
 });
 
 watch(
@@ -1116,13 +1760,19 @@ const openManageUserModal = async (record) => {
     return;
   }
 
+  if (organizations.value.length === 0) {
+    await loadOrganizations();
+  }
+
+  const editableNames = resolveEditableNameFields(record);
+
   userModalMode.value = USER_MODAL_MODE_EDIT;
   editingUserId.value = Number(record.id);
   userForm.value = {
     id: Number(record.id),
     displayName: String(record.displayName || ""),
-    firstName: "",
-    lastName: "",
+    firstName: editableNames.firstName,
+    lastName: editableNames.lastName,
     username: String(record.username || "").trim(),
     email: String(record.email || ""),
     organizationName: String(record.organizationName || ""),
@@ -1137,6 +1787,8 @@ const openManageUserModal = async (record) => {
     password: "",
     confirmPassword: "",
   };
+  closeUserModalMenus();
+  resetPasswordVisibility();
   userFormError.value = "";
   isUserModalOpen.value = true;
 };
@@ -1156,25 +1808,124 @@ const openCreateUserModal = async () => {
 
   userModalMode.value = USER_MODAL_MODE_CREATE;
   editingUserId.value = null;
-  userForm.value = {
-    ...createEmptyUserForm(),
-    orgId: organizations.value[0]?.id || 0,
-    organizationName: organizations.value[0]?.name || "",
-  };
-  userFormError.value = "";
+  resetCreateUserForm();
   isUserModalOpen.value = true;
+};
+
+const openOrganizationPresetModal = async () => {
+  if (!currentSessionCanManage.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (organizations.value.length === 0) {
+    await loadOrganizations();
+  }
+
+  if (organizations.value.length === 0) {
+    organizationPresetError.value = t("userAccessPage.organizationPresets.noOrganizations");
+    isOrganizationPresetModalOpen.value = true;
+    return;
+  }
+
+  const preferredOrganization =
+    organizations.value.find(
+      (organization) => Number(organization.id) === Number(selectedOrganizationPresetId.value),
+    ) || organizations.value[0];
+
+  applyOrganizationPresetSelection(preferredOrganization);
+  isOrganizationPresetModalOpen.value = true;
+};
+
+const closeOrganizationPresetModal = () => {
+  if (isSavingOrganizationPresets.value) {
+    return;
+  }
+
+  isOrganizationPresetModalOpen.value = false;
+  organizationPresetError.value = "";
+  closeOrganizationPresetMenu();
+};
+
+const resetCreateUserForm = () => {
+  userForm.value = createDefaultCreateUserForm();
+  closeUserModalMenus();
+  resetPasswordVisibility();
+  userFormError.value = "";
+};
+
+const resetUserModalState = () => {
+  isUserModalOpen.value = false;
+  editingUserId.value = null;
+  userModalMode.value = USER_MODAL_MODE_EDIT;
+  closeUserModalMenus();
+  resetPasswordVisibility();
+  userFormError.value = "";
+  userForm.value = createEmptyUserForm();
 };
 
 const closeUserModal = () => {
   if (isSavingUser.value) {
     return;
   }
-  isUserModalOpen.value = false;
-  editingUserId.value = null;
-  userModalMode.value = USER_MODAL_MODE_EDIT;
-  userFormError.value = "";
-  userForm.value = createEmptyUserForm();
+  resetUserModalState();
 };
+
+const handleSaveOrganizationPresets = async () => {
+  if (!currentSessionCanManage.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (!selectedOrganizationPresetId.value) {
+    organizationPresetError.value = t("auth.organizationRequired");
+    return;
+  }
+
+  isSavingOrganizationPresets.value = true;
+  organizationPresetError.value = "";
+
+  try {
+    const presetValues = normalizePresetValues(organizationPresetDraft.value);
+    const response = await updateOrganizationPresetsApi(selectedOrganizationPresetId.value, {
+      preset_values: presetValues,
+    });
+
+    const savedOrganization = {
+      id: Number(response?.data?.id || selectedOrganizationPresetId.value),
+      name: String(
+        response?.data?.name || selectedOrganizationPreset.value?.name || "",
+      ).trim(),
+      presetValues: Array.isArray(response?.data?.preset_values)
+        ? response.data.preset_values
+          .map((candidate) => String(candidate || "").trim())
+          .filter(Boolean)
+        : presetValues,
+    };
+
+    organizations.value = organizations.value.map((organization) =>
+      Number(organization.id) === Number(savedOrganization.id)
+        ? savedOrganization
+        : organization,
+    );
+    applyOrganizationPresetSelection(savedOrganization);
+    closeOrganizationPresetModal();
+  } catch (error) {
+    console.error("[users] Could not update organization presets.", error);
+    organizationPresetError.value =
+      String(error?.response?.data?.detail || "").trim() ||
+      t("userAccessPage.organizationPresets.saveFailed");
+  } finally {
+    isSavingOrganizationPresets.value = false;
+  }
+};
+
 const handleSaveUser = async () => {
   if (!currentSessionCanManage.value) {
     await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
@@ -1222,37 +1973,44 @@ const handleSaveUser = async () => {
         await loadUsers();
       }
 
-      closeUserModal();
+      resetCreateUserForm();
       return;
     }
 
     if (!editingUserId.value) {
-      closeUserModal();
+      resetUserModalState();
       return;
     }
 
-    const response = await updateUserRoleApi(editingUserId.value, {
-      role: userForm.value.role,
+    const normalizedUsername = String(userForm.value.username || "").trim();
+    const normalizedEmail = String(userForm.value.email || "").trim();
+    if (!normalizedUsername || !normalizedEmail || !userForm.value.orgId) {
+      userFormError.value = t("userAccessPage.alerts.saveValidation");
+      return;
+    }
+
+    await updateUserApi(editingUserId.value, {
+      username: normalizedUsername,
+      email: normalizedEmail,
+      first_name: String(userForm.value.firstName || "").trim() || undefined,
+      last_name: String(userForm.value.lastName || "").trim() || undefined,
+      org_id: Number(userForm.value.orgId),
+      ...(String(userForm.value.password || "").trim()
+        ? { password: userForm.value.password }
+        : {}),
     });
-    const savedRole = String(response?.data?.role || userForm.value.role).trim().toLowerCase() === ROLE_ADMIN
-      ? ROLE_ADMIN
-      : ROLE_USER;
 
-    userRecords.value = userRecords.value.map((record) =>
-      Number(record.id) === Number(editingUserId.value)
-        ? {
-            ...record,
-            role: savedRole,
-          }
-        : record,
-    );
+    await loadUsers();
+    if (Number(editingUserId.value) === Number(authStore.backendUser?.id || 0)) {
+      await authStore.syncBackendProfile();
+    }
 
-    closeUserModal();
+    resetUserModalState();
   } catch (error) {
     console.error(
       isCreatingUser.value
         ? "[users] Could not create user."
-        : "[users] Could not update user role.",
+        : "[users] Could not update user.",
       error,
     );
     userFormError.value =

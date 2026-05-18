@@ -1101,18 +1101,35 @@
 }
 
 .delete-item-btn {
+  --app-close-glyph-size: 0.62rem;
+  appearance: none;
+  -webkit-appearance: none;
   background-color: #fef2f2;
   color: #dc2626;
   border: 1px solid #fecaca;
   border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  font-size: 1.25rem;
-  line-height: 1;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0;
+  line-height: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
   flex-shrink: 0;
   margin-top: 5px;
+}
+
+.delete-item-btn:hover,
+.delete-item-btn:focus-visible {
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+  outline: none;
 }
 
 .add-more-btn {

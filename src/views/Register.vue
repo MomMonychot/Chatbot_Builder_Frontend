@@ -5,7 +5,6 @@
         <div class="auth-brand">
           <img src="/logo.png" alt="FSA logo" class="auth-brand-logo" />
           <h1 class="auth-brand-title">{{ t("app.brand.full") }}</h1>
-          <p class="auth-brand-copy">{{ t("auth.brandCopy") }}</p>
         </div>
 
         <div class="auth-panel-language">
@@ -16,7 +15,6 @@
       <div class="auth-card">
         <header class="auth-card-header">
           <h2 class="auth-card-title">{{ t("auth.createAccountHeading") }}</h2>
-          <p class="auth-card-copy">{{ t("auth.createAccountCopy") }}</p>
         </header>
 
         <div v-if="errorMessage" class="auth-alert auth-error">
@@ -104,27 +102,45 @@
 
           <label class="auth-field">
             <span class="auth-label">{{ t("auth.passwordLabel") }}</span>
-            <input
-              v-model="password"
-              class="auth-input"
-              type="password"
-              autocomplete="new-password"
-              :placeholder="t('auth.passwordPlaceholder')"
-            />
+            <div class="auth-password-field">
+              <input
+                v-model="password"
+                class="auth-input auth-input--password"
+                :type="isPasswordVisible ? 'text' : 'password'"
+                autocomplete="new-password"
+                :placeholder="t('auth.passwordPlaceholder')"
+              />
+              <button
+                type="button"
+                class="auth-password-toggle"
+                :aria-label="isPasswordVisible ? t('auth.hidePassword') : t('auth.showPassword')"
+                @click="isPasswordVisible = !isPasswordVisible"
+              >
+                <AppIcon :name="isPasswordVisible ? 'eye-off' : 'eye'" size="sm" />
+              </button>
+            </div>
           </label>
 
           <label class="auth-field">
             <span class="auth-label">{{ t("auth.confirmPasswordLabel") }}</span>
-            <input
-              v-model="confirmPassword"
-              class="auth-input"
-              type="password"
-              autocomplete="new-password"
-              :placeholder="t('auth.confirmPasswordPlaceholder')"
-            />
+            <div class="auth-password-field">
+              <input
+                v-model="confirmPassword"
+                class="auth-input auth-input--password"
+                :type="isConfirmPasswordVisible ? 'text' : 'password'"
+                autocomplete="new-password"
+                :placeholder="t('auth.confirmPasswordPlaceholder')"
+              />
+              <button
+                type="button"
+                class="auth-password-toggle"
+                :aria-label="isConfirmPasswordVisible ? t('auth.hidePassword') : t('auth.showPassword')"
+                @click="isConfirmPasswordVisible = !isConfirmPasswordVisible"
+              >
+                <AppIcon :name="isConfirmPasswordVisible ? 'eye-off' : 'eye'" size="sm" />
+              </button>
+            </div>
           </label>
-
-          <p class="auth-form-help">{{ t("auth.passwordHelp") }}</p>
 
           <button
             type="submit"
@@ -170,6 +186,8 @@ const lastName = ref("");
 const email = ref("");
 const password = ref("");
 const confirmPassword = ref("");
+const isPasswordVisible = ref(false);
+const isConfirmPasswordVisible = ref(false);
 const selectedOrganizationId = ref(0);
 const submitting = ref(false);
 const isLoadingOrganizations = ref(false);
