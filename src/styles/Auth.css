@@ -10,8 +10,7 @@
 
 .auth-shell {
   display: grid;
-  grid-template-columns: minmax(22rem, 28rem) minmax(22rem, 30rem);
-  /* width: min(100%, 68rem); */
+  grid-template-columns: minmax(22rem, 28rem) minmax(30rem, 42rem);
   overflow: hidden;
   border: 1px solid #d9e3dc;
   border-radius: 2rem;
@@ -19,10 +18,18 @@
   box-shadow: 0 30px 70px rgba(15, 23, 42, 0.14);
 }
 
+.auth-shell--login {
+  grid-template-columns: minmax(22rem, 28rem) minmax(24rem, 32rem);
+}
+
+.auth-shell--register {
+  grid-template-columns: minmax(22rem, 28rem) minmax(30rem, 42rem);
+}
+
 .auth-panel {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 1.5rem;
   padding: 2.5rem;
   background: linear-gradient(180deg, #166534 0%, #1f7a46 100%);
@@ -35,6 +42,13 @@
   gap: 1rem;
 }
 
+.auth-panel-language {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: auto;
+}
+
 .auth-brand-logo {
   width: 5.5rem;
   height: 5.5rem;
@@ -45,18 +59,19 @@
   margin: 0;
   font-size: 2.05rem;
   font-weight: 700;
-  line-height: 1.1;
-  min-height: 2.35rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.16;
+  min-height: 0;
+  max-width: 100%;
 }
 
 html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
   font-family: var(--app-font-family-km-brand);
-  font-size: clamp(1.9rem, 2.7vw, 2.24rem);
-  line-height: 1.1;
+  font-size: clamp(1.72rem, 2.15vw, 2rem);
+  line-height: 1.34;
   letter-spacing: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .auth-brand-copy,
@@ -78,6 +93,7 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-height: 4.75rem;
 }
 
 .auth-card-title {
@@ -147,6 +163,96 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
 
 .auth-input::placeholder {
   color: #94a3b8;
+}
+
+.auth-select-menu {
+  position: relative;
+}
+
+.auth-select-trigger {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.auth-select-trigger:disabled {
+  cursor: not-allowed;
+}
+
+.auth-select-trigger.is-open {
+  border-color: #1f7a46;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+}
+
+.auth-select-trigger .app-icon {
+  color: #64748b;
+  transition: transform 0.16s ease;
+}
+
+.auth-select-trigger.is-open .app-icon {
+  transform: rotate(180deg);
+}
+
+.auth-select-trigger__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-select-dropdown {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  right: auto;
+  width: 100%;
+  z-index: var(--dropdown-z-index);
+  min-width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  padding: var(--dropdown-padding);
+}
+
+.auth-select-option {
+  width: 100%;
+  min-width: 100%;
+  border: 0;
+  border-radius: var(--dropdown-item-radius);
+  background: transparent;
+  color: var(--dropdown-item-hover-text);
+  padding: var(--dropdown-item-padding);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.auth-select-option:hover,
+.auth-select-option:focus-visible {
+  background: var(--dropdown-item-hover-bg);
+  outline: none;
+}
+
+.auth-select-option__check {
+  opacity: 0;
+  color: var(--dropdown-check-color);
+}
+
+.auth-select-option__check.visible {
+  opacity: 1;
 }
 
 .auth-input--textarea {
@@ -252,4 +358,5 @@ html:is([lang="km"], [lang^="km-"]) .auth-brand-title {
   .auth-card {
     padding: 1.5rem;
   }
+
 }

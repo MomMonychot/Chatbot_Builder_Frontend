@@ -125,6 +125,15 @@
                       </button>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    class="primary-action-button users-add-user-button"
+                    :disabled="!currentSessionCanManage"
+                    @click="openCreateUserModal"
+                  >
+                    {{ t("userAccessPage.addUser") }}
+                  </button>
                 </div>
               </header>
 
@@ -380,8 +389,8 @@
         <section class="users-modal" role="dialog" aria-modal="true" aria-labelledby="users-modal-title">
           <header class="users-modal-header">
             <div class="users-modal-header-copy">
-              <h2 id="users-modal-title" class="users-modal-title">{{ t("userAccessPage.modal.editTitle") }}</h2>
-              <p class="users-modal-subtitle">{{ t("userAccessPage.modal.titleHint") }}</p>
+              <h2 id="users-modal-title" class="users-modal-title">{{ userModalTitle }}</h2>
+              <p class="users-modal-subtitle">{{ userModalSubtitle }}</p>
             </div>
             <button
               type="button"
@@ -395,22 +404,101 @@
 
           <form class="users-modal-form" @submit.prevent="handleSaveUser">
             <div class="users-modal-grid">
-              <div class="users-modal-field">
+              <template v-if="isCreatingUser">
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.profile.lastNameLabel") }}</span>
+                  <input
+                    v-model.trim="userForm.lastName"
+                    type="text"
+                    class="users-modal-input"
+                    :placeholder="t('auth.profile.lastNamePlaceholder')"
+                    autocomplete="family-name"
+                  />
+                </label>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.profile.firstNameLabel") }}</span>
+                  <input
+                    v-model.trim="userForm.firstName"
+                    type="text"
+                    class="users-modal-input"
+                    :placeholder="t('auth.profile.firstNamePlaceholder')"
+                    autocomplete="given-name"
+                  />
+                </label>
+
+                <div class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.generatedUsernameLabel") }}</span>
+                  <div class="users-modal-readonly">{{ generatedCreateUsername || "-" }}</div>
+                </div>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.emailLabel") }}</span>
+                  <input
+                    v-model.trim="userForm.email"
+                    type="email"
+                    class="users-modal-input"
+                    :placeholder="t('auth.emailPlaceholder')"
+                    autocomplete="email"
+                  />
+                </label>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.organizationLabel") }}</span>
+                  <select
+                    v-model.number="userForm.orgId"
+                    class="users-modal-input users-modal-select"
+                  >
+                    <option value="0">{{ t("auth.organizationPlaceholder") }}</option>
+                    <option
+                      v-for="organization in organizations"
+                      :key="`users-org-option-${organization.id}`"
+                      :value="organization.id"
+                    >
+                      {{ organization.name }}
+                    </option>
+                  </select>
+                </label>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.passwordLabel") }}</span>
+                  <input
+                    v-model="userForm.password"
+                    type="password"
+                    class="users-modal-input"
+                    :placeholder="t('auth.passwordPlaceholder')"
+                    autocomplete="new-password"
+                  />
+                </label>
+
+                <label class="users-modal-field">
+                  <span class="users-modal-label">{{ t("auth.confirmPasswordLabel") }}</span>
+                  <input
+                    v-model="userForm.confirmPassword"
+                    type="password"
+                    class="users-modal-input"
+                    :placeholder="t('auth.confirmPasswordPlaceholder')"
+                    autocomplete="new-password"
+                  />
+                </label>
+              </template>
+
+              <div v-else class="users-modal-field">
                 <span class="users-modal-label">{{ t("userAccessPage.modal.nameLabel") }}</span>
                 <div class="users-modal-readonly">{{ userForm.displayName || "-" }}</div>
               </div>
 
-              <div class="users-modal-field">
+              <div v-if="!isCreatingUser" class="users-modal-field">
                 <span class="users-modal-label">{{ t("userAccessPage.modal.emailLabel") }}</span>
                 <div class="users-modal-readonly">{{ userForm.email || "-" }}</div>
               </div>
 
-              <div class="users-modal-field">
+              <div v-if="!isCreatingUser" class="users-modal-field">
                 <span class="users-modal-label">{{ t("userAccessPage.modal.organizationLabel") }}</span>
                 <div class="users-modal-readonly">{{ userForm.organizationName || "-" }}</div>
               </div>
 
-              <div class="users-modal-field">
+              <div v-if="!isCreatingUser" class="users-modal-field">
                 <span class="users-modal-label">{{ t("userAccessPage.modal.statusLabel") }}</span>
                 <div class="users-modal-readonly">{{ resolveStatusLabel(userForm.status) }}</div>
               </div>
@@ -440,7 +528,7 @@
                 class="primary-action-button"
                 :disabled="isSavingUser"
               >
-                {{ isSavingUser ? t("userAccessPage.modal.saving") : t("userAccessPage.modal.saveUpdate") }}
+                {{ isSavingUser ? t("userAccessPage.modal.saving") : userModalSubmitLabel }}
               </button>
             </footer>
           </form>
@@ -491,12 +579,14 @@ import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import { useAuthStore } from "../stores/auth";
 import { useAppDialog } from "../composables/useAppDialog";
-import { deleteUserApi, fetchUsersApi, updateUserRoleApi } from "../composables/backendApi";
+import { createUserApi, deleteUserApi, fetchOrganizationsApi, fetchUsersApi, updateUserRoleApi } from "../composables/backendApi";
 const ROLE_ADMIN = "admin";
 const ROLE_USER = "user";
 const STATUS_ONLINE = "online";
 const STATUS_OFFLINE = "offline";
 const STATUS_DISABLED = "disabled";
+const USER_MODAL_MODE_CREATE = "create";
+const USER_MODAL_MODE_EDIT = "edit";
 
 const authStore = useAuthStore();
 const { t } = useI18n();
@@ -513,6 +603,7 @@ const roleFilterMenuRef = ref(null);
 const statusFilterMenuRef = ref(null);
 const isLoadingUsers = ref(false);
 const userRecords = ref([]);
+const organizations = ref([]);
 const rowsPerPage = 8;
 const paginationFirst = ref(0);
 const isUserModalOpen = ref(false);
@@ -522,6 +613,7 @@ const previewPhotoUserName = ref("");
 const isSavingUser = ref(false);
 const userFormError = ref("");
 const editingUserId = ref(null);
+const userModalMode = ref(USER_MODAL_MODE_EDIT);
 const inlineRoleMenuStyle = ref({
   top: "0px",
   left: "0px",
@@ -530,10 +622,16 @@ const inlineRoleMenuStyle = ref({
 const createEmptyUserForm = () => ({
   id: null,
   displayName: "",
+  firstName: "",
+  lastName: "",
+  username: "",
   email: "",
   organizationName: "",
+  orgId: 0,
   role: ROLE_USER,
   status: STATUS_OFFLINE,
+  password: "",
+  confirmPassword: "",
 });
 
 const userForm = ref(createEmptyUserForm());
@@ -583,6 +681,43 @@ const selectedStatusFilterLabel = computed(
     statusFilterOptions.value.find((option) => option.value === statusFilter.value)?.label ||
     t("userAccessPage.filters.allStatuses"),
 );
+
+const isCreatingUser = computed(() => userModalMode.value === USER_MODAL_MODE_CREATE);
+
+const userModalTitle = computed(() =>
+  isCreatingUser.value
+    ? t("userAccessPage.modal.createTitle")
+    : t("userAccessPage.modal.editTitle"),
+);
+
+const userModalSubtitle = computed(() =>
+  isCreatingUser.value
+    ? t("userAccessPage.modal.createTitleHint")
+    : t("userAccessPage.modal.titleHint"),
+);
+
+const userModalSubmitLabel = computed(() =>
+  isCreatingUser.value
+    ? t("userAccessPage.modal.saveCreate")
+    : t("userAccessPage.modal.saveUpdate"),
+);
+
+const normalizeUsername = (value) =>
+  Array.from(String(value || "").trim().toLowerCase())
+    .filter((character) => /[\p{L}\p{N}]/u.test(character))
+    .join("");
+
+const generatedCreateUsername = computed(() => {
+  const combinedName = normalizeUsername(
+    `${userForm.value.firstName}${userForm.value.lastName}`,
+  );
+  if (combinedName) {
+    return combinedName;
+  }
+
+  const emailLocalPart = String(userForm.value.email || "").trim().split("@")[0];
+  return normalizeUsername(emailLocalPart);
+});
 
 const normalizeUserStatus = (row) => {
   const rawStatus = String(row?.status ?? row?.account_status ?? "")
@@ -653,6 +788,22 @@ const loadUsers = async () => {
     });
   } finally {
     isLoadingUsers.value = false;
+  }
+};
+
+const loadOrganizations = async () => {
+  try {
+    const response = await fetchOrganizationsApi();
+    const rows = Array.isArray(response?.data?.data) ? response.data.data : [];
+    organizations.value = rows
+      .map((row) => ({
+        id: Number(row?.id || 0),
+        name: String(row?.name || "").trim(),
+      }))
+      .filter((row) => row.id > 0 && row.name);
+  } catch (error) {
+    console.error("[users] Could not load organizations.", error);
+    organizations.value = [];
   }
 };
 
@@ -796,6 +947,7 @@ const handleUsersPagePointerDown = (event) => {
 };
 
 onMounted(() => {
+  loadOrganizations();
   loadUsers();
   document.addEventListener("pointerdown", handleUsersPagePointerDown);
   window.addEventListener("resize", closeInlineRoleMenu);
@@ -964,12 +1116,17 @@ const openManageUserModal = async (record) => {
     return;
   }
 
+  userModalMode.value = USER_MODAL_MODE_EDIT;
   editingUserId.value = Number(record.id);
   userForm.value = {
     id: Number(record.id),
     displayName: String(record.displayName || ""),
+    firstName: "",
+    lastName: "",
+    username: String(record.username || "").trim(),
     email: String(record.email || ""),
     organizationName: String(record.organizationName || ""),
+    orgId: Number(record.orgId || 0),
     role: record.role === ROLE_ADMIN ? ROLE_ADMIN : ROLE_USER,
     status:
       record.status === STATUS_ONLINE
@@ -977,6 +1134,32 @@ const openManageUserModal = async (record) => {
         : record.status === STATUS_DISABLED
           ? STATUS_DISABLED
           : STATUS_OFFLINE,
+    password: "",
+    confirmPassword: "",
+  };
+  userFormError.value = "";
+  isUserModalOpen.value = true;
+};
+
+const openCreateUserModal = async () => {
+  if (!currentSessionCanManage.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (organizations.value.length === 0) {
+    await loadOrganizations();
+  }
+
+  userModalMode.value = USER_MODAL_MODE_CREATE;
+  editingUserId.value = null;
+  userForm.value = {
+    ...createEmptyUserForm(),
+    orgId: organizations.value[0]?.id || 0,
+    organizationName: organizations.value[0]?.name || "",
   };
   userFormError.value = "";
   isUserModalOpen.value = true;
@@ -988,6 +1171,7 @@ const closeUserModal = () => {
   }
   isUserModalOpen.value = false;
   editingUserId.value = null;
+  userModalMode.value = USER_MODAL_MODE_EDIT;
   userFormError.value = "";
   userForm.value = createEmptyUserForm();
 };
@@ -1000,15 +1184,53 @@ const handleSaveUser = async () => {
     return;
   }
 
-  if (!editingUserId.value) {
-    closeUserModal();
-    return;
-  }
-
   isSavingUser.value = true;
   userFormError.value = "";
 
   try {
+    if (isCreatingUser.value) {
+      if (!userForm.value.orgId) {
+        userFormError.value = t("auth.organizationRequired");
+        return;
+      }
+
+      if (!String(userForm.value.password || "").trim()) {
+        userFormError.value = t("userAccessPage.alerts.saveValidation");
+        return;
+      }
+
+      if (userForm.value.password !== userForm.value.confirmPassword) {
+        userFormError.value = t("auth.passwordMismatch");
+        return;
+      }
+
+      const response = await createUserApi({
+        username: generatedCreateUsername.value || undefined,
+        email: String(userForm.value.email || "").trim() || undefined,
+        password: userForm.value.password,
+        first_name: String(userForm.value.firstName || "").trim() || undefined,
+        last_name: String(userForm.value.lastName || "").trim() || undefined,
+        org_id: Number(userForm.value.orgId),
+        role: userForm.value.role,
+      });
+
+      const createdRecord = normalizeBackendUser(response?.data || {});
+      if (Number(createdRecord.id) > 0) {
+        userRecords.value = [...userRecords.value, createdRecord]
+          .sort((left, right) => Number(left.id) - Number(right.id));
+      } else {
+        await loadUsers();
+      }
+
+      closeUserModal();
+      return;
+    }
+
+    if (!editingUserId.value) {
+      closeUserModal();
+      return;
+    }
+
     const response = await updateUserRoleApi(editingUserId.value, {
       role: userForm.value.role,
     });
@@ -1027,8 +1249,19 @@ const handleSaveUser = async () => {
 
     closeUserModal();
   } catch (error) {
-    console.error("[users] Could not update user role.", error);
-    userFormError.value = String(error?.response?.data?.detail || "").trim() || t("userAccessPage.alerts.saveFailed");
+    console.error(
+      isCreatingUser.value
+        ? "[users] Could not create user."
+        : "[users] Could not update user role.",
+      error,
+    );
+    userFormError.value =
+      String(error?.response?.data?.detail || "").trim() ||
+      t(
+        isCreatingUser.value
+          ? "userAccessPage.alerts.createFailed"
+          : "userAccessPage.alerts.saveFailed",
+      );
   } finally {
     isSavingUser.value = false;
   }

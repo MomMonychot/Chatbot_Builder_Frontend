@@ -8,4 +8,7 @@ declare module "@/composables/backendApi" {
   export function fetchUsersApi(config?: unknown): Promise<{
     data?: unknown;
   }>;
+  export function createUserApi(payload: unknown, config?: unknown): Promise<{
+    data?: unknown;
+  }>;
 }

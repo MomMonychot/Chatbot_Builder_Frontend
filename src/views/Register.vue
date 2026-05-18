@@ -1,11 +1,15 @@
 <template>
   <section class="auth-page">
-    <div class="auth-shell">
+    <div class="auth-shell auth-shell--register">
       <aside class="auth-panel">
         <div class="auth-brand">
           <img src="/logo.png" alt="FSA logo" class="auth-brand-logo" />
           <h1 class="auth-brand-title">{{ t("app.brand.full") }}</h1>
           <p class="auth-brand-copy">{{ t("auth.brandCopy") }}</p>
+        </div>
+
+        <div class="auth-panel-language">
+          <AuthLanguageSelector variant="panel" />
         </div>
       </aside>
 
@@ -43,18 +47,6 @@
           </label>
 
           <label class="auth-field">
-            <span class="auth-label">{{ t("auth.generatedUsernameLabel") }}</span>
-            <input
-              :value="generatedUsername"
-              class="auth-input"
-              type="text"
-              autocomplete="username"
-              :placeholder="t('auth.generatedUsernamePlaceholder')"
-              readonly
-            />
-          </label>
-
-          <label class="auth-field">
             <span class="auth-label">{{ t("auth.emailLabel") }}</span>
             <input
               v-model.trim="email"
@@ -67,16 +59,47 @@
 
           <label class="auth-field">
             <span class="auth-label">{{ t("auth.organizationLabel") }}</span>
-            <select v-model.number="selectedOrganizationId" class="auth-input">
-              <option value="0">{{ t("auth.organizationPlaceholder") }}</option>
-              <option
-                v-for="organization in organizations"
-                :key="organization.id"
-                :value="organization.id"
+            <div ref="organizationMenuRef" class="auth-select-menu">
+              <button
+                type="button"
+                class="auth-input auth-select-trigger"
+                :class="{ 'is-open': isOrganizationMenuOpen }"
+                :aria-expanded="isOrganizationMenuOpen ? 'true' : 'false'"
+                aria-haspopup="listbox"
+                :disabled="isLoadingOrganizations"
+                @click="toggleOrganizationMenu"
               >
-                {{ organization.name }}
-              </option>
-            </select>
+                <span class="auth-select-trigger__label">
+                  {{ selectedOrganizationLabel || t("auth.organizationPlaceholder") }}
+                </span>
+                <AppIcon name="chevron-down" size="sm" />
+              </button>
+
+              <div
+                v-if="isOrganizationMenuOpen"
+                class="auth-select-dropdown"
+                role="listbox"
+                :aria-label="t('auth.organizationLabel')"
+              >
+                <button
+                  v-for="organization in organizations"
+                  :key="organization.id"
+                  type="button"
+                  class="auth-select-option"
+                  :class="{ active: Number(organization.id) === Number(selectedOrganizationId) }"
+                  :aria-selected="Number(organization.id) === Number(selectedOrganizationId) ? 'true' : 'false'"
+                  @click="selectOrganization(organization.id)"
+                >
+                  <span>{{ organization.name }}</span>
+                  <AppIcon
+                    name="check"
+                    size="sm"
+                    class="auth-select-option__check"
+                    :class="{ visible: Number(organization.id) === Number(selectedOrganizationId) }"
+                  />
+                </button>
+              </div>
+            </div>
           </label>
 
           <label class="auth-field">
@@ -128,7 +151,10 @@ import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import AuthLanguageSelector from "@/components/auth/AuthLanguageSelector.vue";
+import AppIcon from "@/components/ui/AppIcon.vue";
 import { getApiErrorMessage } from "@/composables/apiError";
+import { useClickOutside } from "@/composables/useClickOutside";
 import { fetchOrganizationsApi } from "@/composables/backendApi";
 import { useAuthStore } from "@/stores/auth";
 
@@ -147,16 +173,17 @@ const confirmPassword = ref("");
 const selectedOrganizationId = ref(0);
 const submitting = ref(false);
 const isLoadingOrganizations = ref(false);
+const isOrganizationMenuOpen = ref(false);
 const rawErrorMessage = ref("");
 const organizations = ref([]);
+const organizationMenuRef = ref(null);
 
 const errorMessage = computed(() => rawErrorMessage.value.trim());
-const normalizeUsername = (value) =>
-  Array.from(String(value || "").trim().toLowerCase())
-    .filter((character) => /[\p{L}\p{N}]/u.test(character))
-    .join("");
-const generatedUsername = computed(() =>
-  normalizeUsername(`${firstName.value}${lastName.value}`),
+const selectedOrganizationLabel = computed(
+  () =>
+    organizations.value.find(
+      (organization) => Number(organization.id) === Number(selectedOrganizationId.value),
+    )?.name || "",
 );
 
 const resolveRedirectTarget = () => {
@@ -195,6 +222,28 @@ onMounted(() => {
   loadOrganizations();
 });
 
+const toggleOrganizationMenu = () => {
+  if (isLoadingOrganizations.value || organizations.value.length === 0) {
+    return;
+  }
+  isOrganizationMenuOpen.value = !isOrganizationMenuOpen.value;
+};
+
+const selectOrganization = (organizationId) => {
+  selectedOrganizationId.value = Number(organizationId || 0);
+  isOrganizationMenuOpen.value = false;
+};
+
+useClickOutside(
+  () => organizationMenuRef.value,
+  () => {
+    isOrganizationMenuOpen.value = false;
+  },
+  {
+    isActive: () => isOrganizationMenuOpen.value,
+  },
+);
+
 const handleRegister = async () => {
   rawErrorMessage.value = "";
   if (password.value !== confirmPassword.value) {
@@ -209,7 +258,6 @@ const handleRegister = async () => {
   submitting.value = true;
   try {
     await authStore.registerAccount({
-      username: generatedUsername.value || undefined,
       email: email.value,
       password: password.value,
       first_name: firstName.value,

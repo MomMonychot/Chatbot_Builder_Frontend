@@ -1,11 +1,15 @@
 <template>
   <section class="auth-page">
-    <div class="auth-shell">
+    <div class="auth-shell auth-shell--login">
       <aside class="auth-panel">
         <div class="auth-brand">
           <img src="/logo.png" alt="FSA logo" class="auth-brand-logo" />
           <h1 class="auth-brand-title">{{ t("app.brand.full") }}</h1>
           <p class="auth-brand-copy">{{ t("auth.brandCopy") }}</p>
+        </div>
+
+        <div class="auth-panel-language">
+          <AuthLanguageSelector variant="panel" />
         </div>
       </aside>
 
@@ -67,6 +71,7 @@ import { computed, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import AuthLanguageSelector from "@/components/auth/AuthLanguageSelector.vue";
 import { getApiErrorMessage } from "@/composables/apiError";
 import { useAuthStore } from "@/stores/auth";
 

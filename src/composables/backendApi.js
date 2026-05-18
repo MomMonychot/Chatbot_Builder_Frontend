@@ -91,6 +91,10 @@ export const fetchOrganizationsApi = (config = {}) =>
 export const fetchUsersApi = (config = {}) =>
   get("/auth/users", config);
 
+// createUserApi: Create one user account from the admin user-management page.
+export const createUserApi = (payload, config = {}) =>
+  post("/auth/users", payload, config);
+
 // updateUserRoleApi: Update one user's role in the backend users table.
 export const updateUserRoleApi = (userId, payload, config = {}) =>
   patch(`/auth/users/${encodeSegment(userId)}`, payload, config);

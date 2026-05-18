@@ -115,6 +115,7 @@ export default {
     },
     modal: {
       createTitle: "Add user",
+      createTitleHint: "Create a new user account and assign the organization and role.",
       editTitle: "Manage access",
       titleHint: "Update user role, status, and granted permissions.",
       nameLabel: "Name",
@@ -152,6 +153,7 @@ export default {
       loadFailed: "Failed to load users from the database.",
       saveValidation: "Please fill in the required user information before saving.",
       saveFailed: "Failed to update the selected user.",
+      createFailed: "Failed to create the new user.",
       deleteTitle: "Delete user",
       deleteConfirm: "Delete {name} from the user list?",
       deleteUnavailable: "Failed to delete the selected user.",

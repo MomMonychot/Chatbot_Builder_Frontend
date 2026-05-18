@@ -127,6 +127,10 @@
   gap: var(--app-control-gap);
 }
 
+.users-add-user-button {
+  flex: 0 0 auto;
+}
+
 .users-table-title {
   margin: 0;
   color: #0f172a;
