@@ -21,6 +21,9 @@ app.use(PrimeVue, {
   ripple: false,
   theme: {
     preset: Aura,
+    options: {
+      darkModeSelector: false,
+    },
   },
 })
 

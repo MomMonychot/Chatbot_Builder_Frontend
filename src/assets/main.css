@@ -13,8 +13,16 @@ body,
     text-rendering: optimizeLegibility;
 }
 
+html {
+    color-scheme: light;
+    background: #f8fbf9;
+}
+
 body {
     overflow-x: hidden;
+    color-scheme: light;
+    background: #f8fbf9;
+    color: #0f172a;
 }
 
 body,
@@ -23,6 +31,14 @@ input,
 textarea,
 select {
     font-family: var(--app-font-family);
+    color-scheme: light;
+}
+
+input,
+textarea,
+select {
+    background-color: #ffffff;
+    color: #0f172a;
 }
 
 .app-close-glyph {

@@ -17,31 +17,50 @@
           <h2 class="auth-card-title">{{ t("auth.signInHeading") }}</h2>
         </header>
 
-        <div v-if="errorMessage" class="auth-alert auth-error">
-          {{ errorMessage }}
-        </div>
-
         <form class="auth-form" @submit.prevent="handleLogin">
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.loginIdentifierLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="login-identifier">
+              {{ t("auth.loginIdentifierLabel") }}
+              <RequiredMark />
+            </label>
             <input
+              id="login-identifier"
               v-model.trim="username"
               class="auth-input"
+              :class="{ 'auth-input--invalid': fieldErrors.username }"
               type="text"
               autocomplete="username"
               :placeholder="t('auth.loginIdentifierPlaceholder')"
+              :aria-invalid="fieldErrors.username ? 'true' : 'false'"
+              :aria-describedby="fieldErrors.username ? 'login-identifier-error' : undefined"
+              @input="clearFieldError('username')"
             />
-          </label>
+            <p
+              v-if="fieldErrors.username"
+              id="login-identifier-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.username }}
+            </p>
+          </div>
 
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.passwordLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="login-password">
+              {{ t("auth.passwordLabel") }}
+              <RequiredMark />
+            </label>
             <div class="auth-password-field">
               <input
+                id="login-password"
                 v-model="password"
                 class="auth-input auth-input--password"
+                :class="{ 'auth-input--invalid': fieldErrors.password }"
                 :type="isPasswordVisible ? 'text' : 'password'"
                 autocomplete="current-password"
                 :placeholder="t('auth.passwordPlaceholder')"
+                :aria-invalid="fieldErrors.password ? 'true' : 'false'"
+                :aria-describedby="fieldErrors.password ? 'login-password-error' : undefined"
+                @input="clearFieldError('password')"
               />
               <button
                 type="button"
@@ -52,7 +71,18 @@
                 <AppIcon :name="isPasswordVisible ? 'eye-off' : 'eye'" size="sm" />
               </button>
             </div>
-          </label>
+            <p
+              v-if="fieldErrors.password"
+              id="login-password-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.password }}
+            </p>
+          </div>
+
+          <p v-if="errorMessage" class="auth-form-error">
+            {{ errorMessage }}
+          </p>
 
           <button
             type="submit"
@@ -75,12 +105,13 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
 import AuthLanguageSelector from "@/components/auth/AuthLanguageSelector.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
+import RequiredMark from "@/components/ui/RequiredMark.vue";
 import { getApiErrorMessage } from "@/composables/apiError";
 import { useAuthStore } from "@/stores/auth";
 
@@ -96,8 +127,32 @@ const password = ref("");
 const isPasswordVisible = ref(false);
 const submitting = ref(false);
 const rawErrorMessage = ref("");
+const fieldErrors = reactive({
+  username: "",
+  password: "",
+});
 
 const errorMessage = computed(() => rawErrorMessage.value.trim());
+
+const clearFormError = () => {
+  rawErrorMessage.value = "";
+};
+
+const clearFieldError = (fieldName) => {
+  fieldErrors[fieldName] = "";
+  clearFormError();
+};
+
+const validateLoginForm = () => {
+  fieldErrors.username = username.value.trim()
+    ? ""
+    : t("auth.loginIdentifierRequired");
+  fieldErrors.password = password.value
+    ? ""
+    : t("auth.passwordRequired");
+
+  return !fieldErrors.username && !fieldErrors.password;
+};
 
 const resolveRedirectTarget = () => {
   const rawRedirect = Array.isArray(route.query.redirect)
@@ -109,6 +164,10 @@ const resolveRedirectTarget = () => {
 
 const handleLogin = async () => {
   rawErrorMessage.value = "";
+  if (!validateLoginForm()) {
+    return;
+  }
+
   submitting.value = true;
   try {
     await authStore.loginWithCredentials(username.value, password.value);
@@ -117,10 +176,12 @@ const handleLogin = async () => {
     }
     await router.replace(resolveRedirectTarget());
   } catch (error) {
-    rawErrorMessage.value = getApiErrorMessage(
-      error,
-      t("auth.errors.invalidCredentials"),
-    );
+    rawErrorMessage.value = Number(error?.response?.status || 0) === 401
+      ? t("auth.errors.invalidCredentials")
+      : getApiErrorMessage(
+          error,
+          t("auth.errors.invalidCredentials"),
+        );
   } finally {
     submitting.value = false;
   }

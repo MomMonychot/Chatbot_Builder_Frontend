@@ -1503,6 +1503,24 @@ const selectInlineRole = async (record, nextRoleValue) => {
     return;
   }
 
+  const isConfirmed = await confirmDialog(
+    t("userAccessPage.alerts.roleChangeConfirm", {
+      name: resolveUserActionTargetName(record),
+      role: resolveRoleLabel(normalizedRole),
+    }),
+    {
+      title: t("userAccessPage.alerts.roleChangeTitle"),
+      variant: "warning",
+      confirmText: t("common.confirm"),
+      cancelText: t("common.cancel"),
+    },
+  );
+
+  if (!isConfirmed) {
+    closeInlineRoleMenu();
+    return;
+  }
+
   savingInlineRoleUserId.value = Number(record.id);
   try {
     const response = await updateUserRoleApi(record.id, {
@@ -1728,6 +1746,65 @@ const resolveStatusBadgeClass = (value) =>
 const resolveRoleLabel = (value) =>
   value === ROLE_ADMIN ? t("userAccessPage.filters.roleAdmin") : t("userAccessPage.filters.roleUser");
 
+const resolveUserActionTargetName = (record) => {
+  const displayName = String(record?.displayName || "").trim();
+  if (displayName && displayName !== "-") {
+    return displayName;
+  }
+
+  const fullName = [record?.lastName, record?.firstName]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  if (fullName) {
+    return fullName;
+  }
+
+  const username = String(record?.username || "").trim();
+  if (username) {
+    return username;
+  }
+
+  const email = String(record?.email || "").trim();
+  if (email) {
+    return email;
+  }
+
+  const numericId = Number(record?.id || 0);
+  return numericId > 0 ? `#${numericId}` : "-";
+};
+
+const resolveUserFormActionTargetName = () => {
+  const fullName = [userForm.value.lastName, userForm.value.firstName]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  if (fullName) {
+    return fullName;
+  }
+
+  const displayName = String(userForm.value.displayName || "").trim();
+  if (displayName && displayName !== "-") {
+    return displayName;
+  }
+
+  const username = String(
+    isCreatingUser.value ? generatedCreateUsername.value : userForm.value.username,
+  ).trim();
+  if (username) {
+    return username;
+  }
+
+  const email = String(userForm.value.email || "").trim();
+  if (email) {
+    return email;
+  }
+
+  return "-";
+};
+
 const handlePageChange = (event) => {
   paginationFirst.value = Number(event?.first || 0);
 };
@@ -1935,26 +2012,66 @@ const handleSaveUser = async () => {
     return;
   }
 
-  isSavingUser.value = true;
   userFormError.value = "";
+
+  if (isCreatingUser.value) {
+    if (!userForm.value.orgId) {
+      userFormError.value = t("auth.organizationRequired");
+      return;
+    }
+
+    if (!String(userForm.value.password || "").trim()) {
+      userFormError.value = t("userAccessPage.alerts.saveValidation");
+      return;
+    }
+
+    if (userForm.value.password !== userForm.value.confirmPassword) {
+      userFormError.value = t("auth.passwordMismatch");
+      return;
+    }
+  } else {
+    if (!editingUserId.value) {
+      resetUserModalState();
+      return;
+    }
+
+    const normalizedUsername = String(userForm.value.username || "").trim();
+    const normalizedEmail = String(userForm.value.email || "").trim();
+    if (!normalizedUsername || !normalizedEmail || !userForm.value.orgId) {
+      userFormError.value = t("userAccessPage.alerts.saveValidation");
+      return;
+    }
+  }
+
+  const isConfirmed = await confirmDialog(
+    t(
+      isCreatingUser.value
+        ? "userAccessPage.alerts.createConfirm"
+        : "userAccessPage.alerts.updateConfirm",
+      {
+        name: resolveUserFormActionTargetName(),
+      },
+    ),
+    {
+      title: t(
+        isCreatingUser.value
+          ? "userAccessPage.alerts.createTitle"
+          : "userAccessPage.alerts.updateTitle",
+      ),
+      variant: isCreatingUser.value ? "question" : "warning",
+      confirmText: t(isCreatingUser.value ? "common.create" : "common.update"),
+      cancelText: t("common.cancel"),
+    },
+  );
+
+  if (!isConfirmed) {
+    return;
+  }
+
+  isSavingUser.value = true;
 
   try {
     if (isCreatingUser.value) {
-      if (!userForm.value.orgId) {
-        userFormError.value = t("auth.organizationRequired");
-        return;
-      }
-
-      if (!String(userForm.value.password || "").trim()) {
-        userFormError.value = t("userAccessPage.alerts.saveValidation");
-        return;
-      }
-
-      if (userForm.value.password !== userForm.value.confirmPassword) {
-        userFormError.value = t("auth.passwordMismatch");
-        return;
-      }
-
       const response = await createUserApi({
         username: generatedCreateUsername.value || undefined,
         email: String(userForm.value.email || "").trim() || undefined,
@@ -1977,21 +2094,9 @@ const handleSaveUser = async () => {
       return;
     }
 
-    if (!editingUserId.value) {
-      resetUserModalState();
-      return;
-    }
-
-    const normalizedUsername = String(userForm.value.username || "").trim();
-    const normalizedEmail = String(userForm.value.email || "").trim();
-    if (!normalizedUsername || !normalizedEmail || !userForm.value.orgId) {
-      userFormError.value = t("userAccessPage.alerts.saveValidation");
-      return;
-    }
-
     await updateUserApi(editingUserId.value, {
-      username: normalizedUsername,
-      email: normalizedEmail,
+      username: String(userForm.value.username || "").trim(),
+      email: String(userForm.value.email || "").trim(),
       first_name: String(userForm.value.firstName || "").trim() || undefined,
       last_name: String(userForm.value.lastName || "").trim() || undefined,
       org_id: Number(userForm.value.orgId),

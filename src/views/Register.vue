@@ -17,57 +17,116 @@
           <h2 class="auth-card-title">{{ t("auth.createAccountHeading") }}</h2>
         </header>
 
-        <div v-if="errorMessage" class="auth-alert auth-error">
-          {{ errorMessage }}
-        </div>
-
         <form class="auth-form" @submit.prevent="handleRegister">
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.profile.lastNameLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="register-last-name">
+              {{ t("auth.profile.lastNameLabel") }}
+              <RequiredMark />
+            </label>
             <input
+              id="register-last-name"
               v-model.trim="lastName"
               class="auth-input"
+              :class="{ 'auth-input--invalid': fieldErrors.lastName }"
               type="text"
               autocomplete="family-name"
               :placeholder="t('auth.profile.lastNamePlaceholder')"
+              :aria-invalid="fieldErrors.lastName ? 'true' : 'false'"
+              :aria-describedby="fieldErrors.lastName ? 'register-last-name-error' : undefined"
+              @input="clearFieldError('lastName')"
             />
-          </label>
+            <p
+              v-if="fieldErrors.lastName"
+              id="register-last-name-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.lastName }}
+            </p>
+          </div>
 
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.profile.firstNameLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="register-first-name">
+              {{ t("auth.profile.firstNameLabel") }}
+              <RequiredMark />
+            </label>
             <input
+              id="register-first-name"
               v-model.trim="firstName"
               class="auth-input"
+              :class="{ 'auth-input--invalid': fieldErrors.firstName }"
               type="text"
               autocomplete="given-name"
               :placeholder="t('auth.profile.firstNamePlaceholder')"
+              :aria-invalid="fieldErrors.firstName ? 'true' : 'false'"
+              :aria-describedby="fieldErrors.firstName ? 'register-first-name-error' : undefined"
+              @input="clearFieldError('firstName')"
             />
-          </label>
+            <p
+              v-if="fieldErrors.firstName"
+              id="register-first-name-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.firstName }}
+            </p>
+          </div>
 
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.emailLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="register-email">
+              {{ t("auth.emailLabel") }}
+              <RequiredMark />
+            </label>
             <input
+              id="register-email"
               v-model.trim="email"
               class="auth-input"
+              :class="{ 'auth-input--invalid': fieldErrors.email }"
               type="email"
               autocomplete="email"
               :placeholder="t('auth.emailPlaceholder')"
+              :aria-invalid="fieldErrors.email ? 'true' : 'false'"
+              :aria-describedby="fieldErrors.email ? 'register-email-error' : undefined"
+              @input="clearFieldError('email')"
             />
-          </label>
+            <p
+              v-if="fieldErrors.email"
+              id="register-email-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.email }}
+            </p>
+          </div>
 
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.organizationLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="register-organization">
+              {{ t("auth.organizationLabel") }}
+              <RequiredMark />
+            </label>
             <div ref="organizationMenuRef" class="auth-select-menu">
               <button
+                id="register-organization"
                 type="button"
                 class="auth-input auth-select-trigger"
-                :class="{ 'is-open': isOrganizationMenuOpen }"
+                :class="{
+                  'is-open': isOrganizationMenuOpen,
+                  'auth-input--invalid': fieldErrors.organization || organizationLoadError,
+                }"
                 :aria-expanded="isOrganizationMenuOpen ? 'true' : 'false'"
                 aria-haspopup="listbox"
                 :disabled="isLoadingOrganizations"
+                :aria-invalid="fieldErrors.organization || organizationLoadError ? 'true' : 'false'"
+                :aria-describedby="
+                  organizationLoadError
+                    ? 'register-organization-load-error'
+                    : fieldErrors.organization
+                      ? 'register-organization-error'
+                      : undefined
+                "
                 @click="toggleOrganizationMenu"
               >
-                <span class="auth-select-trigger__label">
+                <span
+                  class="auth-select-trigger__label"
+                  :class="{ 'is-placeholder': !selectedOrganizationLabel }"
+                >
                   {{ selectedOrganizationLabel || t("auth.organizationPlaceholder") }}
                 </span>
                 <AppIcon name="chevron-down" size="sm" />
@@ -98,17 +157,39 @@
                 </button>
               </div>
             </div>
-          </label>
+            <p
+              v-if="fieldErrors.organization"
+              id="register-organization-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.organization }}
+            </p>
+            <p
+              v-if="organizationLoadError"
+              id="register-organization-load-error"
+              class="auth-field-error"
+            >
+              {{ organizationLoadError }}
+            </p>
+          </div>
 
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.passwordLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="register-password">
+              {{ t("auth.passwordLabel") }}
+              <RequiredMark />
+            </label>
             <div class="auth-password-field">
               <input
+                id="register-password"
                 v-model="password"
                 class="auth-input auth-input--password"
+                :class="{ 'auth-input--invalid': fieldErrors.password }"
                 :type="isPasswordVisible ? 'text' : 'password'"
                 autocomplete="new-password"
                 :placeholder="t('auth.passwordPlaceholder')"
+                :aria-invalid="fieldErrors.password ? 'true' : 'false'"
+                :aria-describedby="fieldErrors.password ? 'register-password-error' : undefined"
+                @input="handlePasswordInput"
               />
               <button
                 type="button"
@@ -119,17 +200,34 @@
                 <AppIcon :name="isPasswordVisible ? 'eye-off' : 'eye'" size="sm" />
               </button>
             </div>
-          </label>
+            <p
+              v-if="fieldErrors.password"
+              id="register-password-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.password }}
+            </p>
+          </div>
 
-          <label class="auth-field">
-            <span class="auth-label">{{ t("auth.confirmPasswordLabel") }}</span>
+          <div class="auth-field">
+            <label class="auth-label" for="register-confirm-password">
+              {{ t("auth.confirmPasswordLabel") }}
+              <RequiredMark />
+            </label>
             <div class="auth-password-field">
               <input
+                id="register-confirm-password"
                 v-model="confirmPassword"
                 class="auth-input auth-input--password"
+                :class="{ 'auth-input--invalid': fieldErrors.confirmPassword }"
                 :type="isConfirmPasswordVisible ? 'text' : 'password'"
                 autocomplete="new-password"
                 :placeholder="t('auth.confirmPasswordPlaceholder')"
+                :aria-invalid="fieldErrors.confirmPassword ? 'true' : 'false'"
+                :aria-describedby="
+                  fieldErrors.confirmPassword ? 'register-confirm-password-error' : undefined
+                "
+                @input="handleConfirmPasswordInput"
               />
               <button
                 type="button"
@@ -140,7 +238,18 @@
                 <AppIcon :name="isConfirmPasswordVisible ? 'eye-off' : 'eye'" size="sm" />
               </button>
             </div>
-          </label>
+            <p
+              v-if="fieldErrors.confirmPassword"
+              id="register-confirm-password-error"
+              class="auth-field-error"
+            >
+              {{ fieldErrors.confirmPassword }}
+            </p>
+          </div>
+
+          <p v-if="errorMessage" class="auth-form-error">
+            {{ errorMessage }}
+          </p>
 
           <button
             type="submit"
@@ -163,12 +272,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
 import AuthLanguageSelector from "@/components/auth/AuthLanguageSelector.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
+import RequiredMark from "@/components/ui/RequiredMark.vue";
 import { getApiErrorMessage } from "@/composables/apiError";
 import { useClickOutside } from "@/composables/useClickOutside";
 import { fetchOrganizationsApi } from "@/composables/backendApi";
@@ -193,8 +303,17 @@ const submitting = ref(false);
 const isLoadingOrganizations = ref(false);
 const isOrganizationMenuOpen = ref(false);
 const rawErrorMessage = ref("");
+const organizationLoadError = ref("");
 const organizations = ref([]);
 const organizationMenuRef = ref(null);
+const fieldErrors = reactive({
+  firstName: "",
+  lastName: "",
+  email: "",
+  organization: "",
+  password: "",
+  confirmPassword: "",
+});
 
 const errorMessage = computed(() => rawErrorMessage.value.trim());
 const selectedOrganizationLabel = computed(
@@ -212,8 +331,124 @@ const resolveRedirectTarget = () => {
   return normalized.startsWith("/") ? normalized : "/train-model";
 };
 
+const clearFormError = () => {
+  rawErrorMessage.value = "";
+};
+
+const clearFieldError = (fieldName) => {
+  fieldErrors[fieldName] = "";
+  clearFormError();
+};
+
+const handlePasswordInput = () => {
+  fieldErrors.password = "";
+  fieldErrors.confirmPassword = "";
+  clearFormError();
+};
+
+const handleConfirmPasswordInput = () => {
+  fieldErrors.confirmPassword = "";
+  clearFormError();
+};
+
+const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
+
+const getRegisterErrorDetail = (error) =>
+  String(
+    error?.response?.data?.detail ??
+    error?.response?.data?.message ??
+    error?.response?.data?.error ??
+    error?.message ??
+    "",
+  ).trim();
+
+const applyRegisterError = (error) => {
+  const status = Number(error?.response?.status || 0);
+  const detail = getRegisterErrorDetail(error);
+  const normalizedDetail = detail.toLowerCase();
+
+  if (
+    status === 409 ||
+    normalizedDetail.includes("already in use") ||
+    normalizedDetail.includes("already exists")
+  ) {
+    fieldErrors.email = t("auth.errors.emailInUse");
+    return;
+  }
+
+  if (
+    normalizedDetail.includes("invalid email") ||
+    normalizedDetail.includes("valid email") ||
+    normalizedDetail.includes("email address")
+  ) {
+    fieldErrors.email = t("auth.errors.invalidEmail");
+    return;
+  }
+
+  if (
+    normalizedDetail.includes("password") &&
+    (
+      normalizedDetail.includes("weak") ||
+      normalizedDetail.includes("least 6") ||
+      normalizedDetail.includes("at least 6") ||
+      normalizedDetail.includes("6 characters")
+    )
+  ) {
+    fieldErrors.password = t("auth.errors.weakPassword");
+    return;
+  }
+
+  if (normalizedDetail.includes("organization")) {
+    fieldErrors.organization = t("auth.organizationRequired");
+    return;
+  }
+
+  rawErrorMessage.value = detail || t("auth.errors.generic");
+};
+
+const validateRegisterForm = () => {
+  fieldErrors.lastName = lastName.value.trim()
+    ? ""
+    : t("auth.lastNameRequired");
+  fieldErrors.firstName = firstName.value.trim()
+    ? ""
+    : t("auth.firstNameRequired");
+  fieldErrors.email = email.value.trim()
+    ? isValidEmail(email.value)
+      ? ""
+      : t("auth.errors.invalidEmail")
+    : t("auth.emailRequired");
+  fieldErrors.organization = selectedOrganizationId.value
+    ? ""
+    : t("auth.organizationRequired");
+  fieldErrors.password = password.value
+    ? ""
+    : t("auth.passwordRequired");
+  fieldErrors.confirmPassword = confirmPassword.value
+    ? ""
+    : t("auth.confirmPasswordRequired");
+
+  if (
+    !fieldErrors.password &&
+    !fieldErrors.confirmPassword &&
+    password.value !== confirmPassword.value
+  ) {
+    fieldErrors.confirmPassword = t("auth.passwordMismatch");
+  }
+
+  return (
+    !fieldErrors.lastName &&
+    !fieldErrors.firstName &&
+    !fieldErrors.email &&
+    !fieldErrors.organization &&
+    !fieldErrors.password &&
+    !fieldErrors.confirmPassword
+  );
+};
+
 const loadOrganizations = async () => {
   isLoadingOrganizations.value = true;
+  organizationLoadError.value = "";
   try {
     const response = await fetchOrganizationsApi();
     const rows = Array.isArray(response?.data?.data) ? response.data.data : [];
@@ -222,15 +457,13 @@ const loadOrganizations = async () => {
       name: String(row?.name || "").trim(),
       presetValues: Array.isArray(row?.preset_values) ? row.preset_values : [],
     })).filter((row) => row.id > 0 && row.name);
-    if (!selectedOrganizationId.value && organizations.value.length > 0) {
-      selectedOrganizationId.value = organizations.value[0].id;
-    }
   } catch (error) {
-    rawErrorMessage.value = getApiErrorMessage(
+    organizationLoadError.value = getApiErrorMessage(
       error,
       t("auth.errors.generic"),
     );
     organizations.value = [];
+    selectedOrganizationId.value = 0;
   } finally {
     isLoadingOrganizations.value = false;
   }
@@ -250,6 +483,8 @@ const toggleOrganizationMenu = () => {
 const selectOrganization = (organizationId) => {
   selectedOrganizationId.value = Number(organizationId || 0);
   isOrganizationMenuOpen.value = false;
+  fieldErrors.organization = "";
+  clearFormError();
 };
 
 useClickOutside(
@@ -264,12 +499,7 @@ useClickOutside(
 
 const handleRegister = async () => {
   rawErrorMessage.value = "";
-  if (password.value !== confirmPassword.value) {
-    rawErrorMessage.value = t("auth.passwordMismatch");
-    return;
-  }
-  if (!selectedOrganizationId.value) {
-    rawErrorMessage.value = t("auth.organizationRequired");
+  if (!validateRegisterForm()) {
     return;
   }
 
@@ -287,10 +517,7 @@ const handleRegister = async () => {
     }
     await router.replace(resolveRedirectTarget());
   } catch (error) {
-    rawErrorMessage.value = getApiErrorMessage(
-      error,
-      t("auth.errors.generic"),
-    );
+    applyRegisterError(error);
   } finally {
     submitting.value = false;
   }

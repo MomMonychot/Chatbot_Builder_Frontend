@@ -425,14 +425,16 @@
                             :class="{
                               'menu-open':
                                 activeDatasetTableActionMenuKey ===
-                                getDatasetTableActionMenuKey(data),
+                                  getDatasetTableActionMenuKey(data) ||
+                                isDatasetBeingRenamed(data),
                             }"
                             @click.stop
                           >
                             <button
                               v-if="
                                 activeDatasetTableActionMenuKey !==
-                                getDatasetTableActionMenuKey(data)
+                                  getDatasetTableActionMenuKey(data) &&
+                                !isDatasetBeingRenamed(data)
                               "
                               type="button"
                               class="dataset-table-actions-toggle"
@@ -497,37 +499,44 @@
                                   :tooltip="t('datasetPage.card.export')"
                                   :disabled="isImporting || isExporting"
                                   @click.stop="
-                                    toggleExportMenu(getDatasetFormatKey(data))
+                                    toggleExportMenu(getDatasetFormatKey(data), $event)
                                   "
                                 />
-                                <div
+                                <Teleport to="body">
+                                  <div
                                   v-if="
                                     activeExportMenuKey === getDatasetFormatKey(data)
                                   "
-                                  class="file-menu"
+                                  class="dataset-export-options dataset-export-options--floating"
+                                  :style="exportMenuStyle"
+                                  role="menu"
                                 >
                                   <button
-                                    class="file-menu-item"
+                                    type="button"
+                                    class="dataset-export-option"
                                     :disabled="isImporting || isExporting"
                                     @click.stop="chooseExportFormat(data, 'json')"
                                   >
                                     {{ t("common.json") }}
                                   </button>
                                   <button
-                                    class="file-menu-item"
+                                    type="button"
+                                    class="dataset-export-option"
                                     :disabled="isImporting || isExporting"
                                     @click.stop="chooseExportFormat(data, 'xlsx')"
                                   >
                                     {{ t("common.excel") }}
                                   </button>
                                   <button
-                                    class="file-menu-item"
+                                    type="button"
+                                    class="dataset-export-option"
                                     :disabled="isImporting || isExporting"
                                     @click.stop="chooseExportFormat(data, 'csv')"
                                   >
                                     {{ t("common.csv") }}
                                   </button>
-                                </div>
+                                  </div>
+                                </Teleport>
                               </div>
                             </div>
                           </div>
@@ -615,17 +624,20 @@
                     @wheel="handleDatasetRowWheel"
                   >
                     <div class="dataset-group-track">
-                      <a
+                      <article
                         v-for="data in group.items"
                         :key="data.id"
                         @click="handleDatasetCardClick(data)"
+                        @keydown.enter.self.prevent="handleDatasetCardClick(data)"
+                        @keydown.space.self.prevent="handleDatasetCardClick(data)"
                         class="dataset-card dataset-row-card"
                         :class="{
                           renaming: isDatasetBeingRenamed(data),
                           'menu-open':
                             activeExportMenuKey === getDatasetFormatKey(data),
                         }"
-                        role="article"
+                        role="button"
+                        tabindex="0"
                         :aria-labelledby="`dataset-name-${data.id}`"
                       >
                         <div class="dataset-card-title-wrap">
@@ -710,37 +722,46 @@
                               :aria-label="t('datasetPage.card.export')"
                               :tooltip="t('datasetPage.card.export')"
                               :disabled="isImporting || isExporting"
-                              @click.stop="toggleExportMenu(getDatasetFormatKey(data))"
+                              @click.stop="
+                                toggleExportMenu(getDatasetFormatKey(data), $event)
+                              "
                             />
-                            <div
+                            <Teleport to="body">
+                              <div
                               v-if="activeExportMenuKey === getDatasetFormatKey(data)"
-                              class="file-menu"
+                              class="dataset-export-options dataset-export-options--floating"
+                              :style="exportMenuStyle"
+                              role="menu"
                             >
                               <button
-                                class="file-menu-item"
+                                type="button"
+                                class="dataset-export-option"
                                 :disabled="isImporting || isExporting"
                                 @click.stop="chooseExportFormat(data, 'json')"
                               >
                                 {{ t("common.json") }}
                               </button>
                               <button
-                                class="file-menu-item"
+                                type="button"
+                                class="dataset-export-option"
                                 :disabled="isImporting || isExporting"
                                 @click.stop="chooseExportFormat(data, 'xlsx')"
                               >
                                 {{ t("common.excel") }}
                               </button>
                               <button
-                                class="file-menu-item"
+                                type="button"
+                                class="dataset-export-option"
                                 :disabled="isImporting || isExporting"
                                 @click.stop="chooseExportFormat(data, 'csv')"
                               >
                                 {{ t("common.csv") }}
                               </button>
-                            </div>
+                              </div>
+                            </Teleport>
                           </div>
                         </div>
-                      </a>
+                      </article>
                     </div>
                   </div>
                 </section>
@@ -969,6 +990,12 @@ const templateMenuRef = ref(null);
 const isTemplateMenuOpen = ref(false);
 // activeExportMenuKey: Reactive state bound to template behavior.
 const activeExportMenuKey = ref("");
+const exportMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+  maxHeight: "240px",
+  transform: "translateX(-50%)",
+});
 const activeDatasetTableActionMenuKey = ref("");
 // isImporting: Reactive state bound to template behavior.
 const isImporting = ref(false);
@@ -980,6 +1007,49 @@ const isDeepSearchingDatasets = ref(false);
 const DATASET_SEARCH_SUGGESTION_LIMIT = 80;
 // datasetSearchDebounceTimer: Local state/helper used by this page.
 let datasetSearchDebounceTimer = null;
+
+const buildFloatingExportMenuStyle = (triggerElement) => {
+  const rect = triggerElement?.getBoundingClientRect?.();
+  if (!rect) {
+    return {
+      top: "0px",
+      left: "0px",
+      maxHeight: "240px",
+      transform: "translateX(-50%)",
+    };
+  }
+
+  const estimatedMenuWidth = 96;
+  const viewportPadding = 16;
+  const preferredMaxHeight = 220;
+  const availableBelow = Math.max(140, window.innerHeight - rect.bottom - viewportPadding - 8);
+  const availableAbove = Math.max(140, rect.top - viewportPadding - 8);
+  const shouldOpenUpward = availableBelow < 170 && availableAbove > availableBelow;
+  const centeredLeft = rect.left + rect.width / 2;
+  const clampedLeft = Math.min(
+    window.innerWidth - viewportPadding - estimatedMenuWidth / 2,
+    Math.max(viewportPadding + estimatedMenuWidth / 2, centeredLeft),
+  );
+
+  return {
+    top: `${Math.round(shouldOpenUpward ? rect.top - 8 : rect.bottom + 8)}px`,
+    left: `${Math.round(clampedLeft)}px`,
+    maxHeight: `${Math.round(
+      Math.min(preferredMaxHeight, shouldOpenUpward ? availableAbove : availableBelow),
+    )}px`,
+    transform: shouldOpenUpward ? "translate(-50%, -100%)" : "translateX(-50%)",
+  };
+};
+
+const closeFloatingExportMenu = () => {
+  activeExportMenuKey.value = "";
+};
+
+const handleFloatingExportMenuViewportChange = () => {
+  if (activeExportMenuKey.value) {
+    closeFloatingExportMenu();
+  }
+};
 
 // Search mode controls which backend suggestion domain is queried.
 const datasetSearchModeOptions = computed(() => [
@@ -2337,7 +2407,11 @@ useClickOutside([], (event) => {
   }
 
   // 2. Export Menus (Dataset Cards)
-  if (activeExportMenuKey.value && !target.closest(".export-menu")) {
+  if (
+    activeExportMenuKey.value &&
+    !target.closest(".export-menu") &&
+    !target.closest(".dataset-export-options--floating")
+  ) {
     activeExportMenuKey.value = "";
   }
   if (
@@ -2361,10 +2435,14 @@ onMounted(() => {
   restoreHeaderControlsVisibility();
   restoreDatasetViewMode();
   fetchDatasets();
+  window.addEventListener("resize", handleFloatingExportMenuViewportChange);
+  document.addEventListener("scroll", handleFloatingExportMenuViewportChange, true);
 });
 
 onUnmounted(() => {
   clearDatasetSearchDebounce();
+  window.removeEventListener("resize", handleFloatingExportMenuViewportChange);
+  document.removeEventListener("scroll", handleFloatingExportMenuViewportChange, true);
 });
 
 const handleDatasetRowWheel = (event) => {
@@ -2406,17 +2484,19 @@ const toggleTemplateMenu = () => {
 };
 
 // toggleExportMenu: Helper function used by this page.
-const toggleExportMenu = (menuKey) => {
+const toggleExportMenu = (menuKey, event) => {
   if (isImporting.value || isExporting.value) {
     return;
   }
-  activeExportMenuKey.value =
-    activeExportMenuKey.value === menuKey ? "" : menuKey;
-  if (activeExportMenuKey.value) {
-    activeDatasetTableActionMenuKey.value = "";
-    isTemplateMenuOpen.value = false;
-    isDatasetSearchModeMenuOpen.value = false;
+  if (activeExportMenuKey.value === menuKey) {
+    closeFloatingExportMenu();
+    return;
   }
+
+  exportMenuStyle.value = buildFloatingExportMenuStyle(event?.currentTarget);
+  activeExportMenuKey.value = menuKey;
+  isTemplateMenuOpen.value = false;
+  isDatasetSearchModeMenuOpen.value = false;
 };
 // openModal: Function handling page workflow.
 function openModal() {
