@@ -8,7 +8,6 @@
             'page-header',
             'app-page-header',
             'training-header',
-            { 'filters-hidden': !isHeaderControlsVisible },
           ]"
           left-class="app-page-header-left"
           right-class="app-page-header-right header-action-slot"
@@ -21,176 +20,350 @@
           :show-back-button="false"
         >
           <template #right>
-            <div v-show="isHeaderControlsVisible" class="header-controls-group">
-              <button
-                type="button"
-                class="header-controls-toggle"
-                aria-expanded="true"
-                :aria-label="t('trainModelPage.hideControls')"
-                :title="t('trainModelPage.hideControls')"
-                @click="toggleHeaderControlsVisibility"
-              >
-                <AppIcon name="chevron-right" />
-              </button>
-              <div class="header-search training-search-box">
-                <div class="training-search-controls-wrap">
-                  <div class="training-search-controls">
-                    <HeaderSearchField
-                      v-model="trainedModelSearchQuery"
-                      :aria-label="t('trainModelPage.searchModels')"
-                      :placeholder="t('trainModelPage.searchModels')"
-                      :show-leading-icon="false"
-                      :show-trailing-search-button="true"
-                      :trailing-button-aria-label="
-                        t('trainModelPage.searchModels')
-                      "
-                    />
-                  </div>
-                </div>
-              </div>
-              <div class="header-filter-controls">
+            <div class="header-controls-stack">
+              <div class="header-controls-group">
                 <div
-                  ref="trainedModelFilterDropdownRef"
-                  class="model-type-filter"
+                  ref="headerActionMenuRef"
+                  class="header-action-menu header-filter-popover"
+                  @click.stop
                 >
                   <button
                     type="button"
-                    class="filter-trigger"
-                    :class="{ open: isTrainedModelFilterMenuOpen }"
-                    aria-haspopup="listbox"
-                    :aria-expanded="isTrainedModelFilterMenuOpen"
-                    @click="toggleTrainedModelFilterMenu"
+                    class="header-controls-toggle header-controls-filter-toggle"
+                    :class="{ open: isHeaderActionMenuOpen }"
+                    aria-haspopup="dialog"
+                    :aria-expanded="String(isHeaderActionMenuOpen)"
+                    :aria-label="t('trainModelPage.filters')"
+                    :title="t('trainModelPage.filters')"
+                    @click.stop="toggleHeaderActionMenu"
                   >
-                    <span class="filter-trigger-text">
-                      {{ selectedTrainedModelFilterLabel }}
-                    </span>
-                    <AppIcon name="chevron-down" />
+                    <AppIcon name="sort-filter" />
                   </button>
 
                   <div
-                    v-if="isTrainedModelFilterMenuOpen"
-                    class="filter-menu"
-                    role="listbox"
+                    v-if="isHeaderActionMenuOpen"
+                    class="header-filter-popover-panel"
+                    role="dialog"
+                    :aria-label="t('trainModelPage.filters')"
                   >
-                    <button
-                      v-for="option in trainedModelFilterOptions"
-                      :key="option.value"
-                      type="button"
-                      class="filter-option"
-                      :class="{
-                        active: option.value === trainedModelTypeFilter,
-                      }"
-                      :aria-selected="
-                        String(option.value === trainedModelTypeFilter)
-                      "
-                      @click.stop="selectTrainedModelFilter(option.value)"
-                    >
-                      <span class="filter-option-label">{{ option.label }}</span>
-                      <AppIcon
-                        name="check"
-                        class="filter-option-check"
+                    <div class="header-filter-popover-fields">
+                      <div
+                        ref="datasetFilterDropdownRef"
+                        class="model-type-filter dataset-sort-filter header-filter-popover-field"
                         :class="{
-                          visible: option.value === trainedModelTypeFilter,
+                          'header-filter-popover-field--open':
+                            isDatasetFilterMenuOpen,
                         }"
+                      >
+                        <button
+                          type="button"
+                          class="filter-trigger dataset-sort-trigger"
+                          :class="{ open: isDatasetFilterMenuOpen }"
+                          aria-haspopup="listbox"
+                          :aria-expanded="isDatasetFilterMenuOpen"
+                          :title="
+                            t('trainModelPage.filterByDataset', {
+                              label: selectedTrainedModelDatasetFilterLabel,
+                            })
+                          "
+                          :aria-label="
+                            t('trainModelPage.filterByDatasetAria', {
+                              label: selectedTrainedModelDatasetFilterLabel,
+                            })
+                          "
+                          @click="toggleDatasetFilterMenu"
+                        >
+                          <span class="filter-trigger-text">
+                            {{ selectedTrainedModelDatasetFilterLabel }}
+                          </span>
+                          <AppIcon name="chevron-down" />
+                        </button>
+
+                        <div
+                          v-if="isDatasetFilterMenuOpen"
+                          class="filter-menu"
+                          role="listbox"
+                        >
+                          <button
+                            v-for="option in trainedModelDatasetFilterOptions"
+                            :key="option.value"
+                            type="button"
+                            class="filter-option"
+                            :class="{
+                              active: option.value === trainedModelDatasetFilter,
+                            }"
+                            :aria-selected="
+                              String(option.value === trainedModelDatasetFilter)
+                            "
+                            @click.stop="selectDatasetFilter(option.value)"
+                          >
+                            <span class="filter-option-copy">
+                              <span class="filter-option-label">{{
+                                option.label
+                              }}</span>
+                              <span
+                                v-if="option.subtitle"
+                                class="filter-option-subtitle"
+                              >
+                                {{ option.subtitle }}
+                              </span>
+                            </span>
+                            <AppIcon
+                              name="check"
+                              class="filter-option-check"
+                              :class="{
+                                visible:
+                                  option.value === trainedModelDatasetFilter,
+                              }"
+                            />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div
+                        ref="trainedModelFilterDropdownRef"
+                        class="model-type-filter header-filter-popover-field"
+                        :class="{
+                          'header-filter-popover-field--open':
+                            isTrainedModelFilterMenuOpen,
+                        }"
+                      >
+                        <button
+                          type="button"
+                          class="filter-trigger"
+                          :class="{ open: isTrainedModelFilterMenuOpen }"
+                          aria-haspopup="listbox"
+                          :aria-expanded="isTrainedModelFilterMenuOpen"
+                          @click="toggleTrainedModelFilterMenu"
+                        >
+                          <span class="filter-trigger-text">
+                            {{ selectedTrainedModelFilterLabel }}
+                          </span>
+                          <AppIcon name="chevron-down" />
+                        </button>
+
+                        <div
+                          v-if="isTrainedModelFilterMenuOpen"
+                          class="filter-menu"
+                          role="listbox"
+                        >
+                          <button
+                            v-for="option in trainedModelFilterOptions"
+                            :key="option.value"
+                            type="button"
+                            class="filter-option"
+                            :class="{
+                              active: option.value === trainedModelTypeFilter,
+                            }"
+                            :aria-selected="
+                              String(option.value === trainedModelTypeFilter)
+                            "
+                            @click.stop="selectTrainedModelFilter(option.value)"
+                          >
+                            <span class="filter-option-label">{{
+                              option.label
+                            }}</span>
+                            <AppIcon
+                              name="check"
+                              class="filter-option-check"
+                              :class="{
+                                visible: option.value === trainedModelTypeFilter,
+                              }"
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="header-filter-popover-actions">
+                      <button
+                        type="button"
+                        class="header-filter-popover-reset"
+                        :disabled="!hasActiveTrainedModelPopupFilters"
+                        @click.stop="resetTrainedModelPopupFilters"
+                      >
+                        {{ t("common.clearAll") }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="header-search training-search-box">
+                  <div class="training-search-controls-wrap">
+                    <div class="training-search-controls">
+                      <HeaderSearchField
+                        v-model="trainedModelSearchQuery"
+                        :aria-label="t('trainModelPage.searchModels')"
+                        :placeholder="t('trainModelPage.searchModels')"
+                        :show-leading-icon="false"
+                        :show-trailing-search-button="true"
+                        :trailing-button-aria-label="
+                          t('trainModelPage.searchModels')
+                        "
                       />
-                    </button>
+                    </div>
                   </div>
                 </div>
                 <div
-                  ref="datasetFilterDropdownRef"
-                  class="model-type-filter dataset-sort-filter"
+                  class="trained-model-view-mode-toggle"
+                  role="tablist"
+                  :aria-label="t('trainModelPage.viewMode.label')"
+                >
+                  <button
+                    v-for="option in trainedModelViewModeOptions"
+                    :key="`trained-model-view-mode-${option.value}`"
+                    type="button"
+                    class="trained-model-view-mode-button"
+                    :class="{ active: option.value === trainedModelViewMode }"
+                    role="tab"
+                    :aria-selected="String(option.value === trainedModelViewMode)"
+                    :aria-label="option.label"
+                    :title="option.label"
+                    @click="setTrainedModelViewMode(option.value)"
+                  >
+                    <AppIcon :name="option.icon" />
+                    <span class="sr-only">{{ option.label }}</span>
+                  </button>
+                </div>
+                <div
+                  ref="trainingStatusMenuRef"
+                  class="header-action-menu training-status-menu"
+                  @click.stop
                 >
                   <button
                     type="button"
-                    class="filter-trigger dataset-sort-trigger"
-                    :class="{ open: isDatasetFilterMenuOpen }"
-                    aria-haspopup="listbox"
-                    :aria-expanded="isDatasetFilterMenuOpen"
-                    :title="
-                      t('trainModelPage.filterByDataset', {
-                        label: selectedTrainedModelDatasetFilterLabel,
-                      })
-                    "
+                    class="header-controls-toggle training-status-toggle"
+                    :class="{
+                      open: isTrainingStatusMenuOpen,
+                      'has-active-training': activeTrainingJobsCount > 0,
+                    }"
+                    aria-haspopup="dialog"
+                    :aria-expanded="String(isTrainingStatusMenuOpen)"
                     :aria-label="
-                      t('trainModelPage.filterByDatasetAria', {
-                        label: selectedTrainedModelDatasetFilterLabel,
+                      t('trainModelPage.trainingNowTitle', {
+                        count: formatLocalizedNumber(activeTrainingJobsCount),
                       })
                     "
-                    @click="toggleDatasetFilterMenu"
+                    :title="
+                      t('trainModelPage.trainingNowTitle', {
+                        count: formatLocalizedNumber(activeTrainingJobsCount),
+                      })
+                    "
+                    @click.stop="toggleTrainingStatusMenu"
                   >
-                    <span class="filter-trigger-text">
-                      {{ selectedTrainedModelDatasetFilterLabel }}
+                    <span class="training-status-toggle-text">
+                      {{ t("trainModelPage.trainingNow") }}
                     </span>
-                    <AppIcon name="chevron-down" />
+                    <span class="training-status-toggle-count">
+                      {{ formatLocalizedNumber(activeTrainingJobsCount) }}
+                    </span>
                   </button>
 
                   <div
-                    v-if="isDatasetFilterMenuOpen"
-                    class="filter-menu"
-                    role="listbox"
+                    v-if="isTrainingStatusMenuOpen"
+                    class="training-status-popover-panel"
+                    role="dialog"
+                    :aria-label="t('trainModelPage.trainingStatusPopupTitle')"
                   >
-                    <button
-                      v-for="option in trainedModelDatasetFilterOptions"
-                      :key="option.value"
-                      type="button"
-                      class="filter-option"
-                      :class="{
-                        active: option.value === trainedModelDatasetFilter,
-                      }"
-                      :aria-selected="
-                        String(option.value === trainedModelDatasetFilter)
-                      "
-                      @click.stop="selectDatasetFilter(option.value)"
+                    <p
+                      v-if="isTrainingStatusLoading && trainingJobs.length === 0"
+                      class="training-status-state-text"
                     >
-                      <span class="filter-option-label">{{ option.label }}</span>
-                      <AppIcon
-                        name="check"
-                        class="filter-option-check"
-                        :class="{
-                          visible:
-                            option.value === trainedModelDatasetFilter,
-                        }"
-                      />
-                    </button>
+                      {{ t("common.loading") }}
+                    </p>
+                    <p
+                      v-else-if="
+                        trainingStatusLoadError && activeTrainingJobsCount === 0
+                      "
+                      class="
+                        training-status-state-text
+                        training-status-state-text--error
+                      "
+                    >
+                      {{ trainingStatusLoadError }}
+                    </p>
+                    <p
+                      v-else-if="activeTrainingJobsCount === 0"
+                      class="training-status-state-text"
+                    >
+                      {{ t("trainModelPage.noActiveTrainingJobs") }}
+                    </p>
+                    <div v-else class="training-status-job-list">
+                      <article
+                        v-for="job in activeTrainingJobsPreview"
+                        :key="job.localId"
+                        class="training-status-job-card"
+                      >
+                        <div
+                          class="training-status-job-head"
+                          :class="{
+                            'training-status-job-head--badge-only':
+                              !String(job.modelName || '').trim(),
+                          }"
+                        >
+                          <h4
+                            v-if="String(job.modelName || '').trim()"
+                            class="training-status-job-title"
+                            :title="job.modelName || '-'"
+                          >
+                            {{ job.modelName }}
+                          </h4>
+                          <span
+                            class="training-status-job-state"
+                            :class="`state-${job.state}`"
+                          >
+                            {{ getJobStateLabel(job.state) }}
+                          </span>
+                        </div>
+                        <p
+                          v-if="String(job.datasetName || '').trim()"
+                          class="training-status-job-meta"
+                          :title="job.datasetName || '-'"
+                        >
+                          {{ job.datasetName }}
+                        </p>
+                        <div class="training-status-job-progress-row">
+                          <span>{{ formatJobProgress(job.progress) }}</span>
+                          <span>{{ formatElapsedLabel(job.elapsedSeconds) }}</span>
+                        </div>
+                        <span class="training-status-job-progress-line">
+                          <span
+                            class="training-status-job-progress-line-fill"
+                            :style="{
+                              width: `${normalizeJobProgress(job.progress)}%`,
+                            }"
+                          />
+                        </span>
+                      </article>
+
+                      <p
+                        v-if="activeTrainingJobsOverflowCount > 0"
+                        class="training-status-more-text"
+                      >
+                        {{
+                          t("trainModelPage.trainingStatusMore", {
+                            count: formatLocalizedNumber(
+                              activeTrainingJobsOverflowCount,
+                            ),
+                          })
+                        }}
+                      </p>
+                    </div>
+
+                    <div class="training-status-popover-actions">
+                      <button
+                        type="button"
+                        class="secondary-action-button compact"
+                        @click="goToTrainingHistory"
+                      >
+                        {{ t("trainModelPage.viewDetail") }}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div
-                class="trained-model-view-mode-toggle"
-                role="tablist"
-                :aria-label="t('trainModelPage.viewMode.label')"
-              >
-                <button
-                  v-for="option in trainedModelViewModeOptions"
-                  :key="`trained-model-view-mode-${option.value}`"
-                  type="button"
-                  class="trained-model-view-mode-button"
-                  :class="{ active: option.value === trainedModelViewMode }"
-                  role="tab"
-                  :aria-selected="String(option.value === trainedModelViewMode)"
-                  @click="setTrainedModelViewMode(option.value)"
-                >
-                  {{ option.label }}
+                <button class="primary-action-button" @click="openTrainingModal">
+                  {{ t("trainModelPage.trainNewModel") }}
                 </button>
               </div>
-              <button class="primary-action-button" @click="openTrainingModal">
-                {{ t("trainModelPage.trainNewModel") }}
-              </button>
-            </div>
-            <div
-              v-show="!isHeaderControlsVisible"
-              class="training-header-toggle-group"
-            >
-              <button
-                type="button"
-                class="header-controls-toggle"
-                aria-expanded="false"
-                :aria-label="t('trainModelPage.showControls')"
-                :title="t('trainModelPage.showControls')"
-                @click="toggleHeaderControlsVisibility"
-              >
-                <AppIcon name="chevron-left" />
-              </button>
             </div>
           </template>
         </AppPageHeader>
@@ -451,7 +624,7 @@
                       </span>
                       <Paginator
                         v-if="trainedModelTableTotalPages > 1"
-                        class="trained-model-prime-paginator"
+                        class="prime-paginator trained-model-prime-paginator"
                         :rows="10"
                         :total-records="filteredTrainedModels.length"
                         :first="trainedModelTableStartIndex"
@@ -699,7 +872,7 @@
                       </span>
                       <Paginator
                         v-if="recentlyUsedModelTableTotalPages > 1"
-                        class="trained-model-prime-paginator"
+                        class="prime-paginator trained-model-prime-paginator"
                         :rows="10"
                         :total-records="recentlyUsedModels.length"
                         :first="recentlyUsedModelTableStartIndex"
@@ -1250,7 +1423,7 @@
  * Used by: Route `/train-model`
  * Created for: Manage trained model discovery, filters, and recently used models.
  */
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import DataTable from "primevue/datatable";
@@ -1261,9 +1434,11 @@ import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import { useAuthStore } from "../stores/auth";
 import {
   deleteModelApi,
   fetchDatasetsApi,
+  fetchTrainingJobsApi,
   fetchTrainedModelsApi,
   updateModelApi,
 } from "../composables/backendApi";
@@ -1282,6 +1457,13 @@ import {
   getModelUpdatedTimestamp,
   resolveModelId,
 } from "../composables/trainingModelUtils";
+import {
+  formatElapsedLabel,
+  formatJobProgress,
+  getJobStateLabel,
+  isTrainingJobActive,
+  normalizeJobProgress,
+} from "../composables/trainingJobUtils";
 import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
 import { purgeChatHistoryForModel } from "../composables/chatHistoryCleanup";
@@ -1299,12 +1481,13 @@ import {
 
 const MAX_RECENTLY_USED_MODELS = 20;
 const TRAINING_ROUTE_NAME = "training";
-const TRAIN_MODEL_HEADER_CONTROLS_VISIBILITY_KEY =
-  "trainModelHeaderControlsVisible";
 const TRAIN_MODEL_VIEW_MODE_STORAGE_KEY = "trainModelViewMode";
 const TRAINED_MODELS_PER_PAGE = 10;
+const TRAINING_STATUS_PREVIEW_LIMIT = 3;
+const TRAINING_STATUS_POLL_INTERVAL_MS = 15000;
 
 const router = useRouter();
+const authStore = useAuthStore();
 const { t, tm, rt } = useI18n();
 const { alertDialog, confirmDialog } = useAppDialog();
 
@@ -1351,25 +1534,88 @@ const trainedModelDatasetFilter = ref("all");
 const trainedModelViewMode = ref("column");
 const isTrainedModelFilterMenuOpen = ref(false);
 const isDatasetFilterMenuOpen = ref(false);
-const isHeaderControlsVisible = ref(true);
+const isHeaderActionMenuOpen = ref(false);
+const isTrainingStatusMenuOpen = ref(false);
+const isTrainingStatusLoading = ref(false);
+const trainingStatusLoadError = ref("");
 const trainedModelFilterDropdownRef = ref(null);
 const datasetFilterDropdownRef = ref(null);
+const headerActionMenuRef = ref(null);
+const trainingStatusMenuRef = ref(null);
 const recentlyUsedModelIds = ref([]);
 const isTrainedModelsHidden = ref(false);
 const isRecentlyUsedHidden = ref(false);
 const trainedModelTableCurrentPage = ref(1);
 const recentlyUsedModelTableCurrentPage = ref(1);
+const trainingJobs = ref([]);
+
+let trainingStatusPollerId = null;
 
 const trainingPageTitle = computed(() => t("trainModelPage.modelsTitle"));
+const isAdmin = computed(
+  () => String(authStore.backendUser?.role || "").trim().toLowerCase() === "admin",
+);
+const currentUserOrgId = computed(
+  () => Number(authStore.backendUser?.org_id || 0) || 0,
+);
+const effectiveTrainedModelOrganizationFilter = computed(() => {
+  return !isAdmin.value && currentUserOrgId.value > 0
+    ? `org:${String(currentUserOrgId.value)}`
+    : "all";
+});
 
-const trainedModelFilterOptions = computed(() => [
-  { value: "all", label: t("trainModelPage.allModels") },
+const BASE_TRAINED_MODEL_FILTER_OPTIONS = [
   { value: MODEL_TYPE_SGD, label: "SGDClassifier" },
   { value: MODEL_TYPE_SVM, label: "SVM" },
   { value: MODEL_TYPE_MNB, label: "MNB" },
   { value: MODEL_TYPE_DNN, label: "MLP" },
   { value: MODEL_TYPE_BILSTM, label: "BiLSTM" },
-]);
+];
+
+const matchesTrainedModelPopupFilters = (
+  model,
+  {
+    ignoreOrganization = false,
+    ignoreDataset = false,
+    ignoreType = false,
+  } = {},
+) => {
+  const family = classifyTrainedModelFamily(model);
+  const matchesOrganization =
+    ignoreOrganization ||
+    effectiveTrainedModelOrganizationFilter.value === "all" ||
+    getRecordScopeKey(model) === effectiveTrainedModelOrganizationFilter.value;
+  const matchesDataset =
+    ignoreDataset ||
+    trainedModelDatasetFilter.value === "all" ||
+    getDatasetFilterValue(model) === trainedModelDatasetFilter.value;
+  const matchesType =
+    ignoreType ||
+    trainedModelTypeFilter.value === "all" ||
+    family === trainedModelTypeFilter.value;
+
+  return matchesOrganization && matchesDataset && matchesType;
+};
+
+const trainedModelFilterOptions = computed(() => {
+  const availableFamilies = new Set(
+    trainedModels.value
+      .filter((model) =>
+        matchesTrainedModelPopupFilters(model, {
+          ignoreType: true,
+        }),
+      )
+      .map((model) => classifyTrainedModelFamily(model))
+      .filter(Boolean),
+  );
+
+  return [
+    { value: "all", label: t("trainModelPage.allModels") },
+    ...BASE_TRAINED_MODEL_FILTER_OPTIONS.filter((option) =>
+      availableFamilies.has(option.value),
+    ),
+  ];
+});
 
 const trainedModelDatasetFilterOptions = computed(() => {
   const optionsByValue = new Map();
@@ -1383,12 +1629,18 @@ const trainedModelDatasetFilterOptions = computed(() => {
 
     optionsByValue.set(value, {
       value,
-      label: `${name} - ${getRecordScopeLabel(record)}`,
+      label: name,
+      subtitle: getRecordScopeLabel(record),
     });
   };
 
-  datasets.value.forEach(registerDatasetOption);
-  trainedModels.value.forEach(registerDatasetOption);
+  trainedModels.value
+    .filter((model) =>
+      matchesTrainedModelPopupFilters(model, {
+        ignoreDataset: true,
+      }),
+    )
+    .forEach(registerDatasetOption);
 
   const normalizedOptions = Array.from(optionsByValue.values()).sort(
     (left, right) =>
@@ -1408,10 +1660,12 @@ const trainedModelViewModeOptions = computed(() => [
   {
     value: "column",
     label: t("trainModelPage.viewMode.column"),
+    icon: "grid",
   },
   {
     value: "list",
     label: t("trainModelPage.viewMode.list"),
+    icon: "list",
   },
 ]);
 
@@ -1432,11 +1686,44 @@ const selectedTrainedModelDatasetFilterLabel = computed(() => {
   const active = trainedModelDatasetFilterOptions.value.find(
     (option) => option.value === trainedModelDatasetFilter.value,
   );
-  return active ? active.label : t("trainModelPage.allDatasets");
+  if (!active) {
+    return t("trainModelPage.allDatasets");
+  }
+
+  return active.subtitle ? `${active.label} - ${active.subtitle}` : active.label;
+});
+
+const hasActiveTrainedModelPopupFilters = computed(() => {
+  return (
+    trainedModelDatasetFilter.value !== "all" ||
+    trainedModelTypeFilter.value !== "all"
+  );
 });
 
 const hasSingleTrainedModelGroup = computed(
   () => trainedModelGroups.value.length === 1,
+);
+
+const activeTrainingJobs = computed(() =>
+  [...trainingJobs.value]
+    .filter((job) => isTrainingJobActive(job))
+    .sort(
+      (left, right) =>
+        Number(right?.startedAt || 0) - Number(left?.startedAt || 0),
+    ),
+);
+
+const activeTrainingJobsCount = computed(() => activeTrainingJobs.value.length);
+
+const activeTrainingJobsPreview = computed(() =>
+  activeTrainingJobs.value.slice(0, TRAINING_STATUS_PREVIEW_LIMIT),
+);
+
+const activeTrainingJobsOverflowCount = computed(() =>
+  Math.max(
+    0,
+    activeTrainingJobsCount.value - activeTrainingJobsPreview.value.length,
+  ),
 );
 
 const singleTrainedModelGroup = computed(() =>
@@ -1506,6 +1793,11 @@ const getRecordScopeLabel = (record) =>
     ? t("common.global")
     : getRecordOrganizationName(record);
 
+const getRecordScopeKey = (record) =>
+  getRecordVisibility(record) === "global"
+    ? "global"
+    : `org:${String(record?.org_id ?? "")}`;
+
 const getTrainedModelGroupTitle = (model) =>
   getTrainedModelVisibility(model) === "global"
     ? t("trainModelPage.scope.globalGroupTitle")
@@ -1550,9 +1842,7 @@ const getTrainedModelScopeLabel = (model) =>
   getRecordScopeLabel(model);
 
 const getTrainedModelScopeKey = (model) =>
-  getTrainedModelVisibility(model) === "global"
-    ? "global"
-    : `org:${String(model?.org_id ?? "")}`;
+  getRecordScopeKey(model);
 
 const getTrainedModelTableActionMenuKey = (model, context = "list-main") =>
   `trained-model-table-actions:${context}:${resolveModelId(model)}`;
@@ -1574,14 +1864,6 @@ const toggleTrainedModelTableActionMenu = (menuKey) => {
 const filteredTrainedModels = computed(() => {
   const query = trainedModelSearchQuery.value.trim().toLowerCase();
   const filtered = trainedModels.value.filter((model) => {
-    const family = classifyTrainedModelFamily(model);
-    const matchesType =
-      trainedModelTypeFilter.value === "all" ||
-      family === trainedModelTypeFilter.value;
-    const matchesDataset =
-      trainedModelDatasetFilter.value === "all" ||
-      getDatasetFilterValue(model) === trainedModelDatasetFilter.value;
-
     const searchableValues = [
       model.display_name,
       getFormattedModelDisplayName(model),
@@ -1601,7 +1883,7 @@ const filteredTrainedModels = computed(() => {
           .includes(query),
       );
 
-    return matchesType && matchesDataset && matchesSearch;
+    return matchesTrainedModelPopupFilters(model) && matchesSearch;
   });
 
   return [...filtered].sort((left, right) => {
@@ -1991,53 +2273,126 @@ const onRecentlyUsedModelTablePageChange = (event) => {
   recentlyUsedModelTableCurrentPage.value = pageIndex + 1;
 };
 
-const persistHeaderControlsVisibility = () => {
-  try {
-    localStorage.setItem(
-      TRAIN_MODEL_HEADER_CONTROLS_VISIBILITY_KEY,
-      isHeaderControlsVisible.value ? "1" : "0",
-    );
-  } catch (error) {
-    console.warn(
-      "Unable to persist train-model header controls visibility:",
-      error,
-    );
-  }
-};
-
-const toggleHeaderControlsVisibility = () => {
-  isHeaderControlsVisible.value = !isHeaderControlsVisible.value;
-  persistHeaderControlsVisibility();
-  if (!isHeaderControlsVisible.value) {
-    isTrainedModelFilterMenuOpen.value = false;
-    isDatasetFilterMenuOpen.value = false;
-  }
-};
-
-const restoreHeaderControlsVisibility = () => {
-  let restoredValue = false;
-  try {
-    const rawValue = localStorage.getItem(
-      TRAIN_MODEL_HEADER_CONTROLS_VISIBILITY_KEY,
-    );
-    restoredValue = rawValue === "1";
-  } catch (error) {
-    console.warn(
-      "Unable to restore train-model header controls visibility:",
-      error,
-    );
-  }
-
-  isHeaderControlsVisible.value = restoredValue;
-  if (!isHeaderControlsVisible.value) {
-    isTrainedModelFilterMenuOpen.value = false;
-    isDatasetFilterMenuOpen.value = false;
-  }
-};
-
 const selectDatasetFilter = (value) => {
   trainedModelDatasetFilter.value = value;
   isDatasetFilterMenuOpen.value = false;
+};
+
+const resetTrainedModelPopupFilters = () => {
+  trainedModelDatasetFilter.value = "all";
+  trainedModelTypeFilter.value = "all";
+  isDatasetFilterMenuOpen.value = false;
+  isTrainedModelFilterMenuOpen.value = false;
+};
+
+const calculateTrainingJobElapsedSeconds = ({
+  startedAt,
+  endedAt,
+  state,
+  elapsedSeconds,
+}) => {
+  const safeStartedAt = Number(startedAt || Date.now()) || Date.now();
+  const safeEndedAt = Number(endedAt || 0) || 0;
+  const persistedElapsed = Number(elapsedSeconds || 0) || 0;
+
+  if (safeEndedAt > 0) {
+    return Math.max(0, Math.floor((safeEndedAt - safeStartedAt) / 1000));
+  }
+
+  if (isTrainingJobActive({ state })) {
+    return Math.max(0, Math.floor((Date.now() - safeStartedAt) / 1000));
+  }
+
+  return Math.max(0, persistedElapsed);
+};
+
+const normalizeTrainingJobRecord = (item, index = 0) => {
+  const taskId = String(item?.task_id ?? item?.taskId ?? "").trim();
+  const startedAt =
+    Number(item?.started_at ?? item?.startedAt ?? Date.now()) || Date.now();
+  const endedAt = Number(item?.ended_at ?? item?.endedAt ?? 0) || 0;
+  const state =
+    String(item?.state ?? item?.status ?? "idle").trim().toLowerCase() || "idle";
+  const modelName = formatModelDisplayName(
+    String(item?.model_name ?? item?.modelName ?? "").trim(),
+    item?.model_type ?? item?.modelType,
+  );
+  const datasetName = String(item?.dataset_name ?? item?.datasetName ?? "").trim();
+  const progressValue =
+    item?.progress === null || item?.progress === undefined
+      ? null
+      : normalizeJobProgress(item.progress);
+
+  return {
+    localId: taskId || `training-job-${startedAt}-${index}`,
+    taskId,
+    modelName,
+    datasetName,
+    state,
+    stage: String(item?.stage || "").trim(),
+    progress: progressValue,
+    startedAt,
+    endedAt,
+    elapsedSeconds: calculateTrainingJobElapsedSeconds({
+      startedAt,
+      endedAt,
+      state,
+      elapsedSeconds: item?.elapsed_seconds ?? item?.elapsedSeconds ?? 0,
+    }),
+  };
+};
+
+const applyTrainingJobs = (records) => {
+  trainingJobs.value = Array.isArray(records)
+    ? records
+        .filter((item) => item && typeof item === "object")
+        .map((item, index) => normalizeTrainingJobRecord(item, index))
+    : [];
+};
+
+const fetchTrainingJobs = async () => {
+  if (isTrainingStatusLoading.value) {
+    return;
+  }
+
+  isTrainingStatusLoading.value = true;
+  try {
+    const response = await fetchTrainingJobsApi({ timeout: 12000 });
+    const records = Array.isArray(response?.data?.data)
+      ? response.data.data
+      : Array.isArray(response?.data)
+        ? response.data
+        : [];
+    applyTrainingJobs(records);
+    trainingStatusLoadError.value = "";
+  } catch (error) {
+    console.error("Failed to fetch training jobs for Train Model header:", error);
+    trainingStatusLoadError.value = getApiErrorMessage(
+      error,
+      t("trainModelPage.trainingStatusLoadFailed"),
+    );
+  } finally {
+    isTrainingStatusLoading.value = false;
+  }
+};
+
+const startTrainingStatusPolling = () => {
+  if (trainingStatusPollerId) {
+    return;
+  }
+
+  trainingStatusPollerId = window.setInterval(() => {
+    void fetchTrainingJobs();
+  }, TRAINING_STATUS_POLL_INTERVAL_MS);
+};
+
+const stopTrainingStatusPolling = () => {
+  if (!trainingStatusPollerId) {
+    return;
+  }
+
+  clearInterval(trainingStatusPollerId);
+  trainingStatusPollerId = null;
 };
 
 useClickOutside([], (event) => {
@@ -2061,6 +2416,22 @@ useClickOutside([], (event) => {
   }
 
   if (
+    isHeaderActionMenuOpen.value &&
+    !headerActionMenuRef.value?.contains(target)
+  ) {
+    isHeaderActionMenuOpen.value = false;
+    isTrainedModelFilterMenuOpen.value = false;
+    isDatasetFilterMenuOpen.value = false;
+  }
+
+  if (
+    isTrainingStatusMenuOpen.value &&
+    !trainingStatusMenuRef.value?.contains(target)
+  ) {
+    isTrainingStatusMenuOpen.value = false;
+  }
+
+  if (
     activeTrainedModelTableActionMenuKey.value &&
     !target.closest(".trained-model-table-actions-menu")
   ) {
@@ -2068,27 +2439,49 @@ useClickOutside([], (event) => {
   }
 });
 
+watch(
+  [
+    trainedModels,
+    datasets,
+    effectiveTrainedModelOrganizationFilter,
+    trainedModelTypeFilter,
+    trainedModelDatasetFilter,
+  ],
+  () => {
+    const selectedDatasetStillExists =
+      trainedModelDatasetFilterOptions.value.some(
+        (option) => option.value === trainedModelDatasetFilter.value,
+      );
+    if (!selectedDatasetStillExists) {
+      trainedModelDatasetFilter.value = "all";
+    }
+
+    const selectedTypeStillExists = trainedModelFilterOptions.value.some(
+      (option) => option.value === trainedModelTypeFilter.value,
+    );
+    if (!selectedTypeStillExists) {
+      trainedModelTypeFilter.value = "all";
+    }
+  },
+);
+
 onMounted(() => {
-  restoreHeaderControlsVisibility();
   restoreTrainedModelViewMode();
   restoreRecentlyUsedModelIds();
   fetchTrainedModels();
   fetchDatasets();
+  void fetchTrainingJobs();
+  startTrainingStatusPolling();
 });
 
-watch([trainedModels, datasets], () => {
-  const selectedDatasetStillExists =
-    trainedModelDatasetFilterOptions.value.some(
-      (option) => option.value === trainedModelDatasetFilter.value,
-    );
-  if (!selectedDatasetStillExists) {
-    trainedModelDatasetFilter.value = "all";
-  }
+onUnmounted(() => {
+  stopTrainingStatusPolling();
 });
 
 watch(
   [
     trainedModelSearchQuery,
+    effectiveTrainedModelOrganizationFilter,
     trainedModelTypeFilter,
     trainedModelDatasetFilter,
     trainedModelDateSort,
@@ -2118,6 +2511,40 @@ watch(recentlyUsedModelTableTotalPages, (pageCount) => {
 function openTrainingModal() {
   router.push({ name: TRAINING_ROUTE_NAME });
 }
+
+const toggleHeaderActionMenu = () => {
+  const nextValue = !isHeaderActionMenuOpen.value;
+  isHeaderActionMenuOpen.value = nextValue;
+  if (nextValue) {
+    isTrainingStatusMenuOpen.value = false;
+  }
+  if (!nextValue) {
+    isTrainedModelFilterMenuOpen.value = false;
+    isDatasetFilterMenuOpen.value = false;
+  }
+};
+
+const toggleTrainingStatusMenu = () => {
+  const nextValue = !isTrainingStatusMenuOpen.value;
+  isTrainingStatusMenuOpen.value = nextValue;
+  if (nextValue) {
+    isHeaderActionMenuOpen.value = false;
+    isTrainedModelFilterMenuOpen.value = false;
+    isDatasetFilterMenuOpen.value = false;
+    if (!trainingJobs.value.length && !isTrainingStatusLoading.value) {
+      void fetchTrainingJobs();
+    }
+    return;
+  }
+};
+
+const goToTrainingHistory = () => {
+  isTrainingStatusMenuOpen.value = false;
+  router.push({
+    name: TRAINING_ROUTE_NAME,
+    hash: "#training-history-section",
+  });
+};
 
 function cancelInlineModelRename(force = false) {
   if (isInlineModelRenameSubmitting.value && !force) {

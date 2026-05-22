@@ -829,32 +829,30 @@
   background: #f9fafb;
 }
 
-.data-list-description-edit {
-  flex: 0 0 auto;
-}
-
-.data-list-description-edit.model-action-button.icon-only-button {
-  width: 2rem !important;
-  min-width: 2rem !important;
-  height: 2rem !important;
-  min-height: 2rem !important;
-  padding: 0 !important;
-  border-radius: 0.7rem !important;
-  box-sizing: border-box;
-  flex: 0 0 2rem;
-}
-
-.data-list-description-edit.model-action-button.icon-only-button .app-icon {
-  width: 0.92rem;
-  height: 0.92rem;
-  font-size: 0.92rem;
-}
-
 .data-list-description-body {
   border: 1px solid #e5e7eb;
   border-radius: var(--radius-md);
   background: #ffffff;
   padding: 0.9rem 1rem;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.data-list-description-body.is-editable {
+  cursor: text;
+}
+
+.data-list-description-body.is-editable:hover,
+.data-list-description-body.is-editable:focus-visible {
+  border-color: #cbd5e1;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.14);
+  outline: none;
+}
+
+.data-list-description-body.is-empty {
+  background: #fcfcfd;
 }
 
 .data-list-description-body.is-editing {
@@ -866,6 +864,10 @@
   text-align: left;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.data-list-description-copy.is-placeholder {
+  color: #9ca3af;
 }
 
 .data-list-description-editor {

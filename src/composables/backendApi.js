@@ -79,6 +79,27 @@ const put = (path, payload, config = {}) =>
 const del = (path, config = {}) =>
   apiClient.delete(path, buildRequestConfig(config));
 
+// tryRequestVariants: Retry small path-shape variants for mixed backend deployments.
+const tryRequestVariants = async (attempts) => {
+  let lastError = null;
+
+  for (const attempt of attempts) {
+    try {
+      return await attempt();
+    } catch (error) {
+      const status = Number(error?.response?.status || 0);
+      const shouldTryNext =
+        status === 404 || status === 405 || status === 307 || status === 308;
+      if (!shouldTryNext) {
+        throw error;
+      }
+      lastError = error;
+    }
+  }
+
+  throw lastError || new Error("Request failed.");
+};
+
 // fetchCurrentUserApi: Verify token with backend and load the local app profile.
 export const fetchCurrentUserApi = (config = {}) =>
   get("/auth/me", config);
@@ -208,24 +229,37 @@ export const clearTrainingJobsApi = (completedOnly = false, config = {}) =>
   });
 
 // deleteModelApi: Delete one trained model by model id.
-export const deleteModelApi = (modelId) =>
-  del(`/models/${encodeURIComponent(String(modelId || "").trim())}/`);
+export const deleteModelApi = (modelId) => {
+  const safeModelId = encodeSegment(modelId);
+  return tryRequestVariants([
+    () => del(`/models/${safeModelId}`),
+    () => del(`/models/${safeModelId}/`),
+  ]);
+};
 
 // updateModelApi: Patch one trained model's editable metadata.
-export const updateModelApi = (modelId, payload, config = {}) =>
-  patch(`/models/${encodeURIComponent(String(modelId || "").trim())}/`, payload, config);
+export const updateModelApi = (modelId, payload, config = {}) => {
+  const safeModelId = encodeSegment(modelId);
+  return tryRequestVariants([
+    () => patch(`/models/${safeModelId}`, payload, config),
+    () => patch(`/models/${safeModelId}/`, payload, config),
+  ]);
+};
 
 // fetchModelByIdApi: Fetch one model detail payload.
-export const fetchModelByIdApi = (modelId, fetchFull = true, config = {}) =>
-  get(
-    `/models/${encodeURIComponent(String(modelId || "").trim())}/?fetch_full=${
-      fetchFull ? "true" : "false"
-    }`,
-    {
-      withCredentials: false,
-      ...config,
-    }
-  );
+export const fetchModelByIdApi = (modelId, fetchFull = true, config = {}) => {
+  const safeModelId = encodeSegment(modelId);
+  const requestConfig = {
+    withCredentials: false,
+    ...config,
+  };
+  const query = `fetch_full=${fetchFull ? "true" : "false"}`;
+
+  return tryRequestVariants([
+    () => get(`/models/${safeModelId}?${query}`, requestConfig),
+    () => get(`/models/${safeModelId}/?${query}`, requestConfig),
+  ]);
+};
 
 // fetchModelMetricsApi: Fetch one model performance metrics payload.
 export const fetchModelMetricsApi = (modelId, config = {}) =>
@@ -251,7 +285,10 @@ export const fetchChatOptionsApi = (config = {}) =>
 
 // sendChatRequestApi: Submit chat prompt and receive model response.
 export const sendChatRequestApi = (payload, config = {}) =>
-  post("/chatbot/handle-chat-request/", payload, config);
+  tryRequestVariants([
+    () => post("/chatbot/handle-chat-request/", payload, config),
+    () => post("/chatbot/handle-chat-request", payload, config),
+  ]);
 
 // fetchChatHistoryListApi: Fetch all chat history conversation summaries.
 export const fetchChatHistoryListApi = (config = {}) =>

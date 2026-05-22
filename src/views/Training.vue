@@ -82,6 +82,7 @@
             </section>
 
             <section
+              id="training-history-section"
               class="training-jobs-section"
               :aria-label="t('trainModelPage.jobsAria')"
             >
@@ -251,7 +252,7 @@
                               class="secondary-action-button compact job-remove-button"
                               @click="removeTrainingJob(job.localId)"
                             >
-                              {{ t("trainModelPage.actions.delete") }}
+                              {{ t("trainModelPage.clear") }}
                             </button>
                           </div>
                         </td>
@@ -363,9 +364,9 @@
  * Used by: Route `/training`
  * Created for: Manage training creation and training job history.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import TrainingConfigModal from "../components/training/TrainingConfigModal.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
@@ -420,6 +421,7 @@ import {
 const TRAIN_MODEL_ROUTE_NAME = "trainModel";
 
 const router = useRouter();
+const route = useRoute();
 const { t, locale } = useI18n();
 const { alertDialog, confirmDialog } = useAppDialog();
 
@@ -460,6 +462,15 @@ const formatHistoryTime = (timestamp) =>
   isKhmerLocale.value
     ? localizeNumericText(formatHistoryTimeRaw(timestamp))
     : formatHistoryTimeRaw(timestamp);
+
+const scrollToTrainingHistorySection = async (behavior = "smooth") => {
+  await nextTick();
+  window.requestAnimationFrame(() => {
+    document
+      .getElementById("training-history-section")
+      ?.scrollIntoView({ behavior, block: "start" });
+  });
+};
 
 const datasets = ref([]);
 const trainedModels = ref([]);
@@ -981,7 +992,7 @@ const removeTrainingJob = async (localId) => {
     {
       title: t("trainModelPage.dialogs.infoTitle"),
       variant: "warning",
-      confirmText: t("common.delete"),
+      confirmText: t("trainModelPage.clear"),
       cancelText: t("common.cancel"),
     },
   );
@@ -1726,6 +1737,10 @@ onMounted(async () => {
   fetchTrainedModels();
   fetchDatasets();
   prepareTrainingFormForNewSession();
+
+  if (route.hash === "#training-history-section") {
+    await scrollToTrainingHistorySection("auto");
+  }
 });
 
 watch([trainedModels, datasets], () => {
@@ -1734,6 +1749,16 @@ watch([trainedModels, datasets], () => {
   }
   refreshAutoVersionAndName(isUsingAutoModelName());
 });
+
+watch(
+  () => route.hash,
+  async (hash) => {
+    if (hash !== "#training-history-section") {
+      return;
+    }
+    await scrollToTrainingHistorySection();
+  },
+);
 
 onUnmounted(() => {
   stopAllJobPolling();

@@ -92,25 +92,40 @@
             <section class="data-list-section-card description-container">
               <header class="data-list-section-header data-list-section-header--compact">
                 <h2 class="description-top">{{ t("dataListPage.datasetDescription") }}</h2>
-                <AppIconActionButton
-                  v-if="!isEditingDatasetDescription"
-                  icon="edit"
-                  variant="action"
-                  :extra-class="['data-list-description-edit', 'compact-icon-action']"
-                  :aria-label="t('common.edit')"
-                  :tooltip="t('common.edit')"
-                  @click="startDatasetDescriptionEdit"
-                />
               </header>
               <div
                 class="data-list-description-body"
-                :class="{ 'is-editing': isEditingDatasetDescription }"
+                :class="{
+                  'is-editing': isEditingDatasetDescription,
+                  'is-editable': !isEditingDatasetDescription,
+                  'is-empty': !String(dbDetail.description || '').trim(),
+                }"
+                :role="isEditingDatasetDescription ? undefined : 'button'"
+                :tabindex="isEditingDatasetDescription ? undefined : 0"
+                :aria-label="
+                  isEditingDatasetDescription
+                    ? undefined
+                    : t('dataListPage.datasetDescription')
+                "
+                @click="!isEditingDatasetDescription && startDatasetDescriptionEdit()"
+                @keydown.enter.prevent="
+                  !isEditingDatasetDescription && startDatasetDescriptionEdit()
+                "
+                @keydown.space.prevent="
+                  !isEditingDatasetDescription && startDatasetDescriptionEdit()
+                "
               >
                 <p
                   v-if="!isEditingDatasetDescription"
                   class="description data-list-description-copy"
+                  :class="{
+                    'is-placeholder': !String(dbDetail.description || '').trim(),
+                  }"
                 >
-                  {{ dbDetail.description }}
+                  {{
+                    String(dbDetail.description || "").trim() ||
+                    t("datasetPage.modal.descriptionPlaceholder")
+                  }}
                 </p>
                 <textarea
                   v-else

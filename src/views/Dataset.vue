@@ -11,11 +11,7 @@
         }"
       >
         <AppPageHeader
-          :container-class="[
-            'app-page-header',
-            'dataset-page-header',
-            { 'filters-hidden': !isHeaderControlsVisible },
-          ]"
+          :container-class="['app-page-header', 'dataset-page-header']"
           left-class="app-page-header-left"
           right-class="app-page-header-right"
           title-class="app-page-title app-page-title--flush page-title-with-info"
@@ -31,20 +27,7 @@
         >
           <template #right>
             <div class="btn-container">
-            <div
-              v-show="isHeaderControlsVisible"
-              class="dataset-header-controls-group"
-            >
-              <button
-                type="button"
-                class="dataset-controls-toggle"
-                aria-expanded="true"
-                :aria-label="t('datasetPage.hideControls')"
-                :title="t('datasetPage.hideControls')"
-                @click="toggleHeaderControlsVisibility"
-              >
-                <AppIcon name="chevron-right" />
-              </button>
+            <div class="dataset-header-controls-group">
               <div
                 ref="datasetSearchBoxRef"
                 class="header-search dataset-search-box"
@@ -162,9 +145,12 @@
                   :class="{ active: option.value === datasetViewMode }"
                   role="tab"
                   :aria-selected="String(option.value === datasetViewMode)"
+                  :aria-label="option.label"
+                  :title="option.label"
                   @click="setDatasetViewMode(option.value)"
                 >
-                  {{ option.label }}
+                  <AppIcon :name="option.icon" />
+                  <span class="sr-only">{{ option.label }}</span>
                 </button>
               </div>
               <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
@@ -228,21 +214,6 @@
                 @click="addnewDataset"
               >
                 {{ t("datasetPage.createDataset") }}
-              </button>
-            </div>
-            <div
-              v-show="!isHeaderControlsVisible"
-              class="dataset-header-toggle-group"
-            >
-              <button
-                type="button"
-                class="dataset-controls-toggle"
-                aria-expanded="false"
-                :aria-label="t('datasetPage.showControls')"
-                :title="t('datasetPage.showControls')"
-                @click="toggleHeaderControlsVisibility"
-              >
-                <AppIcon name="chevron-left" />
               </button>
             </div>
           </div>
@@ -969,10 +940,6 @@ const datasetSearchSuggestionRequestId = ref(0);
 const datasetSearchModeMenuRef = ref(null);
 // isDatasetSearchModeMenuOpen: Reactive state bound to template behavior.
 const isDatasetSearchModeMenuOpen = ref(false);
-// isHeaderControlsVisible: Reactive state bound to template behavior.
-const isHeaderControlsVisible = ref(true);
-// DATASET_HEADER_CONTROLS_VISIBILITY_KEY: Storage key for persisted header controls visibility.
-const DATASET_HEADER_CONTROLS_VISIBILITY_KEY = "datasetHeaderControlsVisible";
 const DATASET_VIEW_MODE_STORAGE_KEY = "datasetViewMode";
 // datasetSearchMode: Reactive state bound to template behavior.
 const datasetSearchMode = ref("dataset");
@@ -1077,68 +1044,14 @@ const datasetViewModeOptions = computed(() => [
   {
     value: "column",
     label: t("datasetPage.viewMode.column"),
+    icon: "grid",
   },
   {
     value: "list",
     label: t("datasetPage.viewMode.list"),
+    icon: "list",
   },
 ]);
-
-// toggleHeaderControlsVisibility: Helper function used by this page.
-const toggleHeaderControlsVisibility = () => {
-  isHeaderControlsVisible.value = !isHeaderControlsVisible.value;
-  persistHeaderControlsVisibility();
-  if (!isHeaderControlsVisible.value) {
-    closeDatasetSearchSuggestions();
-    isDatasetSearchModeMenuOpen.value = false;
-    isTemplateMenuOpen.value = false;
-  }
-};
-
-// persistHeaderControlsVisibility: Save current visibility preference in localStorage.
-const persistHeaderControlsVisibility = () => {
-  try {
-    localStorage.setItem(
-      DATASET_HEADER_CONTROLS_VISIBILITY_KEY,
-      isHeaderControlsVisible.value ? "1" : "0",
-    );
-  } catch (error) {
-    console.warn(
-      "Unable to persist dataset header controls visibility:",
-      error,
-    );
-  }
-};
-
-// restoreHeaderControlsVisibility: Restore visibility preference with "hidden by default" fallback.
-const restoreHeaderControlsVisibility = () => {
-  let restoredValue = false;
-  try {
-    const rawValue = localStorage.getItem(
-      DATASET_HEADER_CONTROLS_VISIBILITY_KEY,
-    );
-    if (rawValue === "1") {
-      restoredValue = true;
-    } else if (rawValue === "0") {
-      restoredValue = false;
-    } else {
-      restoredValue = false;
-    }
-  } catch (error) {
-    console.warn(
-      "Unable to restore dataset header controls visibility:",
-      error,
-    );
-    restoredValue = false;
-  }
-
-  isHeaderControlsVisible.value = restoredValue;
-  if (!isHeaderControlsVisible.value) {
-    closeDatasetSearchSuggestions();
-    isDatasetSearchModeMenuOpen.value = false;
-    isTemplateMenuOpen.value = false;
-  }
-};
 
 const persistDatasetViewMode = () => {
   try {
@@ -2432,7 +2345,6 @@ useClickOutside([], (event) => {
 });
 
 onMounted(() => {
-  restoreHeaderControlsVisibility();
   restoreDatasetViewMode();
   fetchDatasets();
   window.addEventListener("resize", handleFloatingExportMenuViewportChange);

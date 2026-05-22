@@ -55,6 +55,7 @@ import {
   Info,
   Italic,
   Link,
+  LayoutGrid,
   List,
   ListOrdered,
   MapPin,
@@ -65,6 +66,8 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  SquareChevronDown,
+  SquareChevronUp,
   SquarePen,
   Strikethrough,
   Trash2,
@@ -134,6 +137,8 @@ const ICON_COMPONENT_MAP = {
   "sort-ascending": ArrowUpWideNarrow,
   "sort-descending": ArrowDownWideNarrow,
   "sort-filter": SlidersHorizontal,
+  "square-chevron-down": SquareChevronDown,
+  "square-chevron-up": SquareChevronUp,
   "square-edit": SquarePen,
   settings: Settings,
   profile: CircleUserRound,
@@ -149,6 +154,7 @@ const ICON_COMPONENT_MAP = {
   "align-justify": AlignJustify,
   link: Link,
   eraser: Eraser,
+  grid: LayoutGrid,
 };
 
 const resolveIconKey = (rawName) => {
