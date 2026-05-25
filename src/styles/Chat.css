@@ -32,10 +32,10 @@
 }
 
 .new-chat-trigger {
-  border: 1px solid #cbd5e1;
+  border: 1px solid #166534;
   border-radius: var(--app-control-radius);
-  background: transparent;
-  color: #1f2937;
+  background: #166534;
+  color: #ffffff;
   min-height: var(--app-control-height);
   padding: 0 0.95rem;
   display: inline-flex;
@@ -49,17 +49,17 @@
 
 .new-chat-trigger .app-icon {
   font-size: 1.05rem;
-  color: #334155;
+  color: #ffffff;
 }
 
 .new-chat-trigger:hover:not(:disabled) {
-  background: #ecfdf3;
-  border-color: #86efac;
-  color: #166534;
+  background: #14532d;
+  border-color: #14532d;
+  color: #ffffff;
 }
 
 .new-chat-trigger:hover:not(:disabled) .app-icon {
-  color: #15803d;
+  color: #ffffff;
 }
 
 .new-chat-trigger:disabled {

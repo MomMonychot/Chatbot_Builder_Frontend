@@ -42,12 +42,56 @@
         </AppPageHeader>
         <div class="content-wrapper">
           <div class="training-page">
-            <div class="page-segmented-tabs-wrap training-segmented-tabs-wrap">
-              <AppSegmentedTabs
-                v-model="activeTrainingCreateTab"
-                :aria-label="t('trainModelPage.trainingTitle')"
-                :options="trainingCreateTabs"
-              />
+            <div class="training-tabs-toolbar">
+              <div class="page-segmented-tabs-wrap training-segmented-tabs-wrap">
+                <AppSegmentedTabs
+                  v-model="activeTrainingCreateTab"
+                  :aria-label="t('trainModelPage.trainingTitle')"
+                  :options="trainingCreateTabs"
+                />
+              </div>
+              <div
+                class="training-tabs-controls-group"
+                :aria-label="t('training.savedConfigurations')"
+              >
+                <div
+                  v-if="savedTrainingConfigPresetsForSelectedModel.length > 0"
+                  class="training-saved-configs-inline-list"
+                >
+                  <article
+                    v-for="preset in savedTrainingConfigPresetsForSelectedModel"
+                    :key="preset.id"
+                    class="training-saved-config-inline-chip"
+                  >
+                    <span
+                      class="training-saved-config-inline-name"
+                      :title="preset.name"
+                    >
+                      {{ preset.name }}
+                    </span>
+                    <button
+                      type="button"
+                      class="
+                        secondary-action-button
+                        compact
+                        training-saved-config-inline-apply
+                      "
+                      :disabled="!isTrainingConfigPresetsReady"
+                      @click="applySavedTrainingConfigPreset(preset)"
+                    >
+                      {{ t("common.apply") }}
+                    </button>
+                  </article>
+                </div>
+                <button
+                  type="button"
+                  class="secondary-action-button compact"
+                  :disabled="!canSaveTrainingConfigPreset"
+                  @click="saveCurrentTrainingConfigPreset"
+                >
+                  {{ t("training.saveConfiguration") }}
+                </button>
+              </div>
             </div>
             <section
               class="training-create-page-section"
@@ -372,6 +416,7 @@ import TrainingConfigModal from "../components/training/TrainingConfigModal.vue"
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import { useAuthStore } from "../stores/auth";
 import {
   clearTrainingJobsApi,
   cancelTrainingApi,
@@ -402,6 +447,10 @@ import {
 } from "../composables/trainingModelUtils";
 import { useAppDialog } from "../composables/useAppDialog";
 import {
+  readLocalStorageJson,
+  writeLocalStorageJson,
+} from "../composables/storageJson";
+import {
   TRAINING_ACTIVE_STATES,
   TRAINING_TERMINAL_STATES,
   formatElapsedLabel as formatElapsedLabelRaw,
@@ -419,11 +468,15 @@ import {
 } from "../composables/trainingJobUtils";
 
 const TRAIN_MODEL_ROUTE_NAME = "trainModel";
+const TRAINING_USER_CONFIG_PRESETS_STORAGE_KEY =
+  "fsa:training:user-config-presets:v1";
+const MAX_SAVED_TRAINING_CONFIGS_PER_MODEL = 3;
 
 const router = useRouter();
+const authStore = useAuthStore();
 const route = useRoute();
 const { t, locale } = useI18n();
-const { alertDialog, confirmDialog } = useAppDialog();
+const { alertDialog, confirmDialog, promptDialog } = useAppDialog();
 
 const isKhmerLocale = computed(
   () => String(locale.value || "").toLowerCase() === "km",
@@ -463,6 +516,77 @@ const formatHistoryTime = (timestamp) =>
     ? localizeNumericText(formatHistoryTimeRaw(timestamp))
     : formatHistoryTimeRaw(timestamp);
 
+const isPlainObject = (value) =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+const cloneValue = (value, fallback = {}) => {
+  try {
+    return JSON.parse(JSON.stringify(value ?? fallback));
+  } catch {
+    return JSON.parse(JSON.stringify(fallback));
+  }
+};
+
+const normalizePresetSection = (value) =>
+  isPlainObject(value) ? cloneValue(value, {}) : {};
+
+const buildReusableTrainingConfigSnapshot = (config) => ({
+  framework: String(config?.framework || "").trim(),
+  data_config: normalizePresetSection(config?.data_config),
+  model_config: normalizePresetSection(config?.model_config),
+  training_config: normalizePresetSection(config?.training_config),
+  imbalance_config: normalizePresetSection(config?.imbalance_config),
+  oversampler_config: normalizePresetSection(config?.oversampler_config),
+  undersampler_config: normalizePresetSection(config?.undersampler_config),
+  hybridsampler_config: normalizePresetSection(config?.hybridsampler_config),
+});
+
+const normalizeSavedTrainingConfigPreset = (item, modelType) => {
+  const id = String(item?.id || "").trim();
+  const name = String(item?.name || "").trim();
+  if (!id || !name) {
+    return null;
+  }
+
+  return {
+    id,
+    name,
+    modelType: String(modelType || "").trim(),
+    savedAt: Number(item?.savedAt || Date.now()) || Date.now(),
+    config: buildReusableTrainingConfigSnapshot(item?.config || {}),
+  };
+};
+
+const normalizeSavedTrainingConfigStore = (rawValue) => {
+  if (!isPlainObject(rawValue)) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(rawValue).map(([ownerKey, ownerValue]) => {
+      if (!isPlainObject(ownerValue)) {
+        return [ownerKey, {}];
+      }
+
+      const normalizedOwnerValue = Object.fromEntries(
+        Object.entries(ownerValue).map(([modelType, presets]) => {
+          const normalizedPresets = Array.isArray(presets)
+            ? presets
+                .map((item) => normalizeSavedTrainingConfigPreset(item, modelType))
+                .filter(Boolean)
+                .sort((left, right) => Number(right.savedAt) - Number(left.savedAt))
+                .slice(0, MAX_SAVED_TRAINING_CONFIGS_PER_MODEL)
+            : [];
+
+          return [modelType, normalizedPresets];
+        }),
+      );
+
+      return [ownerKey, normalizedOwnerValue];
+    }),
+  );
+};
+
 const scrollToTrainingHistorySection = async (behavior = "smooth") => {
   await nextTick();
   window.requestAnimationFrame(() => {
@@ -488,8 +612,24 @@ const trainingJobPollers = new Map();
 const trainingElapsedTickerId = ref(null);
 const isTrainingInfoHidden = ref(false);
 const activeTrainingCreateTab = ref("selection");
+const savedTrainingConfigStore = ref({});
 
 const trainingPageTitle = computed(() => t("trainModelPage.trainingTitle"));
+const currentTrainingPresetOwnerKey = computed(() => {
+  const backendUserId = Number(authStore.backendUser?.id || 0);
+  if (backendUserId > 0) {
+    return `user:${backendUserId}`;
+  }
+
+  const fallbackIdentity = String(
+    authStore.backendUser?.email ||
+      authStore.backendUser?.username ||
+      authStore.backendUser?.display_name ||
+      "default",
+  ).trim();
+
+  return `user:${fallbackIdentity || "default"}`;
+});
 const trainingCreateTabs = computed(() => [
   {
     value: "selection",
@@ -528,6 +668,26 @@ const trainingModelOptions = computed(() => [
     description: t("trainModelPage.modelOptions.bilstm"),
   },
 ]);
+
+const currentTrainingModelLabel = computed(
+  () => getModelTypeLabel(selectedTrainingModel.value) || "Model",
+);
+
+const savedTrainingConfigPresetsForSelectedModel = computed(() => {
+  const ownerPresets = savedTrainingConfigStore.value?.[
+    currentTrainingPresetOwnerKey.value
+  ];
+  if (!isPlainObject(ownerPresets)) {
+    return [];
+  }
+
+  const modelPresets = ownerPresets[selectedTrainingModel.value];
+  return Array.isArray(modelPresets) ? modelPresets : [];
+});
+
+const canSaveTrainingConfigPreset = computed(
+  () => showModal.value && isTrainingConfigPresetsReady.value,
+);
 
 const trainingConfigPresets = ref({
   [MODEL_TYPE_SGD]: createEmptyTrainingPreset(MODEL_TYPE_SGD),
@@ -732,6 +892,153 @@ function hydrateVisibleModalTrainingConfigIfNeeded() {
 
   refreshAutoVersionAndName(isUsingAutoModelName());
 }
+
+const persistSavedTrainingConfigStore = () => {
+  writeLocalStorageJson(
+    TRAINING_USER_CONFIG_PRESETS_STORAGE_KEY,
+    savedTrainingConfigStore.value,
+  );
+};
+
+const restoreSavedTrainingConfigStore = () => {
+  savedTrainingConfigStore.value = normalizeSavedTrainingConfigStore(
+    readLocalStorageJson(TRAINING_USER_CONFIG_PRESETS_STORAGE_KEY, {}),
+  );
+};
+
+const updateSavedTrainingConfigPresetsForModel = (modelType, nextPresets) => {
+  const ownerKey = currentTrainingPresetOwnerKey.value;
+  const normalizedModelType = String(modelType || MODEL_TYPE_SGD).trim();
+  const normalizedPresets = Array.isArray(nextPresets)
+    ? nextPresets
+        .map((item) => normalizeSavedTrainingConfigPreset(item, normalizedModelType))
+        .filter(Boolean)
+        .sort((left, right) => Number(right.savedAt) - Number(left.savedAt))
+        .slice(0, MAX_SAVED_TRAINING_CONFIGS_PER_MODEL)
+    : [];
+
+  savedTrainingConfigStore.value = normalizeSavedTrainingConfigStore({
+    ...savedTrainingConfigStore.value,
+    [ownerKey]: {
+      ...(isPlainObject(savedTrainingConfigStore.value?.[ownerKey])
+        ? savedTrainingConfigStore.value[ownerKey]
+        : {}),
+      [normalizedModelType]: normalizedPresets,
+    },
+  });
+  persistSavedTrainingConfigStore();
+};
+
+const buildSavedTrainingConfigPresetRecord = (name) => ({
+  id: `training-preset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  name: String(name || "").trim(),
+  modelType: String(selectedTrainingModel.value || MODEL_TYPE_SGD).trim(),
+  savedAt: Date.now(),
+  config: buildReusableTrainingConfigSnapshot(trainingConfig.value),
+});
+
+const saveCurrentTrainingConfigPreset = async () => {
+  if (!canSaveTrainingConfigPreset.value) {
+    return;
+  }
+
+  const typedName = await promptDialog(
+    t("training.saveConfigurationPrompt"),
+    {
+      title: t("training.saveConfigurationTitle"),
+      variant: "question",
+      confirmText: t("common.save"),
+      cancelText: t("common.cancel"),
+      input: "text",
+      inputPlaceholder: t("training.saveConfigurationPlaceholder"),
+    },
+  );
+
+  if (typedName === null) {
+    return;
+  }
+
+  const normalizedName = String(typedName || "").trim();
+  if (!normalizedName) {
+    await alertDialog(t("training.saveConfigurationNameRequired"), {
+      title: t("training.saveConfigurationTitle"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  const existingPresets = [...savedTrainingConfigPresetsForSelectedModel.value];
+  const matchingPresetIndex = existingPresets.findIndex(
+    (item) => String(item?.name || "").trim().toLowerCase() === normalizedName.toLowerCase(),
+  );
+
+  if (matchingPresetIndex >= 0) {
+    const existingPreset = existingPresets[matchingPresetIndex];
+    existingPresets[matchingPresetIndex] = {
+      ...buildSavedTrainingConfigPresetRecord(normalizedName),
+      id: existingPreset.id,
+    };
+    updateSavedTrainingConfigPresetsForModel(
+      selectedTrainingModel.value,
+      existingPresets,
+    );
+    return;
+  }
+
+  if (existingPresets.length >= MAX_SAVED_TRAINING_CONFIGS_PER_MODEL) {
+    const oldestPreset = [...existingPresets].sort(
+      (left, right) => Number(left.savedAt) - Number(right.savedAt),
+    )[0];
+    const shouldReplaceOldest = await confirmDialog(
+      t("training.saveConfigurationLimitReached", {
+        model: currentTrainingModelLabel.value,
+        max: formatLocalizedNumber(MAX_SAVED_TRAINING_CONFIGS_PER_MODEL),
+        name: oldestPreset?.name || "",
+      }),
+      {
+        title: t("training.saveConfigurationTitle"),
+        variant: "warning",
+        confirmText: t("common.save"),
+        cancelText: t("common.cancel"),
+      },
+    );
+
+    if (!shouldReplaceOldest) {
+      return;
+    }
+
+    const trimmedPresets = existingPresets
+      .filter((item) => item.id !== oldestPreset?.id)
+      .concat(buildSavedTrainingConfigPresetRecord(normalizedName));
+
+    updateSavedTrainingConfigPresetsForModel(
+      selectedTrainingModel.value,
+      trimmedPresets,
+    );
+    return;
+  }
+
+  updateSavedTrainingConfigPresetsForModel(
+    selectedTrainingModel.value,
+    existingPresets.concat(buildSavedTrainingConfigPresetRecord(normalizedName)),
+  );
+};
+
+const applySavedTrainingConfigPreset = (preset) => {
+  const shouldAutoName = isUsingAutoModelName();
+  const currentDescription = String(trainingConfig.value?.description || "").trim();
+  const nextConfig = {
+    ...cloneTrainingPreset(selectedTrainingModel.value),
+    ...buildReusableTrainingConfigSnapshot(preset?.config || {}),
+  };
+
+  trainingConfig.value = {
+    ...nextConfig,
+    version: resolveNextVersionForCurrentContext(selectedTrainingModel.value),
+    description: currentDescription,
+  };
+  refreshAutoVersionAndName(shouldAutoName);
+};
 
 const trainingJobsSectionTitle = computed(() =>
   t("trainModelPage.trainingHistory"),
@@ -1723,6 +2030,7 @@ async function cancelTrainingJob(localId, options = {}) {
 }
 
 onMounted(async () => {
+  restoreSavedTrainingConfigStore();
   await fetchTrainingJobs();
   trainingJobs.value.forEach((job) => {
     if (TRAINING_ACTIVE_STATES.has(job.state) && job.taskId) {

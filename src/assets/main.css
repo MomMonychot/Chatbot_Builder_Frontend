@@ -514,11 +514,11 @@ main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
 
 .app-page-header-line-toggle {
     position: absolute;
-    left: 16px;
+    left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
     border: 1px solid rgba(226, 232, 240, 0.95);
     border-radius: 999px;
     background: #ffffff;
@@ -544,7 +544,7 @@ main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
 }
 
 .app-page-header-line-toggle .app-icon {
-    font-size: 1rem;
+    font-size: 0.84rem;
     line-height: 1;
     stroke-width: 2.35;
 }
@@ -564,10 +564,10 @@ main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
 
 .app-page-header-line-zone {
     position: absolute;
-    left: 0;
-    right: 0;
+    left: -10px;
+    width: 28px;
     bottom: 0;
-    height: 36px;
+    height: 30px;
     transform: translateY(50%);
     z-index: 4;
 }
@@ -575,7 +575,7 @@ main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
 .app-page-header--line-collapsed .app-page-header-line-zone {
     bottom: auto;
     top: 0;
-    height: 30px;
+    height: 24px;
     transform: translateY(-50%);
 }
 

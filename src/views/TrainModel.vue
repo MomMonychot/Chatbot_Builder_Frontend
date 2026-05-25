@@ -449,6 +449,12 @@
                                 <input
                                   :ref="setModelRenameInputRef"
                                   v-model="inlineRenameModelName"
+                                  :size="
+                                    getStandardInlineRenameInputSize(
+                                      inlineRenameModelName,
+                                      getTrainedModelPrimaryLabel(data),
+                                    )
+                                  "
                                   class="trained-model-card-rename-input trained-model-table-rename-input"
                                   type="text"
                                   :aria-label="t('common.rename')"
@@ -694,6 +700,12 @@
                                 <input
                                   :ref="setModelRenameInputRef"
                                   v-model="inlineRenameModelName"
+                                  :size="
+                                    getStandardInlineRenameInputSize(
+                                      inlineRenameModelName,
+                                      getTrainedModelPrimaryLabel(data),
+                                    )
+                                  "
                                   class="trained-model-card-rename-input trained-model-table-rename-input"
                                   type="text"
                                   :aria-label="t('common.rename')"
@@ -1034,6 +1046,12 @@
                           <input
                             :ref="setModelRenameInputRef"
                             v-model="inlineRenameModelName"
+                            :size="
+                              getStandardInlineRenameInputSize(
+                                inlineRenameModelName,
+                                getTrainedModelPrimaryLabel(model),
+                              )
+                            "
                             class="trained-model-card-rename-input"
                             type="text"
                             :aria-label="t('common.rename')"
@@ -1171,6 +1189,12 @@
                               <input
                                 :ref="setModelRenameInputRef"
                                 v-model="inlineRenameModelName"
+                                :size="
+                                  getStandardInlineRenameInputSize(
+                                    inlineRenameModelName,
+                                    getTrainedModelPrimaryLabel(model),
+                                  )
+                                "
                                 class="trained-model-card-rename-input"
                                 type="text"
                                 :aria-label="t('common.rename')"
@@ -1347,6 +1371,12 @@
                           <input
                             :ref="setModelRenameInputRef"
                             v-model="inlineRenameModelName"
+                            :size="
+                              getStandardInlineRenameInputSize(
+                                inlineRenameModelName,
+                                getTrainedModelPrimaryLabel(model),
+                              )
+                            "
                             class="trained-model-card-rename-input"
                             type="text"
                             :aria-label="t('common.rename')"

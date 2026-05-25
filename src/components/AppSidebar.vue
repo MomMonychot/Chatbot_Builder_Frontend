@@ -28,7 +28,10 @@
       class="sidebar-panel flex w-full flex-col items-stretch gap-3 max-[768px]:min-w-0 max-[768px]:flex-1 max-[768px]:flex-row max-[768px]:items-center max-[768px]:gap-2.5 max-[768px]:overflow-x-hidden max-[768px]:overflow-y-hidden"
       :class="navStore.sidebarCollapsed ? 'px-[4px] pb-3' : 'px-3 pb-3'"
     >
-      <div class="sidebar-brand-block flex w-full justify-center px-2 text-center max-[768px]:hidden">
+      <div
+        ref="sidebarBrandBlockRef"
+        class="sidebar-brand-block flex w-full justify-center px-2 text-center max-[768px]:hidden"
+      >
         <div
           class="sidebar-brand-content flex flex-col items-center gap-1"
           :class="sidebarBrandContentClass"
@@ -289,7 +292,7 @@
             type="button"
             class="sidebar-settings-button group/settings relative inline-flex shrink-0 items-center border-0 bg-transparent text-white transition-colors duration-150"
             :class="'w-full min-h-[50px] justify-start gap-2.5 rounded-[14px] px-3 py-2'"
-            :aria-label="t('navigation.settings')"
+            :aria-label="settingsLanguageLabel"
             :aria-expanded="isSettingsOpen ? 'true' : 'false'"
             :aria-haspopup="'menu'"
             @pointerdown="suppressTooltip('settings')"
@@ -299,12 +302,14 @@
             @blur="handleTooltipBlur('settings')"
             @click="toggleSettingsMenu($event)"
           >
-            <AppIcon name="settings" />
+            <span class="sidebar-settings-language-badge" aria-hidden="true">
+              {{ currentSidebarLanguageOption.flag }}
+            </span>
             <span
               v-if="!navStore.sidebarCollapsed"
-              class="text-[1.02rem] font-semibold leading-none"
+              class="sidebar-settings-language-text"
             >
-              {{ t("navigation.settings") }}
+              {{ currentSidebarLanguageOption.label }}
             </span>
             <span
               v-if="navStore.sidebarCollapsed"
@@ -312,7 +317,7 @@
               :class="isTooltipVisible('settings') ? 'is-visible' : ''"
               role="tooltip"
             >
-              {{ t("navigation.settings") }}
+              {{ currentSidebarLanguageOption.label }}
             </span>
           </button>
 
@@ -323,35 +328,23 @@
             role="dialog"
             :aria-label="settingsLanguageLabel"
           >
-            <div class="sidebar-settings-row">
-              <p class="sidebar-settings-title">
-                {{ settingsLanguageLabel }}
-              </p>
-              <div class="sidebar-language-toggle">
-                <button
-                  type="button"
-                  class="sidebar-language-switch"
-                  :class="languageStore.locale === 'km' ? 'is-khmer' : 'is-english'"
-                  :aria-label="settingsLanguageLabel"
-                  :aria-pressed="languageStore.locale === 'km' ? 'true' : 'false'"
-                  @click="toggleLanguage"
-                >
-                  <span
-                    class="sidebar-language-switch-option sidebar-language-switch-option--en"
-                    :class="languageStore.locale === 'en' ? 'is-active' : ''"
-                  >
-                    EN
-                  </span>
-                  <span
-                    class="sidebar-language-switch-option sidebar-language-switch-option--kh"
-                    :class="languageStore.locale === 'km' ? 'is-active' : ''"
-                  >
-                    KH
-                  </span>
-                  <span aria-hidden="true" class="sidebar-language-switch-thumb" />
-                </button>
-              </div>
-            </div>
+            <button
+              v-for="option in sidebarLanguageOptions"
+              :key="`sidebar-public-language-${option.value}`"
+              type="button"
+              class="sidebar-language-flag-button sidebar-language-flag-button--menu"
+              :class="{ 'is-active': languageStore.locale === option.value }"
+              :aria-label="option.ariaLabel"
+              :aria-pressed="languageStore.locale === option.value ? 'true' : 'false'"
+              @click="setSidebarLanguage(option.value, { closeSettings: true })"
+            >
+              <span aria-hidden="true" class="sidebar-language-flag-emoji">
+                {{ option.flag }}
+              </span>
+              <span class="sidebar-language-flag-label">
+                {{ option.label }}
+              </span>
+            </button>
           </div>
         </div>
 
@@ -471,60 +464,54 @@
                 {{ t("auth.profile.menuLabel") }}
               </span>
             </button>
-            <div class="sidebar-auth-menu-group">
+            <div class="sidebar-auth-menu-language-wrap">
               <button
                 type="button"
-                class="sidebar-auth-menu-item sidebar-auth-menu-item--action"
+                class="sidebar-auth-menu-item sidebar-auth-menu-item--action sidebar-auth-menu-item--settings-toggle"
                 role="menuitem"
-                :aria-expanded="String(isAuthSettingsOpen)"
+                :aria-label="settingsLanguageLabel"
+                :aria-expanded="String(isAuthLanguageMenuOpen)"
                 :aria-haspopup="'menu'"
-                @click.stop="toggleAuthSettingsMenu"
+                @click.stop="toggleAuthLanguageMenu"
               >
-                <span class="sidebar-auth-menu-item-icon" aria-hidden="true">
-                  <AppIcon name="settings" />
+                <span
+                  class="sidebar-auth-menu-item-icon sidebar-auth-menu-item-icon--flag"
+                  aria-hidden="true"
+                >
+                  <span class="sidebar-settings-language-badge sidebar-settings-language-badge--menu">
+                    {{ currentSidebarLanguageOption.flag }}
+                  </span>
                 </span>
                 <span class="sidebar-auth-menu-item-label">
-                  {{ t("navigation.settings") }}
+                  {{ currentSidebarLanguageOption.label }}
                 </span>
-                <span class="sidebar-auth-menu-item-chevron" aria-hidden="true">
-                  <AppIcon name="chevron-right" size="sm" />
+                <span class="sidebar-auth-language-chevron" aria-hidden="true">
+                  <AppIcon :name="isAuthLanguageMenuOpen ? 'chevron-up' : 'chevron-down'" size="sm" />
                 </span>
               </button>
               <div
-                v-if="isAuthSettingsOpen"
-                class="sidebar-auth-submenu"
+                v-if="isAuthLanguageMenuOpen"
+                class="sidebar-auth-language-popover"
                 role="menu"
                 :aria-label="settingsLanguageLabel"
               >
-                <div class="sidebar-settings-row">
-                  <p class="sidebar-settings-title">
-                    {{ settingsLanguageLabel }}
-                  </p>
-                  <div class="sidebar-language-toggle">
-                    <button
-                      type="button"
-                      class="sidebar-language-switch"
-                      :class="languageStore.locale === 'km' ? 'is-khmer' : 'is-english'"
-                      :aria-label="settingsLanguageLabel"
-                      :aria-pressed="languageStore.locale === 'km' ? 'true' : 'false'"
-                      @click.stop="toggleAuthMenuLanguage"
-                    >
-                      <span
-                        class="sidebar-language-switch-option sidebar-language-switch-option--en"
-                        :class="languageStore.locale === 'en' ? 'is-active' : ''"
-                      >
-                        EN
-                      </span>
-                      <span
-                        class="sidebar-language-switch-option sidebar-language-switch-option--kh"
-                        :class="languageStore.locale === 'km' ? 'is-active' : ''"
-                      >
-                        KH
-                      </span>
-                      <span aria-hidden="true" class="sidebar-language-switch-thumb" />
-                    </button>
-                  </div>
-                </div>
+                <button
+                  v-for="option in sidebarLanguageOptions"
+                  :key="`sidebar-auth-language-${option.value}`"
+                  type="button"
+                  class="sidebar-language-flag-button sidebar-language-flag-button--menu"
+                  :class="{ 'is-active': languageStore.locale === option.value }"
+                  :aria-label="option.ariaLabel"
+                  :aria-pressed="languageStore.locale === option.value ? 'true' : 'false'"
+                  @click.stop="setSidebarLanguage(option.value, { closeAuth: true })"
+                >
+                  <span aria-hidden="true" class="sidebar-language-flag-emoji">
+                    {{ option.flag }}
+                  </span>
+                  <span class="sidebar-language-flag-label">
+                    {{ option.label }}
+                  </span>
+                </button>
               </div>
             </div>
             <div class="sidebar-auth-menu-divider" aria-hidden="true" />
@@ -868,7 +855,28 @@ const sidebarBrandTitleStyle = computed(() => {
     letterSpacing: "0",
   };
 });
-const settingsLanguageLabel = "Language";
+const settingsLanguageLabel = computed(() => t("navigation.language"));
+const sidebarLanguageOptions = computed(() => [
+  {
+    value: "en",
+    flag: "🇺🇸",
+    shortLabel: "EN",
+    label: "English",
+    ariaLabel: t("navigation.switchToEnglish"),
+  },
+  {
+    value: "km",
+    flag: "🇰🇭",
+    shortLabel: "KH",
+    label: "ភាសាខ្មែរ",
+    ariaLabel: t("navigation.switchToKhmer"),
+  },
+]);
+const currentSidebarLanguageOption = computed(
+  () =>
+    sidebarLanguageOptions.value.find((option) => option.value === languageStore.locale) ||
+    sidebarLanguageOptions.value[0],
+);
 const sidebarShellRef = ref(null);
 const settingsWrapRef = ref(null);
 const settingsButtonRef = ref(null);
@@ -878,7 +886,7 @@ const authWrapRef = ref(null);
 const authMenuRef = ref(null);
 const sidebarPanelRef = ref(null);
 const isAuthMenuOpen = ref(false);
-const isAuthSettingsOpen = ref(false);
+const isAuthLanguageMenuOpen = ref(false);
 const isChatHistoryShortcutExpanded = ref(false);
 const isProfileModalOpen = ref(false);
 const isProfileEditing = ref(false);
@@ -912,6 +920,7 @@ const profileForm = ref({
   gender: "",
 });
 const collapseToggleTop = ref(null);
+const sidebarBrandBlockRef = ref(null);
 const isCollapseToggleVisible = ref(false);
 const visibleTooltipId = ref("");
 const tooltipHoldId = ref("");
@@ -1514,11 +1523,7 @@ const closeSettingsMenu = () => {
 
 const closeAuthMenu = () => {
   isAuthMenuOpen.value = false;
-  isAuthSettingsOpen.value = false;
-};
-
-const closeAuthSettingsMenu = () => {
-  isAuthSettingsOpen.value = false;
+  isAuthLanguageMenuOpen.value = false;
 };
 
 const loadProfileForm = () => {
@@ -1636,22 +1641,26 @@ const toggleSettingsMenu = (event) => {
 const toggleAuthMenu = (event) => {
   suppressTooltip("login");
   closeSettingsMenu();
-  closeAuthSettingsMenu();
+  isAuthLanguageMenuOpen.value = false;
   isAuthMenuOpen.value = !isAuthMenuOpen.value;
   event?.currentTarget?.blur?.();
 };
 
-const toggleAuthSettingsMenu = () => {
-  isAuthSettingsOpen.value = !isAuthSettingsOpen.value;
+const toggleAuthLanguageMenu = () => {
+  isAuthLanguageMenuOpen.value = !isAuthLanguageMenuOpen.value;
 };
 
-const toggleLanguage = () => {
-  languageStore.toggleLocale();
-};
-
-const toggleAuthMenuLanguage = () => {
-  languageStore.toggleLocale();
-  closeAuthSettingsMenu();
+const setSidebarLanguage = (
+  nextLocale,
+  { closeSettings = false, closeAuth = false } = {},
+) => {
+  languageStore.setLocale(nextLocale);
+  if (closeSettings) {
+    closeSettingsMenu();
+  }
+  if (closeAuth) {
+    closeAuthMenu();
+  }
 };
 
 const handleProfileModalSubmit = async () => {
@@ -1804,8 +1813,6 @@ const clearCollapsedTooltipSuppression = () => {
 const hideCollapseToggle = () => {
   isCollapseToggleVisible.value = false;
   clearCollapsedTooltipSuppression();
-  closeAuthMenu();
-  closeSettingsMenu();
 };
 
 const resetCollapseTogglePosition = () => {
@@ -1814,7 +1821,18 @@ const resetCollapseTogglePosition = () => {
     collapseToggleTop.value = null;
     return;
   }
-  collapseToggleTop.value = shell.getBoundingClientRect().height / 2;
+  const shellRect = shell.getBoundingClientRect();
+  const brandBlock = sidebarBrandBlockRef.value;
+  if (brandBlock instanceof HTMLElement) {
+    const brandRect = brandBlock.getBoundingClientRect();
+    collapseToggleTop.value = brandRect.bottom - shellRect.top;
+    return;
+  }
+  collapseToggleTop.value = shellRect.height / 2;
+};
+
+const handleWindowResize = () => {
+  resetCollapseTogglePosition();
 };
 
 const handleSidebarPointerMove = (event) => {
@@ -1836,19 +1854,7 @@ const handleSidebarPointerMove = (event) => {
     return;
   }
   const edgeActivationWidth = 28;
-  const isInCollapseZone = event.clientX >= rect.right - edgeActivationWidth;
-  if (!isInCollapseZone) {
-    isCollapseToggleVisible.value = false;
-    return;
-  }
-  const pointerY = event.clientY - rect.top;
-  const buttonHalf = 18;
-  isCollapseToggleVisible.value = true;
-  collapseToggleTop.value = Math.max(buttonHalf, Math.min(rect.height - buttonHalf, pointerY));
-};
-
-const handleWindowResize = () => {
-  resetCollapseTogglePosition();
+  isCollapseToggleVisible.value = event.clientX >= rect.right - edgeActivationWidth;
 };
 
 const handleWindowPointerMove = (event) => {
@@ -2008,11 +2014,10 @@ watch(
     closeSettingsMenu();
     closeAuthMenu();
     closeSidebarHistoryInteractions();
-    visibleTooltipId.value = "";
-    tooltipHoldId.value = "";
-    suppressCollapsedTooltipsUntilLeave.value = false;
-    setGlobalCollapsedTooltipSuppressed(false);
-    clearTooltipTimer();
+    clearCollapsedTooltipSuppression();
+    nextTick(() => {
+      resetCollapseTogglePosition();
+    });
   },
 );
 
@@ -2164,22 +2169,41 @@ onBeforeUnmount(() => {
   color: #ffffff;
 }
 
-.sidebar-settings-button :deep(.app-icon) {
-  font-size: 1.45rem;
-  stroke-width: 2.35;
+.sidebar-settings-language-badge {
+  display: inline-flex;
+  min-width: 1.7rem;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.sidebar-settings-language-badge--menu {
+  min-width: auto;
+  font-size: 1rem;
+}
+
+.sidebar-settings-language-text {
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .sidebar-settings-menu {
   position: absolute;
   left: 0;
-  right: 0;
+  right: auto;
   bottom: calc(100% + 8px);
   box-sizing: border-box;
-  border-radius: var(--dropdown-radius);
+  display: flex;
+  min-width: 128px;
+  flex-direction: column;
+  gap: 0.2rem;
+  border-radius: 12px;
   border: 1px solid rgba(226, 232, 240, 0.95);
   background: #ffffff;
-  padding: 12px 14px;
-  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
+  padding: 0.38rem;
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.1);
   backdrop-filter: none;
 }
 
@@ -2276,6 +2300,10 @@ onBeforeUnmount(() => {
   color: #111827;
 }
 
+.sidebar-auth-menu-item-icon--flag {
+  color: inherit;
+}
+
 .sidebar-auth-menu-item-icon :deep(.app-icon) {
   font-size: 1rem;
   stroke-width: 2.3;
@@ -2309,49 +2337,6 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-}
-
-.sidebar-auth-menu-group {
-  position: relative;
-}
-
-.sidebar-auth-menu-item-chevron {
-  display: inline-flex;
-  margin-left: auto;
-  align-items: center;
-  justify-content: center;
-  color: #475569;
-}
-
-.sidebar-auth-menu-item-chevron :deep(.app-icon) {
-  font-size: 0.84rem;
-  stroke-width: 2.3;
-}
-
-.sidebar-auth-submenu {
-  position: absolute;
-  left: calc(100% + 8px);
-  top: auto;
-  bottom: 0;
-  box-sizing: border-box;
-  width: 204px;
-  min-width: 204px;
-  max-width: calc(100vw - 32px);
-  border-radius: var(--dropdown-radius);
-  border: 1px solid rgba(226, 232, 240, 0.95);
-  background: #ffffff;
-  padding: 12px 14px;
-  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
-  backdrop-filter: none;
-}
-
-.sidebar-auth-submenu .sidebar-settings-row {
-  justify-content: flex-start;
-  gap: 10px;
-}
-
-.sidebar-auth-submenu .sidebar-language-toggle {
-  margin-left: auto;
 }
 
 .sidebar-profile-modal-overlay {
@@ -2644,103 +2629,139 @@ onBeforeUnmount(() => {
   margin-top: 0;
 }
 
-.sidebar-settings-row {
-  display: flex;
-  width: 100%;
-  min-width: 0;
+.sidebar-auth-menu-language-wrap {
+  position: relative;
+}
+
+.sidebar-auth-menu-item--settings-toggle {
+  cursor: pointer;
+}
+
+.sidebar-auth-language-chevron {
+  display: inline-flex;
+  margin-left: auto;
   align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-}
-
-.sidebar-settings-title {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin: 0;
+  justify-content: center;
   color: #475569;
-  font-size: var(--app-control-font-size);
-  font-weight: 400;
-  line-height: var(--app-control-line-height);
-  text-transform: none;
-  letter-spacing: 0;
-  white-space: nowrap;
 }
 
-.sidebar-language-toggle {
+.sidebar-auth-language-chevron :deep(.app-icon) {
+  font-size: 0.84rem;
+  stroke-width: 2.3;
+}
+
+.sidebar-auth-language-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  min-width: 128px;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.38rem;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.1);
+}
+
+.sidebar-language-flags {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  gap: 0.4rem;
   margin-left: auto;
 }
 
-.sidebar-language-switch {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  flex: 0 0 auto;
-  width: 82px;
-  min-width: 82px;
-  max-width: 82px;
-  height: 28px;
-  align-items: center;
-  justify-items: center;
-  padding: 0;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: 999px;
-  overflow: hidden;
-  border: 1px solid rgba(203, 213, 225, 0.9);
-  background: #e8eef5;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.sidebar-language-switch-option {
-  position: relative;
-  z-index: 1;
+.sidebar-language-flag-button {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
-  width: 100%;
-  height: 100%;
+  min-width: 48px;
+  height: 32px;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
-  font-size: 0.7rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  transition: color 0.15s ease;
-}
-
-.sidebar-language-switch-option.is-active {
-  color: #334155;
-}
-
-.sidebar-language-switch-thumb {
-  position: absolute;
-  top: 50%;
-  left: 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(50% - 4px);
-  height: calc(100% - 4px);
-  box-sizing: border-box;
+  gap: 0.28rem;
+  padding: 0 0.55rem;
+  border: 1px solid rgba(203, 213, 225, 0.92);
   border-radius: 999px;
   background: #ffffff;
-  box-shadow:
-    0 0 0 1px rgba(226, 232, 240, 0.92),
-    0 1px 2px rgba(15, 23, 42, 0.08);
-  transform: translateY(-50%);
-  transition: transform 0.18s ease;
+  color: #475569;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.sidebar-language-switch:hover,
-.sidebar-language-switch:focus-visible {
-  background: #e2e8f0;
+.sidebar-language-flag-button:hover,
+.sidebar-language-flag-button:focus-visible {
+  border-color: rgba(22, 101, 52, 0.32);
+  background: #f8fafc;
+  color: #166534;
   outline: none;
 }
 
-.sidebar-language-switch.is-khmer .sidebar-language-switch-thumb {
-  transform: translate(calc(100% + 4px), -50%);
+.sidebar-language-flag-button.is-active {
+  border-color: rgba(22, 101, 52, 0.48);
+  background: rgba(22, 101, 52, 0.09);
+  color: #166534;
+  box-shadow: 0 0 0 1px rgba(22, 101, 52, 0.06);
+}
+
+.sidebar-language-flag-button--menu {
+  width: 100%;
+  justify-content: flex-start;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  gap: 0.45rem;
+  padding: 0.5rem 0.62rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  box-shadow: none;
+}
+
+.sidebar-language-flag-button--menu:hover,
+.sidebar-language-flag-button--menu:focus-visible {
+  background: #f8fafc;
+  border-color: transparent;
+  color: #166534;
+}
+
+.sidebar-language-flag-button--menu.is-active {
+  background: rgba(22, 101, 52, 0.09);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.sidebar-language-flag-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  line-height: 1;
+}
+
+.sidebar-language-flag-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-language-flag-button--menu .sidebar-language-flag-label {
+  justify-content: flex-start;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 
 .sidebar-nav {
@@ -3138,10 +3159,10 @@ onBeforeUnmount(() => {
   top: auto;
   bottom: calc(100% + 8px);
   transform: none;
-  width: 180px;
-  min-width: 180px;
-  max-width: 180px;
-  padding: 10px 12px;
+  width: 128px;
+  min-width: 128px;
+  max-width: 128px;
+  padding: 0.38rem;
 }
 
 .sidebar-shell[data-collapsed="true"] .sidebar-auth-menu {
@@ -3154,27 +3175,8 @@ onBeforeUnmount(() => {
   padding: var(--dropdown-padding);
 }
 
-.sidebar-shell[data-collapsed="true"] .sidebar-auth-submenu {
-  left: calc(100% + 8px);
-  top: auto;
-  bottom: 0;
-  width: 204px;
-  min-width: 204px;
-}
-
-.sidebar-shell[data-collapsed="true"] .sidebar-settings-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.sidebar-shell[data-collapsed="true"] .sidebar-settings-title {
-  font-size: 0.76rem;
-}
-
-.sidebar-shell[data-collapsed="true"] .sidebar-language-toggle {
-  gap: 0;
+.sidebar-shell[data-collapsed="true"] .sidebar-language-flags {
+  gap: 0.35rem;
 }
 
 .sidebar-tooltip {
@@ -3212,10 +3214,10 @@ onBeforeUnmount(() => {
 .sidebar-collapse-toggle {
   position: absolute;
   top: 50%;
-  right: -14px;
+  right: -12px;
   transform: translateY(-50%);
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: 999px;
   background: #ffffff;
@@ -3231,7 +3233,7 @@ onBeforeUnmount(() => {
 }
 
 .sidebar-collapse-toggle :deep(.app-icon) {
-  font-size: 1.28rem;
+  font-size: 1.06rem;
   stroke-width: 2.7;
 }
 

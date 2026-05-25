@@ -108,12 +108,8 @@
                     : t('dataListPage.datasetDescription')
                 "
                 @click="!isEditingDatasetDescription && startDatasetDescriptionEdit()"
-                @keydown.enter.prevent="
-                  !isEditingDatasetDescription && startDatasetDescriptionEdit()
-                "
-                @keydown.space.prevent="
-                  !isEditingDatasetDescription && startDatasetDescriptionEdit()
-                "
+                @keydown.enter="handleDatasetDescriptionKeydown"
+                @keydown.space="handleDatasetDescriptionKeydown"
               >
                 <p
                   v-if="!isEditingDatasetDescription"
@@ -1055,6 +1051,18 @@ const cancelDatasetDescriptionEdit = (force = false) => {
   }
   isEditingDatasetDescription.value = false;
   datasetDescriptionDraft.value = "";
+};
+
+const handleDatasetDescriptionKeydown = (event) => {
+  if (
+    isEditingDatasetDescription.value ||
+    event.target !== event.currentTarget
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+  startDatasetDescriptionEdit();
 };
 
 const saveDatasetDescription = async () => {

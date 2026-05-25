@@ -6,9 +6,8 @@
       containerClass,
       { 'app-page-header--line-collapsed': isLineCollapsed },
     ]"
-    @mouseenter="handleHeaderPointerEnter"
-    @mousemove="handleHeaderPointerMove"
-    @mouseleave="handleHeaderPointerLeave"
+    @mouseenter="showLineToggle"
+    @mouseleave="hideLineToggle"
     @wheel.passive="hideLineToggle"
   >
     <div class="app-page-header-body">
@@ -45,17 +44,14 @@
 
     <div
       v-if="showLineCollapse"
-      ref="lineZoneRef"
       class="app-page-header-line-zone"
-      @mouseenter="handleLineZonePointerEnter"
-      @mousemove="handleLineZonePointerMove"
+      @mouseenter="showLineToggle"
       @mouseleave="hideLineToggle"
     >
       <button
         type="button"
         class="app-page-header-line-toggle"
         :class="isLineToggleVisible ? 'is-visible' : ''"
-        :style="lineToggleStyle"
         :aria-expanded="isLineCollapsed ? 'false' : 'true'"
         :aria-label="
           isLineCollapsed
@@ -166,9 +162,7 @@ const props = defineProps({
 
 const isLineCollapsed = ref(false);
 const headerRootRef = ref(null);
-const lineZoneRef = ref(null);
 const isLineToggleVisible = ref(false);
-const lineToggleLeft = ref(null);
 const resolvedInfoTitle = computed(() => props.infoTitle || props.title);
 const resolvedTitleTooltip = computed(() => props.titleTooltip || props.title);
 const resolvedBackLabel = computed(() => props.backLabel || t("common.back"));
@@ -184,74 +178,9 @@ const resolvedCollapseHeaderAriaLabel = computed(
 const resolvedExpandHeaderAriaLabel = computed(
   () => props.expandHeaderAriaLabel || t("common.showHeader"),
 );
-const lineToggleStyle = computed(() =>
-  lineToggleLeft.value == null ? undefined : { left: `${lineToggleLeft.value}px` },
-);
 
-const isPointerWithinRect = (event, rect) => {
-  if (
-    typeof event?.clientX !== "number" ||
-    typeof event?.clientY !== "number"
-  ) {
-    return false;
-  }
-  return (
-    event.clientX >= rect.left &&
-    event.clientX <= rect.right &&
-    event.clientY >= rect.top &&
-    event.clientY <= rect.bottom
-  );
-};
-
-const updateLineToggleFromPointer = (clientX) => {
-  const zone = lineZoneRef.value;
-  if (!zone) return;
-  const rect = zone.getBoundingClientRect();
-  const buttonHalf = 16;
-  const pointerX =
-    typeof clientX === "number" ? clientX - rect.left : rect.width / 2;
-  lineToggleLeft.value = Math.max(
-    buttonHalf,
-    Math.min(rect.width - buttonHalf, pointerX),
-  );
+const showLineToggle = () => {
   isLineToggleVisible.value = true;
-};
-
-const handleLineZonePointerEnter = (event) => {
-  updateLineToggleFromPointer(event?.clientX);
-};
-
-const handleLineZonePointerMove = (event) => {
-  updateLineToggleFromPointer(event?.clientX);
-};
-
-const updateVisibleHeaderToggleFromPointer = (event) => {
-  if (isLineCollapsed.value) return;
-  const header = headerRootRef.value;
-  if (!header) return;
-  const rect = header.getBoundingClientRect();
-  if (!isPointerWithinRect(event, rect)) {
-    isLineToggleVisible.value = false;
-    return;
-  }
-  const triggerBand = Math.min(24, Math.max(14, rect.height * 0.28));
-  if (typeof event?.clientY === "number" && event.clientY < rect.bottom - triggerBand) {
-    isLineToggleVisible.value = false;
-    return;
-  }
-  updateLineToggleFromPointer(event?.clientX);
-};
-
-const handleHeaderPointerEnter = (event) => {
-  updateVisibleHeaderToggleFromPointer(event);
-};
-
-const handleHeaderPointerMove = (event) => {
-  updateVisibleHeaderToggleFromPointer(event);
-};
-
-const handleHeaderPointerLeave = () => {
-  hideLineToggle();
 };
 
 const hideLineToggle = () => {

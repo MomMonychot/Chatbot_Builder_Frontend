@@ -297,6 +297,12 @@
                             <input
                               :ref="setDatasetRenameInputRef"
                               v-model="inlineRenameDatasetName"
+                              :size="
+                                getStandardInlineRenameInputSize(
+                                  inlineRenameDatasetName,
+                                  data.name,
+                                )
+                              "
                               class="dataset-card-rename-input dataset-table-rename-input"
                               type="text"
                               :aria-label="t('common.rename')"
@@ -628,6 +634,12 @@
                               :id="`dataset-name-${data.id}`"
                               :ref="setDatasetRenameInputRef"
                               v-model="inlineRenameDatasetName"
+                              :size="
+                                getStandardInlineRenameInputSize(
+                                  inlineRenameDatasetName,
+                                  data.name,
+                                )
+                              "
                               class="dataset-card-rename-input"
                               type="text"
                               :aria-label="t('common.rename')"
@@ -867,6 +879,7 @@ import {
   getPreviewHasChangesValue,
   getPreviewSummaryPayload,
 } from "../composables/importPreviewSummary";
+import { getStandardInlineRenameInputSize } from "../composables/inlineRename";
 import {
   buildImportConflictChoiceMessage,
   extractImportedDatasetNameFromImportResponse,

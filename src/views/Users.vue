@@ -16,7 +16,7 @@
           <template #right>
             <button
               type="button"
-              class="secondary-action-button users-page-header-button"
+              class="primary-action-button users-page-header-button"
               :disabled="!currentSessionCanManage"
               @click="openOrganizationPresetModal"
             >

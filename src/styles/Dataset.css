@@ -1061,14 +1061,21 @@
 }
 
 .dataset-table-rename-form {
-  width: 100%;
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
 }
 
 .dataset-table-rename-input {
+  border: var(--app-inline-rename-border-width) solid #166534;
+  border-radius: var(--app-inline-rename-radius);
+  background: transparent;
   color: #1f2937;
   font-size: var(--app-text-base);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
+  padding: 0;
+  box-shadow: none;
 }
 
 .dataset-pagination-controls {
@@ -1237,19 +1244,21 @@
 }
 
 .dataset-card-rename-form {
-  display: block;
-  width: 100%;
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
 }
 
 .dataset-card-rename-input {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   min-height: 0;
-  border: 0;
-  border-radius: 0;
+  border: var(--app-inline-rename-border-width) solid #166534;
+  border-radius: var(--app-inline-rename-radius);
   background: transparent;
   color: #1f2937;
   font-size: var(--app-text-xl);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.35;
   padding: 0;
   margin: 0;
@@ -1260,7 +1269,7 @@
 
 .dataset-card-rename-input:focus {
   outline: none;
-  border: 0;
+  border-color: #166534;
   box-shadow: none;
 }
 
@@ -1273,7 +1282,7 @@
   -webkit-text-fill-color: #1f2937;
   caret-color: #1f2937;
   font-size: var(--app-text-base);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
 }
 

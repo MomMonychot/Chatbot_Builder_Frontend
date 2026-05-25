@@ -7,7 +7,9 @@
       'auth-language-picker--panel': isPanelVariant,
     }"
   >
-    <span class="auth-language-picker__label">{{ t("navigation.language") }}</span>
+    <span v-if="!isPanelVariant" class="auth-language-picker__label">
+      {{ t("navigation.language") }}
+    </span>
 
     <button
       type="button"
@@ -21,7 +23,12 @@
       aria-haspopup="listbox"
       @click="toggleMenu"
     >
-      <span class="auth-language-picker__current">{{ currentLocaleLabel }}</span>
+      <span class="auth-language-picker__current-wrap">
+        <span aria-hidden="true" class="auth-language-picker__flag">
+          {{ currentLocaleOption.flag }}
+        </span>
+        <span class="auth-language-picker__current">{{ currentLocaleOption.label }}</span>
+      </span>
       <AppIcon name="chevron-down" size="sm" />
     </button>
 
@@ -44,13 +51,12 @@
         :aria-selected="option.value === languageStore.locale ? 'true' : 'false'"
         @click="selectLocale(option.value)"
       >
-        <span>{{ option.label }}</span>
-        <AppIcon
-          name="check"
-          size="sm"
-          class="auth-language-picker__check"
-          :class="{ visible: option.value === languageStore.locale }"
-        />
+        <span class="auth-language-picker__option-copy">
+          <span aria-hidden="true" class="auth-language-picker__flag">
+            {{ option.flag }}
+          </span>
+          <span>{{ option.label }}</span>
+        </span>
       </button>
     </div>
   </div>
@@ -85,18 +91,20 @@ const isPlainVariant = computed(() =>
 const localeOptions = computed(() => [
   {
     value: "en",
-    label: t("navigation.english"),
+    label: "English",
+    flag: "🇺🇸",
   },
   {
     value: "km",
-    label: t("navigation.khmer"),
+    label: "ភាសាខ្មែរ",
+    flag: "🇰🇭",
   },
 ]);
 
-const currentLocaleLabel = computed(
+const currentLocaleOption = computed(
   () =>
-    localeOptions.value.find((option) => option.value === languageStore.locale)?.label ||
-    t("navigation.english"),
+    localeOptions.value.find((option) => option.value === languageStore.locale) ||
+    localeOptions.value[0],
 );
 
 const toggleMenu = () => {
@@ -201,6 +209,7 @@ useClickOutside(
   width: auto;
   justify-content: flex-start;
   gap: 0.35rem;
+  font-weight: 400;
 }
 
 .auth-language-picker__trigger:hover,
@@ -228,6 +237,17 @@ useClickOutside(
   color: currentColor;
 }
 
+.auth-language-picker__current-wrap {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.auth-language-picker__trigger--panel .auth-language-picker__current-wrap {
+  gap: 0.38rem;
+}
+
 .auth-language-picker__current {
   flex: 1 1 auto;
   min-width: 0;
@@ -236,6 +256,7 @@ useClickOutside(
 
 .auth-language-picker__trigger--panel .auth-language-picker__current {
   flex: 0 0 auto;
+  font-weight: 400;
 }
 
 .auth-language-picker__trigger.is-open .app-icon {
@@ -266,15 +287,33 @@ useClickOutside(
   right: 0;
   left: auto;
   width: max-content;
-  min-width: max-content;
-  max-width: min(11rem, calc(100vw - 2rem));
+  min-width: 8rem;
+  max-width: min(10rem, calc(100vw - 2rem));
+  padding: 0.38rem;
+  border-radius: 12px;
 }
 
 .auth-language-picker__menu--panel .auth-language-picker__option {
   width: auto;
   min-width: 100%;
-  gap: 0.55rem;
-  padding: 0.38rem 0.78rem;
+  gap: 0.45rem;
+  padding: 0.5rem 0.62rem;
+  border-radius: 8px;
+  font-size: var(--app-control-font-size);
+}
+
+.auth-language-picker__menu--panel .auth-language-picker__option.active {
+  background: rgba(22, 101, 52, 0.09);
+  color: #166534;
+}
+
+.auth-language-picker__menu--panel .auth-language-picker__option:not(.active):hover,
+.auth-language-picker__menu--panel .auth-language-picker__option:not(.active):focus-visible {
+  background: #f8fafc;
+}
+
+.auth-language-picker__menu--panel .auth-language-picker__option-copy {
+  gap: 0.45rem;
 }
 
 .auth-language-picker__option {
@@ -289,25 +328,39 @@ useClickOutside(
   line-height: 1.4;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0.75rem;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.auth-language-picker__option-copy {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.auth-language-picker__flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.98rem;
+  line-height: 1;
+}
+
+.auth-language-picker__trigger--panel .auth-language-picker__flag {
+  font-size: 1.22rem;
+}
+
+.auth-language-picker__menu--panel .auth-language-picker__flag {
+  font-size: 0.88rem;
 }
 
 .auth-language-picker__option:hover,
 .auth-language-picker__option:focus-visible {
   background: var(--dropdown-item-hover-bg);
   outline: none;
-}
-
-.auth-language-picker__check {
-  opacity: 0;
-  color: var(--dropdown-check-color);
-}
-
-.auth-language-picker__check.visible {
-  opacity: 1;
 }
 
 @media (max-width: 900px) {

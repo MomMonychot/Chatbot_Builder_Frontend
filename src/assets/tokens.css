@@ -45,6 +45,8 @@
   --app-search-button-size: 32px;
   --app-search-button-radius: 10px;
   --app-info-inline-gap: 8px;
+  --app-inline-rename-border-width: 1px;
+  --app-inline-rename-radius: 0.35rem;
 
   --app-text-xs: 0.75rem;
   --app-text-sm: 0.875rem;

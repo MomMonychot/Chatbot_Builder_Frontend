@@ -58,6 +58,65 @@
   margin-top: 2px;
 }
 
+.training-tabs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.training-tabs-controls-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin-left: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+
+.training-saved-configs-inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.training-saved-config-inline-chip {
+  max-width: min(100%, 200px);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.24rem 0.2rem 0.55rem;
+  border: 1px solid #dbe5dd;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.training-saved-config-inline-name {
+  min-width: 0;
+  color: #0f172a;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.training-saved-config-inline-apply {
+  min-height: 26px;
+  padding-inline: 0.58rem;
+}
+
+.training-tabs-controls-group .secondary-action-button.compact {
+  min-height: 28px;
+  padding-inline: 0.6rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
 .training-jobs-section {
   /* margin: 0 0 var(--app-section-gap); */
   border: 1px solid #c9d7cf;
@@ -70,7 +129,8 @@
   margin: 0 0 var(--app-section-gap);
 }
 
-.training-segmented-tabs-wrap + .training-create-page-section .modal-content-page {
+.training-segmented-tabs-wrap + .training-create-page-section .modal-content-page,
+.training-tabs-toolbar + .training-create-page-section .modal-content-page {
   border-top-left-radius: 0;
   border-top-right-radius: var(--app-card-radius);
 }
@@ -1353,6 +1413,23 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
 @media (max-width: 980px) {
   .hyperparameter-grid {
     grid-template-columns: 1fr;
+  }
+
+  .training-tabs-toolbar {
+    align-items: stretch;
+  }
+
+  .training-tabs-controls-group {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+
+  .training-saved-configs-inline-list {
+    width: 100%;
+  }
+
+  .training-saved-config-inline-chip {
+    max-width: 100%;
   }
 
   .page-header.training-header .app-page-header-body {
