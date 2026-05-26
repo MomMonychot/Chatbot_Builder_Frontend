@@ -1698,10 +1698,9 @@ const refreshDatasetSearchSuggestions = async () => {
     datasetSearchSuggestions.value = [];
     activeDatasetSearchSuggestionIndex.value = -1;
   } finally {
-    if (requestId !== datasetSearchSuggestionRequestId.value) {
-      return;
+    if (requestId === datasetSearchSuggestionRequestId.value) {
+      isDatasetSearchSuggestionLoading.value = false;
     }
-    isDatasetSearchSuggestionLoading.value = false;
   }
 };
 

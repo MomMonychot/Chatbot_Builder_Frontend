@@ -77,6 +77,9 @@
               item.id === 'chat' && shouldShowChatHistoryShortcut
                 ? 'sidebar-nav-button--section-open'
                 : '',
+              item.id === 'training' && shouldShowTrainingStatusShortcut
+                ? 'sidebar-nav-button--section-open'
+                : '',
             ]"
             :aria-expanded="
               item.id === 'chat' &&
@@ -272,6 +275,248 @@
                     @cancel-rename="cancelSidebarHistoryRename"
                     @update:rename-draft="sidebarHistoryRenameDraft = $event"
                   />
+                </template>
+              </div>
+            </section>
+          </div>
+
+          <div
+            v-if="item.id === 'training' && shouldShowTrainingStatusShortcut"
+            ref="sidebarTrainingStatusWrapRef"
+            class="sidebar-nav-children"
+          >
+            <div class="sidebar-history-toolbar sidebar-training-status-toolbar">
+              <button
+                type="button"
+                class="sidebar-nav-child-button sidebar-training-status-trigger"
+                :class="{ 'is-active': isSidebarTrainingStatusSelected }"
+                :aria-label="
+                  t('trainModelPage.trainingNowTitle', {
+                    count: formatLocalizedTrainingCount(activeSidebarTrainingJobsCount),
+                  })
+                "
+                @pointerdown="suppressTooltip('nav-training-progress')"
+                @mouseenter="handleTooltipEnter('nav-training-progress')"
+                @mouseleave="handleTooltipLeave('nav-training-progress')"
+                @focus="handleTooltipEnter('nav-training-progress')"
+                @blur="handleTooltipBlur('nav-training-progress')"
+                @click="handleOpenSidebarTrainingStatus($event)"
+              >
+                <span
+                  class="sidebar-training-status-count sidebar-training-status-count--leading"
+                >
+                  <span class="sidebar-training-status-count-value">
+                    {{ formatLocalizedTrainingCount(activeSidebarTrainingJobsCount) }}
+                  </span>
+                </span>
+                <span
+                  v-if="!navStore.sidebarCollapsed"
+                  class="sidebar-nav-child-label"
+                >
+                  {{ t("trainModelPage.trainingNow") }}
+                </span>
+                <span
+                  v-if="navStore.sidebarCollapsed"
+                  class="sidebar-tooltip"
+                  :class="isTooltipVisible('nav-training-progress') ? 'is-visible' : ''"
+                  role="tooltip"
+                >
+                  {{
+                    t("trainModelPage.trainingNowTitle", {
+                      count: formatLocalizedTrainingCount(activeSidebarTrainingJobsCount),
+                    })
+                  }}
+                </span>
+              </button>
+
+              <button
+                v-if="isSidebarTrainingStatusInlineVisible"
+                type="button"
+                class="sidebar-history-clear-button sidebar-history-clear-button--inline"
+                @click="goToSidebarTrainingHistory"
+              >
+                {{ t("trainModelPage.viewDetail") }}
+              </button>
+            </div>
+
+            <section
+              v-if="isSidebarTrainingStatusInlineVisible"
+              ref="sidebarTrainingStatusPanelRef"
+              class="sidebar-history-panel sidebar-history-panel--inline sidebar-training-status-panel"
+              :aria-label="t('trainModelPage.trainingStatusPopupTitle')"
+            >
+              <div class="sidebar-history-panel-divider" aria-hidden="true" />
+              <div class="sidebar-history-panel-body sidebar-training-status-body">
+                <p
+                  v-if="isSidebarTrainingStatusLoading && sidebarTrainingJobs.length === 0"
+                  class="sidebar-history-state-text"
+                >
+                  {{ t("common.loading") }}
+                </p>
+                <p
+                  v-else-if="
+                    sidebarTrainingStatusLoadError &&
+                    activeSidebarTrainingJobsCount === 0
+                  "
+                  class="sidebar-history-state-text sidebar-history-state-text--error"
+                >
+                  {{ sidebarTrainingStatusLoadError }}
+                </p>
+                <p
+                  v-else-if="activeSidebarTrainingJobsCount === 0"
+                  class="sidebar-history-state-text"
+                >
+                  {{ t("trainModelPage.noActiveTrainingJobs") }}
+                </p>
+                <template v-else>
+                  <article
+                    v-for="job in activeSidebarTrainingJobsPreview"
+                    :key="job.localId"
+                    class="sidebar-training-status-card"
+                  >
+                    <div class="sidebar-training-status-head">
+                      <h4
+                        v-if="String(job.modelName || '').trim()"
+                        class="sidebar-training-status-title"
+                        :title="job.modelName || '-'"
+                      >
+                        {{ job.modelName }}
+                      </h4>
+                      <span
+                        class="sidebar-training-status-circle"
+                        :style="{
+                          '--progress': normalizeJobProgress(job.progress),
+                        }"
+                        :aria-label="
+                          `${getJobStateLabel(job.state)} ${formatJobProgress(job.progress)}`
+                        "
+                        :title="
+                          `${getJobStateLabel(job.state)} ${formatJobProgress(job.progress)}`
+                        "
+                      >
+                        <span class="sidebar-training-status-circle-inner">
+                          {{ formatJobProgress(job.progress) }}
+                        </span>
+                      </span>
+                    </div>
+                    <p
+                      v-if="String(job.datasetName || '').trim()"
+                      class="sidebar-training-status-meta"
+                      :title="job.datasetName || '-'"
+                    >
+                      {{ job.datasetName }}
+                    </p>
+                  </article>
+
+                  <p
+                    v-if="activeSidebarTrainingJobsOverflowCount > 0"
+                    class="sidebar-history-state-text sidebar-training-status-more-text"
+                  >
+                    {{
+                      t("trainModelPage.trainingStatusMore", {
+                        count: formatLocalizedTrainingCount(
+                          activeSidebarTrainingJobsOverflowCount,
+                        ),
+                      })
+                    }}
+                  </p>
+                </template>
+              </div>
+            </section>
+
+            <section
+              v-if="isSidebarTrainingStatusPopupVisible"
+              ref="sidebarCollapsedTrainingStatusPopupRef"
+              class="sidebar-history-panel sidebar-history-panel--popup sidebar-training-status-panel sidebar-training-status-panel--popup"
+              :aria-label="t('trainModelPage.trainingStatusPopupTitle')"
+            >
+              <div class="sidebar-history-panel-header">
+                <h3 class="sidebar-history-panel-title">
+                  {{ t("trainModelPage.trainingNow") }}
+                </h3>
+                <button
+                  type="button"
+                  class="sidebar-history-clear-button"
+                  @click="goToSidebarTrainingHistory"
+                >
+                  {{ t("trainModelPage.viewDetail") }}
+                </button>
+              </div>
+              <div class="sidebar-history-panel-divider" aria-hidden="true" />
+              <div class="sidebar-history-panel-body sidebar-training-status-body">
+                <p
+                  v-if="isSidebarTrainingStatusLoading && sidebarTrainingJobs.length === 0"
+                  class="sidebar-history-state-text"
+                >
+                  {{ t("common.loading") }}
+                </p>
+                <p
+                  v-else-if="
+                    sidebarTrainingStatusLoadError &&
+                    activeSidebarTrainingJobsCount === 0
+                  "
+                  class="sidebar-history-state-text sidebar-history-state-text--error"
+                >
+                  {{ sidebarTrainingStatusLoadError }}
+                </p>
+                <p
+                  v-else-if="activeSidebarTrainingJobsCount === 0"
+                  class="sidebar-history-state-text"
+                >
+                  {{ t("trainModelPage.noActiveTrainingJobs") }}
+                </p>
+                <template v-else>
+                  <article
+                    v-for="job in activeSidebarTrainingJobsPreview"
+                    :key="job.localId"
+                    class="sidebar-training-status-card sidebar-training-status-card--popup"
+                  >
+                    <div class="sidebar-training-status-head">
+                      <h4
+                        v-if="String(job.modelName || '').trim()"
+                        class="sidebar-training-status-title"
+                        :title="job.modelName || '-'"
+                      >
+                        {{ job.modelName }}
+                      </h4>
+                      <span
+                        class="sidebar-training-status-circle"
+                        :style="{
+                          '--progress': normalizeJobProgress(job.progress),
+                        }"
+                        :aria-label="
+                          `${getJobStateLabel(job.state)} ${formatJobProgress(job.progress)}`
+                        "
+                        :title="
+                          `${getJobStateLabel(job.state)} ${formatJobProgress(job.progress)}`
+                        "
+                      >
+                        <span class="sidebar-training-status-circle-inner">
+                          {{ formatJobProgress(job.progress) }}
+                        </span>
+                      </span>
+                    </div>
+                    <p
+                      v-if="String(job.datasetName || '').trim()"
+                      class="sidebar-training-status-meta"
+                      :title="job.datasetName || '-'"
+                    >
+                      {{ job.datasetName }}
+                    </p>
+                  </article>
+
+                  <p
+                    v-if="activeSidebarTrainingJobsOverflowCount > 0"
+                    class="sidebar-history-state-text sidebar-training-status-more-text"
+                  >
+                    {{
+                      t("trainModelPage.trainingStatusMore", {
+                        count: formatLocalizedTrainingCount(
+                          activeSidebarTrainingJobsOverflowCount,
+                        ),
+                      })
+                    }}
+                  </p>
                 </template>
               </div>
             </section>
@@ -767,6 +1012,7 @@ import {
   clearChatHistoryApi,
   deleteChatHistoryByIdApi,
   fetchChatHistoryListApi,
+  fetchTrainingJobsApi,
   renameChatHistoryByIdApi,
   uploadProfilePhotoApi,
 } from "@/composables/backendApi";
@@ -777,6 +1023,13 @@ import {
   sanitizeHistoryTitle,
   sortHistoryItems,
 } from "@/composables/chatHistoryUtils";
+import { formatModelDisplayName } from "@/composables/modelType";
+import {
+  formatJobProgress,
+  getJobStateLabel,
+  isTrainingJobActive,
+  normalizeJobProgress,
+} from "@/composables/trainingJobUtils";
 import { useAppDialog } from "@/composables/useAppDialog";
 
 // emit: Event emitter for this component.
@@ -877,6 +1130,14 @@ const currentSidebarLanguageOption = computed(
     sidebarLanguageOptions.value.find((option) => option.value === languageStore.locale) ||
     sidebarLanguageOptions.value[0],
 );
+const formatLocalizedTrainingCount = (value) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return String(value ?? "");
+  }
+
+  return new Intl.NumberFormat("en-US").format(parsed);
+};
 const sidebarShellRef = ref(null);
 const settingsWrapRef = ref(null);
 const settingsButtonRef = ref(null);
@@ -896,10 +1157,17 @@ const sidebarHistoryWrapRef = ref(null);
 const sidebarHistoryPanelRef = ref(null);
 const sidebarCollapsedHistoryPopupRef = ref(null);
 const isCollapsedHistoryPopupOpen = ref(false);
+const sidebarTrainingStatusWrapRef = ref(null);
+const sidebarTrainingStatusPanelRef = ref(null);
+const sidebarCollapsedTrainingStatusPopupRef = ref(null);
+const isCollapsedTrainingStatusPopupOpen = ref(false);
 const isSidebarHistoryLoading = ref(false);
 const isSidebarHistoryActionInProgress = ref(false);
 const sidebarHistoryLoadError = ref("");
 const sidebarHistoryItems = ref([]);
+const isSidebarTrainingStatusLoading = ref(false);
+const sidebarTrainingStatusLoadError = ref("");
+const sidebarTrainingJobs = ref([]);
 const sidebarOpenHistoryActionMenuId = ref("");
 const sidebarEditingHistoryId = ref("");
 const sidebarHistoryRenameDraft = ref("");
@@ -926,6 +1194,9 @@ const visibleTooltipId = ref("");
 const tooltipHoldId = ref("");
 const suppressCollapsedTooltipsUntilLeave = ref(false);
 let tooltipTimer = null;
+let sidebarTrainingStatusPollerId = null;
+const SIDEBAR_TRAINING_STATUS_PREVIEW_LIMIT = 5;
+const SIDEBAR_TRAINING_STATUS_POLL_INTERVAL_MS = 15000;
 const getGlobalCollapsedTooltipSuppressed = () =>
   Boolean(globalThis.__appSidebarCollapsedTooltipSuppressed);
 const setGlobalCollapsedTooltipSuppressed = (value) => {
@@ -1120,6 +1391,154 @@ const loadSidebarHistory = async () => {
   } finally {
     isSidebarHistoryLoading.value = false;
   }
+};
+
+const closeSidebarTrainingStatusPopup = () => {
+  isCollapsedTrainingStatusPopupOpen.value = false;
+};
+
+const closeSidebarTrainingStatusInteractions = ({ closePopup = true } = {}) => {
+  if (closePopup) {
+    closeSidebarTrainingStatusPopup();
+  }
+};
+
+const calculateSidebarTrainingJobElapsedSeconds = ({
+  startedAt,
+  endedAt,
+  state,
+  elapsedSeconds,
+}) => {
+  const safeStartedAt = Number(startedAt || Date.now()) || Date.now();
+  const safeEndedAt = Number(endedAt || 0) || 0;
+  const persistedElapsed = Number(elapsedSeconds || 0) || 0;
+
+  if (safeEndedAt > 0) {
+    return Math.max(0, Math.floor((safeEndedAt - safeStartedAt) / 1000));
+  }
+
+  if (isTrainingJobActive({ state })) {
+    return Math.max(0, Math.floor((Date.now() - safeStartedAt) / 1000));
+  }
+
+  return Math.max(0, persistedElapsed);
+};
+
+const normalizeSidebarTrainingJobRecord = (item, index = 0) => {
+  const taskId = String(item?.task_id ?? item?.taskId ?? "").trim();
+  const startedAt =
+    Number(item?.started_at ?? item?.startedAt ?? Date.now()) || Date.now();
+  const endedAt = Number(item?.ended_at ?? item?.endedAt ?? 0) || 0;
+  const state =
+    String(item?.state ?? item?.status ?? "idle").trim().toLowerCase() || "idle";
+  const modelName = formatModelDisplayName(
+    String(item?.model_name ?? item?.modelName ?? "").trim(),
+    item?.model_type ?? item?.modelType,
+  );
+  const datasetName = String(item?.dataset_name ?? item?.datasetName ?? "").trim();
+  const progressValue =
+    item?.progress === null || item?.progress === undefined
+      ? null
+      : normalizeJobProgress(item.progress);
+
+  return {
+    localId: taskId || `sidebar-training-job-${startedAt}-${index}`,
+    taskId,
+    modelName,
+    datasetName,
+    state,
+    stage: String(item?.stage || "").trim(),
+    progress: progressValue,
+    startedAt,
+    endedAt,
+    elapsedSeconds: calculateSidebarTrainingJobElapsedSeconds({
+      startedAt,
+      endedAt,
+      state,
+      elapsedSeconds: item?.elapsed_seconds ?? item?.elapsedSeconds ?? 0,
+    }),
+  };
+};
+
+const applySidebarTrainingJobs = (records) => {
+  sidebarTrainingJobs.value = Array.isArray(records)
+    ? records
+        .filter((item) => item && typeof item === "object")
+        .map((item, index) => normalizeSidebarTrainingJobRecord(item, index))
+    : [];
+};
+
+const loadSidebarTrainingStatus = async () => {
+  if (!shouldShowTrainingStatusShortcut.value || isSidebarTrainingStatusLoading.value) {
+    return;
+  }
+
+  isSidebarTrainingStatusLoading.value = true;
+  sidebarTrainingStatusLoadError.value = "";
+  try {
+    const response = await fetchTrainingJobsApi({ timeout: 12000 });
+    const records = Array.isArray(response?.data?.data)
+      ? response.data.data
+      : Array.isArray(response?.data)
+        ? response.data
+        : [];
+    applySidebarTrainingJobs(records);
+  } catch (error) {
+    console.error("Failed to load sidebar training status:", error);
+    sidebarTrainingStatusLoadError.value = getApiErrorMessage(
+      error,
+      t("trainModelPage.trainingStatusLoadFailed"),
+    );
+  } finally {
+    isSidebarTrainingStatusLoading.value = false;
+  }
+};
+
+const startSidebarTrainingStatusPolling = () => {
+  if (sidebarTrainingStatusPollerId) {
+    return;
+  }
+
+  sidebarTrainingStatusPollerId = window.setInterval(() => {
+    void loadSidebarTrainingStatus();
+  }, SIDEBAR_TRAINING_STATUS_POLL_INTERVAL_MS);
+};
+
+const stopSidebarTrainingStatusPolling = () => {
+  if (!sidebarTrainingStatusPollerId) {
+    return;
+  }
+
+  clearInterval(sidebarTrainingStatusPollerId);
+  sidebarTrainingStatusPollerId = null;
+};
+
+const handleOpenSidebarTrainingStatus = (event) => {
+  suppressTooltip("nav-training-progress");
+  event?.currentTarget?.blur?.();
+  emit("navigate", "training");
+  closeAuthMenu();
+  closeSettingsMenu();
+
+  if (navStore.sidebarCollapsed) {
+    isCollapsedTrainingStatusPopupOpen.value = !isCollapsedTrainingStatusPopupOpen.value;
+    if (isCollapsedTrainingStatusPopupOpen.value) {
+      void loadSidebarTrainingStatus();
+    } else {
+      closeSidebarTrainingStatusInteractions({ closePopup: false });
+    }
+    return;
+  }
+
+  void loadSidebarTrainingStatus();
+};
+
+const goToSidebarTrainingHistory = () => {
+  closeSidebarTrainingStatusInteractions();
+  router.push({
+    path: "/training",
+    hash: "#training-history-section",
+  });
 };
 
 const handleSidebarHistoryScroll = () => {
@@ -1412,10 +1831,6 @@ const splitNameParts = (value) => {
     lastName: parts[0],
   };
 };
-const profileMetaStorageKey = computed(() => {
-  const rawKey = String(authStore.backendUser?.id || "").trim();
-  return rawKey ? `chatbot_builder_profile_meta:${rawKey}` : "";
-});
 const readStoredProfileMeta = () => {
   return {
     firstName: String(authStore.backendUser?.first_name || "").trim(),
@@ -1504,6 +1919,9 @@ const shouldShowChatHistoryShortcut = computed(
     currentSelectedItemId.value === "chat" &&
     isChatHistoryShortcutExpanded.value,
 );
+const shouldShowTrainingStatusShortcut = computed(
+  () => currentSelectedItemId.value === "training",
+);
 const isSidebarHistoryInlineVisible = computed(
   () => shouldShowChatHistoryShortcut.value && !navStore.sidebarCollapsed,
 );
@@ -1515,6 +1933,41 @@ const isSidebarHistoryPopupVisible = computed(
 );
 const isChatHistorySelected = computed(
   () => isSidebarHistoryInlineVisible.value || isSidebarHistoryPopupVisible.value,
+);
+const isSidebarTrainingStatusInlineVisible = computed(
+  () => shouldShowTrainingStatusShortcut.value && !navStore.sidebarCollapsed,
+);
+const isSidebarTrainingStatusPopupVisible = computed(
+  () =>
+    shouldShowTrainingStatusShortcut.value &&
+    navStore.sidebarCollapsed &&
+    isCollapsedTrainingStatusPopupOpen.value,
+);
+const isSidebarTrainingStatusSelected = computed(
+  () =>
+    isSidebarTrainingStatusInlineVisible.value ||
+    isSidebarTrainingStatusPopupVisible.value,
+);
+const activeSidebarTrainingJobs = computed(() =>
+  [...sidebarTrainingJobs.value]
+    .filter((job) => isTrainingJobActive(job))
+    .sort(
+      (left, right) =>
+        Number(right?.startedAt || 0) - Number(left?.startedAt || 0),
+    ),
+);
+const activeSidebarTrainingJobsCount = computed(
+  () => activeSidebarTrainingJobs.value.length,
+);
+const activeSidebarTrainingJobsPreview = computed(() =>
+  activeSidebarTrainingJobs.value.slice(0, SIDEBAR_TRAINING_STATUS_PREVIEW_LIMIT),
+);
+const activeSidebarTrainingJobsOverflowCount = computed(() =>
+  Math.max(
+    0,
+    activeSidebarTrainingJobsCount.value -
+      activeSidebarTrainingJobsPreview.value.length,
+  ),
 );
 
 const closeSettingsMenu = () => {
@@ -1705,9 +2158,11 @@ const handleGlobalPointerDown = (event) => {
   const settingsRoot = settingsWrapRef.value;
   const authRoot = authWrapRef.value;
   const historyRoot = sidebarHistoryWrapRef.value;
+  const trainingRoot = sidebarTrainingStatusWrapRef.value;
   const clickedInsideSettings = settingsRoot?.contains(event.target);
   const clickedInsideAuth = authRoot?.contains(event.target);
   const clickedInsideHistory = historyRoot?.contains(event.target);
+  const clickedInsideTraining = trainingRoot?.contains(event.target);
 
   if (!clickedInsideSettings) {
     closeSettingsMenu();
@@ -1717,6 +2172,9 @@ const handleGlobalPointerDown = (event) => {
   }
   if (!clickedInsideHistory) {
     closeSidebarHistoryInteractions();
+  }
+  if (!clickedInsideTraining) {
+    closeSidebarTrainingStatusInteractions();
   }
 };
 
@@ -1728,6 +2186,8 @@ const handleGlobalKeydown = (event) => {
     }
     closeSettingsMenu();
     closeAuthMenu();
+    closeSidebarHistoryInteractions();
+    closeSidebarTrainingStatusInteractions();
   }
 };
 
@@ -2014,6 +2474,7 @@ watch(
     closeSettingsMenu();
     closeAuthMenu();
     closeSidebarHistoryInteractions();
+    closeSidebarTrainingStatusInteractions();
     clearCollapsedTooltipSuppression();
     nextTick(() => {
       resetCollapseTogglePosition();
@@ -2035,6 +2496,15 @@ watch(
       isChatHistoryShortcutExpanded.value = false;
       closeSidebarHistoryInteractions();
     }
+
+    if (nextItemId === "training" && previousItemId !== "training") {
+      void loadSidebarTrainingStatus();
+      return;
+    }
+    if (nextItemId !== "training") {
+      closeSidebarTrainingStatusInteractions();
+      stopSidebarTrainingStatusPolling();
+    }
   },
   { immediate: true },
 );
@@ -2051,6 +2521,24 @@ watch(
       return;
     }
     void loadSidebarHistory();
+  },
+  { immediate: true },
+);
+
+watch(
+  [shouldShowTrainingStatusShortcut, () => navStore.sidebarCollapsed],
+  ([isVisible, isCollapsed]) => {
+    if (!isVisible) {
+      closeSidebarTrainingStatusInteractions();
+      stopSidebarTrainingStatusPolling();
+      return;
+    }
+    startSidebarTrainingStatusPolling();
+    if (isCollapsed) {
+      closeSidebarTrainingStatusInteractions({ closePopup: false });
+      return;
+    }
+    void loadSidebarTrainingStatus();
   },
   { immediate: true },
 );
@@ -2089,6 +2577,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  stopSidebarTrainingStatusPolling();
   clearProfilePhotoPreview();
   window.removeEventListener("pointerdown", handleGlobalPointerDown);
   window.removeEventListener("pointermove", handleWindowPointerMove);
@@ -3020,6 +3509,165 @@ onBeforeUnmount(() => {
   overflow-y: auto;
 }
 
+.sidebar-training-status-toolbar {
+  padding-right: 8px;
+}
+
+.sidebar-training-status-trigger {
+  width: auto;
+  flex: 1 1 auto;
+  min-height: 35px;
+  gap: 7px;
+  padding: 5px 9px;
+}
+
+.sidebar-training-status-count {
+  display: inline-flex;
+  min-width: 1.3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sidebar-training-status-count--leading {
+  margin-right: 0.1rem;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sidebar-training-status-count-value {
+  display: inline-block;
+  transform: translateY(1px);
+}
+
+.sidebar-training-status-toolbar .sidebar-history-clear-button--inline {
+  min-height: 26px;
+  padding: 0 0.52rem;
+  font-size: 0.76rem;
+}
+
+.sidebar-training-status-body {
+  box-sizing: border-box;
+  padding: 0 0px;
+}
+
+.sidebar-training-status-body .sidebar-history-state-text {
+  padding-left: 4px;
+}
+
+.sidebar-history-panel-body .sidebar-history-state-text {
+  padding-left: 4px;
+}
+
+.sidebar-training-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-training-status-card--popup {
+  background: #f8fafc;
+}
+
+.sidebar-training-status-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-training-status-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-training-status-card--popup .sidebar-training-status-title {
+  color: #0f172a;
+}
+
+.sidebar-training-status-circle {
+  --progress: 0;
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background:
+    conic-gradient(
+      #22c55e calc(var(--progress) * 1%),
+      rgba(255, 255, 255, 0.14) 0
+    );
+}
+
+.sidebar-training-status-card--popup .sidebar-training-status-circle {
+  background:
+    conic-gradient(
+      #22c55e calc(var(--progress) * 1%),
+      rgba(203, 213, 225, 0.88) 0
+    );
+}
+
+.sidebar-training-status-circle::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: inherit;
+  background: #3f9553;
+}
+
+.sidebar-training-status-card--popup .sidebar-training-status-circle::before {
+  background: #ffffff;
+}
+
+.sidebar-training-status-circle-inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sidebar-training-status-card--popup .sidebar-training-status-circle-inner {
+  color: #166534;
+}
+
+.sidebar-training-status-meta {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.sidebar-training-status-card--popup .sidebar-training-status-meta {
+  color: #64748b;
+}
+
+.sidebar-training-status-more-text {
+  margin-top: 2px;
+}
+
 .sidebar-history-state-text {
   margin: 2px 0 0;
   color: rgba(255, 255, 255, 0.84);
@@ -3029,6 +3677,7 @@ onBeforeUnmount(() => {
 
 .sidebar-history-panel--popup .sidebar-history-state-text {
   color: #475569;
+  padding-left: 0;
 }
 
 .sidebar-history-state-text--error,
@@ -3216,8 +3865,8 @@ onBeforeUnmount(() => {
   top: 50%;
   right: -12px;
   transform: translateY(-50%);
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border: none;
   border-radius: 999px;
   background: #ffffff;
@@ -3233,8 +3882,8 @@ onBeforeUnmount(() => {
 }
 
 .sidebar-collapse-toggle :deep(.app-icon) {
-  font-size: 1.06rem;
-  stroke-width: 2.7;
+  font-size: 0.92rem;
+  stroke-width: 2.55;
 }
 
 .sidebar-collapse-toggle.is-visible {

@@ -224,142 +224,6 @@
                     <span class="sr-only">{{ option.label }}</span>
                   </button>
                 </div>
-                <div
-                  ref="trainingStatusMenuRef"
-                  class="header-action-menu training-status-menu"
-                  @click.stop
-                >
-                  <button
-                    type="button"
-                    class="header-controls-toggle training-status-toggle"
-                    :class="{
-                      open: isTrainingStatusMenuOpen,
-                      'has-active-training': activeTrainingJobsCount > 0,
-                    }"
-                    aria-haspopup="dialog"
-                    :aria-expanded="String(isTrainingStatusMenuOpen)"
-                    :aria-label="
-                      t('trainModelPage.trainingNowTitle', {
-                        count: formatLocalizedNumber(activeTrainingJobsCount),
-                      })
-                    "
-                    :title="
-                      t('trainModelPage.trainingNowTitle', {
-                        count: formatLocalizedNumber(activeTrainingJobsCount),
-                      })
-                    "
-                    @click.stop="toggleTrainingStatusMenu"
-                  >
-                    <span class="training-status-toggle-text">
-                      {{ t("trainModelPage.trainingNow") }}
-                    </span>
-                    <span class="training-status-toggle-count">
-                      {{ formatLocalizedNumber(activeTrainingJobsCount) }}
-                    </span>
-                  </button>
-
-                  <div
-                    v-if="isTrainingStatusMenuOpen"
-                    class="training-status-popover-panel"
-                    role="dialog"
-                    :aria-label="t('trainModelPage.trainingStatusPopupTitle')"
-                  >
-                    <p
-                      v-if="isTrainingStatusLoading && trainingJobs.length === 0"
-                      class="training-status-state-text"
-                    >
-                      {{ t("common.loading") }}
-                    </p>
-                    <p
-                      v-else-if="
-                        trainingStatusLoadError && activeTrainingJobsCount === 0
-                      "
-                      class="
-                        training-status-state-text
-                        training-status-state-text--error
-                      "
-                    >
-                      {{ trainingStatusLoadError }}
-                    </p>
-                    <p
-                      v-else-if="activeTrainingJobsCount === 0"
-                      class="training-status-state-text"
-                    >
-                      {{ t("trainModelPage.noActiveTrainingJobs") }}
-                    </p>
-                    <div v-else class="training-status-job-list">
-                      <article
-                        v-for="job in activeTrainingJobsPreview"
-                        :key="job.localId"
-                        class="training-status-job-card"
-                      >
-                        <div
-                          class="training-status-job-head"
-                          :class="{
-                            'training-status-job-head--badge-only':
-                              !String(job.modelName || '').trim(),
-                          }"
-                        >
-                          <h4
-                            v-if="String(job.modelName || '').trim()"
-                            class="training-status-job-title"
-                            :title="job.modelName || '-'"
-                          >
-                            {{ job.modelName }}
-                          </h4>
-                          <span
-                            class="training-status-job-state"
-                            :class="`state-${job.state}`"
-                          >
-                            {{ getJobStateLabel(job.state) }}
-                          </span>
-                        </div>
-                        <p
-                          v-if="String(job.datasetName || '').trim()"
-                          class="training-status-job-meta"
-                          :title="job.datasetName || '-'"
-                        >
-                          {{ job.datasetName }}
-                        </p>
-                        <div class="training-status-job-progress-row">
-                          <span>{{ formatJobProgress(job.progress) }}</span>
-                          <span>{{ formatElapsedLabel(job.elapsedSeconds) }}</span>
-                        </div>
-                        <span class="training-status-job-progress-line">
-                          <span
-                            class="training-status-job-progress-line-fill"
-                            :style="{
-                              width: `${normalizeJobProgress(job.progress)}%`,
-                            }"
-                          />
-                        </span>
-                      </article>
-
-                      <p
-                        v-if="activeTrainingJobsOverflowCount > 0"
-                        class="training-status-more-text"
-                      >
-                        {{
-                          t("trainModelPage.trainingStatusMore", {
-                            count: formatLocalizedNumber(
-                              activeTrainingJobsOverflowCount,
-                            ),
-                          })
-                        }}
-                      </p>
-                    </div>
-
-                    <div class="training-status-popover-actions">
-                      <button
-                        type="button"
-                        class="secondary-action-button compact"
-                        @click="goToTrainingHistory"
-                      >
-                        {{ t("trainModelPage.viewDetail") }}
-                      </button>
-                    </div>
-                  </div>
-                </div>
                 <button class="primary-action-button" @click="openTrainingModal">
                   {{ t("trainModelPage.trainNewModel") }}
                 </button>
@@ -450,7 +314,7 @@
                                   :ref="setModelRenameInputRef"
                                   v-model="inlineRenameModelName"
                                   :size="
-                                    getStandardInlineRenameInputSize(
+                                    getInlineModelRenameInputSize(
                                       inlineRenameModelName,
                                       getTrainedModelPrimaryLabel(data),
                                     )
@@ -701,7 +565,7 @@
                                   :ref="setModelRenameInputRef"
                                   v-model="inlineRenameModelName"
                                   :size="
-                                    getStandardInlineRenameInputSize(
+                                    getInlineModelRenameInputSize(
                                       inlineRenameModelName,
                                       getTrainedModelPrimaryLabel(data),
                                     )
@@ -1047,7 +911,7 @@
                             :ref="setModelRenameInputRef"
                             v-model="inlineRenameModelName"
                             :size="
-                              getStandardInlineRenameInputSize(
+                              getInlineModelRenameInputSize(
                                 inlineRenameModelName,
                                 getTrainedModelPrimaryLabel(model),
                               )
@@ -1190,7 +1054,7 @@
                                 :ref="setModelRenameInputRef"
                                 v-model="inlineRenameModelName"
                                 :size="
-                                  getStandardInlineRenameInputSize(
+                                  getInlineModelRenameInputSize(
                                     inlineRenameModelName,
                                     getTrainedModelPrimaryLabel(model),
                                   )
@@ -1372,7 +1236,7 @@
                             :ref="setModelRenameInputRef"
                             v-model="inlineRenameModelName"
                             :size="
-                              getStandardInlineRenameInputSize(
+                              getInlineModelRenameInputSize(
                                 inlineRenameModelName,
                                 getTrainedModelPrimaryLabel(model),
                               )
@@ -1453,7 +1317,7 @@
  * Used by: Route `/train-model`
  * Created for: Manage trained model discovery, filters, and recently used models.
  */
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import DataTable from "primevue/datatable";
@@ -1468,7 +1332,6 @@ import { useAuthStore } from "../stores/auth";
 import {
   deleteModelApi,
   fetchDatasetsApi,
-  fetchTrainingJobsApi,
   fetchTrainedModelsApi,
   updateModelApi,
 } from "../composables/backendApi";
@@ -1487,13 +1350,6 @@ import {
   getModelUpdatedTimestamp,
   resolveModelId,
 } from "../composables/trainingModelUtils";
-import {
-  formatElapsedLabel,
-  formatJobProgress,
-  getJobStateLabel,
-  isTrainingJobActive,
-  normalizeJobProgress,
-} from "../composables/trainingJobUtils";
 import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
 import { purgeChatHistoryForModel } from "../composables/chatHistoryCleanup";
@@ -1513,8 +1369,6 @@ const MAX_RECENTLY_USED_MODELS = 20;
 const TRAINING_ROUTE_NAME = "training";
 const TRAIN_MODEL_VIEW_MODE_STORAGE_KEY = "trainModelViewMode";
 const TRAINED_MODELS_PER_PAGE = 10;
-const TRAINING_STATUS_PREVIEW_LIMIT = 3;
-const TRAINING_STATUS_POLL_INTERVAL_MS = 15000;
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -1565,21 +1419,14 @@ const trainedModelViewMode = ref("column");
 const isTrainedModelFilterMenuOpen = ref(false);
 const isDatasetFilterMenuOpen = ref(false);
 const isHeaderActionMenuOpen = ref(false);
-const isTrainingStatusMenuOpen = ref(false);
-const isTrainingStatusLoading = ref(false);
-const trainingStatusLoadError = ref("");
 const trainedModelFilterDropdownRef = ref(null);
 const datasetFilterDropdownRef = ref(null);
 const headerActionMenuRef = ref(null);
-const trainingStatusMenuRef = ref(null);
 const recentlyUsedModelIds = ref([]);
 const isTrainedModelsHidden = ref(false);
 const isRecentlyUsedHidden = ref(false);
 const trainedModelTableCurrentPage = ref(1);
 const recentlyUsedModelTableCurrentPage = ref(1);
-const trainingJobs = ref([]);
-
-let trainingStatusPollerId = null;
 
 const trainingPageTitle = computed(() => t("trainModelPage.modelsTitle"));
 const isAdmin = computed(
@@ -1734,28 +1581,6 @@ const hasSingleTrainedModelGroup = computed(
   () => trainedModelGroups.value.length === 1,
 );
 
-const activeTrainingJobs = computed(() =>
-  [...trainingJobs.value]
-    .filter((job) => isTrainingJobActive(job))
-    .sort(
-      (left, right) =>
-        Number(right?.startedAt || 0) - Number(left?.startedAt || 0),
-    ),
-);
-
-const activeTrainingJobsCount = computed(() => activeTrainingJobs.value.length);
-
-const activeTrainingJobsPreview = computed(() =>
-  activeTrainingJobs.value.slice(0, TRAINING_STATUS_PREVIEW_LIMIT),
-);
-
-const activeTrainingJobsOverflowCount = computed(() =>
-  Math.max(
-    0,
-    activeTrainingJobsCount.value - activeTrainingJobsPreview.value.length,
-  ),
-);
-
 const singleTrainedModelGroup = computed(() =>
   hasSingleTrainedModelGroup.value ? trainedModelGroups.value[0] || null : null,
 );
@@ -1774,6 +1599,11 @@ const setModelRenameInputRef = (element) => {
   if (element instanceof HTMLInputElement) {
     modelRenameInputRef.value = element;
   }
+};
+
+const getInlineModelRenameInputSize = (value, fallback = "") => {
+  const resolvedValue = String(value || fallback || "").trim();
+  return Math.max(4, Math.min(resolvedValue.length + 3, 52));
 };
 
 const getInlineRenameModelContextKey = (model, context = "list-main") =>
@@ -2315,116 +2145,6 @@ const resetTrainedModelPopupFilters = () => {
   isTrainedModelFilterMenuOpen.value = false;
 };
 
-const calculateTrainingJobElapsedSeconds = ({
-  startedAt,
-  endedAt,
-  state,
-  elapsedSeconds,
-}) => {
-  const safeStartedAt = Number(startedAt || Date.now()) || Date.now();
-  const safeEndedAt = Number(endedAt || 0) || 0;
-  const persistedElapsed = Number(elapsedSeconds || 0) || 0;
-
-  if (safeEndedAt > 0) {
-    return Math.max(0, Math.floor((safeEndedAt - safeStartedAt) / 1000));
-  }
-
-  if (isTrainingJobActive({ state })) {
-    return Math.max(0, Math.floor((Date.now() - safeStartedAt) / 1000));
-  }
-
-  return Math.max(0, persistedElapsed);
-};
-
-const normalizeTrainingJobRecord = (item, index = 0) => {
-  const taskId = String(item?.task_id ?? item?.taskId ?? "").trim();
-  const startedAt =
-    Number(item?.started_at ?? item?.startedAt ?? Date.now()) || Date.now();
-  const endedAt = Number(item?.ended_at ?? item?.endedAt ?? 0) || 0;
-  const state =
-    String(item?.state ?? item?.status ?? "idle").trim().toLowerCase() || "idle";
-  const modelName = formatModelDisplayName(
-    String(item?.model_name ?? item?.modelName ?? "").trim(),
-    item?.model_type ?? item?.modelType,
-  );
-  const datasetName = String(item?.dataset_name ?? item?.datasetName ?? "").trim();
-  const progressValue =
-    item?.progress === null || item?.progress === undefined
-      ? null
-      : normalizeJobProgress(item.progress);
-
-  return {
-    localId: taskId || `training-job-${startedAt}-${index}`,
-    taskId,
-    modelName,
-    datasetName,
-    state,
-    stage: String(item?.stage || "").trim(),
-    progress: progressValue,
-    startedAt,
-    endedAt,
-    elapsedSeconds: calculateTrainingJobElapsedSeconds({
-      startedAt,
-      endedAt,
-      state,
-      elapsedSeconds: item?.elapsed_seconds ?? item?.elapsedSeconds ?? 0,
-    }),
-  };
-};
-
-const applyTrainingJobs = (records) => {
-  trainingJobs.value = Array.isArray(records)
-    ? records
-        .filter((item) => item && typeof item === "object")
-        .map((item, index) => normalizeTrainingJobRecord(item, index))
-    : [];
-};
-
-const fetchTrainingJobs = async () => {
-  if (isTrainingStatusLoading.value) {
-    return;
-  }
-
-  isTrainingStatusLoading.value = true;
-  try {
-    const response = await fetchTrainingJobsApi({ timeout: 12000 });
-    const records = Array.isArray(response?.data?.data)
-      ? response.data.data
-      : Array.isArray(response?.data)
-        ? response.data
-        : [];
-    applyTrainingJobs(records);
-    trainingStatusLoadError.value = "";
-  } catch (error) {
-    console.error("Failed to fetch training jobs for Train Model header:", error);
-    trainingStatusLoadError.value = getApiErrorMessage(
-      error,
-      t("trainModelPage.trainingStatusLoadFailed"),
-    );
-  } finally {
-    isTrainingStatusLoading.value = false;
-  }
-};
-
-const startTrainingStatusPolling = () => {
-  if (trainingStatusPollerId) {
-    return;
-  }
-
-  trainingStatusPollerId = window.setInterval(() => {
-    void fetchTrainingJobs();
-  }, TRAINING_STATUS_POLL_INTERVAL_MS);
-};
-
-const stopTrainingStatusPolling = () => {
-  if (!trainingStatusPollerId) {
-    return;
-  }
-
-  clearInterval(trainingStatusPollerId);
-  trainingStatusPollerId = null;
-};
-
 useClickOutside([], (event) => {
   const target = event.target;
   if (!(target instanceof Element)) {
@@ -2452,13 +2172,6 @@ useClickOutside([], (event) => {
     isHeaderActionMenuOpen.value = false;
     isTrainedModelFilterMenuOpen.value = false;
     isDatasetFilterMenuOpen.value = false;
-  }
-
-  if (
-    isTrainingStatusMenuOpen.value &&
-    !trainingStatusMenuRef.value?.contains(target)
-  ) {
-    isTrainingStatusMenuOpen.value = false;
   }
 
   if (
@@ -2500,12 +2213,6 @@ onMounted(() => {
   restoreRecentlyUsedModelIds();
   fetchTrainedModels();
   fetchDatasets();
-  void fetchTrainingJobs();
-  startTrainingStatusPolling();
-});
-
-onUnmounted(() => {
-  stopTrainingStatusPolling();
 });
 
 watch(
@@ -2545,35 +2252,10 @@ function openTrainingModal() {
 const toggleHeaderActionMenu = () => {
   const nextValue = !isHeaderActionMenuOpen.value;
   isHeaderActionMenuOpen.value = nextValue;
-  if (nextValue) {
-    isTrainingStatusMenuOpen.value = false;
-  }
   if (!nextValue) {
     isTrainedModelFilterMenuOpen.value = false;
     isDatasetFilterMenuOpen.value = false;
   }
-};
-
-const toggleTrainingStatusMenu = () => {
-  const nextValue = !isTrainingStatusMenuOpen.value;
-  isTrainingStatusMenuOpen.value = nextValue;
-  if (nextValue) {
-    isHeaderActionMenuOpen.value = false;
-    isTrainedModelFilterMenuOpen.value = false;
-    isDatasetFilterMenuOpen.value = false;
-    if (!trainingJobs.value.length && !isTrainingStatusLoading.value) {
-      void fetchTrainingJobs();
-    }
-    return;
-  }
-};
-
-const goToTrainingHistory = () => {
-  isTrainingStatusMenuOpen.value = false;
-  router.push({
-    name: TRAINING_ROUTE_NAME,
-    hash: "#training-history-section",
-  });
 };
 
 function cancelInlineModelRename(force = false) {
@@ -2621,7 +2303,7 @@ function updateTrainedModelRecord(modelId, nextData) {
   );
 }
 
-async function submitInlineModelRename(model, context = "list-main") {
+async function submitInlineModelRename(model) {
   const modelId = resolveModelId(model);
   if (!model || !modelId || isInlineModelRenameSubmitting.value) {
     return;

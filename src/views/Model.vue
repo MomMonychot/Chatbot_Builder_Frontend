@@ -1166,7 +1166,7 @@ function isObjectWithKeys(value) {
 function formatJson(value) {
   try {
     return JSON.stringify(value, null, 2);
-  } catch (error) {
+  } catch {
     return t("modelPage.unableToRenderConfiguration");
   }
 }
@@ -1572,7 +1572,7 @@ async function exportPerformanceDetailsPng() {
 
     let cellX = tableLeft;
     columns.forEach((column) => {
-      let cellValue = "";
+      let cellValue;
       if (
         column.key === "precision" ||
         column.key === "recall" ||

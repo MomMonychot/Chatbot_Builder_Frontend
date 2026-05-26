@@ -16,7 +16,7 @@ export const useNavStore = defineStore(
     const sidebarCollapsed = ref(false);
     // 2. Action: Update a specific category
     function setPath(category: keyof SavedPaths, path:string) {
-      if (savedPaths.value.hasOwnProperty(category)) {
+      if (Object.prototype.hasOwnProperty.call(savedPaths.value, category)) {
         savedPaths.value[category] = path;
       }
     }

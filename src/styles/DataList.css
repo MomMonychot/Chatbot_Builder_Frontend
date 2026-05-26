@@ -77,7 +77,7 @@
 }
 
 .datalist-page-header {
-  position: static;
+  position: relative;
   background: #ffffff;
 }
 
@@ -94,6 +94,62 @@
 :deep(.datalist-page-title) {
   max-width: min(70vw, 980px);
   overflow: visible;
+}
+
+:deep(.datalist-page-title .page-title-text) {
+  min-width: 0;
+}
+
+.datalist-title-rename {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: 0.55rem;
+  flex: 0 0 auto;
+}
+
+.datalist-title-edit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #166534;
+  padding: 0;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.datalist-title-edit-button:hover,
+.datalist-title-edit-button:focus-visible {
+  color: #166534;
+  outline: none;
+}
+
+.datalist-title-edit-input {
+  width: auto;
+  max-width: min(44vw, 30rem);
+  height: auto;
+  border: var(--app-inline-rename-border-width) solid #166534;
+  border-radius: var(--app-inline-rename-radius);
+  background: transparent;
+  color: #166534;
+  -webkit-text-fill-color: #166534;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  padding: 0;
+  box-sizing: border-box;
+  appearance: none;
+  caret-color: #166534;
+}
+
+.datalist-title-edit-input:focus {
+  outline: none;
 }
 
 .datalist-top-actions {
@@ -136,6 +192,11 @@
     max-width: 100%;
     justify-content: flex-start;
     text-align: left;
+  }
+
+  .datalist-title-edit-input {
+    max-width: min(62vw, 18rem);
+    font-size: 1.1rem;
   }
 }
 

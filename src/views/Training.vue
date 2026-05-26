@@ -1686,7 +1686,7 @@ async function startTraining() {
     try {
       const preflightResponse = await trainPreflightApi(requestPayload);
       const preflight = preflightResponse?.data || {};
-      if (!Boolean(preflight.ready)) {
+      if (!preflight.ready) {
         const issues = Array.isArray(preflight.issues)
           ? preflight.issues.filter((item) => String(item || "").trim())
           : [];

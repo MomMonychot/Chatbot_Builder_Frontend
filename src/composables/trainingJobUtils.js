@@ -44,7 +44,7 @@ export const getJobStepItems = (job) => {
           : 0;
 
   return labels.map((label, index) => {
-    let status = "pending";
+    let status;
     if (state === "success") {
       status = "complete";
     } else if (hasError) {

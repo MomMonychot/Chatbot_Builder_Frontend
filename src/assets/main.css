@@ -514,7 +514,7 @@ main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
 
 .app-page-header-line-toggle {
     position: absolute;
-    left: 50%;
+    left: 0;
     top: 50%;
     transform: translate(-50%, -50%);
     width: 26px;
@@ -564,8 +564,9 @@ main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
 
 .app-page-header-line-zone {
     position: absolute;
-    left: -10px;
-    width: 28px;
+    left: 0;
+    right: 0;
+    width: auto;
     bottom: 0;
     height: 30px;
     transform: translateY(50%);

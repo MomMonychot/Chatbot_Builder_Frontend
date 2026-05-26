@@ -1017,7 +1017,7 @@ const buildBubbleCardSnapshot = () => {
     fill: "#14532d",
   });
 
-  const point = bubbleDetailPoint.value;
+  const point = bubbleChart.value?.points?.[0] ?? null;
   if (point) {
     const leftX = padX + 12;
     const rightX = padX + chartWidth / 2 + 8;

@@ -9,7 +9,7 @@ export default defineConfig(async () => {
   const plugins = [vue(), tailwindcss()]
 
   try {
-    // @ts-ignore Optional dev dependency.
+    // @ts-expect-error Optional dev dependency.
     const { default: vueDevTools } = await import('vite-plugin-vue-devtools')
     plugins.push(vueDevTools())
   } catch {
@@ -29,19 +29,25 @@ export default defineConfig(async () => {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              if (id.includes('vuetify')) {
-                return 'vuetify';
+              if (id.includes('primevue') || id.includes('primeicons') || id.includes('@primeuix')) {
+                return 'primevue'
               }
-              if (id.includes('@vueup/vue-quill')) {
-                return 'quill';
+              if (id.includes('@tiptap')) {
+                return 'editor'
+              }
+              if (id.includes('/firebase/')) {
+                return 'firebase'
+              }
+              if (id.includes('sweetalert2')) {
+                return 'dialogs'
               }
               if (id.includes('vue-router') || id.includes('/vue/') || id.includes('/pinia/')) {
-                return 'vue-core';
+                return 'vue-core'
               }
               if (id.includes('/axios/')) {
-                return 'network';
+                return 'network'
               }
-              return 'vendor';
+              return 'vendor'
             }
           },
         },

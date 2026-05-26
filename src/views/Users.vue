@@ -1209,7 +1209,7 @@ const normalizeUserStatus = (row) => {
     return STATUS_OFFLINE;
   }
 
-  return Boolean(row?.is_current_user) ? STATUS_ONLINE : STATUS_OFFLINE;
+  return row?.is_current_user ? STATUS_ONLINE : STATUS_OFFLINE;
 };
 
 const normalizeBackendUser = (row) => {
@@ -1309,11 +1309,6 @@ const loadOrganizations = async () => {
     console.error("[users] Could not load organizations.", error);
     organizations.value = [];
   }
-};
-
-const closeFilterMenus = () => {
-  isRoleFilterMenuOpen.value = false;
-  isStatusFilterMenuOpen.value = false;
 };
 
 const closeUserModalMenus = () => {
@@ -1803,10 +1798,6 @@ const resolveUserFormActionTargetName = () => {
   }
 
   return "-";
-};
-
-const handlePageChange = (event) => {
-  paginationFirst.value = Number(event?.first || 0);
 };
 
 const goToPage = (page) => {

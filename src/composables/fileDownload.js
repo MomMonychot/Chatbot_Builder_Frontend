@@ -22,15 +22,15 @@ export const extractFileNameFromContentDisposition = (headerValue) => {
   const utf8Match = rawHeader.match(/filename\*=UTF-8''([^;]+)/i);
   if (utf8Match?.[1]) {
     try {
-      return decodeURIComponent(utf8Match[1]).replace(/^\"|\"$/g, "");
+      return decodeURIComponent(utf8Match[1]).replace(/^"|"$/g, "");
     } catch {
-      return utf8Match[1].replace(/^\"|\"$/g, "");
+      return utf8Match[1].replace(/^"|"$/g, "");
     }
   }
 
   const basicMatch = rawHeader.match(/filename=([^;]+)/i);
   if (basicMatch?.[1]) {
-    return basicMatch[1].trim().replace(/^\"|\"$/g, "");
+    return basicMatch[1].trim().replace(/^"|"$/g, "");
   }
 
   return "";

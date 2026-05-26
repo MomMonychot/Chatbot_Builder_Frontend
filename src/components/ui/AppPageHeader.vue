@@ -6,9 +6,7 @@
       containerClass,
       { 'app-page-header--line-collapsed': isLineCollapsed },
     ]"
-    @mouseenter="showLineToggle"
     @mouseleave="hideLineToggle"
-    @wheel.passive="hideLineToggle"
   >
     <div class="app-page-header-body">
       <div :class="leftClass">
@@ -34,7 +32,9 @@
           :info-aria-label="resolvedInfoAriaLabel"
           :info-title="resolvedInfoTitle"
           :info-lines="infoLines"
-        />
+        >
+          <slot name="title-extra" />
+        </AppPageTitle>
       </div>
 
       <div :class="rightClass">
@@ -46,6 +46,8 @@
       v-if="showLineCollapse"
       class="app-page-header-line-zone"
       @mouseenter="showLineToggle"
+      @mousemove="showLineToggle"
+      @wheel.passive="showLineToggle"
       @mouseleave="hideLineToggle"
     >
       <button

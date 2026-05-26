@@ -78,7 +78,7 @@ export const normalizeJsonImportFileForDatasetName = async ({
   try {
     payload = JSON.parse(rawText);
   } catch (error) {
-    throw new Error("Uploaded JSON file is not valid.");
+    throw new Error("Uploaded JSON file is not valid.", { cause: error });
   }
 
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -115,7 +115,7 @@ export const normalizeJsonImportFileForDatasetName = async ({
 };
 
 export const normalizeJsonExportPayloadWithoutDatasetInfo = async (payload) => {
-  let rawText = "";
+  let rawText;
 
   if (payload instanceof Blob) {
     rawText = await payload.text();

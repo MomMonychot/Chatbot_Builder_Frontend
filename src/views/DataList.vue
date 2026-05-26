@@ -9,8 +9,8 @@
           right-class="app-page-header-right datalist-top-actions-right datalist-page-header-right"
           title-class="app-page-title app-page-title--centered datalist-page-title"
           line-collapse-storage-key="appPageHeaderLineCollapsed"
-          :title="dbDetail.name"
-          :title-tooltip="dbDetail.name"
+          :title="isEditingDatasetTitle ? '' : dbDetail.name"
+          :title-tooltip="isEditingDatasetTitle ? '' : dbDetail.name"
           :show-info="false"
           :info-aria-label="t('page.information')"
           :info-title="t('dataListPage.infoTitle')"
@@ -22,6 +22,38 @@
           :show-back-button="true"
           @back="goBack"
         >
+          <template #title-extra>
+            <div class="datalist-title-rename" @click.stop>
+              <button
+                v-if="!isEditingDatasetTitle"
+                type="button"
+                class="datalist-title-edit-button"
+                :aria-label="t('common.rename')"
+                :title="t('common.rename')"
+                @click.stop="startDatasetTitleEdit"
+              >
+                <AppIcon name="edit" />
+              </button>
+              <input
+                v-else
+                ref="datasetTitleInputRef"
+                v-model="datasetTitleDraft"
+                :size="
+                  getStandardInlineRenameInputSize(
+                    datasetTitleDraft,
+                    dbDetail.name || currentDatasetName,
+                  )
+                "
+                class="datalist-title-edit-input"
+                type="text"
+                :aria-label="t('common.rename')"
+                @click.stop
+                @blur="cancelDatasetTitleEdit"
+                @keydown.enter.prevent="saveDatasetTitle"
+                @keydown.esc.prevent="cancelDatasetTitleEdit"
+              />
+            </div>
+          </template>
           <template #right>
             <div class="datalist-import-menu" @click.stop>
               <input
@@ -586,6 +618,7 @@ import {
   buildImportRequestParams,
   buildImportSuccessSummaryMessage,
 } from "../composables/importPreviewSummary";
+import { getStandardInlineRenameInputSize } from "../composables/inlineRename";
 import {
   normalizeJsonExportPayloadWithoutDatasetInfo,
   normalizeJsonImportFileForDatasetName,
@@ -633,6 +666,10 @@ const buildDatasetApiConfig = () => {
 const dbDetail = ref({});
 // rawData: Reactive state bound to template behavior.
 const rawData = ref([]);
+const isEditingDatasetTitle = ref(false);
+const datasetTitleDraft = ref("");
+const isSavingDatasetTitle = ref(false);
+const datasetTitleInputRef = ref(null);
 // isEditingDatasetDescription: Reactive state bound to template behavior.
 const isEditingDatasetDescription = ref(false);
 // datasetDescriptionDraft: Reactive state bound to template behavior.
@@ -1042,6 +1079,110 @@ const startDatasetDescriptionEdit = async () => {
   if (datasetDescriptionTextareaRef.value instanceof HTMLTextAreaElement) {
     datasetDescriptionTextareaRef.value.focus();
     datasetDescriptionTextareaRef.value.select();
+  }
+};
+
+const startDatasetTitleEdit = async () => {
+  if (isSavingDatasetTitle.value) {
+    return;
+  }
+
+  datasetTitleDraft.value = String(
+    dbDetail.value?.name || currentDatasetName.value || "",
+  );
+  isEditingDatasetTitle.value = true;
+  await nextTick();
+  if (datasetTitleInputRef.value instanceof HTMLInputElement) {
+    datasetTitleInputRef.value.focus();
+    datasetTitleInputRef.value.select();
+  }
+};
+
+const cancelDatasetTitleEdit = (force = false) => {
+  if (isSavingDatasetTitle.value && !force) {
+    return;
+  }
+
+  isEditingDatasetTitle.value = false;
+  datasetTitleDraft.value = "";
+};
+
+const saveDatasetTitle = async () => {
+  if (isSavingDatasetTitle.value) {
+    return;
+  }
+
+  const sourceName = String(currentDatasetName.value || "").trim();
+  const normalizedDatasetName = String(datasetTitleDraft.value || "").trim();
+
+  if (!normalizedDatasetName) {
+    await alertDialog(t("datasetPage.dialogs.nameRequired"), {
+      title: t("dataListPage.dialogs.datasetTitle"),
+      variant: "warning",
+    });
+    await nextTick();
+    if (datasetTitleInputRef.value instanceof HTMLInputElement) {
+      datasetTitleInputRef.value.focus();
+      datasetTitleInputRef.value.select();
+    }
+    return;
+  }
+
+  if (!sourceName) {
+    await alertDialog(t("datasetPage.dialogs.nameInvalid"), {
+      title: t("dataListPage.dialogs.datasetTitle"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (normalizedDatasetName === String(dbDetail.value?.name || "").trim()) {
+    cancelDatasetTitleEdit();
+    return;
+  }
+
+  isSavingDatasetTitle.value = true;
+  try {
+    await updateDatasetByNameApi(
+      sourceName,
+      {
+        name: normalizedDatasetName,
+        description: String(dbDetail.value?.description || ""),
+      },
+      buildDatasetApiConfig(),
+    );
+
+    dbDetail.value = {
+      ...dbDetail.value,
+      name: normalizedDatasetName,
+    };
+    cancelDatasetTitleEdit(true);
+
+    await router.replace({
+      name: route.name || "dataList",
+      params: {
+        ...route.params,
+        name: normalizedDatasetName,
+      },
+      query: {
+        ...route.query,
+      },
+    });
+  } catch (error) {
+    await alertDialog(
+      getApiErrorMessage(error, t("datasetPage.dialogs.saveFailed")),
+      {
+        title: t("dataListPage.dialogs.datasetTitle"),
+        variant: "error",
+      },
+    );
+    await nextTick();
+    if (datasetTitleInputRef.value instanceof HTMLInputElement) {
+      datasetTitleInputRef.value.focus();
+      datasetTitleInputRef.value.select();
+    }
+  } finally {
+    isSavingDatasetTitle.value = false;
   }
 };
 
@@ -1661,10 +1802,9 @@ const refreshIntentSearchSuggestions = async () => {
     intentSearchSuggestions.value = [];
     activeIntentSuggestionIndex.value = -1;
   } finally {
-    if (requestId !== intentSearchSuggestionRequestId.value) {
-      return;
+    if (requestId === intentSearchSuggestionRequestId.value) {
+      isIntentSearchSuggestionLoading.value = false;
     }
-    isIntentSearchSuggestionLoading.value = false;
   }
 };
 
@@ -1777,7 +1917,7 @@ const filteredTags = computed(() => {
   // Search remains for jump/suggestions only.
   return [...rawData.value].sort((left, right) => {
     const currentField = normalizeIntentSortField(intentSortField.value) || "tag";
-    let comparison = 0;
+    let comparison;
 
     if (currentField === "createdAtRaw" || currentField === "updatedAtRaw") {
       const leftTimestamp = Date.parse(String(left?.[currentField] ?? "").trim());

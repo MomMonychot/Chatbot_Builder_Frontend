@@ -1128,7 +1128,6 @@ const {
   isSending,
   currentConversationId,
   activeSendAbortController,
-  addMessage: addSessionMessage,
   resetSession,
   cancelSend,
   sendMessage: sendSessionMessage,
@@ -2250,11 +2249,6 @@ const handleMapFrameLoad = () => {
     return;
   }
   scrollToBottom({ behavior: "auto" });
-};
-
-// addMessage: Helper function used by this page.
-const addMessage = (sender, text, options = {}) => {
-  return addSessionMessage(sender, text, options);
 };
 
 // isSingleLineAssistantMessage: Helper function used by this page.

@@ -51,7 +51,6 @@ import {
   Eraser,
   FileArchive,
   History,
-  Import,
   Info,
   Italic,
   Link,

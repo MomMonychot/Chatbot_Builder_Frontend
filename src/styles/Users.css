@@ -48,7 +48,7 @@
 }
 
 .users-page-header {
-  position: static;
+  position: relative;
   background: #ffffff;
 }
 
