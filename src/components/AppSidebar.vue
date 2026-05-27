@@ -3606,8 +3606,8 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   display: inline-grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
   background:
     conic-gradient(
@@ -3627,7 +3627,7 @@ onBeforeUnmount(() => {
 .sidebar-training-status-circle::before {
   content: "";
   position: absolute;
-  inset: 5px;
+  inset: 3px;
   border-radius: inherit;
   background: #3f9553;
 }
@@ -3644,7 +3644,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-width: 0;
   color: rgba(255, 255, 255, 0.96);
-  font-size: 0.62rem;
+  font-size: 0.47rem;
   font-weight: 700;
   line-height: 1;
 }

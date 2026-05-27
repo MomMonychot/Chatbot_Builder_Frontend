@@ -196,14 +196,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.7rem 0.8rem;
+  padding: 0.62rem 0.75rem;
   border-bottom: 1px solid #c9d7cf;
   background: #f9fafb;
 }
 
 .history-panel-header h2 {
   margin: 0;
-  font-size: var(--app-section-title-font-size);
+  font-size: 1.65rem;
   line-height: var(--app-section-title-line-height);
   color: #111827;
 }
@@ -219,10 +219,10 @@
   border-radius: var(--app-control-radius);
   background: #ffffff;
   color: #374151;
-  font-size: var(--app-text-sm);
+  font-size: 0.88rem;
   font-weight: 400;
-  min-height: 32px;
-  padding: 0 0.75rem;
+  min-height: 30px;
+  padding: 0 0.68rem;
   line-height: var(--app-control-line-height);
   cursor: pointer;
 }
@@ -264,7 +264,7 @@
 .history-state-text {
   margin: 0.4rem 0.2rem;
   font-size: var(--app-text-sm);
-  line-height: 1.4;
+  line-height: 1.5;
   color: #334155;
 }
 
@@ -762,7 +762,7 @@
   padding: 0px 12px 6px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
   scroll-behavior: smooth;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -875,15 +875,15 @@
   border-radius: 24px;
   padding: 10px 16px;
   font-size: 1rem;
-  line-height: 1.4;
+  line-height: 1.5;
   color: #121212;
   white-space: pre-wrap;
   word-break: break-word;
-  border: 1.5px solid #a6b6bb;
+  border: none;
 }
 
 .user-bubble {
-  background: #cde5d8;
+  background: #e6f2eb;
   color: #1f365d;
 }
 
@@ -951,7 +951,7 @@
   margin: 0;
   color: #20365d;
   font-size: clamp(0.98rem, 0.38vw + 0.92rem, 1.1rem);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.5;
   letter-spacing: 0;
   text-align: left;
@@ -1090,12 +1090,12 @@
 .prompt-card--simple {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: end;
   column-gap: 12px;
   row-gap: 0;
   min-height: 60px;
-  padding-top: 3px;
-  padding-bottom: 3px;
+  padding-top: 11px;
+  padding-bottom: 11px;
   border-radius: 24px;
 }
 
@@ -1110,8 +1110,9 @@
 .prompt-card--simple .prompt-top {
   grid-column: 1;
   grid-row: 1;
-  min-height: 0;
-  align-items: center;
+  min-height: 34px;
+  align-self: end;
+  align-items: flex-end;
 }
 
 .prompt-bottom {
@@ -1127,7 +1128,8 @@
   grid-row: 1;
   width: auto;
   justify-content: flex-end;
-  align-self: center;
+  align-self: end;
+  margin-top: 0;
 }
 
 .prompt-controls {
@@ -1357,7 +1359,7 @@
   color: #111827;
   font-size: clamp(0.94rem, 0.18vw + 0.9rem, 1.02rem);
   font-weight: 400 !important;
-  line-height: 1.28;
+  line-height: 1.5;
   font-family: inherit;
   caret-color: #111827;
   flex: 1;
@@ -1374,7 +1376,7 @@
 .prompt-card--simple .prompt-input,
 .prompt-card--simple .prompt-input.multiline {
   min-height: 26px;
-  padding: 2px 4px 0;
+  padding: 0 4px 5px;
 }
 
 .prompt-input::-webkit-scrollbar {
@@ -1383,7 +1385,7 @@
 }
 
 .prompt-input.multiline {
-  line-height: 1.28;
+  line-height: 1.5;
   padding: 14px 4px 0;
 }
 
