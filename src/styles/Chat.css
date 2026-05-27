@@ -32,10 +32,10 @@
 }
 
 .new-chat-trigger {
-  border: 1px solid #166534;
+  border: 1px solid #c9d7cf;
   border-radius: var(--app-control-radius);
-  background: #166534;
-  color: #ffffff;
+  background: #ffffff;
+  color: #1f2937;
   min-height: var(--app-control-height);
   padding: 0 0.95rem;
   display: inline-flex;
@@ -49,22 +49,131 @@
 
 .new-chat-trigger .app-icon {
   font-size: 1.05rem;
-  color: #ffffff;
+  color: currentColor;
 }
 
 .new-chat-trigger:hover:not(:disabled) {
-  background: #14532d;
-  border-color: #14532d;
-  color: #ffffff;
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #14532d;
 }
 
 .new-chat-trigger:hover:not(:disabled) .app-icon {
-  color: #ffffff;
+  color: currentColor;
 }
 
 .new-chat-trigger:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.chat-config-wrap {
+  position: relative;
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chat-config-trigger {
+  border: 1px solid #166534;
+  border-radius: var(--app-control-radius);
+  background: #166534;
+  color: #ffffff;
+  width: var(--app-control-height);
+  min-width: var(--app-control-height);
+  height: var(--app-control-height);
+  min-height: var(--app-control-height);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.chat-config-trigger .app-icon {
+  font-size: 1.05rem;
+  color: currentColor;
+}
+
+.chat-config-trigger:hover,
+.chat-config-trigger.open {
+  background: #14532d;
+  border-color: #14532d;
+  color: #ffffff;
+}
+
+.chat-config-trigger:focus-visible {
+  outline: none;
+  border-color: #86efac;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+}
+
+.chat-config-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chat-config-dropdown {
+  width: auto;
+  min-width: 0;
+}
+
+.chat-config-inline .dropdown-menu {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: 0;
+  right: auto;
+}
+
+.chat-config-inline .prompt-model-dropdown > .dropdown-menu {
+  left: auto;
+  right: 0;
+  width: max-content;
+  min-width: max-content;
+  max-width: min(260px, calc(100vw - 28px));
+  transform-origin: top right;
+}
+
+.chat-config-inline
+  .prompt-model-dropdown
+  > .dropdown-menu.model-version-menu.app-dropdown-menu-right {
+  left: auto !important;
+  right: 0 !important;
+}
+
+.chat-config-inline .prompt-model-dropdown .model-version-submenu {
+  top: 0;
+  bottom: auto;
+  left: auto;
+  right: calc(100% + 6px);
+}
+
+.chat-config-inline .model-version-menu > .model-version-submenu {
+  left: auto !important;
+  right: calc(100% + 6px) !important;
+  top: 0;
+}
+
+.chat-config-inline .model-family-option {
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0.5rem 0.75rem;
+}
+
+.chat-config-inline .model-family-option .option-copy {
+  flex: 0 0 auto;
+  min-width: 0;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.chat-config-inline .model-family-option .option-title {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .history-panel {
@@ -978,6 +1087,18 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
+.prompt-card--simple {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  min-height: 60px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  border-radius: 24px;
+}
+
 .prompt-top {
   width: 100%;
   min-height: 44px;
@@ -986,12 +1107,27 @@
   align-items: flex-start;
 }
 
+.prompt-card--simple .prompt-top {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+  align-items: center;
+}
+
 .prompt-bottom {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.prompt-card--simple .prompt-bottom--actions-only {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  justify-content: flex-end;
+  align-self: center;
 }
 
 .prompt-controls {
@@ -1021,32 +1157,37 @@
   right: auto;
 }
 
-.prompt-controls .prompt-dataset-dropdown .dropdown-menu {
+.prompt-controls .prompt-dataset-dropdown .dropdown-menu,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-menu {
   width: max-content;
   min-width: 0;
   max-width: min(360px, calc(100vw - 28px));
   padding: var(--dropdown-padding);
 }
 
-.prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option {
-  width: max-content;
+.prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-option.dataset-option {
+  width: 100%;
   min-width: 100%;
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: flex-start;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  justify-content: stretch;
+  align-items: center;
   column-gap: 10px;
   padding: var(--dropdown-item-padding);
   border-radius: var(--dropdown-item-radius);
 }
 
-.prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option .option-title {
+.prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option .option-title,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-option.dataset-option .option-title {
   white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option .option-check {
-  justify-self: start;
+.prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option .option-check,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-option.dataset-option .option-check {
+  justify-self: center;
 }
 
 .prompt-controls .prompt-model-dropdown .dropdown-menu {
@@ -1058,7 +1199,17 @@
   padding: var(--dropdown-padding);
 }
 
-.prompt-controls .prompt-model-dropdown .model-version-submenu {
+.chat-config-inline .prompt-model-dropdown > .dropdown-menu {
+  width: max-content;
+  min-width: max-content;
+  max-width: min(260px, calc(100vw - 28px));
+  max-height: none;
+  overflow: visible;
+  padding: var(--dropdown-padding);
+}
+
+.prompt-controls .prompt-model-dropdown .model-version-submenu,
+.chat-config-inline .prompt-model-dropdown .model-version-submenu {
   border: 1px solid var(--dropdown-border);
   border-radius: var(--dropdown-radius);
   background: var(--dropdown-bg);
@@ -1067,25 +1218,34 @@
 }
 
 .prompt-controls .dropdown-menu .dropdown-option,
-.prompt-controls .dropdown-menu .model-family-option {
+.prompt-controls .dropdown-menu .model-family-option,
+.chat-config-inline .dropdown-menu .dropdown-option,
+.chat-config-inline .dropdown-menu .model-family-option {
   border-radius: var(--dropdown-item-radius);
 }
 
 .prompt-controls .dropdown-menu .dropdown-option:hover,
 .prompt-controls .dropdown-menu .dropdown-option:focus-visible,
 .prompt-controls .dropdown-menu .model-family-option:hover,
-.prompt-controls .dropdown-menu .model-family-option.active {
+.prompt-controls .dropdown-menu .model-family-option.active,
+.chat-config-inline .dropdown-menu .dropdown-option:hover,
+.chat-config-inline .dropdown-menu .dropdown-option:focus-visible,
+.chat-config-inline .dropdown-menu .model-family-option:hover,
+.chat-config-inline .dropdown-menu .model-family-option.active {
   background: var(--dropdown-item-hover-bg);
   color: var(--dropdown-item-hover-text);
 }
 
 .prompt-controls .dropdown-menu .option-title,
-.prompt-controls .dropdown-menu .version-option-model {
+.prompt-controls .dropdown-menu .version-option-model,
+.chat-config-inline .dropdown-menu .option-title,
+.chat-config-inline .dropdown-menu .version-option-model {
   font-size: var(--app-control-font-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 
-.prompt-controls .dropdown-menu .version-option-accuracy {
+.prompt-controls .dropdown-menu .version-option-accuracy,
+.chat-config-inline .dropdown-menu .version-option-accuracy {
   font-size: var(--app-text-xs);
   font-weight: 400;
 }
@@ -1105,15 +1265,17 @@
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger {
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger {
   min-height: 40px;
   padding: 0 0.9rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
+  border: 1px solid #c9d7cf;
+  border-radius: var(--app-control-radius);
+  background: #ffffff;
   color: #14532d;
   font-size: var(--app-control-font-size);
-  font-weight: 500;
+  font-weight: 400;
   box-shadow: none;
   gap: 6px;
   line-height: var(--app-control-line-height);
@@ -1125,47 +1287,62 @@
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover {
-  background: transparent;
-  border-color: transparent;
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover {
+  background: #ffffff;
+  border-color: #86efac;
   color: #14532d;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover .app-icon,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover .app-icon {
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover .app-icon,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover .app-icon,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover .app-icon {
   color: #166534;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger .app-icon,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger .app-icon {
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger .app-icon,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger .app-icon,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger .app-icon {
   color: #4b5563;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:focus-visible,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:focus-visible {
-  border-color: transparent;
-  box-shadow: none;
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:focus-visible,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:focus-visible,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger:focus-visible {
+  border-color: #86efac;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open {
-  border-color: transparent;
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open {
+  border-color: #86efac;
   background: #ecf8f1;
   box-shadow: none;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open .app-icon,
-.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open .app-icon {
+.prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open .app-icon,
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open .app-icon,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open .app-icon {
   color: #166534;
 }
 
 .prompt-controls .prompt-dataset-dropdown .trigger-text,
-.prompt-controls .prompt-model-dropdown .trigger-text {
+.prompt-controls .prompt-model-dropdown .trigger-text,
+.chat-config-inline .prompt-dataset-dropdown .trigger-text,
+.chat-config-inline .prompt-model-dropdown .trigger-text {
   max-width: min(172px, 24vw);
   white-space: nowrap;
 }
 
-.prompt-controls .prompt-model-dropdown .trigger-text {
+.prompt-controls .prompt-model-dropdown .trigger-text,
+.chat-config-inline .prompt-model-dropdown .trigger-text {
   max-width: min(224px, 29vw);
 }
 
@@ -1174,7 +1351,7 @@
   width: 100%;
   min-height: 42px;
   max-height: 120px;
-  padding: 8px 4px 0;
+  padding: 14px 4px 0;
   border: none;
   background: transparent;
   color: #111827;
@@ -1194,6 +1371,12 @@
   box-sizing: border-box;
 }
 
+.prompt-card--simple .prompt-input,
+.prompt-card--simple .prompt-input.multiline {
+  min-height: 26px;
+  padding: 2px 4px 0;
+}
+
 .prompt-input::-webkit-scrollbar {
   width: 0;
   height: 0;
@@ -1201,7 +1384,7 @@
 
 .prompt-input.multiline {
   line-height: 1.28;
-  padding: 8px 4px 0;
+  padding: 14px 4px 0;
 }
 
 .prompt-input::placeholder {
@@ -1218,6 +1401,7 @@
   display: flex;
   align-items: center;
   flex: 0 0 auto;
+  margin-left: auto;
   position: relative;
   padding-left: 12px;
 }
@@ -1232,6 +1416,10 @@
   transform: translateY(-50%);
   background: #cfd8e6;
   border-radius: 999px;
+}
+
+.prompt-card--simple .prompt-actions {
+  padding-left: 10px;
 }
 
 .send-btn {
@@ -1499,6 +1687,47 @@
 
   .new-chat-trigger .app-icon {
     margin: 0;
+  }
+
+  .chat-config-trigger {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    border-radius: 10px;
+  }
+
+  .chat-config-wrap {
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .chat-config-inline {
+    max-width: 100%;
+    gap: 6px;
+  }
+
+  .chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger,
+  .chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger {
+    min-height: 36px;
+    padding: 0 0.74rem;
+    font-size: 0.84rem;
+  }
+
+  .chat-config-inline .prompt-dataset-dropdown .trigger-text {
+    max-width: 92px;
+  }
+
+  .chat-config-inline .prompt-model-dropdown .trigger-text {
+    max-width: 120px;
+  }
+
+  .chat-config-inline .prompt-model-dropdown .model-version-submenu {
+    top: calc(100% + 6px);
+    right: 0;
+    left: auto;
+    min-width: min(240px, calc(100vw - 56px));
+    max-width: min(300px, calc(100vw - 56px));
   }
 
   .model-version-menu {

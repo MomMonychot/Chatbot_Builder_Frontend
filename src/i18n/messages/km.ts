@@ -267,6 +267,8 @@ export default {
     pageTitle: "ជជែក",
     newChat: "ជជែកថ្មី",
     startNewChat: "ចាប់ផ្ដើមការជជែកថ្មី",
+    configuration: "ការកំណត់ការជជែក",
+    openConfiguration: "បើកការកំណត់ការជជែក",
     history: "ប្រវត្តិ",
     openHistory: "បើកប្រវត្តិការជជែក",
     continueConversation: "បន្តការសន្ទនា",

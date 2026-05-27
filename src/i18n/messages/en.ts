@@ -267,6 +267,8 @@ export default {
     pageTitle: "Chat",
     newChat: "New chat",
     startNewChat: "Start new chat",
+    configuration: "Chat configuration",
+    openConfiguration: "Open chat configuration",
     history: "History",
     openHistory: "Open chat history",
     continueConversation: "Continue conversation",

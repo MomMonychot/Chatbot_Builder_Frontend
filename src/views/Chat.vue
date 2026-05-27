@@ -29,6 +29,184 @@
             <span>{{ t("chat.newChat") }}</span>
           </button>
 
+          <div class="chat-config-wrap">
+            <div
+              v-if="isChatConfigPanelOpen"
+              ref="chatConfigPanelRef"
+              class="chat-config-inline"
+              :aria-label="t('chat.configuration')"
+            >
+              <div
+                ref="datasetDropdownRef"
+                class="dropdown model-dropdown dataset-dropdown prompt-dataset-dropdown chat-config-dropdown"
+              >
+                <button
+                  type="button"
+                  class="dropdown-trigger dataset-trigger"
+                  :class="{ open: isDatasetMenuOpen }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isDatasetMenuOpen"
+                  @click="toggleDatasetMenu"
+                >
+                  <span class="trigger-text">{{ selectedDatasetLabel }}</span>
+                  <AppIcon name="chevron-down" />
+                </button>
+
+                <div
+                  v-if="isDatasetMenuOpen"
+                  class="dropdown-menu dark-menu app-dropdown-menu"
+                  role="listbox"
+                >
+                  <div class="dropdown-menu-title">
+                    {{ t("chat.datasetMenuTitle") }}
+                  </div>
+                  <button
+                    v-if="datasetOptions.length === 0"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    {{ t("chat.noDatasetAvailable") }}
+                  </button>
+                  <button
+                    v-for="option in datasetOptions"
+                    :key="option.value"
+                    type="button"
+                    class="dropdown-option dropdown-item dataset-option"
+                    @click.stop="selectDataset(option.value)"
+                  >
+                    <span class="option-title">{{ option.label }}</span>
+                    <AppIcon
+                      name="check"
+                      class="option-check"
+                      :class="{ visible: option.value === selectedDatasetName }"
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div
+                ref="modelDropdownRef"
+                class="dropdown version-dropdown model-version-dropdown model-version-group prompt-model-dropdown chat-config-dropdown"
+              >
+                <button
+                  type="button"
+                  class="dropdown-trigger model-version-trigger"
+                  :class="{ open: isModelMenuOpen }"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isModelMenuOpen"
+                  @click="toggleModelMenu"
+                >
+                  <span class="trigger-text">{{
+                    selectedChatModelId ? selectedModelLabel : t("chat.modelVersion")
+                  }}</span>
+                  <AppIcon name="chevron-down" />
+                </button>
+
+                <div
+                  v-if="isModelMenuOpen"
+                  class="dropdown-menu dark-menu version-menu model-version-menu app-dropdown-menu app-dropdown-menu-right"
+                  role="listbox"
+                >
+                  <div class="dropdown-menu-title">
+                    {{ t("chat.modelMenuTitle") }}
+                  </div>
+                  <button
+                    v-if="!selectedDatasetName"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    {{ t("chat.selectDatasetFirst") }}
+                  </button>
+                  <button
+                    v-else-if="modelFamilyMenus.length === 0"
+                    type="button"
+                    class="dropdown-option dropdown-item"
+                    disabled
+                  >
+                    {{ t("chat.noModelAvailable") }}
+                  </button>
+                  <div
+                    v-for="family in modelFamilyMenus"
+                    :key="family.value"
+                    class="model-family-row-wrap"
+                    @mouseenter="setActiveModelSubmenu(family.value)"
+                    @mousemove="setActiveModelSubmenu(family.value)"
+                    @click.stop="setActiveModelSubmenu(family.value)"
+                  >
+                    <div
+                      class="dropdown-option dropdown-item model-family-option"
+                      :class="{
+                        active: activeModelSubmenuFamily === family.value,
+                      }"
+                      role="presentation"
+                      aria-disabled="true"
+                    >
+                      <span class="option-copy">
+                        <span class="option-title">{{ family.label }}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    v-if="activeModelFamilyMenu"
+                    class="dropdown-menu model-version-submenu dark-menu app-dropdown-menu"
+                    role="listbox"
+                  >
+                    <div class="dropdown-menu-title">
+                      {{ t("chat.versionsMenuTitle") }}
+                    </div>
+                    <button
+                      v-if="activeModelFamilyMenu.versions.length === 0"
+                      type="button"
+                      class="dropdown-option dropdown-item"
+                      disabled
+                    >
+                      {{ t("chat.noVersionAvailable") }}
+                    </button>
+                    <button
+                      v-for="version in activeModelFamilyMenu.versions"
+                      :key="version.value"
+                      type="button"
+                      class="dropdown-option dropdown-item version-submenu-option"
+                      @click.stop="
+                        selectModelVersion(activeModelFamilyMenu.value, version.value)
+                      "
+                    >
+                      <span class="version-option-copy">
+                        <span class="version-option-model">{{
+                          version.modelNameLabel
+                        }}</span>
+                        <span class="version-option-accuracy">{{
+                          version.accuracyLabel
+                        }}</span>
+                      </span>
+                      <AppIcon
+                        name="check"
+                        class="option-check"
+                        :class="{ visible: version.value === selectedChatModelId }"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              ref="chatConfigButtonRef"
+              type="button"
+              class="chat-config-trigger"
+              :class="{ open: isChatConfigPanelOpen }"
+              :aria-label="t('chat.openConfiguration')"
+              :title="t('chat.configuration')"
+              :aria-expanded="isChatConfigPanelOpen"
+              aria-haspopup="true"
+              @click="toggleChatConfigPanel"
+            >
+              <AppIcon name="settings" />
+            </button>
+          </div>
+
           <section
             v-if="isHistoryPanelOpen"
             id="chat-history-panel"
@@ -134,166 +312,7 @@
           @cancel="cancelSendMessage"
           @input="handlePromptInput"
           @keydown="handlePromptKeydown"
-        >
-          <template #controls>
-            <div class="prompt-controls-row">
-              <div
-                ref="datasetDropdownRef"
-                class="dropdown model-dropdown dataset-dropdown prompt-dataset-dropdown"
-              >
-                <button
-                  type="button"
-                  class="dropdown-trigger dataset-trigger"
-                  :class="{ open: isDatasetMenuOpen }"
-                  aria-haspopup="listbox"
-                  :aria-expanded="isDatasetMenuOpen"
-                  @click="toggleDatasetMenu"
-                >
-                  <span class="trigger-text">{{ selectedDatasetLabel }}</span>
-                  <AppIcon name="chevron-down" />
-                </button>
-
-                <div
-                  v-if="isDatasetMenuOpen"
-                  class="dropdown-menu dark-menu app-dropdown-menu"
-                  role="listbox"
-                >
-                  <div class="dropdown-menu-title">
-                    {{ t("chat.datasetMenuTitle") }}
-                  </div>
-                  <button
-                    v-if="datasetOptions.length === 0"
-                    type="button"
-                    class="dropdown-option dropdown-item"
-                    disabled
-                  >
-                    {{ t("chat.noDatasetAvailable") }}
-                  </button>
-                  <button
-                    v-for="option in datasetOptions"
-                    :key="option.value"
-                    type="button"
-                    class="dropdown-option dropdown-item dataset-option"
-                    @click.stop="selectDataset(option.value)"
-                  >
-                    <span class="option-title">{{ option.label }}</span>
-                    <AppIcon
-                      name="check"
-                      class="option-check"
-                      :class="{ visible: option.value === selectedDatasetName }"
-                    />
-                  </button>
-                </div>
-              </div>
-              <div
-                ref="modelDropdownRef"
-                class="dropdown version-dropdown model-version-dropdown model-version-group prompt-model-dropdown"
-              >
-                <button
-                  type="button"
-                  class="dropdown-trigger model-version-trigger"
-                  :class="{ open: isModelMenuOpen }"
-                  aria-haspopup="listbox"
-                  :aria-expanded="isModelMenuOpen"
-                  @click="toggleModelMenu"
-                >
-                  <span class="trigger-text">{{
-                    selectedChatModelId ? selectedModelLabel : t("chat.modelVersion")
-                  }}</span>
-                  <AppIcon name="chevron-down" />
-                </button>
-
-                <div
-                  v-if="isModelMenuOpen"
-                  class="dropdown-menu dark-menu version-menu model-version-menu app-dropdown-menu app-dropdown-menu-right"
-                  role="listbox"
-                >
-                  <div class="dropdown-menu-title">
-                    {{ t("chat.modelMenuTitle") }}
-                  </div>
-                  <button
-                    v-if="!selectedDatasetName"
-                    type="button"
-                    class="dropdown-option dropdown-item"
-                    disabled
-                  >
-                    {{ t("chat.selectDatasetFirst") }}
-                  </button>
-                  <button
-                    v-else-if="modelFamilyMenus.length === 0"
-                    type="button"
-                    class="dropdown-option dropdown-item"
-                    disabled
-                  >
-                    {{ t("chat.noModelAvailable") }}
-                  </button>
-                  <div
-                    v-for="family in modelFamilyMenus"
-                    :key="family.value"
-                    class="model-family-row-wrap"
-                    @mouseenter="setActiveModelSubmenu(family.value)"
-                    @mousemove="setActiveModelSubmenu(family.value)"
-                    @click.stop="setActiveModelSubmenu(family.value)"
-                  >
-                    <div
-                      class="dropdown-option dropdown-item model-family-option"
-                      :class="{
-                        active: activeModelSubmenuFamily === family.value,
-                      }"
-                      role="presentation"
-                      aria-disabled="true"
-                    >
-                      <span class="option-copy">
-                        <span class="option-title">{{ family.label }}</span>
-                      </span>
-                      <AppIcon name="chevron-right" class="submenu-chevron" />
-                    </div>
-                  </div>
-                  <div
-                    v-if="activeModelFamilyMenu"
-                    class="dropdown-menu model-version-submenu dark-menu app-dropdown-menu"
-                    role="listbox"
-                  >
-                    <div class="dropdown-menu-title">
-                      {{ t("chat.versionsMenuTitle") }}
-                    </div>
-                    <button
-                      v-if="activeModelFamilyMenu.versions.length === 0"
-                      type="button"
-                      class="dropdown-option dropdown-item"
-                      disabled
-                    >
-                      {{ t("chat.noVersionAvailable") }}
-                    </button>
-                    <button
-                      v-for="version in activeModelFamilyMenu.versions"
-                      :key="version.value"
-                      type="button"
-                      class="dropdown-option dropdown-item version-submenu-option"
-                      @click.stop="
-                        selectModelVersion(activeModelFamilyMenu.value, version.value)
-                      "
-                      >
-                        <span class="version-option-copy">
-                        <span class="version-option-model">{{
-                          version.modelNameLabel
-                        }}</span>
-                        <span class="version-option-accuracy">{{
-                          version.accuracyLabel
-                        }}</span>
-                      </span>
-                      <AppIcon
-                        name="check"
-                        class="option-check"
-                        :class="{ visible: version.value === selectedChatModelId }"
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </template>
-        </ChatPromptComposer>
+        />
       </div>
     </main>
   </AppShell>
@@ -392,6 +411,8 @@ const isRouteQueryFlagEnabled = (value) => {
 const chatPromptComposerRef = ref(null);
 // chatMessagesContainerRef: Reactive state bound to template behavior.
 const chatMessagesContainerRef = ref(null);
+const chatConfigButtonRef = ref(null);
+const chatConfigPanelRef = ref(null);
 // datasetDropdownRef: Reactive state bound to template behavior.
 const datasetDropdownRef = ref(null);
 // modelDropdownRef: Reactive state bound to template behavior.
@@ -402,6 +423,7 @@ const historyPanelRef = ref(null);
 const isDatasetMenuOpen = ref(false);
 // isModelMenuOpen: Reactive state bound to template behavior.
 const isModelMenuOpen = ref(false);
+const isChatConfigPanelOpen = ref(false);
 // isHistoryPanelOpen: Reactive state bound to template behavior.
 const isHistoryPanelOpen = ref(false);
 // isHistoryLoading: Reactive state bound to template behavior.
@@ -1615,6 +1637,7 @@ watch(
 );
 
 const toggleDatasetMenu = () => {
+  isChatConfigPanelOpen.value = true;
   isDatasetMenuOpen.value = !isDatasetMenuOpen.value;
   if (isDatasetMenuOpen.value) {
     isModelMenuOpen.value = false;
@@ -1623,6 +1646,7 @@ const toggleDatasetMenu = () => {
 };
 
 const toggleModelMenu = () => {
+  isChatConfigPanelOpen.value = true;
   isModelMenuOpen.value = !isModelMenuOpen.value;
   if (isModelMenuOpen.value) {
     isDatasetMenuOpen.value = false;
@@ -1674,14 +1698,28 @@ const selectModelVersion = (family, versionId) => {
   activeModelSubmenuFamily.value = "";
 };
 
+const closeChatConfigPanel = () => {
+  isChatConfigPanelOpen.value = false;
+  isDatasetMenuOpen.value = false;
+  isModelMenuOpen.value = false;
+  activeModelSubmenuFamily.value = "";
+};
+
+const toggleChatConfigPanel = () => {
+  if (isChatConfigPanelOpen.value) {
+    closeChatConfigPanel();
+    return;
+  }
+
+  isChatConfigPanelOpen.value = true;
+};
+
 // openHistoryPanel: Async helper function used by this page.
 const openHistoryPanel = async () => {
   isHistoryPanelOpen.value = true;
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
-  isDatasetMenuOpen.value = false;
-  isModelMenuOpen.value = false;
-  activeModelSubmenuFamily.value = "";
+  closeChatConfigPanel();
   isHistoryLoading.value = true;
   historyLoadError.value = "";
 
@@ -2129,6 +2167,14 @@ const applyHistoryConversation = async (entry) => {
 useClickOutside([], (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
+
+  if (
+    isChatConfigPanelOpen.value &&
+    !chatConfigPanelRef.value?.contains(target) &&
+    !chatConfigButtonRef.value?.contains(target)
+  ) {
+    closeChatConfigPanel();
+  }
 
   // 1. Dataset Selection Menu
   if (isDatasetMenuOpen.value && !datasetDropdownRef.value?.contains(target)) {

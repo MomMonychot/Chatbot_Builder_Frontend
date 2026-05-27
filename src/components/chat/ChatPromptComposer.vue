@@ -1,6 +1,10 @@
 <!-- File: src/components/chat/ChatPromptComposer.vue | Purpose: ChatPromptComposer reusable UI component. -->
 <template>
-  <form class="prompt-card" @submit.prevent="$emit('submit')">
+  <form
+    class="prompt-card"
+    :class="{ 'prompt-card--simple': !hasControls }"
+    @submit.prevent="$emit('submit')"
+  >
     <label for="chat-input-field" class="sr-only">{{ resolvedPlaceholder }}</label>
     <div class="prompt-top">
       <textarea
@@ -15,8 +19,8 @@
         @keydown="$emit('keydown', $event)"
       />
     </div>
-    <div class="prompt-bottom">
-      <div v-if="$slots.controls" class="prompt-controls">
+    <div class="prompt-bottom" :class="{ 'prompt-bottom--actions-only': !hasControls }">
+      <div v-if="hasControls" class="prompt-controls">
         <slot name="controls" />
       </div>
       <div class="prompt-actions">
@@ -50,7 +54,7 @@
  * Used by: src/views/Chat.vue
  * Created for: Split prompt input logic from Chat view for cleaner structure.
  */
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useSlots, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import AppIcon from "../ui/AppIcon.vue";
 
@@ -78,6 +82,7 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue", "input", "keydown", "submit", "cancel"]);
 
 const { t } = useI18n();
+const slots = useSlots();
 
 // textareaRef: Reactive state bound to template behavior.
 const textareaRef = ref(null);
@@ -92,6 +97,8 @@ const canSend = computed(
 const resolvedPlaceholder = computed(
   () => String(props.placeholder || "").trim() || t("chat.askAnything"),
 );
+
+const hasControls = computed(() => Boolean(slots.controls));
 
 // onInput: Helper function used by this component.
 const onInput = (event) => {
