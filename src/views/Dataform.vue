@@ -109,24 +109,11 @@
                         v-model="activeFormTab"
                         :aria-label="t('dataFormPage.infoTitle')"
                         :options="dataformSectionTabs"
+                        root-class="dataform-section-tabs"
                       />
                     </div>
 
-                    <div
-                      v-if="isDataformToolbarControlsVisible"
-                      class="dataform-tabs-controls-group"
-                    >
-                      <button
-                        type="button"
-                        class="dataform-controls-toggle"
-                        aria-expanded="true"
-                        :aria-label="t('dataFormPage.hideControls')"
-                        :title="t('dataFormPage.hideControls')"
-                        @click="toggleDataformToolbarControlsVisibility"
-                      >
-                        <AppIcon name="chevron-right" />
-                      </button>
-
+                    <div class="dataform-tabs-controls-group">
                       <div
                         v-if="activeFormTab === 'questions'"
                         ref="questionPresetMenuRef"
@@ -321,22 +308,6 @@
                           </div>
                         </div>
                       </div>
-                    </div>
-
-                    <div
-                      v-else
-                      class="dataform-header-toggle-group"
-                    >
-                      <button
-                        type="button"
-                        class="dataform-controls-toggle"
-                        aria-expanded="false"
-                        :aria-label="t('dataFormPage.showControls')"
-                        :title="t('dataFormPage.showControls')"
-                        @click="toggleDataformToolbarControlsVisibility"
-                      >
-                        <AppIcon name="chevron-left" />
-                      </button>
                     </div>
                   </div>
 
@@ -735,8 +706,6 @@ const contentWrapperRef = ref(null);
 const patternSearchBoxRef = ref(null);
 // dataformSearchModeMenuRef: Reactive state bound to template behavior.
 const dataformSearchModeMenuRef = ref(null);
-// isDataformToolbarControlsVisible: Reactive state bound to template behavior.
-const isDataformToolbarControlsVisible = ref(true);
 // showPatternJumpButton: Reactive state bound to template behavior.
 const showPatternJumpButton = ref(false);
 // showPatternSearchSuggestions: Reactive state bound to template behavior.
@@ -903,9 +872,6 @@ const showPatternSearchPopup = computed(() => {
   if (!showPatternSearchSuggestions.value) {
     return false;
   }
-  if (patternSearchSuggestions.value.length > 0) {
-    return true;
-  }
   return Boolean(String(patternSearchQuery.value || "").trim());
 });
 
@@ -1058,6 +1024,10 @@ const openPatternSearchSuggestions = () => {
   isDataformSearchModeMenuOpen.value = false;
   isQuestionPresetMenuOpen.value = false;
   keyPresetHelpOpenGroupIndex.value = -1;
+  if (!String(patternSearchQuery.value || "").trim()) {
+    closePatternSearchSuggestions();
+    return;
+  }
   showPatternSearchSuggestions.value = true;
   refreshPatternSearchSuggestions();
 };
@@ -1383,21 +1353,6 @@ const toggleDataformSearchModeMenu = () => {
   }
 };
 
-const toggleDataformToolbarControlsVisibility = async () => {
-  isDataformToolbarControlsVisible.value =
-    !isDataformToolbarControlsVisible.value;
-
-  if (!isDataformToolbarControlsVisible.value) {
-    isDataformSearchModeMenuOpen.value = false;
-    isQuestionPresetMenuOpen.value = false;
-    keyPresetHelpOpenGroupIndex.value = -1;
-    closePatternSearchSuggestions();
-  }
-
-  await nextTick();
-  updatePatternJumpButtonVisibility();
-};
-
 const selectDataformSearchMode = (mode) => {
   const normalizedMode = String(mode || "").trim().toLowerCase();
   if (
@@ -1412,6 +1367,10 @@ const selectDataformSearchMode = (mode) => {
   isDataformSearchModeMenuOpen.value = false;
 
   if (isPatternSearchFocused.value) {
+    if (!String(patternSearchQuery.value || "").trim()) {
+      closePatternSearchSuggestions();
+      return;
+    }
     showPatternSearchSuggestions.value = true;
     refreshPatternSearchSuggestions();
   }
@@ -1526,14 +1485,20 @@ const scrollToMatchedPatternFromRoute = async () => {
 watch(
   () => patternSearchQuery.value,
   () => {
-    if (isPatternSearchFocused.value) {
-      showPatternSearchSuggestions.value = true;
-      refreshPatternSearchSuggestions();
+    if (!isPatternSearchFocused.value) {
+      if (!String(patternSearchQuery.value || "").trim()) {
+        closePatternSearchSuggestions();
+      }
       return;
     }
+
     if (!String(patternSearchQuery.value || "").trim()) {
       closePatternSearchSuggestions();
+      return;
     }
+
+    showPatternSearchSuggestions.value = true;
+    refreshPatternSearchSuggestions();
   },
 );
 

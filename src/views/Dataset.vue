@@ -26,197 +26,14 @@
           ]"
         >
           <template #right>
-            <div class="btn-container">
-            <div class="dataset-header-controls-group">
-              <div
-                ref="datasetSearchBoxRef"
-                class="header-search dataset-search-box"
-              >
-                <div class="dataset-search-controls-wrap">
-                  <div class="dataset-search-controls">
-                    <div
-                      ref="datasetSearchModeMenuRef"
-                      class="file-menu-wrapper dataset-search-mode-menu"
-                      :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
-                      @click.stop
-                    >
-                      <button
-                        type="button"
-                        class="dataset-search-mode-trigger"
-                        :disabled="isDeepSearchingDatasets"
-                        @click.stop="toggleDatasetSearchModeMenu"
-                      >
-                        <span>{{ selectedDatasetSearchMode.label }}</span>
-                        <AppIcon name="chevron-down" />
-                      </button>
-
-                      <div
-                        v-if="isDatasetSearchModeMenuOpen"
-                        class="file-menu dataset-search-mode-options"
-                      >
-                        <button
-                          v-for="option in datasetSearchModeOptions"
-                          :key="`dataset-search-mode-${option.value}`"
-                          type="button"
-                          class="file-menu-item dataset-search-mode-option"
-                          :class="{
-                            active: option.value === datasetSearchMode,
-                          }"
-                          @click.stop="selectDatasetSearchMode(option.value)"
-                        >
-                          <span>{{ option.label }}</span>
-                          <AppIcon
-                            name="check"
-                            :class="{
-                              visible: option.value === datasetSearchMode,
-                            }"
-                          />
-                        </button>
-                      </div>
-                    </div>
-
-                    <HeaderSearchField
-                      v-model="datasetSearchQuery"
-                      :aria-label="datasetSearchAriaLabel"
-                      :placeholder="datasetSearchPlaceholder"
-                      :disabled="isDeepSearchingDatasets"
-                      :show-leading-icon="false"
-                      :show-trailing-search-button="true"
-                      :trailing-button-aria-label="t('datasetPage.searchDatasetAria')"
-                      @search-click="handleDatasetSearchEnter"
-                      @enter="handleDatasetSearchEnter"
-                      @focus="openDatasetSearchSuggestions"
-                      @blur="handleDatasetSearchBlur"
-                      @escape="closeDatasetSearchSuggestions"
-                      @arrow-down="moveDatasetSuggestion(1)"
-                      @arrow-up="moveDatasetSuggestion(-1)"
-                    />
-                  </div>
-                </div>
-                <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
-                  <div
-                    v-if="isDatasetSearchSuggestionLoading"
-                    class="dataset-search-popup-state"
-                  >
-                    {{ t("datasetPage.searchPopup.searching") }}
-                  </div>
-                  <button
-                    v-for="(item, index) in datasetSearchSuggestions"
-                    :key="`dataset-search-suggestion-${item.kind}-${item.path}`"
-                    type="button"
-                    class="dataset-search-popup-item"
-                    :class="{
-                      active: index === activeDatasetSearchSuggestionIndex,
-                    }"
-                    @mousedown.prevent="selectDatasetSearchSuggestion(item)"
-                  >
-                    <span class="dataset-search-popup-primary">{{
-                      item.primary
-                    }}</span>
-                    <span
-                      v-if="String(item.secondary || '').trim()"
-                      class="dataset-search-popup-secondary"
-                    >{{
-                      item.secondary
-                    }}</span>
-                  </button>
-                  <div
-                    v-if="
-                      !isDatasetSearchSuggestionLoading &&
-                      datasetSearchSuggestions.length === 0 &&
-                      datasetSearchQuery.trim()
-                    "
-                    class="dataset-search-popup-state"
-                  >
-                    {{ t("common.noMatchesFound") }}
-                  </div>
-                </div>
-              </div>
-              <div
-                class="dataset-view-mode-toggle"
-                role="tablist"
-                :aria-label="t('datasetPage.viewMode.label')"
-              >
-                <button
-                  v-for="option in datasetViewModeOptions"
-                  :key="`dataset-view-mode-${option.value}`"
-                  type="button"
-                  class="dataset-view-mode-button"
-                  :class="{ active: option.value === datasetViewMode }"
-                  role="tab"
-                  :aria-selected="String(option.value === datasetViewMode)"
-                  :aria-label="option.label"
-                  :title="option.label"
-                  @click="setDatasetViewMode(option.value)"
-                >
-                  <AppIcon :name="option.icon" />
-                  <span class="sr-only">{{ option.label }}</span>
-                </button>
-              </div>
-              <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
-                <button
-                  class="model-action-button action menu-toggle"
-                  :disabled="isImporting || isExporting"
-                  @click.stop="toggleTemplateMenu"
-                >
-                  {{ t("datasetPage.template") }}
-                  <AppIcon name="export" />
-                </button>
-                <div
-                  v-if="isTemplateMenuOpen"
-                  class="file-menu app-dropdown-menu app-dropdown-menu-full"
-                >
-                  <button
-                    class="file-menu-item"
-                    :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('json')"
-                  >
-                    {{ t("common.json") }}
-                  </button>
-                  <button
-                    class="file-menu-item"
-                    :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('xlsx')"
-                  >
-                    {{ t("common.excel") }}
-                  </button>
-                  <button
-                    class="file-menu-item"
-                    :disabled="isImporting || isExporting"
-                    @click.stop="downloadTemplateFile('csv')"
-                  >
-                    {{ t("common.csv") }}
-                  </button>
-                </div>
-              </div>
-              <div class="file-menu-wrapper import-menu-wrapper" @click.stop>
-                <button
-                  class="model-action-button action menu-toggle import-support-tooltip"
-                  :data-tooltip="t('datasetPage.importSupportTooltip')"
-                  :disabled="isImporting || isExporting"
-                  @click.stop="triggerImportDataset"
-                >
-                  {{ isImporting ? t("common.importing") : t("common.import") }}
-                  <AppIcon name="import" />
-                </button>
-              </div>
-              <input
-                ref="datasetFileInputRef"
-                type="file"
-                accept=".json,.csv,.xlsx"
-                class="visually-hidden"
-                @change="handleImportDataset"
-              />
-              <button
-                id="add-new-dataset-btn"
-                class="add-dataset-button green-700"
-                :aria-label="t('datasetPage.createDataset')"
-                @click="addnewDataset"
-              >
-                {{ t("datasetPage.createDataset") }}
-              </button>
-            </div>
-          </div>
+            <button
+              id="add-new-dataset-btn"
+              class="add-dataset-button green-700"
+              :aria-label="t('datasetPage.createDataset')"
+              @click="addnewDataset"
+            >
+              {{ t("datasetPage.createDataset") }}
+            </button>
           </template>
         </AppPageHeader>
         <div
@@ -227,6 +44,191 @@
               Boolean(activeDatasetTableActionMenuKey),
           }"
         >
+          <section class="dataset-controls-panel">
+            <div class="btn-container">
+              <div class="dataset-header-controls-group">
+                <div
+                  ref="datasetSearchBoxRef"
+                  class="header-search dataset-search-box"
+                >
+                  <div class="dataset-search-controls-wrap">
+                    <div class="dataset-search-controls">
+                      <div
+                        ref="datasetSearchModeMenuRef"
+                        class="file-menu-wrapper dataset-search-mode-menu"
+                        :class="{ 'menu-open': isDatasetSearchModeMenuOpen }"
+                        @click.stop
+                      >
+                        <button
+                          type="button"
+                          class="dataset-search-mode-trigger"
+                          :disabled="isDeepSearchingDatasets"
+                          @click.stop="toggleDatasetSearchModeMenu"
+                        >
+                          <span>{{ selectedDatasetSearchMode.label }}</span>
+                          <AppIcon name="chevron-down" />
+                        </button>
+
+                        <div
+                          v-if="isDatasetSearchModeMenuOpen"
+                          class="file-menu dataset-search-mode-options"
+                        >
+                          <button
+                            v-for="option in datasetSearchModeOptions"
+                            :key="`dataset-search-mode-${option.value}`"
+                            type="button"
+                            class="file-menu-item dataset-search-mode-option"
+                            :class="{
+                              active: option.value === datasetSearchMode,
+                            }"
+                            @click.stop="selectDatasetSearchMode(option.value)"
+                          >
+                            <span>{{ option.label }}</span>
+                            <AppIcon
+                              name="check"
+                              :class="{
+                                visible: option.value === datasetSearchMode,
+                              }"
+                            />
+                          </button>
+                        </div>
+                      </div>
+
+                      <HeaderSearchField
+                        v-model="datasetSearchQuery"
+                        :aria-label="datasetSearchAriaLabel"
+                        :placeholder="datasetSearchPlaceholder"
+                        :disabled="isDeepSearchingDatasets"
+                        :show-leading-icon="false"
+                        :show-trailing-search-button="true"
+                        :trailing-button-aria-label="t('datasetPage.searchDatasetAria')"
+                        @search-click="handleDatasetSearchEnter"
+                        @enter="handleDatasetSearchEnter"
+                        @focus="openDatasetSearchSuggestions"
+                        @blur="handleDatasetSearchBlur"
+                        @escape="closeDatasetSearchSuggestions"
+                        @arrow-down="moveDatasetSuggestion(1)"
+                        @arrow-up="moveDatasetSuggestion(-1)"
+                      />
+                    </div>
+                  </div>
+                  <div v-if="showDatasetSearchPopup" class="dataset-search-popup">
+                    <div
+                      v-if="isDatasetSearchSuggestionLoading"
+                      class="dataset-search-popup-state"
+                    >
+                      {{ t("datasetPage.searchPopup.searching") }}
+                    </div>
+                    <button
+                      v-for="(item, index) in datasetSearchSuggestions"
+                      :key="`dataset-search-suggestion-${item.kind}-${item.path}`"
+                      type="button"
+                      class="dataset-search-popup-item"
+                      :class="{
+                        active: index === activeDatasetSearchSuggestionIndex,
+                      }"
+                      @mousedown.prevent="selectDatasetSearchSuggestion(item)"
+                    >
+                      <span class="dataset-search-popup-primary">{{
+                        item.primary
+                      }}</span>
+                      <span
+                        v-if="String(item.secondary || '').trim()"
+                        class="dataset-search-popup-secondary"
+                      >{{
+                        item.secondary
+                      }}</span>
+                    </button>
+                    <div
+                      v-if="
+                        !isDatasetSearchSuggestionLoading &&
+                        datasetSearchSuggestions.length === 0 &&
+                        datasetSearchQuery.trim()
+                      "
+                      class="dataset-search-popup-state"
+                    >
+                      {{ t("common.noMatchesFound") }}
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="dataset-view-mode-toggle"
+                  role="tablist"
+                  :aria-label="t('datasetPage.viewMode.label')"
+                >
+                  <button
+                    v-for="option in datasetViewModeOptions"
+                    :key="`dataset-view-mode-${option.value}`"
+                    type="button"
+                    class="dataset-view-mode-button"
+                    :class="{ active: option.value === datasetViewMode }"
+                    role="tab"
+                    :aria-selected="String(option.value === datasetViewMode)"
+                    :aria-label="option.label"
+                    :title="option.label"
+                    @click="setDatasetViewMode(option.value)"
+                  >
+                    <AppIcon :name="option.icon" />
+                    <span class="sr-only">{{ option.label }}</span>
+                  </button>
+                </div>
+                <div ref="templateMenuRef" class="file-menu-wrapper" @click.stop>
+                  <button
+                    class="model-action-button action menu-toggle"
+                    :disabled="isImporting || isExporting"
+                    @click.stop="toggleTemplateMenu"
+                  >
+                    {{ t("datasetPage.template") }}
+                    <AppIcon name="export" />
+                  </button>
+                  <div
+                    v-if="isTemplateMenuOpen"
+                    class="file-menu app-dropdown-menu app-dropdown-menu-full"
+                  >
+                    <button
+                      class="file-menu-item"
+                      :disabled="isImporting || isExporting"
+                      @click.stop="downloadTemplateFile('json')"
+                    >
+                      {{ t("common.json") }}
+                    </button>
+                    <button
+                      class="file-menu-item"
+                      :disabled="isImporting || isExporting"
+                      @click.stop="downloadTemplateFile('xlsx')"
+                    >
+                      {{ t("common.excel") }}
+                    </button>
+                    <button
+                      class="file-menu-item"
+                      :disabled="isImporting || isExporting"
+                      @click.stop="downloadTemplateFile('csv')"
+                    >
+                      {{ t("common.csv") }}
+                    </button>
+                  </div>
+                </div>
+                <div class="file-menu-wrapper import-menu-wrapper" @click.stop>
+                  <button
+                    class="model-action-button action menu-toggle import-support-tooltip"
+                    :data-tooltip="t('datasetPage.importSupportTooltip')"
+                    :disabled="isImporting || isExporting"
+                    @click.stop="triggerImportDataset"
+                  >
+                    {{ isImporting ? t("common.importing") : t("common.import") }}
+                    <AppIcon name="import" />
+                  </button>
+                </div>
+                <input
+                  ref="datasetFileInputRef"
+                  type="file"
+                  accept=".json,.csv,.xlsx"
+                  class="visually-hidden"
+                  @change="handleImportDataset"
+                />
+              </div>
+            </div>
+          </section>
           <div class="dataset-content-body">
             <div v-if="isLoading" class="dataset-grid-container">
               <div v-for="n in 3" :key="n" class="skeleton-card">
@@ -248,469 +250,510 @@
                 {{ t("datasetPage.emptyState") }}
               </div>
               <div
-                v-else-if="datasetGroups.length === 0"
+                v-else-if="sortedFilteredDatasets.length === 0"
                 class="empty-trained-models-message"
               >
                 {{ datasetSearchEmptyMessage }}
               </div>
-              <div v-else-if="datasetViewMode === 'list'" class="dataset-table-shell">
+              <div
+                v-else-if="datasetViewMode === 'list'"
+                class="dataset-tabbed-browser"
+              >
                 <div
-                  class="table-responsive dataset-table-wrap"
-                  :class="{
-                    'menu-open':
-                      Boolean(activeExportMenuKey) ||
-                      Boolean(activeDatasetTableActionMenuKey),
-                  }"
+                  v-if="datasetOrganizationTabOptions.length > 0"
+                  class="page-segmented-tabs-wrap dataset-org-tabs-wrap"
                 >
-                  <DataTable
-                    class="data-table prime-data-table dataset-table"
-                    :class="{
-                      'dataset-table--with-organization':
-                        showDatasetTableOrganizationColumn,
-                    }"
-                    :value="paginatedDatasetTableRows"
-                    data-key="id"
-                    :row-class="getDatasetTableRowClass"
-                  >
-                    <Column field="name">
-                      <template #header>
-                        <div class="dataset-table-name-header">
-                          {{ t("datasetPage.modal.datasetName") }}
-                        </div>
-                      </template>
-                      <template #body="{ data }">
-                        <div class="dataset-table-name-cell">
-                          <button
-                            v-if="!isDatasetBeingRenamed(data)"
-                            type="button"
-                            class="dataset-table-name-button"
-                            :title="data.name"
-                            @click="handleDatasetCardClick(data)"
-                          >
-                            {{ data.name }}
-                          </button>
-                          <div
-                            v-else
-                            class="dataset-table-rename-form"
-                            @click.stop
-                          >
-                            <input
-                              :ref="setDatasetRenameInputRef"
-                              v-model="inlineRenameDatasetName"
-                              :size="
-                                getStandardInlineRenameInputSize(
-                                  inlineRenameDatasetName,
-                                  data.name,
-                                )
-                              "
-                              class="dataset-card-rename-input dataset-table-rename-input"
-                              type="text"
-                              :aria-label="t('common.rename')"
-                              @click.stop
-                              @blur="handleInlineDatasetRenameBlur(data)"
-                              @keydown.enter.stop.prevent="
-                                submitInlineDatasetRename(data)
-                              "
-                              @keydown.esc.stop.prevent="cancelInlineDatasetRename()"
-                            />
-                          </div>
-                        </div>
-                      </template>
-                    </Column>
-                    <Column
-                      v-if="showDatasetTableOrganizationColumn"
-                      field="organization"
-                      :header-style="{ width: '16rem' }"
-                      :body-style="{ width: '16rem' }"
-                    >
-                      <template #header>
-                        <div class="dataset-table-organization-header">
-                          {{ t("userAccessPage.table.organization") }}
-                        </div>
-                      </template>
-                      <template #body="{ data }">
-                        <div class="dataset-table-organization-cell-wrap">
-                          <span class="dataset-table-organization-cell">
-                            {{ getDatasetScopeLabel(data) }}
-                          </span>
-                        </div>
-                      </template>
-                    </Column>
-                    <Column
-                      field="intent_count"
-                      :header-style="{ width: '8.5rem', textAlign: 'center' }"
-                      :body-style="{ width: '8.5rem', textAlign: 'center' }"
-                    >
-                      <template #header>
-                        <div class="dataset-table-metric-header">
-                          {{ t("datasetPage.card.numberOfIntent") }}
-                        </div>
-                      </template>
-                      <template #body="{ data }">
-                        <div class="dataset-table-metric-cell">
-                          {{ formatLocalizedNumber(data.intent_count) }}
-                        </div>
-                      </template>
-                    </Column>
-                    <Column
-                      field="last_update"
-                      :header-style="{ width: '11rem', textAlign: 'center' }"
-                      :body-style="{ width: '11rem', textAlign: 'center' }"
-                    >
-                      <template #header>
-                        <div class="dataset-table-metric-header">
-                          {{ t("datasetPage.card.date") }}
-                        </div>
-                      </template>
-                      <template #body="{ data }">
-                        <span class="dataset-table-meta-cell">
-                          {{ formatLocalizedDate(data.last_update) }}
-                        </span>
-                      </template>
-                    </Column>
-                    <Column
-                      field="last_update_human"
-                      :header-style="{ width: '11rem', textAlign: 'center' }"
-                      :body-style="{ width: '11rem', textAlign: 'center' }"
-                    >
-                      <template #header>
-                        <div class="dataset-table-metric-header">
-                          {{ t("datasetPage.card.lastUpdate") }}
-                        </div>
-                      </template>
-                      <template #body="{ data }">
-                        <span class="dataset-table-meta-cell">
-                          {{
-                            formatLocalizedRelativeTime(
-                              data.last_update,
-                              data.last_update_human,
-                            )
-                          }}
-                        </span>
-                      </template>
-                    </Column>
-                    <Column
-                      :header="t('common.actions')"
-                      class="table-actions-column"
-                      :header-style="{ width: '1%', textAlign: 'center' }"
-                      :body-style="{ textAlign: 'center' }"
-                    >
-                      <template #body="{ data }">
-                        <div class="table-actions dataset-table-actions" @click.stop>
-                          <div
-                            class="file-menu-wrapper dataset-table-actions-menu"
-                            :class="{
-                              'menu-open':
-                                activeDatasetTableActionMenuKey ===
-                                  getDatasetTableActionMenuKey(data) ||
-                                isDatasetBeingRenamed(data),
-                            }"
-                            @click.stop
-                          >
-                            <button
-                              v-if="
-                                activeDatasetTableActionMenuKey !==
-                                  getDatasetTableActionMenuKey(data) &&
-                                !isDatasetBeingRenamed(data)
-                              "
-                              type="button"
-                              class="dataset-table-actions-toggle"
-                              :aria-label="t('common.actions')"
-                              :title="t('common.actions')"
-                              :disabled="isImporting || isExporting"
-                              @click.stop="
-                                toggleDatasetTableActionMenu(
-                                  getDatasetTableActionMenuKey(data),
-                                )
-                              "
-                            >
-                              <AppIcon name="ellipsis" />
-                            </button>
-                            <div
-                              v-else
-                              class="dataset-table-actions-inline compact-icon-actions"
-                            >
-                              <AppIconActionButton
-                                icon="edit"
-                                :aria-label="t('common.rename')"
-                                :tooltip="t('common.rename')"
-                                @click.stop="
-                                  activeDatasetTableActionMenuKey = '';
-                                  startInlineDatasetRename(data)
-                                "
-                              />
-                              <AppIconActionButton
-                                icon="delete"
-                                variant="delete"
-                                :aria-label="t('datasetPage.card.delete')"
-                                :tooltip="t('datasetPage.card.delete')"
-                                @click.stop="
-                                  activeDatasetTableActionMenuKey = '';
-                                  handleDeleteDataset(data)
-                                "
-                              />
-                              <AppIconActionButton
-                                icon="duplicate"
-                                variant="action"
-                                :aria-label="t('datasetPage.card.duplicate')"
-                                :tooltip="t('datasetPage.card.duplicate')"
-                                @click.stop="
-                                  activeDatasetTableActionMenuKey = '';
-                                  handleDuplicateDataset(data)
-                                "
-                              />
-                              <div class="file-menu-wrapper export-menu" @click.stop>
-                                <AppIconActionButton
-                                  icon="export"
-                                  variant="action"
-                                  :menu-toggle="true"
-                                  :extra-class="[
-                                    'export-trigger',
-                                    {
-                                      'tooltip-hidden':
-                                        activeExportMenuKey ===
-                                        getDatasetFormatKey(data),
-                                    },
-                                  ]"
-                                  :aria-label="t('datasetPage.card.export')"
-                                  :tooltip="t('datasetPage.card.export')"
-                                  :disabled="isImporting || isExporting"
-                                  @click.stop="
-                                    toggleExportMenu(getDatasetFormatKey(data), $event)
-                                  "
-                                />
-                                <Teleport to="body">
-                                  <div
-                                  v-if="
-                                    activeExportMenuKey === getDatasetFormatKey(data)
-                                  "
-                                  class="dataset-export-options dataset-export-options--floating"
-                                  :style="exportMenuStyle"
-                                  role="menu"
-                                >
-                                  <button
-                                    type="button"
-                                    class="dataset-export-option"
-                                    :disabled="isImporting || isExporting"
-                                    @click.stop="chooseExportFormat(data, 'json')"
-                                  >
-                                    {{ t("common.json") }}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="dataset-export-option"
-                                    :disabled="isImporting || isExporting"
-                                    @click.stop="chooseExportFormat(data, 'xlsx')"
-                                  >
-                                    {{ t("common.excel") }}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="dataset-export-option"
-                                    :disabled="isImporting || isExporting"
-                                    @click.stop="chooseExportFormat(data, 'csv')"
-                                  >
-                                    {{ t("common.csv") }}
-                                  </button>
-                                  </div>
-                                </Teleport>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </template>
-                    </Column>
-                    <template #empty>
-                      {{ datasetSearchEmptyMessage }}
-                    </template>
-                  </DataTable>
-                </div>
-                <div class="pagination-controls dataset-pagination-controls">
-                  <span>
-                    {{
-                      t("datasetPage.table.showingResults", {
-                        start: datasetTableStartItem,
-                        end: datasetTableEndItem,
-                        total: datasetTableRows.length,
-                      })
-                    }}
-                  </span>
-
-                  <Paginator
-                    v-if="datasetTableTotalPages > 1"
-                    class="prime-paginator dataset-prime-paginator"
-                    :first="datasetTableStartIndex"
-                    :rows="datasetsPerPage"
-                    :total-records="datasetTableRows.length"
-                    :page-link-size="3"
-                    template="PrevPageLink PageLinks NextPageLink"
-                    @page="onDatasetTablePageChange"
+                  <AppSegmentedTabs
+                    v-model="activeDatasetOrganizationTabKey"
+                    :aria-label="t('userAccessPage.table.organization')"
+                    :options="datasetOrganizationTabOptions"
+                    root-class="dataset-organization-tabs"
                   />
                 </div>
-              </div>
-              <div v-else class="dataset-groups">
                 <section
-                  v-for="group in datasetGroups"
-                  :key="group.key"
-                  class="dataset-group-block"
+                  v-if="activeDatasetOrganizationTab"
+                  class="dataset-tab-panel dataset-tab-panel--table"
                 >
-                  <header
-                    class="dataset-group-head"
-                    :class="{ collapsed: isDatasetGroupHidden(group.key) }"
-                  >
-                    <div class="dataset-group-copy">
-                      <h2>{{ group.title }}</h2>
+                  <header class="dataset-tab-panel-head">
+                    <div class="dataset-tab-panel-copy">
+                      <h2>{{ activeDatasetOrganizationTab.title }}</h2>
                     </div>
-                    <div class="dataset-group-head-actions">
-                      <span
-                        v-if="!isDatasetGroupHidden(group.key)"
-                        class="dataset-group-count"
-                      >
-                        {{ formatLocalizedNumber(group.items.length) }}
-                      </span>
-                      <button
-                        type="button"
-                        class="dataset-group-collapse-button"
-                        :aria-label="
-                          isDatasetGroupHidden(group.key)
-                            ? t('common.showHeader')
-                            : t('common.hideHeader')
-                        "
-                        :aria-expanded="
-                          String(!isDatasetGroupHidden(group.key))
-                        "
-                        @click="toggleDatasetGroupVisibility(group.key)"
-                      >
-                        <AppIcon
-                          :name="
-                            isDatasetGroupHidden(group.key)
-                              ? 'chevron-right'
-                              : 'chevron-down'
-                          "
-                        />
-                      </button>
-                    </div>
+                    <span class="dataset-group-count">
+                      {{
+                        formatLocalizedNumber(
+                          activeDatasetOrganizationTab.items.length,
+                        )
+                      }}
+                    </span>
                   </header>
                   <div
-                    v-if="
-                      datasetViewMode === 'column' &&
-                      !isDatasetGroupHidden(group.key)
-                    "
-                    class="dataset-group-scroller"
-                    :class="{ 'menu-open': Boolean(activeExportMenuKey) }"
-                    @wheel="handleDatasetRowWheel"
+                    v-if="activeDatasetOrganizationTab.items.length === 0"
+                    class="empty-trained-models-message dataset-tab-panel-empty"
                   >
-                    <div class="dataset-group-track">
-                      <article
-                        v-for="data in group.items"
-                        :key="data.id"
-                        @click="handleDatasetCardClick(data)"
-                        @keydown.enter.self.prevent="handleDatasetCardClick(data)"
-                        @keydown.space.self.prevent="handleDatasetCardClick(data)"
-                        class="dataset-card dataset-row-card"
+                    {{ t("datasetPage.noDatasetsToDisplay") }}
+                  </div>
+                  <div v-else class="dataset-table-shell dataset-table-shell--tabbed">
+                    <div
+                      class="table-responsive dataset-table-wrap"
+                      :class="{
+                        'menu-open':
+                          Boolean(activeExportMenuKey) ||
+                          Boolean(activeDatasetTableActionMenuKey),
+                      }"
+                    >
+                      <DataTable
+                        class="data-table prime-data-table dataset-table"
                         :class="{
-                          renaming: isDatasetBeingRenamed(data),
-                          'menu-open':
-                            activeExportMenuKey === getDatasetFormatKey(data),
+                          'dataset-table--with-organization':
+                            showDatasetTableOrganizationColumn,
                         }"
-                        role="button"
-                        tabindex="0"
-                        :aria-labelledby="`dataset-name-${data.id}`"
+                        :value="paginatedDatasetTableRows"
+                        data-key="id"
+                        :row-class="getDatasetTableRowClass"
                       >
-                        <div class="dataset-card-title-wrap">
-                          <h3
-                            v-if="!isDatasetBeingRenamed(data)"
-                            :id="`dataset-name-${data.id}`"
-                            :title="data.name"
-                          >
-                            {{ data.name }}
-                          </h3>
-                          <div
-                            v-else
-                            class="dataset-card-rename-form"
-                            @click.stop
-                          >
-                            <input
-                              :id="`dataset-name-${data.id}`"
-                              :ref="setDatasetRenameInputRef"
-                              v-model="inlineRenameDatasetName"
-                              :size="
-                                getStandardInlineRenameInputSize(
-                                  inlineRenameDatasetName,
-                                  data.name,
-                                )
-                              "
-                              class="dataset-card-rename-input"
-                              type="text"
-                              :aria-label="t('common.rename')"
-                              @click.stop
-                              @blur="handleInlineDatasetRenameBlur(data)"
-                              @keydown.enter.stop.prevent="
-                                submitInlineDatasetRename(data)
-                              "
-                              @keydown.esc.stop.prevent="cancelInlineDatasetRename()"
-                            />
-                          </div>
-                        </div>
-                        <p>
-                          <strong>{{ t("datasetPage.card.numberOfIntent") }}:</strong>
-                          {{ formatLocalizedNumber(data.intent_count) }}
-                        </p>
-                        <p>
-                          <strong>{{ t("datasetPage.card.date") }}:</strong>
-                          {{ formatLocalizedDate(data.last_update) }}
-                        </p>
-                        <p>
-                          <strong>{{ t("datasetPage.card.lastUpdate") }}:</strong>
-                          {{
-                            formatLocalizedRelativeTime(
-                              data.last_update,
-                              data.last_update_human,
-                            )
-                          }}
-                        </p>
-                        <div class="card-actions compact-icon-actions">
-                          <AppIconActionButton
-                            icon="edit"
-                            :aria-label="t('common.rename')"
-                            :tooltip="t('common.rename')"
-                            @click.stop="startInlineDatasetRename(data)"
-                          />
-                          <AppIconActionButton
-                            icon="delete"
-                            variant="delete"
-                            :aria-label="t('datasetPage.card.delete')"
-                            :tooltip="t('datasetPage.card.delete')"
-                            @click.stop="handleDeleteDataset(data)"
-                          />
-                          <AppIconActionButton
-                            icon="duplicate"
-                            variant="action"
-                            :aria-label="t('datasetPage.card.duplicate')"
-                            :tooltip="t('datasetPage.card.duplicate')"
-                            @click.stop="handleDuplicateDataset(data)"
-                          />
-                          <div class="file-menu-wrapper export-menu" @click.stop>
-                            <AppIconActionButton
-                              icon="export"
-                              variant="action"
-                              :menu-toggle="true"
-                              :extra-class="[
-                                'export-trigger',
-                                {
-                                  'tooltip-hidden':
-                                    activeExportMenuKey === getDatasetFormatKey(data),
-                                },
-                              ]"
-                              :aria-label="t('datasetPage.card.export')"
-                              :tooltip="t('datasetPage.card.export')"
-                              :disabled="isImporting || isExporting"
-                              @click.stop="
-                                toggleExportMenu(getDatasetFormatKey(data), $event)
-                              "
-                            />
-                            <Teleport to="body">
+                        <Column field="name">
+                          <template #header>
+                            <div class="dataset-table-name-header">
+                              {{ t("datasetPage.modal.datasetName") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="dataset-table-name-cell">
+                              <button
+                                v-if="!isDatasetBeingRenamed(data)"
+                                type="button"
+                                class="dataset-table-name-button"
+                                :title="data.name"
+                                @click="handleDatasetCardClick(data)"
+                              >
+                                {{ data.name }}
+                              </button>
                               <div
+                                v-else
+                                class="dataset-table-rename-form"
+                                @click.stop
+                              >
+                                <input
+                                  :ref="setDatasetRenameInputRef"
+                                  v-model="inlineRenameDatasetName"
+                                  :size="
+                                    getStandardInlineRenameInputSize(
+                                      inlineRenameDatasetName,
+                                      data.name,
+                                    )
+                                  "
+                                  class="dataset-card-rename-input dataset-table-rename-input"
+                                  type="text"
+                                  :aria-label="t('common.rename')"
+                                  @click.stop
+                                  @blur="handleInlineDatasetRenameBlur(data)"
+                                  @keydown.enter.stop.prevent="
+                                    submitInlineDatasetRename(data)
+                                  "
+                                  @keydown.esc.stop.prevent="cancelInlineDatasetRename()"
+                                />
+                              </div>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          v-if="showDatasetTableOrganizationColumn"
+                          field="organization"
+                          :header-style="{ width: '16rem' }"
+                          :body-style="{ width: '16rem' }"
+                        >
+                          <template #header>
+                            <div class="dataset-table-organization-header">
+                              {{ t("userAccessPage.table.organization") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="dataset-table-organization-cell-wrap">
+                              <span class="dataset-table-organization-cell">
+                                {{ getDatasetScopeLabel(data) }}
+                              </span>
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          field="intent_count"
+                          :header-style="{ width: '8.5rem', textAlign: 'center' }"
+                          :body-style="{ width: '8.5rem', textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="dataset-table-metric-header">
+                              {{ t("datasetPage.card.numberOfIntent") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div class="dataset-table-metric-cell">
+                              {{ formatLocalizedNumber(data.intent_count) }}
+                            </div>
+                          </template>
+                        </Column>
+                        <Column
+                          field="last_update"
+                          :header-style="{ width: '11rem', textAlign: 'center' }"
+                          :body-style="{ width: '11rem', textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="dataset-table-metric-header">
+                              {{ t("datasetPage.card.date") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <span class="dataset-table-meta-cell">
+                              {{ formatLocalizedDate(data.last_update) }}
+                            </span>
+                          </template>
+                        </Column>
+                        <Column
+                          field="last_update_human"
+                          :header-style="{ width: '11rem', textAlign: 'center' }"
+                          :body-style="{ width: '11rem', textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="dataset-table-metric-header">
+                              {{ t("datasetPage.card.lastUpdate") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <span class="dataset-table-meta-cell">
+                              {{
+                                formatLocalizedRelativeTime(
+                                  data.last_update,
+                                  data.last_update_human,
+                                )
+                              }}
+                            </span>
+                          </template>
+                        </Column>
+                        <Column
+                          class="table-actions-column"
+                          :header-style="{ width: '1%', textAlign: 'center' }"
+                          :body-style="{ textAlign: 'center' }"
+                        >
+                          <template #header>
+                            <div class="dataset-table-metric-header">
+                              {{ t("common.actions") }}
+                            </div>
+                          </template>
+                          <template #body="{ data }">
+                            <div
+                              class="table-actions dataset-table-actions"
+                              @click.stop
+                            >
+                              <div
+                                class="file-menu-wrapper dataset-table-actions-menu"
+                                :class="{
+                                  'menu-open':
+                                    activeDatasetTableActionMenuKey ===
+                                      getDatasetTableActionMenuKey(data) ||
+                                    isDatasetBeingRenamed(data),
+                                }"
+                                @click.stop
+                              >
+                                <button
+                                  v-if="
+                                    activeDatasetTableActionMenuKey !==
+                                      getDatasetTableActionMenuKey(data) &&
+                                    !isDatasetBeingRenamed(data)
+                                  "
+                                  type="button"
+                                  class="dataset-table-actions-toggle"
+                                  :aria-label="t('common.actions')"
+                                  :title="t('common.actions')"
+                                  :disabled="isImporting || isExporting"
+                                  @click.stop="
+                                    toggleDatasetTableActionMenu(
+                                      getDatasetTableActionMenuKey(data),
+                                    )
+                                  "
+                                >
+                                  <AppIcon name="ellipsis" />
+                                </button>
+                                <div
+                                  v-else
+                                  class="dataset-table-actions-inline compact-icon-actions"
+                                >
+                                  <AppIconActionButton
+                                    icon="edit"
+                                    :aria-label="t('common.rename')"
+                                    :tooltip="t('common.rename')"
+                                    @click.stop="
+                                      activeDatasetTableActionMenuKey = '';
+                                      startInlineDatasetRename(data)
+                                    "
+                                  />
+                                  <AppIconActionButton
+                                    icon="delete"
+                                    variant="delete"
+                                    :aria-label="t('datasetPage.card.delete')"
+                                    :tooltip="t('datasetPage.card.delete')"
+                                    @click.stop="
+                                      activeDatasetTableActionMenuKey = '';
+                                      handleDeleteDataset(data)
+                                    "
+                                  />
+                                  <AppIconActionButton
+                                    icon="duplicate"
+                                    variant="action"
+                                    :aria-label="t('datasetPage.card.duplicate')"
+                                    :tooltip="t('datasetPage.card.duplicate')"
+                                    @click.stop="
+                                      activeDatasetTableActionMenuKey = '';
+                                      handleDuplicateDataset(data)
+                                    "
+                                  />
+                                  <div
+                                    class="file-menu-wrapper export-menu"
+                                    @click.stop
+                                  >
+                                    <AppIconActionButton
+                                      icon="export"
+                                      variant="action"
+                                      :menu-toggle="true"
+                                      :extra-class="[
+                                        'export-trigger',
+                                        {
+                                          'tooltip-hidden':
+                                            activeExportMenuKey ===
+                                            getDatasetFormatKey(data),
+                                        },
+                                      ]"
+                                      :aria-label="t('datasetPage.card.export')"
+                                      :tooltip="t('datasetPage.card.export')"
+                                      :disabled="isImporting || isExporting"
+                                      @click.stop="
+                                        toggleExportMenu(
+                                          getDatasetFormatKey(data),
+                                          $event,
+                                        )
+                                      "
+                                    />
+                                    <Teleport to="body">
+                                      <div
+                                        v-if="
+                                          activeExportMenuKey ===
+                                          getDatasetFormatKey(data)
+                                        "
+                                        class="dataset-export-options dataset-export-options--floating"
+                                        :style="exportMenuStyle"
+                                        role="menu"
+                                      >
+                                        <button
+                                          type="button"
+                                          class="dataset-export-option"
+                                          :disabled="isImporting || isExporting"
+                                          @click.stop="chooseExportFormat(data, 'json')"
+                                        >
+                                          {{ t("common.json") }}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="dataset-export-option"
+                                          :disabled="isImporting || isExporting"
+                                          @click.stop="chooseExportFormat(data, 'xlsx')"
+                                        >
+                                          {{ t("common.excel") }}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="dataset-export-option"
+                                          :disabled="isImporting || isExporting"
+                                          @click.stop="chooseExportFormat(data, 'csv')"
+                                        >
+                                          {{ t("common.csv") }}
+                                        </button>
+                                      </div>
+                                    </Teleport>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+                        </Column>
+                        <template #empty>
+                          {{ datasetSearchEmptyMessage }}
+                        </template>
+                      </DataTable>
+                    </div>
+                    <div class="pagination-controls dataset-pagination-controls">
+                      <span>
+                        {{
+                          t("datasetPage.table.showingResults", {
+                            start: datasetTableStartItem,
+                            end: datasetTableEndItem,
+                            total: datasetTableRows.length,
+                          })
+                        }}
+                      </span>
+
+                      <Paginator
+                        v-if="datasetTableTotalPages > 1"
+                        class="prime-paginator dataset-prime-paginator"
+                        :first="datasetTableStartIndex"
+                        :rows="datasetsPerPage"
+                        :total-records="datasetTableRows.length"
+                        :page-link-size="3"
+                        template="PrevPageLink PageLinks NextPageLink"
+                        @page="onDatasetTablePageChange"
+                      />
+                    </div>
+                  </div>
+                </section>
+              </div>
+              <div v-else class="dataset-tabbed-browser">
+                <div
+                  v-if="datasetOrganizationTabOptions.length > 0"
+                  class="page-segmented-tabs-wrap dataset-org-tabs-wrap"
+                >
+                  <AppSegmentedTabs
+                    v-model="activeDatasetOrganizationTabKey"
+                    :aria-label="t('userAccessPage.table.organization')"
+                    :options="datasetOrganizationTabOptions"
+                    root-class="dataset-organization-tabs"
+                  />
+                </div>
+                <section
+                  v-if="activeDatasetOrganizationTab"
+                  class="dataset-tab-panel"
+                >
+                  <header class="dataset-tab-panel-head">
+                    <div class="dataset-tab-panel-copy">
+                      <h2>{{ activeDatasetOrganizationTab.title }}</h2>
+                    </div>
+                    <span class="dataset-group-count">
+                      {{
+                        formatLocalizedNumber(
+                          activeDatasetOrganizationTab.items.length,
+                        )
+                      }}
+                    </span>
+                  </header>
+                  <div
+                    v-if="activeDatasetOrganizationTab.items.length === 0"
+                    class="empty-trained-models-message dataset-tab-panel-empty"
+                  >
+                    {{ t("datasetPage.noDatasetsToDisplay") }}
+                  </div>
+                  <div v-else class="dataset-tab-panel-grid">
+                    <article
+                      v-for="data in activeDatasetOrganizationTab.items"
+                      :key="data.id"
+                      @click="handleDatasetCardClick(data)"
+                      @keydown.enter.self.prevent="handleDatasetCardClick(data)"
+                      @keydown.space.self.prevent="handleDatasetCardClick(data)"
+                      class="dataset-card dataset-grid-card"
+                      :class="{
+                        renaming: isDatasetBeingRenamed(data),
+                        'menu-open':
+                          activeExportMenuKey === getDatasetFormatKey(data),
+                      }"
+                      role="button"
+                      tabindex="0"
+                      :aria-labelledby="`dataset-name-${data.id}`"
+                    >
+                      <div class="dataset-card-title-wrap">
+                        <h3
+                          v-if="!isDatasetBeingRenamed(data)"
+                          :id="`dataset-name-${data.id}`"
+                          :title="data.name"
+                        >
+                          {{ data.name }}
+                        </h3>
+                        <div
+                          v-else
+                          class="dataset-card-rename-form"
+                          @click.stop
+                        >
+                          <input
+                            :id="`dataset-name-${data.id}`"
+                            :ref="setDatasetRenameInputRef"
+                            v-model="inlineRenameDatasetName"
+                            :size="
+                              getStandardInlineRenameInputSize(
+                                inlineRenameDatasetName,
+                                data.name,
+                              )
+                            "
+                            class="dataset-card-rename-input"
+                            type="text"
+                            :aria-label="t('common.rename')"
+                            @click.stop
+                            @blur="handleInlineDatasetRenameBlur(data)"
+                            @keydown.enter.stop.prevent="
+                              submitInlineDatasetRename(data)
+                            "
+                            @keydown.esc.stop.prevent="cancelInlineDatasetRename()"
+                          />
+                        </div>
+                        <span
+                          v-if="getDatasetVisibility(data) === 'global'"
+                          class="dataset-card-scope-chip"
+                        >
+                          {{ t("common.global") }}
+                        </span>
+                      </div>
+                      <p>
+                        <strong>{{ t("datasetPage.card.numberOfIntent") }}:</strong>
+                        {{ formatLocalizedNumber(data.intent_count) }}
+                      </p>
+                      <p>
+                        <strong>{{ t("datasetPage.card.date") }}:</strong>
+                        {{ formatLocalizedDate(data.last_update) }}
+                      </p>
+                      <p>
+                        <strong>{{ t("datasetPage.card.lastUpdate") }}:</strong>
+                        {{
+                          formatLocalizedRelativeTime(
+                            data.last_update,
+                            data.last_update_human,
+                          )
+                        }}
+                      </p>
+                      <div class="card-actions compact-icon-actions">
+                        <AppIconActionButton
+                          icon="edit"
+                          :aria-label="t('common.rename')"
+                          :tooltip="t('common.rename')"
+                          @click.stop="startInlineDatasetRename(data)"
+                        />
+                        <AppIconActionButton
+                          icon="delete"
+                          variant="delete"
+                          :aria-label="t('datasetPage.card.delete')"
+                          :tooltip="t('datasetPage.card.delete')"
+                          @click.stop="handleDeleteDataset(data)"
+                        />
+                        <AppIconActionButton
+                          icon="duplicate"
+                          variant="action"
+                          :aria-label="t('datasetPage.card.duplicate')"
+                          :tooltip="t('datasetPage.card.duplicate')"
+                          @click.stop="handleDuplicateDataset(data)"
+                        />
+                        <div class="file-menu-wrapper export-menu" @click.stop>
+                          <AppIconActionButton
+                            icon="export"
+                            variant="action"
+                            :menu-toggle="true"
+                            :extra-class="[
+                              'export-trigger',
+                              {
+                                'tooltip-hidden':
+                                  activeExportMenuKey === getDatasetFormatKey(data),
+                              },
+                            ]"
+                            :aria-label="t('datasetPage.card.export')"
+                            :tooltip="t('datasetPage.card.export')"
+                            :disabled="isImporting || isExporting"
+                            @click.stop="
+                              toggleExportMenu(getDatasetFormatKey(data), $event)
+                            "
+                          />
+                          <Teleport to="body">
+                            <div
                               v-if="activeExportMenuKey === getDatasetFormatKey(data)"
                               class="dataset-export-options dataset-export-options--floating"
                               :style="exportMenuStyle"
@@ -740,12 +783,11 @@
                               >
                                 {{ t("common.csv") }}
                               </button>
-                              </div>
-                            </Teleport>
-                          </div>
+                            </div>
+                          </Teleport>
                         </div>
-                      </article>
-                    </div>
+                      </div>
+                    </article>
                   </div>
                 </section>
               </div>
@@ -855,6 +897,7 @@ import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
+import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import RequiredMark from "../components/ui/RequiredMark.vue";
 import DataTable from "primevue/datatable";
@@ -958,7 +1001,7 @@ const DATASET_VIEW_MODE_STORAGE_KEY = "datasetViewMode";
 const datasetSearchMode = ref("dataset");
 const datasetViewMode = ref("column");
 const datasetTableCurrentPage = ref(1);
-const hiddenDatasetGroupKeys = ref([]);
+const activeDatasetOrganizationTabKey = ref("");
 // datasetFileInputRef: Reactive state bound to template behavior.
 const datasetFileInputRef = ref(null);
 
@@ -970,12 +1013,15 @@ const templateMenuRef = ref(null);
 const isTemplateMenuOpen = ref(false);
 // activeExportMenuKey: Reactive state bound to template behavior.
 const activeExportMenuKey = ref("");
-const exportMenuStyle = ref({
+const activeExportMenuTriggerEl = ref(null);
+const getDefaultFloatingExportMenuStyle = () => ({
   top: "0px",
   left: "0px",
   maxHeight: "240px",
   transform: "translateX(-50%)",
 });
+const exportMenuStyle = ref(getDefaultFloatingExportMenuStyle());
+let floatingExportMenuAnimationFrame = 0;
 const activeDatasetTableActionMenuKey = ref("");
 // isImporting: Reactive state bound to template behavior.
 const isImporting = ref(false);
@@ -991,12 +1037,7 @@ let datasetSearchDebounceTimer = null;
 const buildFloatingExportMenuStyle = (triggerElement) => {
   const rect = triggerElement?.getBoundingClientRect?.();
   if (!rect) {
-    return {
-      top: "0px",
-      left: "0px",
-      maxHeight: "240px",
-      transform: "translateX(-50%)",
-    };
+    return getDefaultFloatingExportMenuStyle();
   }
 
   const estimatedMenuWidth = 96;
@@ -1022,12 +1063,42 @@ const buildFloatingExportMenuStyle = (triggerElement) => {
 };
 
 const closeFloatingExportMenu = () => {
+  if (floatingExportMenuAnimationFrame) {
+    window.cancelAnimationFrame(floatingExportMenuAnimationFrame);
+    floatingExportMenuAnimationFrame = 0;
+  }
   activeExportMenuKey.value = "";
+  activeExportMenuTriggerEl.value = null;
+};
+
+const syncFloatingExportMenuPosition = () => {
+  if (!activeExportMenuKey.value) {
+    return;
+  }
+  const triggerElement = activeExportMenuTriggerEl.value;
+  if (!(triggerElement instanceof HTMLElement) || !triggerElement.isConnected) {
+    closeFloatingExportMenu();
+    return;
+  }
+  exportMenuStyle.value = buildFloatingExportMenuStyle(triggerElement);
+};
+
+const scheduleFloatingExportMenuPositionSync = () => {
+  if (!activeExportMenuKey.value) {
+    return;
+  }
+  if (floatingExportMenuAnimationFrame) {
+    window.cancelAnimationFrame(floatingExportMenuAnimationFrame);
+  }
+  floatingExportMenuAnimationFrame = window.requestAnimationFrame(() => {
+    floatingExportMenuAnimationFrame = 0;
+    syncFloatingExportMenuPosition();
+  });
 };
 
 const handleFloatingExportMenuViewportChange = () => {
   if (activeExportMenuKey.value) {
-    closeFloatingExportMenu();
+    scheduleFloatingExportMenuPositionSync();
   }
 };
 
@@ -1094,23 +1165,9 @@ const setDatasetViewMode = (nextValue) => {
     return;
   }
   datasetViewMode.value = normalizedValue;
-  activeExportMenuKey.value = "";
+  closeFloatingExportMenu();
   activeDatasetTableActionMenuKey.value = "";
   persistDatasetViewMode();
-};
-
-const isDatasetGroupHidden = (groupKey) =>
-  hiddenDatasetGroupKeys.value.includes(String(groupKey || ""));
-
-const toggleDatasetGroupVisibility = (groupKey) => {
-  const normalizedKey = String(groupKey || "").trim();
-  if (!normalizedKey) {
-    return;
-  }
-
-  hiddenDatasetGroupKeys.value = isDatasetGroupHidden(normalizedKey)
-    ? hiddenDatasetGroupKeys.value.filter((key) => key !== normalizedKey)
-    : [...hiddenDatasetGroupKeys.value, normalizedKey];
 };
 
 // Derived UI labels/visibility for search and operation progress popup.
@@ -1138,6 +1195,10 @@ const datasetSearchAriaLabel = computed(
 
 // showDatasetSearchPopup: Computed value derived from reactive state.
 const showDatasetSearchPopup = computed(() => {
+  const queryText = String(datasetSearchQuery.value || "").trim();
+  if (!queryText) {
+    return false;
+  }
   if (!showDatasetSearchSuggestions.value) {
     return false;
   }
@@ -1226,32 +1287,25 @@ const getDatasetId = (dataset) => {
 };
 
 const getDatasetOrganizationName = (dataset) => {
-  const explicitName = String(dataset?.organization_name || "").trim();
-  if (explicitName) {
-    return explicitName;
-  }
-
   if (getDatasetVisibility(dataset) === "global") {
     return t("common.global");
   }
 
   const orgId = Number(dataset?.org_id ?? 0);
-  return orgId > 0
-    ? t("common.organizationWithId", { id: orgId })
-    : t("userAccessPage.table.organization");
+  return getDatasetOrganizationDisplayName(dataset?.organization_name, {
+    orgId,
+    presetValues: getDatasetOrganizationPresetValuesForOrgId(orgId),
+    fallbackLabel:
+      orgId === currentUserOrgId.value
+        ? String(authStore.backendUser?.organization_name || "").trim()
+        : "",
+  });
 };
 
 const getDatasetScopeLabel = (dataset) =>
   getDatasetVisibility(dataset) === "global"
     ? t("common.global")
     : getDatasetOrganizationName(dataset);
-
-const getDatasetGroupTitle = (dataset) =>
-  getDatasetVisibility(dataset) === "global"
-    ? t("datasetPage.scope.globalGroupTitle")
-    : t("datasetPage.scope.organizationGroupTitle", {
-      organization: getDatasetOrganizationName(dataset),
-    });
 
 const getDatasetApiParams = (dataset) => {
   const datasetId = getDatasetId(dataset);
@@ -1276,50 +1330,334 @@ const getCreateDatasetScopeKey = () =>
     ? "global"
     : `org:${String(currentUserOrgId.value || "")}`;
 
-const datasetGroups = computed(() => {
-  const groups = new Map();
+const compareDatasetLabels = (leftValue, rightValue) =>
+  String(leftValue ?? "").localeCompare(String(rightValue ?? ""), undefined, {
+    sensitivity: "base",
+    numeric: true,
+  });
 
-  filteredDatasets.value.forEach((dataset) => {
-    const visibility = getDatasetVisibility(dataset);
-    const groupKey = getDatasetScopeKey(dataset);
-    const existing = groups.get(groupKey);
-    if (existing) {
-      existing.items.push(dataset);
+const getDatasetUpdatedTimestamp = (dataset) => {
+  const timestamp = new Date(dataset?.last_update ?? "").getTime();
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+};
+
+const compareDatasetRecords = (leftDataset, rightDataset) => {
+  const leftIsGlobal = getDatasetVisibility(leftDataset) === "global";
+  const rightIsGlobal = getDatasetVisibility(rightDataset) === "global";
+  if (leftIsGlobal !== rightIsGlobal) {
+    return leftIsGlobal ? 1 : -1;
+  }
+
+  const labelComparison = compareDatasetLabels(
+    leftDataset?.name,
+    rightDataset?.name,
+  );
+  if (labelComparison !== 0) {
+    return labelComparison;
+  }
+
+  return (
+    getDatasetUpdatedTimestamp(rightDataset) -
+    getDatasetUpdatedTimestamp(leftDataset)
+  );
+};
+
+const sortedFilteredDatasets = computed(() =>
+  [...filteredDatasets.value].sort(compareDatasetRecords),
+);
+
+const getCurrentUserOrganizationName = () => {
+  return getDatasetOrganizationDisplayName(
+    authStore.backendUser?.organization_name,
+    {
+      orgId: currentUserOrgId.value,
+      presetValues: authStore.backendUser?.organization_preset_values,
+    },
+  );
+};
+
+const truncateDatasetOrganizationLabel = (value, maxLength = 16) => {
+  const normalized = String(value || "").trim();
+  if (!normalized || normalized.length <= maxLength) {
+    return normalized;
+  }
+  return `${normalized.slice(0, Math.max(1, maxLength - 3)).trimEnd()}...`;
+};
+
+const DATASET_ORGANIZATION_SHORT_NAME_PRESET_ALIASES = {
+  fsa: [
+    "fsa",
+    "nbfsa",
+    "non-bank financial services authority",
+    "non bank financial services authority",
+    "អ.ស.ហ.",
+    "អាជ្ញាធរសេវាហិរញ្ញវត្ថុមិនមែនធនាគារ",
+  ],
+};
+
+const normalizeDatasetOrganizationPresetAlias = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[._]/g, "")
+    .replace(/\s+/g, " ");
+
+const getDatasetOrganizationPresetValuesForOrgId = (orgId) =>
+  Number(orgId ?? 0) === currentUserOrgId.value
+    ? Array.isArray(authStore.backendUser?.organization_preset_values)
+      ? authStore.backendUser.organization_preset_values
+      : []
+    : [];
+
+const resolveDatasetOrganizationPresetKey = (organizationName, options = {}) => {
+  const candidateValues = [
+    ...(
+      Array.isArray(options?.presetValues)
+        ? options.presetValues
+        : []
+    ),
+    organizationName,
+  ]
+    .map((value) => normalizeDatasetOrganizationPresetAlias(value))
+    .filter(Boolean);
+
+  if (candidateValues.length === 0) {
+    return "";
+  }
+
+  return (
+    Object.entries(DATASET_ORGANIZATION_SHORT_NAME_PRESET_ALIASES).find(
+      ([presetKey, aliases]) => {
+        const normalizedAliases = [
+          presetKey,
+          ...aliases,
+        ].map((alias) => normalizeDatasetOrganizationPresetAlias(alias));
+
+        return candidateValues.some((candidate) =>
+          normalizedAliases.includes(candidate),
+        );
+      },
+    )?.[0] || ""
+  );
+};
+
+const getShortDatasetOrganizationLabel = (organizationName, options = {}) => {
+  const normalized = String(organizationName || "").trim().replace(/\s+/g, " ");
+  const orgId = Number(options?.orgId ?? 0) || 0;
+
+  if (!normalized) {
+    return orgId > 0 ? `Org ${orgId}` : t("userAccessPage.table.organization");
+  }
+
+  const presetKey = resolveDatasetOrganizationPresetKey(normalized, {
+    presetValues: options?.presetValues,
+  });
+  if (presetKey) {
+    const translationKey = `common.organizationShortNames.${presetKey}`;
+    const translatedPresetLabel = t(translationKey);
+    if (translatedPresetLabel && translatedPresetLabel !== translationKey) {
+      return translatedPresetLabel;
+    }
+  }
+
+  if (/^organization\s+\d+$/i.test(normalized)) {
+    return orgId > 0 ? `Org ${orgId}` : truncateDatasetOrganizationLabel(normalized);
+  }
+
+  if (normalized.length <= 14) {
+    return normalized;
+  }
+
+  const words = normalized.split(/[\s/-]+/).filter(Boolean);
+  if (words.length >= 2) {
+    const initials = words
+      .slice(0, 4)
+      .map((word) => word.charAt(0).toUpperCase())
+      .join("");
+    if (initials.length >= 2) {
+      return initials;
+    }
+  }
+
+  return truncateDatasetOrganizationLabel(normalized, 14);
+};
+
+const getDatasetOrganizationDisplayName = (organizationName, options = {}) => {
+  const normalized = String(organizationName || "").trim().replace(/\s+/g, " ");
+  const orgId = Number(options?.orgId ?? 0) || 0;
+  const fallbackLabel = String(options?.fallbackLabel || "").trim();
+
+  const resolvedName =
+    normalized ||
+    fallbackLabel ||
+    (orgId > 0
+      ? t("common.organizationWithId", { id: orgId })
+      : t("userAccessPage.table.organization"));
+
+  const presetKey = resolveDatasetOrganizationPresetKey(resolvedName, {
+    presetValues: options?.presetValues,
+  });
+  if (presetKey) {
+    const translationKey = `common.organizationDisplayNames.${presetKey}`;
+    const translatedPresetLabel = t(translationKey);
+    if (translatedPresetLabel && translatedPresetLabel !== translationKey) {
+      return translatedPresetLabel;
+    }
+  }
+
+  return resolvedName;
+};
+
+const datasetOrganizationTabs = computed(() => {
+  const globalDatasets = [];
+  const organizationGroups = new Map();
+
+  sortedFilteredDatasets.value.forEach((dataset) => {
+    if (getDatasetVisibility(dataset) === "global") {
+      globalDatasets.push(dataset);
       return;
     }
 
-    groups.set(groupKey, {
-      key: groupKey,
-      visibility,
-      title: getDatasetGroupTitle(dataset),
-      items: [dataset],
-    });
+    const groupKey = getDatasetScopeKey(dataset);
+    const orgId = Number(dataset?.org_id ?? 0) || 0;
+    if (!organizationGroups.has(groupKey)) {
+      organizationGroups.set(groupKey, {
+        key: groupKey,
+        orgId,
+        title: getDatasetOrganizationName(dataset),
+        items: [],
+      });
+    }
+
+    organizationGroups.get(groupKey).items.push(dataset);
   });
 
-  return Array.from(groups.values()).sort((left, right) => {
-    if (left.visibility === "global" && right.visibility !== "global") {
-      return -1;
-    }
-    if (left.visibility !== "global" && right.visibility === "global") {
-      return 1;
-    }
-    return left.title.localeCompare(right.title, undefined, {
-      sensitivity: "base",
-      numeric: true,
+  const resolvedTabs = Array.from(organizationGroups.values())
+    .map((group) => {
+      const presetValues = getDatasetOrganizationPresetValuesForOrgId(group.orgId);
+      const title = String(group.title || "").trim() || (
+        group.orgId === currentUserOrgId.value
+          ? getCurrentUserOrganizationName()
+          : t("common.organizationWithId", { id: group.orgId })
+      );
+
+      return {
+        key: group.key,
+        orgId: group.orgId || null,
+        title,
+        label: getShortDatasetOrganizationLabel(title, {
+          orgId: group.orgId,
+          presetValues,
+        }),
+        items: [...group.items].sort(compareDatasetRecords),
+      };
+    })
+    .sort((leftTab, rightTab) => {
+      const leftIsCurrent = leftTab.orgId === currentUserOrgId.value;
+      const rightIsCurrent = rightTab.orgId === currentUserOrgId.value;
+      if (leftIsCurrent !== rightIsCurrent) {
+        return leftIsCurrent ? -1 : 1;
+      }
+
+      return compareDatasetLabels(leftTab.title, rightTab.title);
     });
+
+  const showAllTab = sortedFilteredDatasets.value.length > 0
+    ? {
+      key: "all",
+      orgId: null,
+      title: t("common.showAll"),
+      label: t("common.showAll"),
+      items: [...sortedFilteredDatasets.value],
+    }
+    : null;
+
+  if (globalDatasets.length > 0) {
+    const globalTab = {
+      key: "global",
+      orgId: null,
+      title: t("common.global"),
+      label: t("common.global"),
+      items: [...globalDatasets].sort(compareDatasetRecords),
+    };
+
+    if (resolvedTabs.length === 0) {
+      resolvedTabs.push(globalTab);
+    } else {
+      resolvedTabs.unshift(globalTab);
+    }
+  }
+
+  if (showAllTab) {
+    if (resolvedTabs.length === 0) {
+      resolvedTabs.push(showAllTab);
+    } else {
+      resolvedTabs.unshift(showAllTab);
+    }
+  }
+
+  const labelCounts = new Map();
+  resolvedTabs.forEach((tab) => {
+    labelCounts.set(tab.label, (labelCounts.get(tab.label) || 0) + 1);
   });
+
+  return resolvedTabs.map((tab) => ({
+    ...tab,
+    label:
+      labelCounts.get(tab.label) > 1
+        ? truncateDatasetOrganizationLabel(tab.title)
+        : tab.label,
+  }));
 });
 
-watch(datasetGroups, (groups) => {
-  const validKeys = new Set(groups.map((group) => String(group.key || "")));
-  hiddenDatasetGroupKeys.value = hiddenDatasetGroupKeys.value.filter((key) =>
-    validKeys.has(key),
-  );
-});
-
-const datasetTableRows = computed(() =>
-  datasetGroups.value.flatMap((group) => group.items),
+const datasetOrganizationTabOptions = computed(() =>
+  datasetOrganizationTabs.value.map((tab) => ({
+    value: tab.key,
+    label: tab.label,
+    activeLabel: tab.title,
+    title: tab.title,
+  })),
 );
+
+const activeDatasetOrganizationTab = computed(() =>
+  datasetOrganizationTabs.value.find(
+    (tab) => tab.key === activeDatasetOrganizationTabKey.value,
+  ) ||
+  datasetOrganizationTabs.value[0] ||
+  null,
+);
+
+watch(
+  datasetOrganizationTabs,
+  (tabs) => {
+    if (tabs.length === 0) {
+      activeDatasetOrganizationTabKey.value = "";
+      return;
+    }
+
+    const activeKey = String(activeDatasetOrganizationTabKey.value || "");
+    if (tabs.some((tab) => tab.key === activeKey)) {
+      return;
+    }
+
+    const preferredTab =
+      tabs.find((tab) => tab.key === "all") ||
+      tabs.find((tab) => tab.key === "global") ||
+      tabs.find((tab) => tab.orgId === currentUserOrgId.value) ||
+      tabs[0];
+    activeDatasetOrganizationTabKey.value = preferredTab?.key || "";
+  },
+  { immediate: true },
+);
+
+watch(activeDatasetOrganizationTabKey, () => {
+  closeFloatingExportMenu();
+  activeDatasetTableActionMenuKey.value = "";
+  cancelInlineDatasetRename(true);
+  datasetTableCurrentPage.value = 1;
+});
+
+const datasetTableRows = computed(() => activeDatasetOrganizationTab.value?.items || []);
 
 const datasetsPerPage = 10;
 
@@ -1379,7 +1717,7 @@ const toggleDatasetTableActionMenu = (menuKey) => {
   const shouldOpen = activeDatasetTableActionMenuKey.value !== menuKey;
   activeDatasetTableActionMenuKey.value =
     shouldOpen ? menuKey : "";
-  activeExportMenuKey.value = "";
+  closeFloatingExportMenu();
   if (shouldOpen) {
     isTemplateMenuOpen.value = false;
     isDatasetSearchModeMenuOpen.value = false;
@@ -1642,31 +1980,8 @@ const refreshDatasetSearchSuggestions = async () => {
     .toLowerCase();
 
   if (!queryText) {
-    if (searchMode === "dataset") {
-      datasetSearchSuggestions.value = datasets.value
-        .map((dataset) => String(dataset?.name ?? "").trim())
-        .filter(Boolean)
-        .sort((a, b) =>
-          a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }),
-        )
-        .slice(0, 12)
-        .map((datasetName) => {
-          const matchedDataset = datasets.value.find(
-            (dataset) => String(dataset?.name || "").trim() === datasetName,
-          );
-          return buildDatasetSuggestionItem(datasetName, {
-            datasetId: getDatasetId(matchedDataset),
-            organizationName: getDatasetOrganizationName(matchedDataset),
-            visibility: getDatasetVisibility(matchedDataset),
-            secondary: getDatasetScopeLabel(matchedDataset),
-          });
-        });
-      activeDatasetSearchSuggestionIndex.value =
-        datasetSearchSuggestions.value.length > 0 ? 0 : -1;
-    } else {
-      datasetSearchSuggestions.value = [];
-      activeDatasetSearchSuggestionIndex.value = -1;
-    }
+    datasetSearchSuggestions.value = [];
+    activeDatasetSearchSuggestionIndex.value = -1;
     isDatasetSearchSuggestionLoading.value = false;
     return;
   }
@@ -1752,7 +2067,7 @@ const toggleDatasetSearchModeMenu = () => {
   if (isDatasetSearchModeMenuOpen.value) {
     closeDatasetSearchSuggestions();
     isTemplateMenuOpen.value = false;
-    activeExportMenuKey.value = "";
+    closeFloatingExportMenu();
   }
 };
 
@@ -1790,6 +2105,10 @@ const closeDatasetSearchSuggestions = () => {
 const openDatasetSearchSuggestions = () => {
   isDatasetSearchFocused.value = true;
   isDatasetSearchModeMenuOpen.value = false;
+  if (!String(datasetSearchQuery.value || "").trim()) {
+    closeDatasetSearchSuggestions();
+    return;
+  }
   showDatasetSearchSuggestions.value = true;
   scheduleDatasetSearchSuggestionsRefresh(0);
 };
@@ -2297,6 +2616,10 @@ watch(
     if (!isDatasetSearchFocused.value) {
       return;
     }
+    if (!String(datasetSearchQuery.value || "").trim()) {
+      closeDatasetSearchSuggestions();
+      return;
+    }
     showDatasetSearchSuggestions.value = true;
     scheduleDatasetSearchSuggestionsRefresh();
   },
@@ -2307,6 +2630,10 @@ watch(
   () => {
     activeDatasetSearchSuggestionIndex.value = -1;
     if (!isDatasetSearchFocused.value) {
+      closeDatasetSearchSuggestions();
+      return;
+    }
+    if (!String(datasetSearchQuery.value || "").trim()) {
       closeDatasetSearchSuggestions();
       return;
     }
@@ -2337,7 +2664,7 @@ useClickOutside([], (event) => {
     !target.closest(".export-menu") &&
     !target.closest(".dataset-export-options--floating")
   ) {
-    activeExportMenuKey.value = "";
+    closeFloatingExportMenu();
   }
   if (
     activeDatasetTableActionMenuKey.value &&
@@ -2365,35 +2692,13 @@ onMounted(() => {
 
 onUnmounted(() => {
   clearDatasetSearchDebounce();
+  if (floatingExportMenuAnimationFrame) {
+    window.cancelAnimationFrame(floatingExportMenuAnimationFrame);
+    floatingExportMenuAnimationFrame = 0;
+  }
   window.removeEventListener("resize", handleFloatingExportMenuViewportChange);
   document.removeEventListener("scroll", handleFloatingExportMenuViewportChange, true);
 });
-
-const handleDatasetRowWheel = (event) => {
-  const scroller = event.currentTarget;
-  if (!(scroller instanceof HTMLElement)) {
-    return;
-  }
-
-  const canScrollHorizontally = scroller.scrollWidth > scroller.clientWidth + 1;
-  if (!canScrollHorizontally) {
-    return;
-  }
-
-  const deltaX = Number(event.deltaX) || 0;
-  const deltaY = Number(event.deltaY) || 0;
-  const intendedDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
-
-  if (intendedDelta === 0) {
-    return;
-  }
-
-  const before = scroller.scrollLeft;
-  scroller.scrollLeft += intendedDelta;
-  if (scroller.scrollLeft !== before) {
-    event.preventDefault();
-  }
-};
 
 // toggleTemplateMenu: Helper function used by this page.
 const toggleTemplateMenu = () => {
@@ -2402,7 +2707,7 @@ const toggleTemplateMenu = () => {
   }
   isTemplateMenuOpen.value = !isTemplateMenuOpen.value;
   if (isTemplateMenuOpen.value) {
-    activeExportMenuKey.value = "";
+    closeFloatingExportMenu();
     isDatasetSearchModeMenuOpen.value = false;
   }
 };
@@ -2417,10 +2722,17 @@ const toggleExportMenu = (menuKey, event) => {
     return;
   }
 
-  exportMenuStyle.value = buildFloatingExportMenuStyle(event?.currentTarget);
+  activeExportMenuTriggerEl.value =
+    event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  exportMenuStyle.value = buildFloatingExportMenuStyle(
+    activeExportMenuTriggerEl.value,
+  );
   activeExportMenuKey.value = menuKey;
   isTemplateMenuOpen.value = false;
   isDatasetSearchModeMenuOpen.value = false;
+  nextTick(() => {
+    syncFloatingExportMenuPosition();
+  });
 };
 // openModal: Function handling page workflow.
 function openModal() {
@@ -2466,7 +2778,7 @@ async function startInlineDatasetRename(dataset) {
   }
   inlineRenameDatasetKey.value = getInlineRenameDatasetKey(dataset);
   inlineRenameDatasetName.value = String(dataset.name || "").trim();
-  activeExportMenuKey.value = "";
+  closeFloatingExportMenu();
   activeDatasetTableActionMenuKey.value = "";
   await nextTick();
   datasetRenameInputRef.value?.focus?.();
@@ -2795,7 +3107,7 @@ async function handleExportDataset(dataset, exportFormat = "json") {
 
 // chooseExportFormat: Async function handling page workflow.
 async function chooseExportFormat(dataset, format) {
-  activeExportMenuKey.value = "";
+  closeFloatingExportMenu();
   activeDatasetTableActionMenuKey.value = "";
   await handleExportDataset(dataset, format);
 }

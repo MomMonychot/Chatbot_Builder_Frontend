@@ -249,6 +249,7 @@
                       v-model="activeModelTab"
                       :aria-label="t('modelPage.infoTitle')"
                       :options="modelSectionTabs"
+                      root-class="model-section-tabs"
                     />
                   </div>
                   <div

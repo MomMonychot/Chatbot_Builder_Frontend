@@ -5,13 +5,18 @@
       :key="option.value"
       type="button"
       class="app-segmented-tabs__item"
-      :class="{ 'is-active': option.value === modelValue }"
+      :class="{ 'is-active': option.value === props.modelValue }"
       role="tab"
-      :aria-selected="String(option.value === modelValue)"
+      :aria-selected="String(option.value === props.modelValue)"
+      :title="resolveOptionTitle(option)"
       :disabled="Boolean(option.disabled)"
       @click="$emit('update:modelValue', option.value)"
     >
-      {{ option.label }}
+      {{
+        option.value === props.modelValue
+          ? resolveActiveOptionLabel(option)
+          : resolveOptionLabel(option)
+      }}
     </button>
   </div>
 </template>
@@ -19,7 +24,7 @@
 <script setup>
 defineEmits(["update:modelValue"]);
 
-defineProps({
+const props = defineProps({
   modelValue: {
     type: String,
     required: true,
@@ -37,6 +42,20 @@ defineProps({
     default: "",
   },
 });
+
+const resolveOptionLabel = (option) =>
+  String(option?.label ?? option?.value ?? "").trim();
+
+const resolveActiveOptionLabel = (option) =>
+  String(option?.activeLabel ?? resolveOptionLabel(option)).trim();
+
+const resolveOptionTitle = (option) =>
+  String(
+    option?.title ??
+      option?.activeLabel ??
+      option?.fullLabel ??
+      resolveOptionLabel(option),
+  ).trim();
 </script>
 
 <style scoped>

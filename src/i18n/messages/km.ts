@@ -36,6 +36,12 @@ export default {
     json: "JSON",
     ok: "យល់ព្រម",
     option: "ជម្រើស",
+    organizationDisplayNames: {
+      fsa: "អាជ្ញាធរសេវាហិរញ្ញវត្ថុមិនមែនធនាគារ",
+    },
+    organizationShortNames: {
+      fsa: "អ.ស.ហ.",
+    },
     organizationWithId: "ស្ថាប័ន {id}",
     otherOption: "ជម្រើសផ្សេង",
     rename: "ប្តូរឈ្មោះ",
@@ -45,6 +51,7 @@ export default {
     search: "ស្វែងរក",
     select: "ជ្រើសរើស",
     selectOption: "ជ្រើសរើសជម្រើស",
+    showAll: "ទាំងអស់",
     showHeader: "បង្ហាញក្បាលទំព័រ",
     update: "កែប្រែ",
   },
@@ -341,6 +348,7 @@ export default {
     createDataset: "បង្កើតសំណុំទិន្នន័យ",
     emptyState:
       "មិនទាន់មានសំណុំទិន្នន័យទេ។ ចាប់ផ្តើមបង្កើតសំណុំទិន្នន័យថ្មីមួយ។",
+    noDatasetsToDisplay: "មិនទាន់មានសំណុំទិន្នន័យសម្រាប់បង្ហាញទេ។",
     emptySearchState: "មិនមានសំណុំទិន្នន័យត្រូវនឹងការស្វែងរកបច្ចុប្បន្នទេ។",
     searchDataset: "ស្វែងរកសំណុំទិន្នន័យ",
     searchDatasetAria: "ស្វែងរកសំណុំទិន្នន័យ",
@@ -642,6 +650,7 @@ export default {
     trainingHistory: "ប្រវត្តិបណ្តុះបណ្តាល",
     noModelsYet:
       "មិនទាន់មានម៉ូដែលដែលបានបណ្តុះបណ្តាលទេ។ ចាប់ផ្តើមបណ្តុះបណ្តាលថ្មីមួយ។",
+    noModelsToDisplay: "មិនទាន់មានម៉ូដែលសម្រាប់បង្ហាញទេ។",
     noModelsMatch: "មិនមានម៉ូដែលត្រូវនឹងការស្វែងរកទេ។",
     noRecentlyUsed: "មិនទាន់មានម៉ូដែលបានប្រើថ្មីៗទេ។",
     noTrainingHistory:
@@ -668,6 +677,8 @@ export default {
     filterByOrganizationAria: "តម្រងតាមស្ថាប័ន ({label})",
     filterByDataset: "តម្រងតាមសំណុំទិន្នន័យ៖ {label}",
     filterByDatasetAria: "តម្រងតាមសំណុំទិន្នន័យ ({label})",
+    datasetFilterMenuTitle: "ជ្រើសរើសសំណុំទិន្នន័យ",
+    modelFilterMenuTitle: "ជ្រើសរើសម៉ូដែល",
     sortByDate: "តម្រៀបតាមកាលបរិច្ឆេទ: {label}",
     sortByDateAria: "តម្រៀបតាមកាលបរិច្ឆេទ ({label})។ ចុចដើម្បីប្ដូរ។",
     allOrganizations: "ស្ថាប័នទាំងអស់",
