@@ -55,66 +55,502 @@
 }
 
 .training-segmented-tabs-wrap {
-  margin-top: 2px;
+  position: relative;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+
+.training-segmented-tabs-wrap::after {
+  display: none;
 }
 
 .training-tabs-toolbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.65rem;
   flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.training-create-tabs {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  width: auto;
+  max-width: 100%;
+  border: 1px solid #c9d7cf;
+  border-radius: var(--app-control-radius);
+  background: #ffffff;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.training-create-tabs .app-segmented-tabs__item {
+  min-height: 42px;
+  padding: 0.62rem 0.95rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #475569;
+  font-weight: 500;
+}
+
+.training-create-tabs .app-segmented-tabs__item + .app-segmented-tabs__item {
+  margin-left: 0;
+  border-left: 1px solid #d7e1db;
+}
+
+.training-create-tabs .app-segmented-tabs__item:hover:not(:disabled):not(.is-active),
+.training-create-tabs .app-segmented-tabs__item:focus-visible:not(:disabled):not(.is-active) {
+  background: #f8fafc;
+  color: #166534;
+  border-color: transparent;
+  outline: none;
+}
+
+.training-create-tabs .app-segmented-tabs__item.is-active {
+  background: #eef6f0;
+  color: #166534;
+  font-weight: 600;
+  border-color: transparent;
+}
+
+.training-create-tabs .app-segmented-tabs__item.is-active::after {
+  display: none;
 }
 
 .training-tabs-controls-group {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.45rem;
+  gap: 0.55rem;
   margin-left: auto;
   min-width: 0;
   flex: 1 1 auto;
   flex-wrap: wrap;
 }
 
-.training-saved-configs-inline-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.training-saved-config-inline-chip {
-  max-width: min(100%, 200px);
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.24rem 0.2rem 0.55rem;
-  border: 1px solid #dbe5dd;
-  border-radius: 999px;
-  background: #ffffff;
-}
-
-.training-saved-config-inline-name {
-  min-width: 0;
-  color: #0f172a;
-  font-size: 0.78rem;
-  line-height: 1.2;
-  font-weight: 500;
+.training-config-toolbar-button {
+  min-height: var(--app-control-height);
+  font-size: var(--app-control-font-size);
   white-space: nowrap;
+}
+
+.training-config-save-button {
+  order: 1;
+  width: var(--app-control-height);
+  min-width: var(--app-control-height);
+  padding: 0;
+}
+
+.training-config-save-button .app-icon {
+  font-size: 1.05rem;
+}
+
+.training-config-apply-dropdown {
+  order: 0;
+  position: relative;
+  display: inline-flex;
+}
+
+.training-config-apply-dropdown.open {
+  z-index: var(--dropdown-z-index);
+}
+
+.training-config-apply-button {
+  min-width: 112px;
+}
+
+.training-config-apply-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: var(--dropdown-z-index);
+  width: min(276px, calc(100vw - 32px));
+  max-height: min(460px, calc(100vh - 88px));
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--dropdown-padding);
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-bg);
+  box-shadow: var(--dropdown-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.training-config-apply-menu-head {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 2px;
+}
+
+.training-config-apply-menu-title,
+.training-config-apply-menu-subtitle,
+.training-config-apply-menu-empty {
+  margin: 0;
+}
+
+.training-config-apply-menu-title {
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.training-config-apply-menu-subtitle {
+  color: #64748b;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.training-config-apply-menu-divider {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin: 6px 0;
+  background: rgba(226, 232, 240, 0.96);
+}
+
+.training-config-apply-menu-option {
+  width: 100%;
+  border: none;
+  border-radius: var(--app-control-radius);
+  background: rgba(241, 245, 249, 0.9);
+  color: #0f172a;
+  text-align: left;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.16;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.training-config-apply-menu-option:hover,
+.training-config-apply-menu-option:focus-visible {
+  background: rgba(226, 232, 240, 0.7);
+  color: #0f172a;
+  outline: none;
+}
+
+.training-config-apply-menu-option-label {
+  display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.training-saved-config-inline-apply {
-  min-height: 26px;
-  padding-inline: 0.58rem;
-}
-
-.training-tabs-controls-group .secondary-action-button.compact {
-  min-height: 28px;
-  padding-inline: 0.6rem;
-  font-size: 0.78rem;
   white-space: nowrap;
+}
+
+.training-config-apply-menu-saved-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 0.2rem;
+  margin-top: 6px;
+  height: calc(38px + 0.32rem);
+  min-height: calc(38px + 0.32rem);
+  border: 1px solid transparent;
+  border-radius: var(--app-control-radius);
+  background: rgba(241, 245, 249, 0.9);
+  padding: 0.16rem 0.24rem 0.16rem 0.18rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.training-config-apply-menu-saved-item:hover,
+.training-config-apply-menu-saved-item:focus-within {
+  background: rgba(226, 232, 240, 0.7);
+}
+
+.training-config-apply-menu-saved-item-main {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.training-config-apply-menu-option--saved {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: 38px;
+  padding: 0.12rem 0.72rem;
+  background: transparent;
+}
+
+.training-config-apply-menu-option--saved:hover,
+.training-config-apply-menu-option--saved:focus-visible {
+  background: transparent;
+}
+
+.training-config-apply-menu-option-copy {
+  display: grid;
+  grid-template-rows: 1lh auto;
+  align-content: center;
+  min-width: 0;
+  gap: 0.04rem;
+}
+
+.training-config-apply-menu-option-label--title {
+  display: block;
+  height: 1lh;
+  font-weight: 600;
+  line-height: 1.04;
+}
+
+.training-config-apply-menu-option-label--rename {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.training-config-apply-menu-rename-sizer {
+  display: inline-block;
+  min-width: 1ch;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  visibility: hidden;
+}
+
+.training-config-apply-menu-option-subtitle {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #64748b;
+  font-size: 0.68rem;
+  line-height: 1.02;
+}
+
+.training-config-apply-menu-rename-block {
+  display: grid;
+  grid-template-rows: 1lh auto;
+  min-height: 38px;
+  align-content: center;
+  justify-items: start;
+  gap: 0.04rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.12rem 0.72rem;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.16;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.training-config-apply-menu-rename-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  color: #166534;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  box-sizing: border-box;
+  box-shadow: none;
+  caret-color: #166534;
+  -webkit-text-fill-color: #166534;
+  appearance: none;
+  vertical-align: top;
+}
+
+.training-config-apply-menu-rename-input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.training-config-apply-menu-rename-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.training-config-apply-menu-option-subtitle--rename {
+  margin: 0;
+}
+
+.training-config-apply-menu-item-actions {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.08rem;
+  flex: 0 0 auto;
+}
+
+.training-config-apply-menu-icon-button {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--app-control-radius) - 2px);
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.training-config-apply-menu-icon-button:hover,
+.training-config-apply-menu-icon-button:focus-visible {
+  background: transparent;
+  color: #0f172a;
+  outline: none;
+}
+
+.training-config-apply-menu-icon-button.is-danger:hover,
+.training-config-apply-menu-icon-button.is-danger:focus-visible {
+  background: transparent;
+  color: #b91c1c;
+}
+
+.training-config-apply-menu-icon-button .app-icon {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.training-config-apply-menu-empty {
+  margin-top: 6px;
+  padding: 0.55rem 0.72rem;
+  border-radius: var(--app-control-radius);
+  background: rgba(248, 250, 252, 0.96);
+  color: #64748b;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.training-save-config-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  background: rgba(15, 23, 42, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.training-save-config-modal {
+  width: min(460px, calc(100vw - 32px));
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--app-card-radius);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+  padding: 0.9rem;
+}
+
+.training-save-config-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-control-gap);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.72rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.training-save-config-modal-header h3 {
+  margin: 0;
+  color: #166534;
+  font-size: var(--app-section-title-font-size);
+  line-height: var(--app-section-title-line-height);
+  font-weight: 800;
+}
+
+.training-save-config-modal-close {
+  --app-close-glyph-size: 0.86rem;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0;
+  border: 1px solid #d1d5db;
+  border-radius: var(--app-control-radius);
+  background: #ffffff;
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.training-save-config-modal-close:hover,
+.training-save-config-modal-close:focus-visible {
+  background: #f3f4f6;
+  outline: none;
+}
+
+.training-save-config-modal-form {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.training-save-config-field {
+  display: grid;
+  gap: var(--app-field-gap);
+}
+
+.training-save-config-field label {
+  margin: 0;
+  color: #1f2937;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.training-save-config-input {
+  width: 100%;
+}
+
+.training-save-config-input--readonly {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border-color: #dbe5dd;
+  color: #64748b;
+  cursor: not-allowed;
+  user-select: none;
+  caret-color: transparent;
+  filter: grayscale(0.12) blur(0.18px);
+  pointer-events: none;
+}
+
+.training-save-config-field-error {
+  margin: -0.15rem 0 0;
+  color: #b91c1c;
+  font-size: var(--app-text-sm);
+  line-height: 1.35;
+}
+
+.training-save-config-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
 }
 
 .training-jobs-section {
@@ -131,8 +567,8 @@
 
 .training-segmented-tabs-wrap + .training-create-page-section .modal-content-page,
 .training-tabs-toolbar + .training-create-page-section .modal-content-page {
-  border-top-left-radius: 0;
-  border-top-right-radius: var(--app-card-radius);
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
 }
 
 .training-jobs-head {
@@ -810,12 +1246,12 @@
 .modal-body .training-modal-main-trigger {
   width: 100%;
   min-height: var(--app-control-height);
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--app-control-border-color);
   border-radius: var(--app-control-radius);
-  padding: 0.625rem 0.75rem;
-  font-size: var(--app-text-base);
+  padding: 0 0.75rem;
+  font-size: var(--app-control-font-size);
   font-weight: 400;
-  line-height: var(--app-copy-line-height);
+  line-height: var(--app-control-line-height);
   color: #1f2937;
   background: #ffffff;
   box-sizing: border-box;
@@ -995,11 +1431,11 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
 .advanced-config-toggle {
   width: 100%;
   min-height: var(--app-control-height);
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--app-control-border-color);
   border-radius: var(--app-control-radius);
   background: #ffffff;
   color: #111827;
-  padding: 0.58rem 0.78rem;
+  padding: 0 0.75rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -1323,14 +1759,15 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
 .form-input,
 .form-select {
   width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid #d1d5db;
+  min-height: var(--app-control-height);
+  padding: 0 0.75rem;
+  border: 1px solid var(--app-control-border-color);
   border-radius: var(--app-control-radius);
-  font-size: var(--app-text-base);
+  font-size: var(--app-control-font-size);
   box-sizing: border-box;
   background-color: #ffffff;
   color: #1f2937;
-  line-height: var(--app-copy-line-height);
+  line-height: var(--app-control-line-height);
 }
 .form-input:focus,
 .form-select:focus {
@@ -1424,12 +1861,10 @@ html[lang="km"] .modal-body .training-modal-main-option-description {
     justify-content: flex-start;
   }
 
-  .training-saved-configs-inline-list {
-    width: 100%;
-  }
-
-  .training-saved-config-inline-chip {
-    max-width: 100%;
+  .training-config-apply-menu {
+    left: 0;
+    right: auto;
+    min-width: min(320px, calc(100vw - 32px));
   }
 
   .page-header.training-header .app-page-header-body {

@@ -921,8 +921,10 @@ export default {
       "ការបណ្តុះបណ្តាលនឹងរត់ evaluation សម្រាប់ metrics ដោយស្វ័យប្រវត្តិ ហើយរក្សាទុកម៉ូដែលចុងក្រោយជាមួយសំណុំទិន្នន័យពេញលេញ។",
       "ប្រើ Advanced Settings តែនៅពេលត្រូវការកំណត់ប៉ារ៉ាម៉ែត្រពិសេស។",
     ],
+    model: "ម៉ូដែល",
     modelDisplayName: "ឈ្មោះបង្ហាញម៉ូដែល",
     modelDisplayNamePlaceholder: "កំណត់ឈ្មោះសម្រាប់ម៉ូដែល",
+    configurationName: "ឈ្មោះការកំណត់",
     selectModel: "ជ្រើសម៉ូដែល",
     selectModelAria: "ជ្រើសម៉ូដែល",
     selectDataset: "ជ្រើសសំណុំទិន្នន័យ",
@@ -972,6 +974,13 @@ export default {
     saveConfigurationPrompt: "បញ្ចូលឈ្មោះសម្រាប់ការកំណត់នេះ។",
     saveConfigurationPlaceholder: "ឈ្មោះការកំណត់",
     saveConfigurationNameRequired: "សូមបញ្ចូលឈ្មោះការកំណត់។",
+    configurationNameAlreadyExists:
+      'មានការកំណត់ដែលបានរក្សាទុកឈ្មោះ "{name}" រួចហើយ។',
+    defaultConfiguration: "ការកំណត់លំនាំដើម",
+    savedConfigurationItemSubtitle: "ការកំណត់ទី {index}",
+    deleteSavedConfigurationTitle: "លុបការកំណត់ដែលបានរក្សាទុក",
+    deleteSavedConfigurationConfirm:
+      'តើអ្នកប្រាកដថាចង់លុប "{name}" មែនទេ?',
     saveConfigurationLimitReached:
       '{model} មានការកំណត់ដែលបានរក្សាទុក {max} រួចហើយ។ តើចង់ជំនួសការកំណត់ចាស់បំផុត "{name}" មែនទេ?',
     noSavedConfigurations: "មិនទាន់មានការកំណត់ដែលបានរក្សាទុកសម្រាប់ {model} ទេ។",

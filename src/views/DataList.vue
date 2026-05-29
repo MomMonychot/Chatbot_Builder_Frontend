@@ -242,6 +242,7 @@
 
                         <HeaderSearchField
                           v-model="tagSearchQuery"
+                          borderless
                           :aria-label="intentSearchAriaLabel"
                           :placeholder="intentSearchPlaceholder"
                           :show-leading-icon="false"

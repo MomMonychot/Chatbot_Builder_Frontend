@@ -490,7 +490,7 @@ main > .app-page-header.app-page-header--line-collapsed + .conversation-column {
     min-height: var(--app-control-height);
     padding: 0 var(--app-button-pad-x);
     border-radius: var(--app-control-radius) !important;
-    border: 1px solid #d1d5db !important;
+    border: 1px solid var(--app-control-border-color) !important;
     font-size: var(--app-control-font-size);
     font-weight: 400;
     line-height: var(--app-control-line-height);
@@ -705,7 +705,20 @@ html:is([lang="km"], [lang^="km-"]) .page-title-text {
 .secondary-action-button {
     background-color: #ffffff;
     color: #374151;
-    border-color: #d1d5db;
+    border-color: var(--app-control-border-color);
+}
+
+input.form-input,
+select.form-select {
+    min-height: var(--app-control-height);
+    padding: 0 0.75rem;
+    border: 1px solid var(--app-control-border-color);
+    border-radius: var(--app-control-radius);
+    font-size: var(--app-control-font-size);
+    line-height: var(--app-control-line-height);
+    box-sizing: border-box;
+    background-color: #ffffff;
+    color: #1f2937;
 }
 
 .primary-action-button:hover {

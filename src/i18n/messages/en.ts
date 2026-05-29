@@ -916,8 +916,10 @@ export default {
       "Training automatically runs evaluation for metrics and saves the final model with the full dataset.",
       "Use Advanced Settings only when you need custom parameters.",
     ],
+    model: "Model",
     modelDisplayName: "Model Display Name",
     modelDisplayNamePlaceholder: "Set a name for your model",
+    configurationName: "Configuration Name",
     selectModel: "Select Model",
     selectModelAria: "Select model",
     selectDataset: "Select Dataset",
@@ -967,6 +969,13 @@ export default {
     saveConfigurationPrompt: "Enter a name for this configuration.",
     saveConfigurationPlaceholder: "Configuration name",
     saveConfigurationNameRequired: "Please enter a configuration name.",
+    configurationNameAlreadyExists:
+      'A saved configuration named "{name}" already exists.',
+    defaultConfiguration: "Default configuration",
+    savedConfigurationItemSubtitle: "Config {index}",
+    deleteSavedConfigurationTitle: "Delete Saved Configuration",
+    deleteSavedConfigurationConfirm:
+      'Are you sure you want to delete "{name}"?',
     saveConfigurationLimitReached:
       '{model} already has {max} saved configurations. Replace the oldest one "{name}"?',
     noSavedConfigurations: "No saved configurations for {model} yet.",

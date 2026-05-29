@@ -256,6 +256,7 @@
 
                             <HeaderSearchField
                               v-model="patternSearchQuery"
+                              borderless
                               :aria-label="dataformSearchAriaLabel"
                               :placeholder="dataformSearchPlaceholder"
                               :show-leading-icon="false"

@@ -988,7 +988,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid #c4cfdf;
+  border: 1px solid var(--app-control-border-color);
   border-radius: inherit;
   pointer-events: none;
   z-index: 4;
@@ -1523,11 +1523,11 @@
   align-items: center;
   flex-shrink: 0;
   height: var(--app-control-height);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--app-control-border-color);
   border-radius: var(--app-control-radius);
   background: #ffffff;
   padding: 3px;
-  gap: 3px;
+  gap: 2px;
   box-sizing: border-box;
   box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.28);
 }
@@ -1537,9 +1537,9 @@
   border-radius: calc(var(--app-control-radius) - 4px);
   background: transparent;
   color: #475569;
-  width: 34px;
-  min-width: 34px;
-  min-height: 32px;
+  width: 40px;
+  min-width: 40px;
+  min-height: 34px;
   padding: 0;
   cursor: pointer;
   display: inline-flex;

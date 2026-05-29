@@ -2,12 +2,12 @@
 <template>
   <article
     :class="[
-      'relative w-full overflow-visible',
+      'group/history-item history-item-root relative w-full overflow-visible rounded-[var(--app-control-radius)]',
       props.variant === 'sidebar-inline'
-        ? 'group/history-item rounded-[14px] border-none bg-transparent transition-colors duration-100 hover:bg-white/8 focus-within:bg-white/8'
+        ? 'border-none bg-transparent transition-colors duration-100 hover:bg-white/8 focus-within:bg-white/8'
         : props.variant === 'sidebar-popup'
-          ? 'group/history-item rounded-[16px] border-none bg-slate-100/90 transition-colors duration-100 hover:bg-slate-200/70 focus-within:bg-slate-200/70'
-          : 'rounded-[10px] border border-[#e5e7eb] bg-white hover:border-[#cbd5e1]',
+          ? 'border-none bg-slate-100/90 transition-colors duration-100 hover:bg-slate-200/70 focus-within:bg-slate-200/70'
+          : 'border border-[#e5e7eb] bg-white hover:border-[#cbd5e1]',
     ]"
   >
     <div
@@ -22,10 +22,10 @@
         :class="[
           'flex min-w-0 flex-1 cursor-pointer flex-col gap-[0.2rem] border-none text-left',
           props.variant === 'sidebar-inline'
-            ? 'rounded-[14px] bg-transparent pl-[0.55rem] pr-[0.2rem] py-[0.45rem] hover:bg-transparent'
+            ? 'rounded-[var(--app-control-radius)] bg-transparent pl-[0.55rem] pr-[0.2rem] py-[0.45rem] hover:bg-transparent'
             : props.variant === 'sidebar-popup'
-              ? 'min-h-[38px] justify-center rounded-[16px] bg-transparent pl-[0.9rem] pr-[0.58rem] py-[0.5rem] hover:bg-transparent'
-            : 'rounded-none bg-transparent px-[0.65rem] py-[0.6rem] hover:bg-slate-50',
+              ? 'min-h-[38px] justify-center rounded-[var(--app-control-radius)] bg-transparent pl-[0.9rem] pr-[0.58rem] py-[0.5rem] hover:bg-transparent'
+            : 'rounded-[var(--app-control-radius)] bg-transparent px-[0.65rem] py-[0.6rem] hover:bg-slate-50',
         ]"
         :disabled="isActionInProgress"
         @click="$emit('select')"
@@ -56,33 +56,35 @@
         </span>
       </button>
 
-      <div
-        v-else
-        :class="[
-          'history-item-editing flex min-w-0 flex-1 flex-col gap-[0.2rem] border-none bg-transparent text-left',
-          props.variant === 'sidebar-inline'
-            ? 'rounded-[10px] pl-[0.55rem] pr-[0.2rem] py-[0.45rem]'
-            : props.variant === 'sidebar-popup'
-              ? 'min-h-[38px] justify-center rounded-[16px] pl-[0.9rem] pr-[0.58rem] py-[0.5rem]'
-            : 'rounded-none px-[0.65rem] py-[0.6rem]',
+        <div
+          v-else
+          :class="[
+            'history-item-editing flex min-w-0 flex-1 flex-col gap-[0.2rem] text-left',
+            props.variant === 'sidebar-inline'
+              ? 'pl-[0.55rem] pr-[0.2rem] py-[0.45rem]'
+              : props.variant === 'sidebar-popup'
+                ? 'min-h-[38px] justify-center pl-[0.9rem] pr-[0.58rem] py-[0.5rem]'
+            : 'px-[0.65rem] py-[0.6rem]',
         ]"
       >
-        <div class="flex items-center gap-0">
+        <span
+          :class="[
+            'history-item-rename-line block overflow-hidden text-ellipsis whitespace-nowrap text-[0.92rem] leading-[1.25]',
+            props.variant === 'sidebar-popup'
+              ? 'text-[0.88rem] font-normal leading-[1.16] text-slate-900'
+              : '',
+            props.variant !== 'sidebar-inline' && props.variant !== 'sidebar-popup'
+              ? 'font-semibold'
+              : '',
+            props.variant === 'sidebar-inline' ? 'font-normal text-white' : '',
+          ]"
+        >
           <input
             ref="renameInputRef"
             :value="renameDraft"
             type="text"
             :size="Math.max(String(renameDraft || '').length, 1)"
-            :class="[
-              'history-rename-input inline-block min-w-[1ch] max-w-full border-none bg-transparent p-0 font-inherit text-[0.92rem] leading-[1.25] outline-none',
-              props.variant === 'sidebar-popup'
-                ? 'text-[0.88rem] leading-[1.16]'
-                : '',
-              props.variant === 'sidebar-inline' || props.variant === 'sidebar-popup'
-                ? 'font-normal'
-                : 'font-semibold',
-              props.variant === 'sidebar-inline' ? 'text-white' : 'text-slate-900',
-            ]"
+            class="history-rename-input inline-block min-w-[1ch] max-w-full border-none bg-transparent p-0 font-inherit outline-none"
             maxlength="120"
             :aria-label="t('chat.renameConversation')"
             @input="onDraftInput"
@@ -90,7 +92,7 @@
             @keydown.esc.stop.prevent="$emit('cancel-rename')"
             @blur="$emit('cancel-rename')"
           />
-        </div>
+        </span>
         <span
           v-if="props.showTimestamp"
           :class="[
@@ -114,12 +116,12 @@
       >
         <button
           type="button"
-          :class="[
-            'grid h-[30px] w-[30px] min-w-[30px] place-items-center rounded-lg border-none bg-transparent transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-55',
+        :class="[
+            'grid h-[30px] w-[30px] min-w-[30px] place-items-center rounded-[var(--app-control-radius)] border-none bg-transparent transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-55',
             props.variant === 'sidebar-inline'
               ? 'text-white/72 group-hover/history-item:text-white group-focus-within/history-item:text-white hover:bg-transparent hover:text-white focus-visible:bg-transparent focus-visible:text-white'
               : props.variant === 'sidebar-popup'
-                ? 'h-[24px] w-[24px] min-w-[24px] rounded-full text-slate-500 group-hover/history-item:text-slate-900 group-focus-within/history-item:text-slate-900 hover:bg-transparent hover:text-slate-900 focus-visible:bg-transparent focus-visible:text-slate-900'
+                ? 'h-[24px] w-[24px] min-w-[24px] text-slate-500 group-hover/history-item:text-slate-900 group-focus-within/history-item:text-slate-900 hover:bg-transparent hover:text-slate-900 focus-visible:bg-transparent focus-visible:text-slate-900'
               : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
           ]"
           :disabled="isActionInProgress || isEditing"
@@ -338,5 +340,41 @@ watch(
 .history-item-menu-item-label {
   min-width: 0;
   white-space: nowrap;
+}
+
+.history-item-editing {
+  min-width: 0;
+}
+
+.history-item-rename-line {
+  display: block;
+  min-width: 0;
+  height: 1lh;
+}
+
+.history-rename-input {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  min-width: 1ch;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: #166534;
+  font: inherit;
+  line-height: inherit;
+  box-shadow: none;
+  -webkit-text-fill-color: #166534;
+  caret-color: #166534;
+  appearance: none;
+}
+
+.history-rename-input:focus {
+  outline: none;
+  box-shadow: none;
 }
 </style>

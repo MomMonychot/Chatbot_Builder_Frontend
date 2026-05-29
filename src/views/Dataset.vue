@@ -96,6 +96,7 @@
 
                       <HeaderSearchField
                         v-model="datasetSearchQuery"
+                        borderless
                         :aria-label="datasetSearchAriaLabel"
                         :placeholder="datasetSearchPlaceholder"
                         :disabled="isDeepSearchingDatasets"

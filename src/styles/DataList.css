@@ -382,7 +382,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid #c4cfdf;
+  border: 1px solid var(--app-control-border-color);
   border-radius: inherit;
   pointer-events: none;
   z-index: 4;
@@ -392,7 +392,8 @@
   flex: 1;
   border: none;
   border-radius: 0;
-  min-height: calc(var(--search-height) - 8px);
+  height: calc(var(--search-height) - 4px);
+  min-height: calc(var(--search-height) - 4px);
   background: transparent;
   box-shadow: none;
   padding: 0 0 0 10px;
@@ -433,12 +434,12 @@
   right: 0;
   bottom: 4px;
   width: 1px;
-  background: #d1d5db;
+  background: var(--app-control-border-color);
 }
 
 .datalist-search-mode-trigger {
-  height: calc(var(--search-height) - 8px);
-  min-height: calc(var(--search-height) - 8px);
+  height: calc(var(--search-height) - 4px);
+  min-height: calc(var(--search-height) - 4px);
   border: none;
   border-radius: var(--app-control-radius);
   background: transparent;
@@ -614,7 +615,7 @@
 
   .datalist-search-controls :deep(.header-search-field) {
     width: 100%;
-    min-height: 40px;
+    min-height: var(--app-control-height);
     padding-left: 4px;
   }
 

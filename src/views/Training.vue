@@ -48,51 +48,335 @@
                   v-model="activeTrainingCreateTab"
                   :aria-label="t('trainModelPage.trainingTitle')"
                   :options="trainingCreateTabs"
+                  root-class="training-create-tabs"
                 />
               </div>
               <div
+                v-if="activeTrainingCreateTab === 'advanced'"
                 class="training-tabs-controls-group"
                 :aria-label="t('training.savedConfigurations')"
               >
-                <div
-                  v-if="savedTrainingConfigPresetsForSelectedModel.length > 0"
-                  class="training-saved-configs-inline-list"
-                >
-                  <article
-                    v-for="preset in savedTrainingConfigPresetsForSelectedModel"
-                    :key="preset.id"
-                    class="training-saved-config-inline-chip"
-                  >
-                    <span
-                      class="training-saved-config-inline-name"
-                      :title="preset.name"
-                    >
-                      {{ preset.name }}
-                    </span>
-                    <button
-                      type="button"
-                      class="
-                        secondary-action-button
-                        compact
-                        training-saved-config-inline-apply
-                      "
-                      :disabled="!isTrainingConfigPresetsReady"
-                      @click="applySavedTrainingConfigPreset(preset)"
-                    >
-                      {{ t("common.apply") }}
-                    </button>
-                  </article>
-                </div>
                 <button
                   type="button"
-                  class="secondary-action-button compact"
+                  class="
+                    secondary-action-button
+                    training-config-toolbar-button
+                    training-config-save-button
+                  "
                   :disabled="!canSaveTrainingConfigPreset"
-                  @click="saveCurrentTrainingConfigPreset"
+                  :aria-label="t('training.saveConfiguration')"
+                  :title="t('training.saveConfiguration')"
+                  @click="openSaveTrainingConfigPresetModal"
                 >
-                  {{ t("training.saveConfiguration") }}
+                  <AppIcon name="plus" size="sm" />
                 </button>
+                <div
+                  ref="trainingConfigApplyMenuRef"
+                  class="training-config-apply-dropdown"
+                  :class="{ open: isTrainingConfigApplyMenuOpen }"
+                >
+                  <button
+                    type="button"
+                    class="
+                      secondary-action-button
+                      training-config-toolbar-button
+                      training-config-apply-button
+                    "
+                    :disabled="!isTrainingConfigPresetsReady"
+                    aria-haspopup="menu"
+                    :aria-expanded="String(isTrainingConfigApplyMenuOpen)"
+                    @click="toggleTrainingConfigApplyMenu"
+                  >
+                    {{ t("common.apply") }}
+                  </button>
+                  <div
+                    v-if="isTrainingConfigApplyMenuOpen"
+                    class="training-config-apply-menu"
+                    role="menu"
+                    :aria-label="t('training.savedConfigurations')"
+                  >
+                    <div class="training-config-apply-menu-head">
+                      <p class="training-config-apply-menu-title">
+                        {{ t("training.savedConfigurations") }}
+                      </p>
+                      <p class="training-config-apply-menu-subtitle">
+                        {{
+                          t("training.savedConfigurationsSubtitle", {
+                            model: currentTrainingModelLabel,
+                          })
+                        }}
+                      </p>
+                    </div>
+                    <span
+                      class="training-config-apply-menu-divider"
+                      aria-hidden="true"
+                    />
+                    <button
+                      type="button"
+                      class="training-config-apply-menu-option"
+                      role="menuitem"
+                      @click="applyDefaultTrainingConfigPreset"
+                    >
+                      <span class="training-config-apply-menu-option-label">
+                        {{ t("training.defaultConfiguration") }}
+                      </span>
+                    </button>
+                    <template
+                      v-if="savedTrainingConfigPresetsForSelectedModel.length > 0"
+                    >
+                      <div
+                        v-for="(
+                          preset, presetIndex
+                        ) in savedTrainingConfigPresetsForSelectedModel"
+                        :key="preset.id"
+                        class="training-config-apply-menu-saved-item"
+                      >
+                        <div class="training-config-apply-menu-saved-item-main">
+                          <button
+                            v-if="trainingConfigPresetRenameId !== preset.id"
+                            type="button"
+                            class="
+                              training-config-apply-menu-option
+                              training-config-apply-menu-option--saved
+                            "
+                            role="menuitem"
+                            :title="preset.name"
+                            @click="applySavedTrainingConfigPreset(preset)"
+                          >
+                            <span class="training-config-apply-menu-option-copy">
+                              <span
+                                class="
+                                  training-config-apply-menu-option-label
+                                  training-config-apply-menu-option-label--title
+                                "
+                              >
+                                {{ preset.name }}
+                              </span>
+                              <span
+                                class="training-config-apply-menu-option-subtitle"
+                              >
+                                {{
+                                  t(
+                                    "training.savedConfigurationItemSubtitle",
+                                    {
+                                      index: presetIndex + 1,
+                                    },
+                                  )
+                                }}
+                              </span>
+                            </span>
+                          </button>
+                          <div
+                            v-else
+                            class="training-config-apply-menu-rename-block"
+                          >
+                            <span
+                              class="
+                                training-config-apply-menu-option-label
+                                training-config-apply-menu-option-label--title
+                                training-config-apply-menu-option-label--rename
+                              "
+                            >
+                              <span
+                                class="training-config-apply-menu-rename-sizer"
+                                aria-hidden="true"
+                              >
+                                {{
+                                  trainingConfigPresetRenameDraft || preset.name || " "
+                                }}
+                              </span>
+                              <input
+                                :id="`training-config-preset-rename-${preset.id}`"
+                                v-model="trainingConfigPresetRenameDraft"
+                                class="training-config-apply-menu-rename-input"
+                                type="text"
+                                :placeholder="
+                                  t('training.saveConfigurationPlaceholder')
+                                "
+                                :aria-label="t('common.rename')"
+                                :aria-invalid="
+                                  trainingConfigPresetRenameError
+                                    ? 'true'
+                                    : 'false'
+                                "
+                                autocomplete="off"
+                                @input="handleTrainingConfigPresetRenameInput"
+                                @keydown.enter.prevent="
+                                  commitTrainingConfigPresetRename(preset)
+                                "
+                                @keydown.esc.prevent="
+                                  cancelTrainingConfigPresetRename
+                                "
+                              />
+                            </span>
+                            <p
+                              v-if="!trainingConfigPresetRenameError"
+                              class="
+                                training-config-apply-menu-option-subtitle
+                                training-config-apply-menu-option-subtitle--rename
+                              "
+                            >
+                              {{
+                                t("training.savedConfigurationItemSubtitle", {
+                                  index: presetIndex + 1,
+                                })
+                              }}
+                            </p>
+                            <p
+                              v-if="trainingConfigPresetRenameError"
+                              class="training-config-apply-menu-rename-error"
+                            >
+                              {{ trainingConfigPresetRenameError }}
+                            </p>
+                          </div>
+                        </div>
+                        <div class="training-config-apply-menu-item-actions">
+                          <template v-if="trainingConfigPresetRenameId === preset.id">
+                            <button
+                              type="button"
+                              class="training-config-apply-menu-icon-button"
+                              :aria-label="t('common.save')"
+                              :title="t('common.save')"
+                              @click.stop="commitTrainingConfigPresetRename(preset)"
+                            >
+                              <AppIcon name="check" size="sm" />
+                            </button>
+                            <button
+                              type="button"
+                              class="training-config-apply-menu-icon-button"
+                              :aria-label="t('common.cancel')"
+                              :title="t('common.cancel')"
+                              @click.stop="cancelTrainingConfigPresetRename"
+                            >
+                              <AppIcon name="close" size="sm" />
+                            </button>
+                          </template>
+                          <template v-else>
+                            <button
+                              type="button"
+                              class="training-config-apply-menu-icon-button"
+                              :aria-label="t('common.rename')"
+                              :title="t('common.rename')"
+                              @click.stop="startTrainingConfigPresetRename(preset)"
+                            >
+                              <AppIcon name="edit" size="sm" />
+                            </button>
+                            <button
+                              type="button"
+                              class="
+                                training-config-apply-menu-icon-button
+                                is-danger
+                              "
+                              :aria-label="t('common.delete')"
+                              :title="t('common.delete')"
+                              @click.stop="deleteTrainingConfigPreset(preset)"
+                            >
+                              <AppIcon name="delete" size="sm" />
+                            </button>
+                          </template>
+                        </div>
+                      </div>
+                    </template>
+                    <p
+                      v-else
+                      class="training-config-apply-menu-empty"
+                    >
+                      {{
+                        t("training.noSavedConfigurations", {
+                          model: currentTrainingModelLabel,
+                        })
+                      }}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
+            <Teleport to="body">
+              <div
+                v-if="isSaveTrainingConfigModalOpen"
+                class="training-save-config-modal-overlay"
+                role="dialog"
+                aria-modal="true"
+                :aria-label="t('training.saveConfigurationTitle')"
+                @click.self="closeSaveTrainingConfigModal"
+              >
+                <div
+                  class="training-save-config-modal"
+                  @keydown.esc.prevent="closeSaveTrainingConfigModal"
+                >
+                  <div class="training-save-config-modal-header">
+                    <h3>{{ t("training.saveConfigurationTitle") }}</h3>
+                    <button
+                      type="button"
+                      class="training-save-config-modal-close"
+                      :aria-label="t('common.cancel')"
+                      @click="closeSaveTrainingConfigModal"
+                    >
+                      <span class="app-close-glyph" aria-hidden="true"></span>
+                    </button>
+                  </div>
+                  <form
+                    class="training-save-config-modal-form"
+                    @submit.prevent="saveCurrentTrainingConfigPreset"
+                  >
+                    <div class="training-save-config-field">
+                      <label for="training-save-config-model">
+                        {{ t("training.model") }}
+                      </label>
+                      <input
+                        id="training-save-config-model"
+                        :value="currentTrainingModelLabel"
+                        class="
+                          form-input
+                          training-save-config-input
+                          training-save-config-input--readonly
+                        "
+                        type="text"
+                        readonly
+                        aria-readonly="true"
+                        tabindex="-1"
+                      />
+                    </div>
+                    <div class="training-save-config-field">
+                      <label for="training-save-config-name">
+                        {{ t("training.configurationName") }}
+                      </label>
+                      <input
+                        id="training-save-config-name"
+                        ref="saveTrainingConfigNameInputRef"
+                        v-model="pendingTrainingConfigPresetName"
+                        class="form-input training-save-config-input"
+                        type="text"
+                        :placeholder="t('training.saveConfigurationPlaceholder')"
+                        :aria-invalid="
+                          saveTrainingConfigNameError ? 'true' : 'false'
+                        "
+                        autocomplete="off"
+                        @input="handleSaveTrainingConfigNameInput"
+                      />
+                      <p
+                        v-if="saveTrainingConfigNameError"
+                        class="training-save-config-field-error"
+                      >
+                        {{ saveTrainingConfigNameError }}
+                      </p>
+                    </div>
+                    <div class="training-save-config-modal-footer">
+                      <button
+                        type="button"
+                        class="secondary-action-button"
+                        @click="closeSaveTrainingConfigModal"
+                      >
+                        {{ t("common.cancel") }}
+                      </button>
+                      <button type="submit" class="primary-action-button">
+                        {{ t("common.save") }}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </Teleport>
             <section
               class="training-create-page-section"
               :aria-label="t('trainModelPage.startTrainingAria')"
@@ -476,7 +760,7 @@ const router = useRouter();
 const authStore = useAuthStore();
 const route = useRoute();
 const { t, locale } = useI18n();
-const { alertDialog, confirmDialog, promptDialog } = useAppDialog();
+const { alertDialog, confirmDialog } = useAppDialog();
 
 const isKhmerLocale = computed(
   () => String(locale.value || "").toLowerCase() === "km",
@@ -630,6 +914,25 @@ const currentTrainingPresetOwnerKey = computed(() => {
 
   return `user:${fallbackIdentity || "default"}`;
 });
+const VISIBLE_TRAINING_MODEL_ORDER = [
+  MODEL_TYPE_DNN,
+  MODEL_TYPE_BILSTM,
+  MODEL_TYPE_SGD,
+];
+const TRAINING_MODEL_OPTION_META = {
+  [MODEL_TYPE_DNN]: {
+    label: "MLP",
+    descriptionKey: "trainModelPage.modelOptions.mlp",
+  },
+  [MODEL_TYPE_BILSTM]: {
+    label: "BiLSTM",
+    descriptionKey: "trainModelPage.modelOptions.bilstm",
+  },
+  [MODEL_TYPE_SGD]: {
+    label: "SGDClassifier",
+    descriptionKey: "trainModelPage.modelOptions.sgd",
+  },
+};
 const trainingCreateTabs = computed(() => [
   {
     value: "selection",
@@ -641,33 +944,13 @@ const trainingCreateTabs = computed(() => [
   },
 ]);
 
-const trainingModelOptions = computed(() => [
-  {
-    value: MODEL_TYPE_SGD,
-    label: "SGDClassifier",
-    description: t("trainModelPage.modelOptions.sgd"),
-  },
-  {
-    value: MODEL_TYPE_SVM,
-    label: "SVM",
-    description: t("trainModelPage.modelOptions.svm"),
-  },
-  {
-    value: MODEL_TYPE_MNB,
-    label: "MNB",
-    description: t("trainModelPage.modelOptions.mnb"),
-  },
-  {
-    value: MODEL_TYPE_DNN,
-    label: "MLP",
-    description: t("trainModelPage.modelOptions.mlp"),
-  },
-  {
-    value: MODEL_TYPE_BILSTM,
-    label: "BiLSTM",
-    description: t("trainModelPage.modelOptions.bilstm"),
-  },
-]);
+const trainingModelOptions = computed(() =>
+  VISIBLE_TRAINING_MODEL_ORDER.map((modelType) => ({
+    value: modelType,
+    label: TRAINING_MODEL_OPTION_META[modelType].label,
+    description: t(TRAINING_MODEL_OPTION_META[modelType].descriptionKey),
+  })),
+);
 
 const currentTrainingModelLabel = computed(
   () => getModelTypeLabel(selectedTrainingModel.value) || "Model",
@@ -688,6 +971,15 @@ const savedTrainingConfigPresetsForSelectedModel = computed(() => {
 const canSaveTrainingConfigPreset = computed(
   () => showModal.value && isTrainingConfigPresetsReady.value,
 );
+const isTrainingConfigApplyMenuOpen = ref(false);
+const trainingConfigApplyMenuRef = ref(null);
+const trainingConfigPresetRenameId = ref("");
+const trainingConfigPresetRenameDraft = ref("");
+const trainingConfigPresetRenameError = ref("");
+const isSaveTrainingConfigModalOpen = ref(false);
+const pendingTrainingConfigPresetName = ref("");
+const saveTrainingConfigNameError = ref("");
+const saveTrainingConfigNameInputRef = ref(null);
 
 const trainingConfigPresets = ref({
   [MODEL_TYPE_SGD]: createEmptyTrainingPreset(MODEL_TYPE_SGD),
@@ -937,33 +1229,41 @@ const buildSavedTrainingConfigPresetRecord = (name) => ({
   config: buildReusableTrainingConfigSnapshot(trainingConfig.value),
 });
 
+const closeSaveTrainingConfigModal = () => {
+  isSaveTrainingConfigModalOpen.value = false;
+  pendingTrainingConfigPresetName.value = "";
+  saveTrainingConfigNameError.value = "";
+};
+
+const openSaveTrainingConfigPresetModal = async () => {
+  if (!canSaveTrainingConfigPreset.value) {
+    return;
+  }
+
+  closeTrainingConfigApplyMenu();
+  pendingTrainingConfigPresetName.value = "";
+  saveTrainingConfigNameError.value = "";
+  isSaveTrainingConfigModalOpen.value = true;
+  await nextTick();
+  saveTrainingConfigNameInputRef.value?.focus?.();
+};
+
+const handleSaveTrainingConfigNameInput = () => {
+  if (saveTrainingConfigNameError.value) {
+    saveTrainingConfigNameError.value = "";
+  }
+};
+
 const saveCurrentTrainingConfigPreset = async () => {
   if (!canSaveTrainingConfigPreset.value) {
     return;
   }
 
-  const typedName = await promptDialog(
-    t("training.saveConfigurationPrompt"),
-    {
-      title: t("training.saveConfigurationTitle"),
-      variant: "question",
-      confirmText: t("common.save"),
-      cancelText: t("common.cancel"),
-      input: "text",
-      inputPlaceholder: t("training.saveConfigurationPlaceholder"),
-    },
-  );
-
-  if (typedName === null) {
-    return;
-  }
-
-  const normalizedName = String(typedName || "").trim();
+  const normalizedName = String(pendingTrainingConfigPresetName.value || "").trim();
   if (!normalizedName) {
-    await alertDialog(t("training.saveConfigurationNameRequired"), {
-      title: t("training.saveConfigurationTitle"),
-      variant: "warning",
-    });
+    saveTrainingConfigNameError.value = t("training.saveConfigurationNameRequired");
+    await nextTick();
+    saveTrainingConfigNameInputRef.value?.focus?.();
     return;
   }
 
@@ -982,6 +1282,7 @@ const saveCurrentTrainingConfigPreset = async () => {
       selectedTrainingModel.value,
       existingPresets,
     );
+    closeSaveTrainingConfigModal();
     return;
   }
 
@@ -1015,6 +1316,7 @@ const saveCurrentTrainingConfigPreset = async () => {
       selectedTrainingModel.value,
       trimmedPresets,
     );
+    closeSaveTrainingConfigModal();
     return;
   }
 
@@ -1022,14 +1324,31 @@ const saveCurrentTrainingConfigPreset = async () => {
     selectedTrainingModel.value,
     existingPresets.concat(buildSavedTrainingConfigPresetRecord(normalizedName)),
   );
+  closeSaveTrainingConfigModal();
 };
 
-const applySavedTrainingConfigPreset = (preset) => {
+const closeTrainingConfigApplyMenu = () => {
+  isTrainingConfigApplyMenuOpen.value = false;
+  trainingConfigPresetRenameId.value = "";
+  trainingConfigPresetRenameDraft.value = "";
+  trainingConfigPresetRenameError.value = "";
+};
+
+const toggleTrainingConfigApplyMenu = () => {
+  if (!isTrainingConfigPresetsReady.value) {
+    return;
+  }
+  isTrainingConfigApplyMenuOpen.value = !isTrainingConfigApplyMenuOpen.value;
+};
+
+const applyTrainingConfigSnapshot = (snapshot) => {
   const shouldAutoName = isUsingAutoModelName();
-  const currentDescription = String(trainingConfig.value?.description || "").trim();
+  const currentDescription = String(
+    trainingConfig.value?.description || "",
+  ).trim();
   const nextConfig = {
     ...cloneTrainingPreset(selectedTrainingModel.value),
-    ...buildReusableTrainingConfigSnapshot(preset?.config || {}),
+    ...buildReusableTrainingConfigSnapshot(snapshot || {}),
   };
 
   trainingConfig.value = {
@@ -1038,6 +1357,132 @@ const applySavedTrainingConfigPreset = (preset) => {
     description: currentDescription,
   };
   refreshAutoVersionAndName(shouldAutoName);
+  closeTrainingConfigApplyMenu();
+};
+
+const applyDefaultTrainingConfigPreset = () => {
+  applyTrainingConfigSnapshot(cloneTrainingPreset(selectedTrainingModel.value));
+};
+
+const applySavedTrainingConfigPreset = (preset) => {
+  applyTrainingConfigSnapshot(preset?.config || {});
+};
+
+const focusTrainingConfigPresetRenameInput = async (presetId) => {
+  await nextTick();
+  const root = trainingConfigApplyMenuRef.value;
+  if (!(root instanceof HTMLElement) || !presetId) {
+    return;
+  }
+
+  const renameInput = root.querySelector(
+    `#training-config-preset-rename-${String(presetId)}`,
+  );
+  if (renameInput instanceof HTMLInputElement) {
+    renameInput.focus({ preventScroll: true });
+    renameInput.select();
+  }
+};
+
+const startTrainingConfigPresetRename = async (preset) => {
+  const presetId = String(preset?.id || "").trim();
+  if (!presetId) {
+    return;
+  }
+
+  trainingConfigPresetRenameId.value = presetId;
+  trainingConfigPresetRenameDraft.value = String(preset?.name || "").trim();
+  trainingConfigPresetRenameError.value = "";
+  await focusTrainingConfigPresetRenameInput(presetId);
+};
+
+const cancelTrainingConfigPresetRename = () => {
+  trainingConfigPresetRenameId.value = "";
+  trainingConfigPresetRenameDraft.value = "";
+  trainingConfigPresetRenameError.value = "";
+};
+
+const handleTrainingConfigPresetRenameInput = () => {
+  if (trainingConfigPresetRenameError.value) {
+    trainingConfigPresetRenameError.value = "";
+  }
+};
+
+const commitTrainingConfigPresetRename = async (preset) => {
+  const presetId = String(preset?.id || "").trim();
+  if (!presetId) {
+    return;
+  }
+
+  const normalizedName = String(trainingConfigPresetRenameDraft.value || "").trim();
+  if (!normalizedName) {
+    trainingConfigPresetRenameError.value = t(
+      "training.saveConfigurationNameRequired",
+    );
+    await focusTrainingConfigPresetRenameInput(presetId);
+    return;
+  }
+
+  const duplicatePreset = savedTrainingConfigPresetsForSelectedModel.value.find(
+    (item) =>
+      String(item?.id || "").trim() !== presetId &&
+      String(item?.name || "").trim().toLowerCase() === normalizedName.toLowerCase(),
+  );
+  if (duplicatePreset) {
+    trainingConfigPresetRenameError.value = t(
+      "training.configurationNameAlreadyExists",
+      { name: duplicatePreset.name || normalizedName },
+    );
+    await focusTrainingConfigPresetRenameInput(presetId);
+    return;
+  }
+
+  const nextPresets = savedTrainingConfigPresetsForSelectedModel.value.map((item) =>
+    String(item?.id || "").trim() === presetId
+      ? {
+          ...item,
+          name: normalizedName,
+        }
+      : item,
+  );
+  updateSavedTrainingConfigPresetsForModel(
+    selectedTrainingModel.value,
+    nextPresets,
+  );
+  cancelTrainingConfigPresetRename();
+};
+
+const deleteTrainingConfigPreset = async (preset) => {
+  const presetId = String(preset?.id || "").trim();
+  if (!presetId) {
+    return;
+  }
+
+  const confirmed = await confirmDialog(
+    t("training.deleteSavedConfigurationConfirm", {
+      name: String(preset?.name || "").trim(),
+    }),
+    {
+      title: t("training.deleteSavedConfigurationTitle"),
+      variant: "warning",
+      confirmText: t("common.delete"),
+      cancelText: t("common.cancel"),
+    },
+  );
+  if (!confirmed) {
+    return;
+  }
+
+  updateSavedTrainingConfigPresetsForModel(
+    selectedTrainingModel.value,
+    savedTrainingConfigPresetsForSelectedModel.value.filter(
+      (item) => String(item?.id || "").trim() !== presetId,
+    ),
+  );
+
+  if (trainingConfigPresetRenameId.value === presetId) {
+    cancelTrainingConfigPresetRename();
+  }
 };
 
 const trainingJobsSectionTitle = computed(() =>
@@ -1604,6 +2049,8 @@ function handleTrainingModelChange() {
     selectedTrainingModel.value,
     isUsingAutoModelName(),
   );
+  closeTrainingConfigApplyMenu();
+  closeSaveTrainingConfigModal();
 }
 
 function handleTrainingDatasetChange(value) {
@@ -1618,8 +2065,32 @@ function closeModal(force = false) {
 
   resetTrainingFormState();
   showModal.value = false;
+  closeTrainingConfigApplyMenu();
+  closeSaveTrainingConfigModal();
   router.push({ name: TRAIN_MODEL_ROUTE_NAME });
 }
+
+const handleTrainingPagePointerDown = (event) => {
+  if (!isTrainingConfigApplyMenuOpen.value) {
+    return;
+  }
+
+  const menuRoot = trainingConfigApplyMenuRef.value;
+  const target = event?.target;
+  if (menuRoot instanceof HTMLElement && target instanceof Node) {
+    if (menuRoot.contains(target)) {
+      return;
+    }
+  }
+
+  closeTrainingConfigApplyMenu();
+};
+
+const handleTrainingPageKeydown = (event) => {
+  if (event?.key === "Escape") {
+    closeTrainingConfigApplyMenu();
+  }
+};
 
 async function startTraining() {
   if (isStartingTraining.value) {
@@ -2030,6 +2501,8 @@ async function cancelTrainingJob(localId, options = {}) {
 }
 
 onMounted(async () => {
+  document.addEventListener("pointerdown", handleTrainingPagePointerDown);
+  document.addEventListener("keydown", handleTrainingPageKeydown);
   restoreSavedTrainingConfigStore();
   await fetchTrainingJobs();
   trainingJobs.value.forEach((job) => {
@@ -2059,6 +2532,14 @@ watch([trainedModels, datasets], () => {
 });
 
 watch(
+  [activeTrainingCreateTab, selectedTrainingModel],
+  () => {
+    closeTrainingConfigApplyMenu();
+    closeSaveTrainingConfigModal();
+  },
+);
+
+watch(
   () => route.hash,
   async (hash) => {
     if (hash !== "#training-history-section") {
@@ -2069,6 +2550,8 @@ watch(
 );
 
 onUnmounted(() => {
+  document.removeEventListener("pointerdown", handleTrainingPagePointerDown);
+  document.removeEventListener("keydown", handleTrainingPageKeydown);
   stopAllJobPolling();
   if (trainingElapsedTickerId.value) {
     clearInterval(trainingElapsedTickerId.value);

@@ -1,8 +1,10 @@
 <!-- File: src/components/ui/HeaderSearchField.vue | Purpose: HeaderSearchField reusable UI component. -->
 <template>
   <label
-    class="header-search-field inline-flex min-h-[42px] w-full items-center gap-2.5 rounded-[18px] border border-[#c4cfdf] bg-white px-3.5 box-border"
+    class="header-search-field inline-flex w-full items-center gap-2.5 bg-white px-3.5 box-border"
+    :style="fieldStyle"
     :class="{
+      'is-borderless': borderless,
       'has-leading-icon': showLeadingIcon,
       'has-trailing-button': showTrailingSearchButton,
     }"
@@ -35,7 +37,8 @@
     <button
       v-if="showTrailingSearchButton"
       type="button"
-      class="header-search-action inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border-0 bg-transparent text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:bg-slate-100 focus-visible:text-slate-700 focus-visible:outline-none"
+      class="header-search-action inline-flex shrink-0 items-center justify-center border-0 bg-transparent text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:bg-slate-100 focus-visible:text-slate-700 focus-visible:outline-none"
+      :style="actionStyle"
       :aria-label="resolvedTrailingButtonAriaLabel"
       @mousedown.prevent
       @click="$emit('search-click')"
@@ -84,6 +87,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  borderless: {
+    type: Boolean,
+    default: false,
+  },
   trailingButtonAriaLabel: {
     type: String,
     default: "",
@@ -95,6 +102,37 @@ const resolvedAriaLabel = computed(() => props.ariaLabel || t("common.search"));
 const resolvedTrailingButtonAriaLabel = computed(
   () => props.trailingButtonAriaLabel || t("common.search"),
 );
+
+const fieldStyle = computed(() => {
+  if (props.borderless) {
+    return {
+      border: "none",
+      borderRadius: "0",
+    };
+  }
+
+  return {
+    minHeight: "var(--app-control-height)",
+    border: "1px solid var(--app-control-border-color)",
+    borderRadius: "var(--app-control-radius)",
+  };
+});
+
+const actionStyle = computed(() => {
+  const shared = {
+    width: "var(--app-search-button-size)",
+    height: "var(--app-search-button-size)",
+  };
+
+  if (props.borderless) {
+    return shared;
+  }
+
+  return {
+    ...shared,
+    borderRadius: "calc(var(--app-control-radius) - 1px)",
+  };
+});
 
 defineEmits([
   "update:modelValue",

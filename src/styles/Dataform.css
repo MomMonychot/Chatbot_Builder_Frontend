@@ -42,7 +42,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid #c4cfdf;
+  border: 1px solid var(--app-control-border-color);
   border-radius: inherit;
   pointer-events: none;
   z-index: 4;
@@ -59,7 +59,8 @@
   width: 100%;
   border: none;
   border-radius: 0;
-  min-height: calc(var(--app-control-height) - 8px);
+  height: calc(var(--app-control-height) - 4px);
+  min-height: calc(var(--app-control-height) - 4px);
   background: transparent;
   box-shadow: none;
   padding: 0 0 0 12px;
@@ -97,14 +98,14 @@
   right: 0;
   bottom: 4px;
   width: 1px;
-  background: #d1d5db;
+  background: var(--app-control-border-color);
 }
 
 .dataform-search-mode-trigger {
   width: fit-content;
   min-width: 0;
-  height: calc(var(--app-control-height) - 8px);
-  min-height: calc(var(--app-control-height) - 8px);
+  height: calc(var(--app-control-height) - 4px);
+  min-height: calc(var(--app-control-height) - 4px);
   border: none;
   border-radius: var(--app-control-radius);
   background: transparent;
@@ -260,7 +261,7 @@
   width: 196px;
   min-width: 196px;
   max-width: 196px;
-  height: 42px;
+  height: var(--app-control-height);
   align-items: center;
   justify-items: center;
   padding: 2px;
@@ -838,7 +839,7 @@
   min-height: var(--app-control-height);
   padding: 0 var(--app-button-pad-x);
   border-radius: var(--app-control-radius);
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--app-control-border-color);
   font-size: var(--app-control-font-size);
   font-weight: 400;
   line-height: var(--app-control-line-height);
@@ -914,7 +915,7 @@
   /* margin-top: 10px; */
   width: 100%;
   padding: 0.625rem 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--app-control-border-color);
   border-radius: var(--app-control-radius);
   font-size: var(--app-text-base);
   box-sizing: border-box;

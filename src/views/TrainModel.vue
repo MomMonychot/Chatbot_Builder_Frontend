@@ -42,6 +42,7 @@
                         <div class="training-search-controls">
                           <HeaderSearchField
                             v-model="trainedModelSearchQuery"
+                            borderless
                             :aria-label="t('trainModelPage.searchModels')"
                             :placeholder="t('trainModelPage.searchModels')"
                             :show-leading-icon="false"
