@@ -1288,6 +1288,7 @@ import {
   CHAT_MODEL_SELECTION_STORAGE_KEY,
   MODEL_DETAIL_SNAPSHOT_STORAGE_KEY,
   RECENTLY_USED_MODELS_STORAGE_KEY,
+  TRAIN_MODEL_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY,
 } from "../composables/storageKeys";
 import {
   readLocalStorageJson,
@@ -1357,7 +1358,11 @@ const isHeaderActionMenuOpen = ref(false);
 const trainedModelFilterDropdownRef = ref(null);
 const datasetFilterDropdownRef = ref(null);
 const headerActionMenuRef = ref(null);
-const activeTrainedModelOrganizationTabKey = ref("");
+const activeTrainedModelOrganizationTabKey = ref(
+  String(
+    readSessionStorageJson(TRAIN_MODEL_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY, "") || "",
+  ).trim(),
+);
 const recentlyUsedModelIds = ref([]);
 const isRecentlyUsedHidden = ref(true);
 const trainedModelTableCurrentPage = ref(1);
@@ -2482,7 +2487,8 @@ watch(trainedModelSearchSuggestions, (items) => {
   }
 });
 
-watch(activeTrainedModelOrganizationTabKey, () => {
+watch(activeTrainedModelOrganizationTabKey, (value) => {
+  writeSessionStorageJson(TRAIN_MODEL_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY, value);
   activeTrainedModelTableActionMenuKey.value = "";
   cancelInlineModelRename(true);
   trainedModelTableCurrentPage.value = 1;

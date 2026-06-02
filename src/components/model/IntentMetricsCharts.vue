@@ -273,6 +273,18 @@
               :y1="primaryChart.plotBottom" :y2="primaryChart.plotBottom" class="chart-axis stroke-[#8ea292] [stroke-width:1]" />
 
             <g v-for="bar in primaryChart.bars" :key="`primary-${bar.classId}-${bar.metricKey}`">
+              <rect
+                v-if="bar.hitHeight > bar.height"
+                :x="bar.x"
+                :y="bar.hitY"
+                :width="bar.width"
+                :height="bar.hitHeight"
+                fill="transparent"
+                rx="3"
+                @mouseenter="setHoveredBarInfo(bar.tooltip, $event)"
+                @mousemove="moveHoveredBarInfo($event)"
+                @mouseleave="clearHoveredBarInfo"
+              />
               <rect :x="bar.x" :y="bar.y" :width="bar.width" :height="bar.height"
                 class="chart-bar cursor-pointer transition-opacity duration-200 hover:opacity-[0.82]"
                 :style="{ fill: bar.fill }" rx="3" @mouseenter="setHoveredBarInfo(bar.tooltip, $event)"
@@ -2246,6 +2258,7 @@ const buildChart = (rows, seriesList, showDenseTicks = false) => {
   const barWidth = Math.max(3, Math.min(14, rawBarWidth));
   const groupWidth = barWidth * seriesCount + groupGap * (seriesCount - 1);
   const useCountTicks = maxValue > 1.5;
+  const minHoverHeight = 12;
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
     const y = plotBottom - ratio * plotHeight;
@@ -2266,8 +2279,10 @@ const buildChart = (rows, seriesList, showDenseTicks = false) => {
       const raw = metricValue(item, metricSeries.valueKey);
       const ratio = maxValue > 0 ? raw / maxValue : 0;
       const barHeight = raw > 0 ? Math.max(1, ratio * plotHeight) : 0;
+      const hitHeight = Math.max(barHeight, minHoverHeight);
       const x = groupStartX + seriesIndex * (barWidth + groupGap);
       const y = plotBottom - barHeight;
+      const hitY = plotBottom - hitHeight;
       return {
         classId: item.classId,
         metricKey: metricSeries.metricKey,
@@ -2275,6 +2290,8 @@ const buildChart = (rows, seriesList, showDenseTicks = false) => {
         y,
         width: barWidth,
         height: barHeight,
+        hitHeight,
+        hitY,
         fill: metricSeries.color,
         tooltip: buildBarTooltip(item, metricSeries.valueKey, metricSeries.label, raw),
       };

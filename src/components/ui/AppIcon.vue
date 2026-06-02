@@ -31,6 +31,7 @@ import {
   Bold,
   Bot,
   Check,
+  CheckCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -97,6 +98,7 @@ const props = defineProps({
 const ICON_COMPONENT_MAP = {
   back: ChevronLeft,
   check: Check,
+  "check-check": CheckCheck,
   close: X,
   "alert-triangle": AlertTriangle,
   "circle-alert": CircleAlert,

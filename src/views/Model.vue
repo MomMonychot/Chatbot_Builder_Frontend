@@ -628,6 +628,7 @@ import { createStoredZipBlob } from "../composables/zipBlob";
 import {
   CHAT_MODEL_SELECTION_STORAGE_KEY,
   MODEL_DETAIL_SNAPSHOT_STORAGE_KEY,
+  MODEL_PAGE_ACTIVE_TAB_STORAGE_KEY,
 } from "../composables/storageKeys";
 import {
   readSessionStorageJson,
@@ -664,7 +665,12 @@ const isLoading = ref(true);
 const isConfigurationDetailsModalOpen = ref(false);
 // modelLoadError: Reactive state bound to template behavior.
 const modelLoadError = ref("");
-const activeModelTab = ref("dashboard");
+const activeModelTab = ref(
+  String(readSessionStorageJson(MODEL_PAGE_ACTIVE_TAB_STORAGE_KEY, "dashboard") || "")
+    .trim() === "matrix"
+    ? "matrix"
+    : "dashboard",
+);
 // performanceSearchQuery: Reactive state bound to template behavior.
 const performanceSearchQuery = ref("");
 // performanceSortKey: Reactive state bound to template behavior.
@@ -782,6 +788,10 @@ watch(performance, (value) => {
   if (activeModelTab.value !== "dashboard" && activeModelTab.value !== "matrix") {
     activeModelTab.value = "dashboard";
   }
+});
+
+watch(activeModelTab, (value) => {
+  writeSessionStorageJson(MODEL_PAGE_ACTIVE_TAB_STORAGE_KEY, value);
 });
 
 // Apply/normalize metrics from backend into chart/table-ready state.

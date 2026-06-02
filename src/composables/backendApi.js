@@ -332,6 +332,37 @@ export const renameChatHistoryByIdApi = (historyId, payload) =>
 export const clearChatHistoryApi = () =>
   del("/chatbot/history/");
 
+// createModelHostingApi: Host one trained model for public URL access.
+export const createModelHostingApi = (payload, config = {}) =>
+  post("/chatbot/model-hosting", payload, config);
+
+// fetchModelHostingsApi: List hosted models visible to the current user/org.
+export const fetchModelHostingsApi = (config = {}) =>
+  get("/chatbot/model-hosting", {
+    ...config,
+    headers: {
+      ...(config.headers || {}),
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+    params: {
+      ...(config.params || {}),
+      _ts: Date.now(),
+    },
+  });
+
+// enableModelHostingApi: Enable one hosted model URL.
+export const enableModelHostingApi = (hostingId, config = {}) =>
+  post(`/chatbot/model-hosting/${encodeSegment(hostingId)}/enable`, {}, config);
+
+// disableModelHostingApi: Disable one hosted model URL.
+export const disableModelHostingApi = (hostingId, config = {}) =>
+  post(`/chatbot/model-hosting/${encodeSegment(hostingId)}/disable`, {}, config);
+
+// deleteModelHostingApi: Delete one hosted model record.
+export const deleteModelHostingApi = (hostingId, config = {}) =>
+  del(`/chatbot/model-hosting/${encodeSegment(hostingId)}`, config);
+
 // fetchDatasetRevisionApi: Fetch current dataset revision used by runtime/cache.
 export const fetchDatasetRevisionApi = (datasetName, config = {}) =>
   get(`/datasets/${encodeSegment(datasetName)}/revision`, config);

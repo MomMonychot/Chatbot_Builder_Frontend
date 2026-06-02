@@ -53,6 +53,17 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/model-hosting',
+      name:'modelHosting',
+      component: () => import('../views/ModelHosting.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/get-api',
+      redirect: { name: 'modelHosting' },
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/users',
       name: 'users',
       component: () => import('../views/Users.vue'),

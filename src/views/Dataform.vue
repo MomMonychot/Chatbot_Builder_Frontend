@@ -637,6 +637,11 @@ import {
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import { parsePositiveInt } from "../composables/numberParsing";
+import {
+  readSessionStorageJson,
+  writeSessionStorageJson,
+} from "../composables/storageJson";
+import { DATAFORM_ACTIVE_TAB_STORAGE_KEY } from "../composables/storageKeys";
 import { useAppDialog } from "../composables/useAppDialog";
 
 // router: Router instance used for navigation actions.
@@ -648,7 +653,12 @@ const translateList = (key) => {
   const value = tm(key);
   return Array.isArray(value) ? value.map((item) => rt(item)) : [];
 };
-const activeFormTab = ref("questions");
+const activeFormTab = ref(
+  String(readSessionStorageJson(DATAFORM_ACTIVE_TAB_STORAGE_KEY, "questions") || "")
+    .trim() === "answers"
+    ? "answers"
+    : "questions",
+);
 const dataformSectionTabs = computed(() => [
   { value: "questions", label: t("dataFormPage.patterns") },
   { value: "answers", label: t("dataFormPage.responses") },
@@ -1996,6 +2006,7 @@ watch(
 );
 
 watch(activeFormTab, async () => {
+  writeSessionStorageJson(DATAFORM_ACTIVE_TAB_STORAGE_KEY, activeFormTab.value);
   dataformSearchMode.value =
     activeFormTab.value === "questions" ? "pattern" : "answer";
   isDataformSearchModeMenuOpen.value = false;

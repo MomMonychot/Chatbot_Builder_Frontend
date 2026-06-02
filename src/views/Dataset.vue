@@ -843,23 +843,6 @@
               :placeholder="t('datasetPage.modal.descriptionPlaceholder')"
             ></textarea>
           </div>
-          <div v-if="isAdmin" class="dataset-modal-field">
-            <label class="dataset-modal-label" for="datasetVisibility">
-              {{ t("datasetPage.scope.selectorLabel") }}
-            </label>
-            <select
-              id="datasetVisibility"
-              v-model="newDatasetVisibility"
-              class="dataset-modal-input"
-            >
-              <option value="organization">
-                {{ t("datasetPage.scope.organizationOption") }}
-              </option>
-              <option value="global">
-                {{ t("datasetPage.scope.globalOption") }}
-              </option>
-            </select>
-          </div>
           <div class="dataset-modal-actions">
             <button
               type="button"
@@ -939,6 +922,11 @@ import {
   sanitizeDownloadFileStem,
   triggerBrowserDownload,
 } from "../composables/fileDownload";
+import {
+  readSessionStorageJson,
+  writeSessionStorageJson,
+} from "../composables/storageJson";
+import { DATASET_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY } from "../composables/storageKeys";
 import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
 import { API_BASE_URL } from "../config/api";
@@ -1002,7 +990,9 @@ const DATASET_VIEW_MODE_STORAGE_KEY = "datasetViewMode";
 const datasetSearchMode = ref("dataset");
 const datasetViewMode = ref("column");
 const datasetTableCurrentPage = ref(1);
-const activeDatasetOrganizationTabKey = ref("");
+const activeDatasetOrganizationTabKey = ref(
+  String(readSessionStorageJson(DATASET_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY, "") || "").trim(),
+);
 // datasetFileInputRef: Reactive state bound to template behavior.
 const datasetFileInputRef = ref(null);
 
@@ -1651,7 +1641,8 @@ watch(
   { immediate: true },
 );
 
-watch(activeDatasetOrganizationTabKey, () => {
+watch(activeDatasetOrganizationTabKey, (value) => {
+  writeSessionStorageJson(DATASET_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY, value);
   closeFloatingExportMenu();
   activeDatasetTableActionMenuKey.value = "";
   cancelInlineDatasetRename(true);

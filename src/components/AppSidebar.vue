@@ -25,7 +25,7 @@
 
     <div
       ref="sidebarPanelRef"
-      class="sidebar-panel flex w-full flex-col items-stretch gap-3 max-[768px]:min-w-0 max-[768px]:flex-1 max-[768px]:flex-row max-[768px]:items-center max-[768px]:gap-2.5 max-[768px]:overflow-x-hidden max-[768px]:overflow-y-hidden"
+      class="sidebar-panel flex w-full flex-col items-stretch gap-2.5 max-[768px]:min-w-0 max-[768px]:flex-1 max-[768px]:flex-row max-[768px]:items-center max-[768px]:gap-2.5 max-[768px]:overflow-x-hidden max-[768px]:overflow-y-hidden"
       :class="navStore.sidebarCollapsed ? 'px-[4px] pb-3' : 'px-3 pb-3'"
     >
       <div
@@ -62,15 +62,15 @@
         >
           <button
             type="button"
-            class="sidebar-nav-button group/item relative flex w-full cursor-pointer flex-row items-center rounded-[14px] border-0 bg-transparent text-left transition-[background-color,color,box-shadow] duration-150 max-[768px]:h-auto max-[768px]:w-full max-[768px]:min-h-[58px] max-[768px]:flex-1 max-[768px]:basis-0 max-[768px]:shrink max-[768px]:flex-col max-[768px]:justify-center max-[768px]:gap-1 max-[768px]:px-1 max-[768px]:py-[7px] max-[768px]:text-center"
+            class="sidebar-nav-button group/item relative flex w-full cursor-pointer flex-row items-center rounded-[10px] border-0 bg-transparent text-left transition-[background-color,color,box-shadow] duration-150 max-[768px]:h-auto max-[768px]:w-full max-[768px]:min-h-[58px] max-[768px]:flex-1 max-[768px]:basis-0 max-[768px]:shrink max-[768px]:flex-col max-[768px]:justify-center max-[768px]:gap-1 max-[768px]:px-1 max-[768px]:py-[7px] max-[768px]:text-center"
             :class="[
               currentSelectedItemId === item.id
                 ? navStore.sidebarCollapsed
                   ? 'justify-center gap-0 bg-white text-[var(--brand-gold)] shadow-[0_4px_10px_rgba(15,23,42,0.14)] hover:bg-white px-0'
-                  : 'justify-start gap-2.5 bg-white text-[var(--brand-gold)] shadow-[0_4px_10px_rgba(15,23,42,0.14)] hover:bg-white px-3 py-2 min-h-[52px]'
+                  : 'justify-start gap-2.5 bg-white text-[var(--brand-gold)] shadow-[0_4px_10px_rgba(15,23,42,0.14)] hover:bg-white px-3 py-1.5 min-h-[44px]'
                 : navStore.sidebarCollapsed
                   ? 'justify-center gap-0 text-white hover:bg-white/8 hover:text-white px-0'
-                  : 'justify-start gap-2.5 text-white hover:bg-white/8 hover:text-white px-3 py-2 min-h-[50px]',
+                  : 'justify-start gap-2.5 text-white hover:bg-white/8 hover:text-white px-3 py-1.5 min-h-[44px]',
               navStore.sidebarCollapsed && currentSelectedItemId === item.id
                 ? 'sidebar-nav-button--collapsed-active'
                 : '',
@@ -193,7 +193,7 @@
                 </p>
                 <template v-else>
                   <HistoryItemCard
-                    v-for="entry in sidebarHistoryItems"
+                    v-for="entry in sidebarHistoryItemsPreview"
                     :key="entry.id"
                     :entry="entry"
                     :is-editing="sidebarEditingHistoryId === String(entry.id)"
@@ -212,8 +212,22 @@
                     @cancel-rename="cancelSidebarHistoryRename"
                     @update:rename-draft="sidebarHistoryRenameDraft = $event"
                   />
+                  <p
+                    v-if="sidebarHistoryOverflowCount > 0"
+                    class="sidebar-history-state-text sidebar-history-more-text"
+                  >
+                    {{
+                      t("chat.historyMore", {
+                        count: sidebarHistoryOverflowCount,
+                      })
+                    }}
+                  </p>
                 </template>
               </div>
+              <div
+                class="sidebar-history-panel-divider sidebar-history-panel-divider--bottom"
+                aria-hidden="true"
+              />
             </section>
 
             <section
@@ -256,7 +270,7 @@
                 </p>
                 <template v-else>
                   <HistoryItemCard
-                    v-for="entry in sidebarHistoryItems"
+                    v-for="entry in sidebarHistoryItemsPreview"
                     :key="entry.id"
                     :entry="entry"
                     :is-editing="sidebarEditingHistoryId === String(entry.id)"
@@ -275,8 +289,22 @@
                     @cancel-rename="cancelSidebarHistoryRename"
                     @update:rename-draft="sidebarHistoryRenameDraft = $event"
                   />
+                  <p
+                    v-if="sidebarHistoryOverflowCount > 0"
+                    class="sidebar-history-state-text sidebar-history-more-text"
+                  >
+                    {{
+                      t("chat.historyMore", {
+                        count: sidebarHistoryOverflowCount,
+                      })
+                    }}
+                  </p>
                 </template>
               </div>
+              <div
+                class="sidebar-history-panel-divider sidebar-history-panel-divider--bottom"
+                aria-hidden="true"
+              />
             </section>
           </div>
 
@@ -422,6 +450,10 @@
                   </p>
                 </template>
               </div>
+              <div
+                class="sidebar-history-panel-divider sidebar-history-panel-divider--bottom"
+                aria-hidden="true"
+              />
             </section>
 
             <section
@@ -519,6 +551,10 @@
                   </p>
                 </template>
               </div>
+              <div
+                class="sidebar-history-panel-divider sidebar-history-panel-divider--bottom"
+                aria-hidden="true"
+              />
             </section>
           </div>
         </div>
@@ -536,7 +572,7 @@
             ref="settingsButtonRef"
             type="button"
             class="sidebar-settings-button group/settings relative inline-flex shrink-0 items-center border-0 bg-transparent text-white transition-colors duration-150"
-            :class="'w-full min-h-[50px] justify-start gap-2.5 rounded-[14px] px-3 py-2'"
+            :class="'w-full min-h-[50px] justify-start gap-2.5 rounded-[10px] px-3 py-2'"
             :aria-label="settingsLanguageLabel"
             :aria-expanded="isSettingsOpen ? 'true' : 'false'"
             :aria-haspopup="'menu'"
@@ -604,7 +640,7 @@
             :class="
               props.isAuthenticated
                 ? 'w-full justify-start gap-3 border-0 bg-transparent px-1 py-1.5 font-semibold text-left'
-                : 'w-full justify-start rounded-[12px] border border-white bg-black/15 px-3 py-2 font-semibold'
+                : 'w-full justify-start rounded-[10px] border border-white bg-black/15 px-3 py-2 font-semibold'
             "
             :aria-label="resolvedAuthAriaLabel"
             :aria-expanded="props.isAuthenticated ? String(isAuthMenuOpen) : undefined"
@@ -1195,7 +1231,8 @@ const tooltipHoldId = ref("");
 const suppressCollapsedTooltipsUntilLeave = ref(false);
 let tooltipTimer = null;
 let sidebarTrainingStatusPollerId = null;
-const SIDEBAR_TRAINING_STATUS_PREVIEW_LIMIT = 5;
+const SIDEBAR_HISTORY_PREVIEW_LIMIT = 7;
+const SIDEBAR_TRAINING_STATUS_PREVIEW_LIMIT = 4;
 const SIDEBAR_TRAINING_STATUS_POLL_INTERVAL_MS = 15000;
 const getGlobalCollapsedTooltipSuppressed = () =>
   Boolean(globalThis.__appSidebarCollapsedTooltipSuppressed);
@@ -1221,8 +1258,12 @@ const defaultSidebarItems = [
     id: "chat",
     iconName: "chat",
   },
+  {
+    id: "modelHosting",
+    iconName: "link",
+  },
 ];
-const sidebarItemOrder = ["users", "data", "training", "chat"];
+const sidebarItemOrder = ["users", "data", "training", "chat", "modelHosting"];
 const sidebarItemOrderMap = new Map(
   sidebarItemOrder.map((itemId, index) => [itemId, index]),
 );
@@ -1934,6 +1975,12 @@ const isSidebarHistoryPopupVisible = computed(
 const isChatHistorySelected = computed(
   () => isSidebarHistoryInlineVisible.value || isSidebarHistoryPopupVisible.value,
 );
+const sidebarHistoryItemsPreview = computed(() =>
+  sidebarHistoryItems.value.slice(0, SIDEBAR_HISTORY_PREVIEW_LIMIT),
+);
+const sidebarHistoryOverflowCount = computed(() =>
+  Math.max(0, sidebarHistoryItems.value.length - sidebarHistoryItemsPreview.value.length),
+);
 const isSidebarTrainingStatusInlineVisible = computed(
   () => shouldShowTrainingStatusShortcut.value && !navStore.sidebarCollapsed,
 );
@@ -2375,6 +2422,9 @@ const currentSelectedItemId = computed(() => {
   ) {
     return "training";
   }
+  if (segment === "get-api" || segment === "model-hosting") {
+    return "modelHosting";
+  }
   return segment;
 });
 
@@ -2386,7 +2436,12 @@ const handleSelectItem = (itemId, event) => {
   closeAuthMenu();
   closeSettingsMenu();
 
-  const defaults = { data: "/dataset", training: "/train-model", chat: "/chat" };
+  const defaults = {
+    data: "/dataset",
+    training: "/train-model",
+    chat: "/chat",
+    modelHosting: "/model-hosting",
+  };
 
   // Clicking the currently active feature tab should reset to its root page.
   if (itemId === currentSelectedItemId.value) {
@@ -2446,7 +2501,7 @@ const handleSelectItem = (itemId, event) => {
     isChatHistoryShortcutExpanded.value = true;
   }
 
-  router.push("/" + itemId);
+  router.push(defaults[itemId] ?? `/${itemId}`);
 };
 
 const handleOpenChatHistory = (event) => {
@@ -3496,6 +3551,18 @@ onBeforeUnmount(() => {
   border-top-color: rgba(226, 232, 240, 0.96);
 }
 
+.sidebar-history-panel-divider--bottom {
+  margin-top: 8px;
+}
+
+/* .sidebar-history-panel--inline .sidebar-history-panel-divider--bottom {
+  margin: 8px 12px 0;
+} */
+
+.sidebar-history-panel--popup .sidebar-history-panel-divider--bottom {
+  margin: 8px 0 0;
+}
+
 .sidebar-history-panel--popup .sidebar-history-panel-body {
   padding-top: 7px;
 }
@@ -3668,6 +3735,10 @@ onBeforeUnmount(() => {
   margin-top: 2px;
 }
 
+.sidebar-history-more-text {
+  margin-top: 2px;
+}
+
 .sidebar-history-state-text {
   margin: 2px 0 0;
   color: rgba(255, 255, 255, 0.84);
@@ -3690,31 +3761,31 @@ onBeforeUnmount(() => {
 }
 
 .sidebar-shell[data-collapsed="true"] .sidebar-nav-button--collapsed-active {
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
-  height: 50px;
-  min-height: 50px;
-  flex: 0 0 50px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
   margin-left: auto;
   margin-right: auto;
   padding-top: 0;
   padding-bottom: 0;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .sidebar-shell[data-collapsed="true"] .sidebar-nav-button {
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
-  height: 50px;
-  min-height: 50px;
-  flex: 0 0 50px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
   margin-left: auto;
   margin-right: auto;
   padding-top: 0;
   padding-bottom: 0;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .sidebar-shell[data-collapsed="true"] .sidebar-panel {
