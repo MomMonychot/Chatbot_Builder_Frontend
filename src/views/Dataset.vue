@@ -938,9 +938,6 @@ const { t, locale } = useI18n();
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog, choiceDialog } = useAppDialog();
 const authStore = useAuthStore();
-const isAdmin = computed(
-  () => String(authStore.backendUser?.role || "").trim().toLowerCase() === "admin",
-);
 const currentUserOrgId = computed(() => Number(authStore.backendUser?.org_id || 0) || 0);
 
 // Core create-modal state and inline rename state for dataset cards.

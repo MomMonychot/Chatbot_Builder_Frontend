@@ -8,6 +8,7 @@ export const getApiErrorMessage = (error, fallback = "Request failed.") => {
   const payload = error?.response?.data;
 
   const detailCandidate =
+    payload?.response ??
     payload?.detail ??
     payload?.message ??
     payload?.error ??

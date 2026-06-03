@@ -12,6 +12,16 @@ const toModelId = (rawValue) => {
 
 const createMessageId = () => `${Date.now()}-${Math.random()}`;
 
+const resolveBackendChatMessage = (payload, fallback = "No response returned.") => {
+  const candidate =
+    payload?.response ??
+    payload?.detail ??
+    payload?.message ??
+    payload?.error;
+  const normalized = String(candidate ?? "").trim();
+  return normalized || fallback;
+};
+
 const toConversationId = () => {
   const cryptoApi = globalThis?.crypto;
   if (cryptoApi && typeof cryptoApi.randomUUID === "function") {
@@ -237,7 +247,10 @@ export const useChatSession = ({
         }
       );
 
-      const assistantText = response?.data?.response || "No response returned.";
+      const assistantText = resolveBackendChatMessage(
+        response?.data,
+        "No response returned."
+      );
       const conversationId = String(
         response?.data?.conversation_id ?? fallbackConversationId
       ).trim();

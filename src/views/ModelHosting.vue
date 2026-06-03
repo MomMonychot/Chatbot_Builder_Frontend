@@ -581,12 +581,10 @@ const formatDateTime = (value) => {
       hour: "numeric",
       minute: "2-digit",
     }).format(new Date(timestamp));
-  } catch (error) {
+  } catch {
     return normalizeText(value) || "-";
   }
 };
-
-const formatModelVersion = (value) => normalizeText(value) || "1.0.0";
 
 const getModelVisibility = (model) => {
   const rawVisibility = normalizeText(
@@ -1087,7 +1085,7 @@ const copyText = async (value, copyId) => {
     copiedKeyTimerId = window.setTimeout(() => {
       copiedKey.value = "";
     }, 1800);
-  } catch (error) {
+  } catch {
     await alertDialog(t("modelHostingPage.copyFailed"), {
       title: t("modelHostingPage.pageTitle"),
       variant: "error",
