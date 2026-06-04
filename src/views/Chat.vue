@@ -110,10 +110,10 @@
             ref="chatConfigButtonRef"
             type="button"
             class="chat-config-trigger"
-            :class="{ open: isChatConfigPanelOpen }"
+            :class="{ open: isChatConfigPanelVisible }"
             :aria-label="t('chat.openConfiguration')"
             :title="t('chat.configuration')"
-            :aria-expanded="isChatConfigPanelOpen"
+            :aria-expanded="isChatConfigPanelVisible"
             aria-haspopup="true"
             @click="toggleChatConfigPanel"
           >
@@ -121,7 +121,7 @@
           </button>
 
           <div
-            v-if="isChatConfigPanelOpen"
+            v-if="isChatConfigPanelVisible"
             ref="chatConfigPanelRef"
             class="chat-config-inline"
             :aria-label="t('chat.configuration')"
@@ -427,6 +427,7 @@ const isDatasetMenuOpen = ref(false);
 const isModelMenuOpen = ref(false);
 const isChatConfigPanelOpen = ref(false);
 const hasPromptedConfigSelection = ref(false);
+const isChatConfigSelectionPinned = ref(false);
 // isHistoryPanelOpen: Reactive state bound to template behavior.
 const isHistoryPanelOpen = ref(false);
 // isHistoryLoading: Reactive state bound to template behavior.
@@ -477,6 +478,12 @@ const selectedModelFamily = ref("");
 const selectedChatModelId = ref("");
 // activeModelSubmenuFamily: Reactive state bound to template behavior.
 const activeModelSubmenuFamily = ref("");
+const isChatConfigPanelVisible = computed(
+  () =>
+    !isHistoryPanelOpen.value &&
+    (isChatConfigPanelOpen.value ||
+      (isChatConfigSelectionPinned.value && !selectedChatModelId.value)),
+);
 // CHAT_SESSION_STORAGE_KEY: Local value/helper used by this page.
 const CHAT_SESSION_STORAGE_KEY = "fsa:chat:active-session";
 // CHAT_SESSION_TTL_MS: Local state/helper used by this page.
@@ -1592,6 +1599,27 @@ watch(
 );
 
 watch(
+  [selectedChatModelId, isHistoryPanelOpen],
+  ([modelId, historyPanelOpen]) => {
+    const hasSelectedModel = Boolean(toModelIdString(modelId));
+
+    if (hasSelectedModel) {
+      isChatConfigSelectionPinned.value = false;
+      return;
+    }
+
+    if (historyPanelOpen) {
+      isChatConfigPanelOpen.value = false;
+      return;
+    }
+
+    isChatConfigSelectionPinned.value = true;
+    isChatConfigPanelOpen.value = true;
+  },
+  { immediate: true },
+);
+
+watch(
   selectedDatasetName,
   () => {
     activeModelSubmenuFamily.value = "";
@@ -1696,12 +1724,26 @@ const selectModelVersion = (family, versionId) => {
 
   selectedModelFamily.value = family;
   selectedChatModelId.value = normalizedVersionId;
+  isChatConfigSelectionPinned.value = false;
   markModelAsRecentlyUsedForTraining(selectedChatModelId.value);
   isModelMenuOpen.value = false;
   activeModelSubmenuFamily.value = "";
 };
 
-const closeChatConfigPanel = () => {
+const closeChatConfigPanel = (options = {}) => {
+  const force = Boolean(options.force);
+  if (
+    !force &&
+    isChatConfigSelectionPinned.value &&
+    !selectedChatModelId.value
+  ) {
+    isChatConfigPanelOpen.value = true;
+    isDatasetMenuOpen.value = false;
+    isModelMenuOpen.value = false;
+    activeModelSubmenuFamily.value = "";
+    return;
+  }
+
   isChatConfigPanelOpen.value = false;
   isDatasetMenuOpen.value = false;
   isModelMenuOpen.value = false;
@@ -1720,11 +1762,15 @@ const maybeAutoOpenChatConfig = (options = {}) => {
     return;
   }
   isChatConfigPanelOpen.value = true;
+  isChatConfigSelectionPinned.value = true;
   hasPromptedConfigSelection.value = true;
 };
 
 const toggleChatConfigPanel = () => {
   if (isChatConfigPanelOpen.value) {
+    if (isChatConfigSelectionPinned.value && !selectedChatModelId.value) {
+      return;
+    }
     closeChatConfigPanel();
     return;
   }
@@ -1737,7 +1783,7 @@ const openHistoryPanel = async () => {
   isHistoryPanelOpen.value = true;
   openHistoryActionMenuId.value = "";
   cancelHistoryRename();
-  closeChatConfigPanel();
+  closeChatConfigPanel({ force: true });
   isHistoryLoading.value = true;
   historyLoadError.value = "";
 
@@ -2400,6 +2446,7 @@ const sendMessage = async () => {
 
   const missingSelectionWarning = resolveMissingSelectionWarning();
   if (missingSelectionWarning) {
+    isChatConfigSelectionPinned.value = true;
     maybeAutoOpenChatConfig({ force: true });
     await alertDialog(missingSelectionWarning.message, {
       title: missingSelectionWarning.title,
@@ -2412,7 +2459,7 @@ const sendMessage = async () => {
   await sendSessionMessage({
     selectedModelId: selectedChatModelId.value,
   });
-  closeChatConfigPanel();
+  closeChatConfigPanel({ force: true });
   nextTick(autoResizePromptInput);
 };
 
