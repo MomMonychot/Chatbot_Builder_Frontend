@@ -632,7 +632,6 @@ import RequiredMark from "../components/ui/RequiredMark.vue";
 import {
   createDatasetIntentsApi,
   fetchDatasetIntentByTagApi,
-  fetchQuickPresetKeysApi,
   updateDatasetIntentByTagApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
@@ -643,11 +642,13 @@ import {
 } from "../composables/storageJson";
 import { DATAFORM_ACTIVE_TAB_STORAGE_KEY } from "../composables/storageKeys";
 import { useAppDialog } from "../composables/useAppDialog";
+import { useAuthStore } from "../stores/auth";
 
 // router: Router instance used for navigation actions.
 const router = useRouter(); // for go to other page
 // route: Current route object (params/query/path info).
 const route = useRoute(); // for accessing route parameters
+const authStore = useAuthStore();
 const { t, tm, rt } = useI18n();
 const translateList = (key) => {
   const value = tm(key);
@@ -1563,10 +1564,6 @@ const navigateBackToDataList = () => {
 const allowMultiPresetAdd = ref(false);
 // groupPresetSelections: Reactive state bound to template behavior.
 const groupPresetSelections = ref({});
-// defaultKeyPresets: Constant options/config data for this page.
-const defaultKeyPresets = [];
-// keyPresets: Reactive state bound to template behavior.
-const keyPresets = ref(defaultKeyPresets);
 
 // normalizePresetValue: Helper function used by this page.
 const normalizePresetValue = (value) =>
@@ -1584,49 +1581,21 @@ const normalizePresetId = (value) =>
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-// normalizePresetListFromPayload: Helper function used by this page.
-const normalizePresetListFromPayload = (payload) => {
-  const rawSource = payload?.data ?? payload;
-  const rawItems = Array.isArray(rawSource)
-    ? rawSource
-    : rawSource && typeof rawSource === "object"
-      ? Object.entries(rawSource).map(([id, config]) => ({
-          id,
-          label: config?.shortcut ?? config?.label ?? id,
-          values: config?.values,
-        }))
-      : [];
-
+// buildKeyPresetsFromOrganizationPresetValues: Convert org preset keys into the grouped
+// preset shape already used by the Dataform UI.
+const buildKeyPresetsFromOrganizationPresetValues = (rawValues) => {
   const normalized = [];
   const idSet = new Set();
 
-  for (const rawItem of rawItems) {
-    if (!rawItem || typeof rawItem !== "object") continue;
-
-    const label = String(
-      rawItem.label ?? rawItem.shortcut ?? rawItem.id ?? "",
-    ).trim();
-    const idCandidate = normalizePresetId(rawItem.id ?? label);
+  for (const rawValue of Array.isArray(rawValues) ? rawValues : []) {
+    const label = String(rawValue ?? "").trim();
+    const idCandidate = normalizePresetId(label);
     if (!label || !idCandidate || idSet.has(idCandidate)) continue;
-
-    const valuesRaw = Array.isArray(rawItem.values) ? rawItem.values : [];
-    const values = [];
-    const seenValues = new Set();
-
-    for (const value of valuesRaw) {
-      const text = String(value ?? "").trim();
-      const normalizedValue = normalizePresetValue(text);
-      if (!text || seenValues.has(normalizedValue)) continue;
-      seenValues.add(normalizedValue);
-      values.push(text);
-    }
-
-    if (values.length === 0) continue;
 
     normalized.push({
       id: idCandidate,
       label,
-      values,
+      values: [label],
     });
     idSet.add(idCandidate);
   }
@@ -1634,22 +1603,12 @@ const normalizePresetListFromPayload = (payload) => {
   return normalized;
 };
 
-// fetchKeyPresets: Async helper function used by this page.
-const fetchKeyPresets = async () => {
-  try {
-    const response = await fetchQuickPresetKeysApi();
-
-    const presetList = normalizePresetListFromPayload(response?.data);
-    if (presetList.length > 0) {
-      keyPresets.value = presetList;
-      return;
-    }
-  } catch (error) {
-    console.warn("Failed to fetch quick presets from backend.", error);
-  }
-
-  keyPresets.value = defaultKeyPresets;
-};
+// keyPresets: Reactive list of the current user's organization preset keys.
+const keyPresets = computed(() =>
+  buildKeyPresetsFromOrganizationPresetValues(
+    authStore.backendUser?.organization_preset_values,
+  ),
+);
 
 // getSelectedPresetIds: Function handling page workflow.
 function getSelectedPresetIds(groupIndex) {
@@ -1738,10 +1697,53 @@ function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
   groupPresetSelections.value = next;
 }
 
+watch(
+  keyPresets,
+  (nextPresets) => {
+    const validPresetIds = new Set(nextPresets.map((preset) => preset.id));
+
+    if (
+      selectedQuestionPresetId.value &&
+      !validPresetIds.has(selectedQuestionPresetId.value)
+    ) {
+      selectedQuestionPresetId.value = "";
+    }
+
+    const nextSelections = {};
+    for (const [rawIndex, selectedPresetIds] of Object.entries(
+      groupPresetSelections.value,
+    )) {
+      const index = Number(rawIndex);
+      if (Number.isNaN(index)) continue;
+
+      const selected = Array.isArray(selectedPresetIds)
+        ? selectedPresetIds.filter((presetId) => validPresetIds.has(presetId))
+        : [];
+
+      if (selected.length > 0) {
+        nextSelections[index] = selected;
+        continue;
+      }
+
+      if (Array.isArray(selectedPresetIds) && selectedPresetIds.length > 0) {
+        const group = currentTag.value.answerGroups[index];
+        if (group) {
+          group.key = [""];
+        }
+      }
+    }
+
+    groupPresetSelections.value = nextSelections;
+    for (const rawIndex of Object.keys(nextSelections)) {
+      syncGroupKeysFromPresets(Number(rawIndex));
+    }
+  },
+  { immediate: true },
+);
+
 onMounted(async () => {
   window.addEventListener("pointerdown", handleGlobalPointerDown);
   window.addEventListener("resize", updatePatternJumpButtonVisibility);
-  fetchKeyPresets();
 
   //read data when in edit mode
   if (isEditMode) {

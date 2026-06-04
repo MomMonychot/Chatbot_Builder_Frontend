@@ -317,54 +317,57 @@
           {{ modelsLoadError }}
         </div>
         <div
-          v-else-if="hostableModels.length === 0 && !modalHostedRecord"
+          v-else-if="accessibleModels.length === 0 && !modalHostedRecord"
           class="model-hosting-modal-state"
         >
-          {{ t("modelHostingPage.noHostableModels") }}
+          {{ t("modelHostingPage.noAccessibleModels") }}
         </div>
         <form
           v-else
           class="model-hosting-modal-form"
           @submit.prevent="hostSelectedModel"
         >
-          <div class="model-hosting-modal-field">
+          <div
+            v-if="isAdmin"
+            class="model-hosting-modal-field"
+          >
             <label>
-              {{ t("modelHostingPage.modelLabel") }}
+              {{ t("userAccessPage.table.organization") }}
             </label>
             <div
-              ref="hostModelDropdownRef"
+              ref="hostOrgDropdownRef"
               class="model-hosting-modal-dropdown"
-              :class="{ open: isHostModelMenuOpen }"
+              :class="{ open: isHostOrgMenuOpen }"
               @click.stop
             >
               <button
                 type="button"
                 class="model-hosting-modal-trigger"
-                :class="{ open: isHostModelMenuOpen }"
+                :class="{ open: isHostOrgMenuOpen }"
                 :disabled="Boolean(modalHostedRecord) || isMutatingHosting"
                 aria-haspopup="listbox"
-                :aria-expanded="isHostModelMenuOpen ? 'true' : 'false'"
-                :aria-label="t('modelHostingPage.selectModelAria')"
-                @click.stop="toggleHostModelMenu"
+                :aria-expanded="isHostOrgMenuOpen ? 'true' : 'false'"
+                :aria-label="t('modelHostingPage.selectOrganizationAria')"
+                @click.stop="toggleHostOrgMenu"
               >
                 <span class="model-hosting-modal-trigger-text">
-                  {{ selectedHostModelLabel }}
+                  {{ selectedHostOrganizationLabel }}
                 </span>
                 <AppIcon name="chevron-down" />
               </button>
               <div
-                v-if="isHostModelMenuOpen && !modalHostedRecord"
+                v-if="isHostOrgMenuOpen && !modalHostedRecord"
                 class="model-hosting-modal-menu"
                 role="listbox"
               >
                 <button
-                  v-for="option in hostableModelOptions"
-                  :key="`hostable-model-option-${option.value}`"
+                  v-for="option in selectableOrganizationOptions"
+                  :key="`hostable-org-option-${option.value}`"
                   type="button"
-                  class="model-hosting-modal-option model-hosting-modal-model-option"
-                  :class="{ active: String(option.value) === String(hostingModelId) }"
-                  :aria-selected="String(String(option.value) === String(hostingModelId))"
-                  @click.stop="selectHostModel(option.value)"
+                  class="model-hosting-modal-option"
+                  :class="{ active: String(option.value) === String(hostingOrgKey) }"
+                  :aria-selected="String(String(option.value) === String(hostingOrgKey))"
+                  @click.stop="selectHostOrg(option.value)"
                 >
                   <span class="model-hosting-modal-option-copy">
                     <span class="model-hosting-modal-option-label">
@@ -374,9 +377,183 @@
                   <AppIcon
                     name="check"
                     class="model-hosting-modal-option-check"
-                    :class="{ visible: String(option.value) === String(hostingModelId) }"
+                    :class="{ visible: String(option.value) === String(hostingOrgKey) }"
                   />
                 </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="model-hosting-modal-field">
+            <label>
+              {{ t("modelHostingPage.datasetLabel") }}
+            </label>
+            <div
+              ref="hostDatasetDropdownRef"
+              class="model-hosting-modal-dropdown"
+              :class="{ open: isHostDatasetMenuOpen }"
+              @click.stop
+            >
+              <button
+                type="button"
+                class="model-hosting-modal-trigger"
+                :class="{ open: isHostDatasetMenuOpen }"
+                :disabled="Boolean(modalHostedRecord) || isMutatingHosting || selectableDatasetOptions.length === 0"
+                aria-haspopup="listbox"
+                :aria-expanded="isHostDatasetMenuOpen ? 'true' : 'false'"
+                :aria-label="t('modelHostingPage.selectDatasetAria')"
+                @click.stop="toggleHostDatasetMenu"
+              >
+                <span class="model-hosting-modal-trigger-text">
+                  {{ selectedHostDatasetLabel }}
+                </span>
+                <AppIcon name="chevron-down" />
+              </button>
+              <div
+                v-if="isHostDatasetMenuOpen && !modalHostedRecord"
+                class="model-hosting-modal-menu"
+                role="listbox"
+              >
+                <button
+                  v-for="option in selectableDatasetOptions"
+                  :key="`hostable-dataset-option-${option.value}`"
+                  type="button"
+                  class="model-hosting-modal-option"
+                  :class="{ active: String(option.value) === String(hostingDatasetName) }"
+                  :aria-selected="String(String(option.value) === String(hostingDatasetName))"
+                  @click.stop="selectHostDataset(option.value)"
+                >
+                  <span class="model-hosting-modal-option-copy">
+                    <span class="model-hosting-modal-option-label">
+                      {{ option.label }}
+                    </span>
+                  </span>
+                  <AppIcon
+                    name="check"
+                    class="model-hosting-modal-option-check"
+                    :class="{ visible: String(option.value) === String(hostingDatasetName) }"
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="model-hosting-modal-field-row">
+            <div class="model-hosting-modal-field model-hosting-modal-field--model">
+              <label>
+                {{ t("modelHostingPage.modelLabel") }}
+              </label>
+              <div
+                ref="hostModelFamilyDropdownRef"
+                class="model-hosting-modal-dropdown"
+                :class="{ open: isHostModelFamilyMenuOpen }"
+                @click.stop
+              >
+                <button
+                  type="button"
+                  class="model-hosting-modal-trigger"
+                  :class="{ open: isHostModelFamilyMenuOpen }"
+                  :disabled="Boolean(modalHostedRecord) || isMutatingHosting || selectableModelFamilyOptions.length === 0"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isHostModelFamilyMenuOpen ? 'true' : 'false'"
+                  :aria-label="t('modelHostingPage.selectModelTypeAria')"
+                  @click.stop="toggleHostModelFamilyMenu"
+                >
+                  <span class="model-hosting-modal-trigger-text">
+                    {{ selectedHostModelFamilyLabel }}
+                  </span>
+                  <AppIcon name="chevron-down" />
+                </button>
+                <div
+                  v-if="isHostModelFamilyMenuOpen && !modalHostedRecord"
+                  class="model-hosting-modal-menu"
+                  role="listbox"
+                >
+                  <button
+                    v-for="option in selectableModelFamilyOptions"
+                    :key="`hostable-model-family-option-${option.value}`"
+                    type="button"
+                    class="model-hosting-modal-option"
+                    :class="{ active: String(option.value) === String(hostingModelFamily) }"
+                    :aria-selected="String(String(option.value) === String(hostingModelFamily))"
+                    @click.stop="selectHostModelFamily(option.value)"
+                  >
+                    <span class="model-hosting-modal-option-copy">
+                      <span class="model-hosting-modal-option-label">
+                        {{ option.label }}
+                      </span>
+                    </span>
+                    <AppIcon
+                      name="check"
+                      class="model-hosting-modal-option-check"
+                      :class="{ visible: String(option.value) === String(hostingModelFamily) }"
+                    />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="model-hosting-modal-field model-hosting-modal-field--version">
+              <label>
+                {{ t("modelHostingPage.versionLabel") }}
+              </label>
+              <div
+                ref="hostModelDropdownRef"
+                class="model-hosting-modal-dropdown"
+                :class="{ open: isHostModelMenuOpen }"
+                @click.stop
+              >
+                <button
+                  type="button"
+                  class="model-hosting-modal-trigger"
+                  :class="{ open: isHostModelMenuOpen }"
+                  :disabled="Boolean(modalHostedRecord) || isMutatingHosting || selectableVersionOptions.length === 0"
+                  aria-haspopup="listbox"
+                  :aria-expanded="isHostModelMenuOpen ? 'true' : 'false'"
+                  :aria-label="t('modelHostingPage.selectVersionAria')"
+                  @click.stop="toggleHostModelMenu"
+                >
+                  <span class="model-hosting-modal-trigger-text">
+                    {{ selectedHostVersionLabel }}
+                  </span>
+                  <AppIcon name="chevron-down" />
+                </button>
+                <div
+                  v-if="isHostModelMenuOpen && !modalHostedRecord"
+                  class="model-hosting-modal-menu"
+                  role="listbox"
+                >
+                  <button
+                    v-for="option in selectableVersionOptions"
+                    :key="`hostable-model-option-${option.value}`"
+                    type="button"
+                    class="model-hosting-modal-option model-hosting-modal-model-option"
+                    :class="{
+                      active: String(option.value) === String(hostingModelId),
+                      'is-disabled': option.isHosted,
+                    }"
+                    :aria-selected="String(String(option.value) === String(hostingModelId))"
+                    :disabled="option.isHosted"
+                    @click.stop="selectHostModel(option.value)"
+                  >
+                    <span class="model-hosting-modal-option-copy">
+                      <span class="model-hosting-modal-option-label model-hosting-modal-version-name">
+                        {{ option.modelNameLabel }}
+                      </span>
+                    </span>
+                    <span
+                      v-if="option.isHosted"
+                      class="model-hosting-modal-option-description model-hosting-modal-version-badge"
+                    >
+                      {{ t("modelHostingPage.alreadyHosted") }}
+                    </span>
+                    <AppIcon
+                      name="check"
+                      class="model-hosting-modal-option-check"
+                      :class="{ visible: String(option.value) === String(hostingModelId) }"
+                    />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -394,10 +571,22 @@
               </span>
               <strong>{{ getModelDatasetLabel(activeModalModel) }}</strong>
             </article>
+            <article class="get-api-summary-card">
+              <span class="get-api-summary-label">
+                {{ t("modelHostingPage.modelTypeLabel") }}
+              </span>
+              <strong>{{ activeModalModelTypeLabel }}</strong>
+            </article>
+            <article class="get-api-summary-card">
+              <span class="get-api-summary-label">
+                {{ t("modelHostingPage.accuracyLabel") }}
+              </span>
+              <strong>{{ activeModalAccuracyLabel }}</strong>
+            </article>
           </div>
 
           <div
-            v-if="modalHostedRecord"
+            v-if="modalHostedRecord || existingHostedRecordForSelectedModel"
             class="model-hosting-modal-field"
           >
             <label>
@@ -407,7 +596,7 @@
               <input
                 class="model-hosting-result-input"
                 type="text"
-                :value="getHostedUrl(modalHostedRecord)"
+                :value="getHostedUrl(modalHostedRecord || existingHostedRecordForSelectedModel)"
                 readonly
                 @focus="$event.target.select()"
                 @click="$event.target.select()"
@@ -416,23 +605,23 @@
                 type="button"
                 class="model-hosting-result-copy"
                 :class="{
-                  'is-copied': copiedKey === `modal-url-${modalHostedRecord.hosting_id}`,
+                  'is-copied': copiedKey === `modal-url-${(modalHostedRecord || existingHostedRecordForSelectedModel)?.hosting_id}`,
                 }"
                 :aria-label="
-                  copiedKey === `modal-url-${modalHostedRecord.hosting_id}`
+                  copiedKey === `modal-url-${(modalHostedRecord || existingHostedRecordForSelectedModel)?.hosting_id}`
                     ? t('modelHostingPage.copied')
                     : t('modelHostingPage.copy')
                 "
                 :title="
-                  copiedKey === `modal-url-${modalHostedRecord.hosting_id}`
+                  copiedKey === `modal-url-${(modalHostedRecord || existingHostedRecordForSelectedModel)?.hosting_id}`
                     ? t('modelHostingPage.copied')
                     : t('modelHostingPage.copy')
                 "
-                @click.stop="copyText(getHostedUrl(modalHostedRecord), `modal-url-${modalHostedRecord.hosting_id}`)"
+                @click.stop="copyText(getHostedUrl(modalHostedRecord || existingHostedRecordForSelectedModel), `modal-url-${(modalHostedRecord || existingHostedRecordForSelectedModel)?.hosting_id}`)"
               >
                 <AppIcon
                   :name="
-                    copiedKey === `modal-url-${modalHostedRecord.hosting_id}`
+                    copiedKey === `modal-url-${(modalHostedRecord || existingHostedRecordForSelectedModel)?.hosting_id}`
                       ? 'check-check'
                       : 'duplicate'
                   "
@@ -443,7 +632,7 @@
 
           <div class="model-hosting-modal-footer">
             <button
-              v-if="!modalHostedRecord"
+              v-if="!modalHostedRecord && !existingHostedRecordForSelectedModel"
               type="button"
               class="secondary-action-button"
               :disabled="isMutatingHosting"
@@ -452,7 +641,7 @@
               {{ t("common.cancel") }}
             </button>
             <button
-              v-if="modalHostedRecord"
+              v-if="modalHostedRecord || existingHostedRecordForSelectedModel"
               type="button"
               class="primary-action-button"
               @click="closeHostModal"
@@ -490,7 +679,7 @@ import {
   disableModelHostingApi,
   enableModelHostingApi,
   fetchModelHostingsApi,
-  fetchTrainedModelsApi,
+  fetchTrainedModelsFullApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import {
@@ -499,7 +688,11 @@ import {
 } from "../composables/storageJson";
 import { MODEL_HOSTING_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY } from "../composables/storageKeys";
 import { useAppDialog } from "../composables/useAppDialog";
-import { formatModelDisplayName, getModelTypeLabel } from "../composables/modelType";
+import {
+  formatModelDisplayName,
+  getModelTypeLabel,
+  normalizeModelTypeLoose,
+} from "../composables/modelType";
 import { getModelUpdatedTimestamp, resolveModelId } from "../composables/trainingModelUtils";
 import { API_BASE_URL } from "../config/api";
 import { useAuthStore } from "../stores/auth";
@@ -510,6 +703,9 @@ const { alertDialog, confirmDialog } = useAppDialog();
 
 const searchQuery = ref("");
 const statusFilter = ref("all");
+const hostingOrgKey = ref("");
+const hostingDatasetName = ref("");
+const hostingModelFamily = ref("");
 const hostingModelId = ref("");
 const activeHostingOrganizationTabKey = ref(
   String(
@@ -517,6 +713,9 @@ const activeHostingOrganizationTabKey = ref(
   ).trim(),
 );
 const isHostModalOpen = ref(false);
+const isHostOrgMenuOpen = ref(false);
+const isHostDatasetMenuOpen = ref(false);
+const isHostModelFamilyMenuOpen = ref(false);
 const isHostModelMenuOpen = ref(false);
 const isStatusFilterMenuOpen = ref(false);
 const isLoadingModels = ref(false);
@@ -528,6 +727,9 @@ const trainedModels = ref([]);
 const hostings = ref([]);
 const copiedKey = ref("");
 const modalHostedRecord = ref(null);
+const hostOrgDropdownRef = ref(null);
+const hostDatasetDropdownRef = ref(null);
+const hostModelFamilyDropdownRef = ref(null);
 const hostModelDropdownRef = ref(null);
 const statusFilterDropdownRef = ref(null);
 const openHostingStatusMenuId = ref("");
@@ -814,6 +1016,55 @@ const normalizeHostingResponse = (rawData) => {
 
 const resolveNumericModelId = (model) => toPositiveInteger(resolveModelId(model));
 
+const normalizeDatasetName = (value) => normalizeText(value);
+
+const normalizeDatasetMatchKey = (value) => normalizeDatasetName(value).toLowerCase();
+
+const normalizeAccuracyValue = (rawValue) => {
+  const numericValue = Number(rawValue);
+  if (!Number.isFinite(numericValue) || numericValue < 0) {
+    return null;
+  }
+  if (numericValue > 1) {
+    return Math.min(numericValue, 100) / 100;
+  }
+  return numericValue;
+};
+
+const resolveModelAccuracy = (model) => {
+  const candidates = [
+    model?.accuracy,
+    model?.metrics?.accuracy,
+    model?.performance?.accuracy,
+    model?.evaluation?.accuracy,
+    model?.scores?.accuracy,
+  ];
+
+  for (const candidate of candidates) {
+    const normalized = normalizeAccuracyValue(candidate);
+    if (normalized !== null) {
+      return normalized;
+    }
+  }
+
+  return null;
+};
+
+const formatAccuracyLabel = (accuracyValue) =>
+  accuracyValue === null
+    ? t("modelHostingPage.accuracyNa")
+    : `${(accuracyValue * 100).toFixed(2)}%`;
+
+const formatVersionLabel = (label) =>
+  `${label || ""}`.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+
+const classifyHostingModelFamily = (model) => {
+  const haystack = `${model?.model_type || ""} ${model?.display_name || ""}`.trim();
+  return normalizeModelTypeLoose(haystack, {
+    defaultValue: normalizeText(model?.model_type).toLowerCase(),
+  });
+};
+
 const accessibleModels = computed(() =>
   [...trainedModels.value]
     .filter((model) => model && typeof model === "object")
@@ -833,11 +1084,141 @@ const hostableModels = computed(() =>
   accessibleModels.value.filter((model) => !hostedModelIds.value.has(resolveNumericModelId(model))),
 );
 
-const hostableModelOptions = computed(() =>
-  hostableModels.value.map((model) => ({
-    value: String(resolveNumericModelId(model)),
-    label: getModelPrimaryLabel(model),
-  })),
+const getSelectableOrganizationKey = (model) =>
+  getModelVisibility(model) === "global"
+    ? "global"
+    : `org:${String(toPositiveInteger(model?.org_id))}`;
+
+const selectableOrganizationOptions = computed(() => {
+  const grouped = new Map([
+    [
+      "global",
+      {
+        value: "global",
+        label: t("common.global"),
+        orgId: 0,
+        isGlobal: true,
+      },
+    ],
+  ]);
+
+  accessibleModels.value.forEach((model) => {
+    const key = getSelectableOrganizationKey(model);
+    if (grouped.has(key)) {
+      return;
+    }
+    const orgId = toPositiveInteger(model?.org_id);
+    grouped.set(key, {
+      value: key,
+      label:
+        key === "global"
+          ? t("common.global")
+          : getOrganizationDisplayName(model?.organization_name, orgId),
+      orgId,
+      isGlobal: key === "global",
+    });
+  });
+
+  return Array.from(grouped.values()).sort((left, right) => {
+    const leftIsCurrent = left.orgId > 0 && left.orgId === currentUserOrgId.value;
+    const rightIsCurrent = right.orgId > 0 && right.orgId === currentUserOrgId.value;
+    if (leftIsCurrent !== rightIsCurrent) {
+      return leftIsCurrent ? -1 : 1;
+    }
+    if (left.isGlobal !== right.isGlobal) {
+      return left.isGlobal ? -1 : 1;
+    }
+    return compareLabels(left.label, right.label);
+  });
+});
+
+const selectableModelsForSelectedOrg = computed(() => {
+  if (!isAdmin.value) {
+    return accessibleModels.value;
+  }
+
+  const selectedKey = normalizeText(hostingOrgKey.value);
+  if (!selectedKey) {
+    return accessibleModels.value;
+  }
+
+  return accessibleModels.value.filter(
+    (model) => getSelectableOrganizationKey(model) === selectedKey,
+  );
+});
+
+const selectableDatasetOptions = computed(() => {
+  const optionsByKey = new Map();
+
+  selectableModelsForSelectedOrg.value.forEach((model) => {
+    const datasetName = getModelDatasetLabel(model);
+    const matchKey = normalizeDatasetMatchKey(datasetName);
+    if (!datasetName || !matchKey || optionsByKey.has(matchKey)) {
+      return;
+    }
+    optionsByKey.set(matchKey, {
+      value: datasetName,
+      label: datasetName,
+    });
+  });
+
+  return Array.from(optionsByKey.values()).sort((left, right) => compareLabels(left.label, right.label));
+});
+
+const selectableModelsForSelectedDataset = computed(() => {
+  const selectedDatasetKey = normalizeDatasetMatchKey(hostingDatasetName.value);
+  if (!selectedDatasetKey) {
+    return [];
+  }
+
+  return selectableModelsForSelectedOrg.value.filter(
+    (model) => normalizeDatasetMatchKey(getModelDatasetLabel(model)) === selectedDatasetKey,
+  );
+});
+
+const selectableModelFamilyOptions = computed(() => {
+  const grouped = new Map();
+
+  selectableModelsForSelectedDataset.value.forEach((model) => {
+    const family = classifyHostingModelFamily(model);
+    if (!family || grouped.has(family)) {
+      return;
+    }
+    grouped.set(family, {
+      value: family,
+      label: getModelTypeLabel(family, { loose: true }),
+    });
+  });
+
+  return Array.from(grouped.values()).sort((left, right) => compareLabels(left.label, right.label));
+});
+
+const selectableVersionOptions = computed(() =>
+  selectableModelsForSelectedDataset.value
+    .filter((model) => classifyHostingModelFamily(model) === hostingModelFamily.value)
+    .map((model) => {
+      const accuracy = resolveModelAccuracy(model);
+      const modelVersionName = getModelPrimaryLabel(model);
+      const isHosted = hostedModelIds.value.has(resolveNumericModelId(model));
+      return {
+        value: String(resolveNumericModelId(model)),
+        label: modelVersionName,
+        modelNameLabel: modelVersionName,
+        versionLabel: formatVersionLabel(model?.version || ""),
+        accuracy,
+        accuracyLabel: formatAccuracyLabel(accuracy),
+        hasAccuracy: accuracy !== null,
+        isHosted,
+        updatedAt: getModelUpdatedTimestamp(model),
+      };
+    })
+    .filter((entry) => normalizeText(entry.value))
+    .sort((left, right) => {
+      if (left.isHosted !== right.isHosted) {
+        return left.isHosted ? 1 : -1;
+      }
+      return right.updatedAt - left.updatedAt;
+    }),
 );
 
 const filteredHostings = computed(() =>
@@ -964,6 +1345,13 @@ const activeHostingRows = computed(
 
 const selectedHostingModelNumericId = computed(() => toPositiveInteger(hostingModelId.value));
 
+const selectedAccessibleModel = computed(
+  () =>
+    accessibleModels.value.find(
+      (model) => resolveNumericModelId(model) === selectedHostingModelNumericId.value,
+    ) || null,
+);
+
 const selectedHostCandidate = computed(
   () =>
     hostableModels.value.find(
@@ -971,19 +1359,37 @@ const selectedHostCandidate = computed(
     ) || null,
 );
 
+const existingHostedRecordForSelectedModel = computed(
+  () =>
+    hostings.value.find(
+      (hosting) => toPositiveInteger(hosting?.model_id) === selectedHostingModelNumericId.value,
+    ) || null,
+);
+
 const activeModalModel = computed(() => {
+  const preferredModelId =
+    toPositiveInteger(modalHostedRecord.value?.model_id) ||
+    toPositiveInteger(existingHostedRecordForSelectedModel.value?.model_id) ||
+    selectedHostingModelNumericId.value;
+
+  if (preferredModelId > 0) {
+    const matchedFullModel = trainedModels.value.find(
+      (model) => resolveNumericModelId(model) === preferredModelId,
+    );
+    if (matchedFullModel) {
+      return matchedFullModel;
+    }
+  }
+
   if (modalHostedRecord.value?.model) {
     return modalHostedRecord.value.model;
   }
 
-  const hostedModelId = toPositiveInteger(modalHostedRecord.value?.model_id);
-  if (hostedModelId > 0) {
-    return (
-      trainedModels.value.find((model) => resolveNumericModelId(model) === hostedModelId) || null
-    );
+  if (existingHostedRecordForSelectedModel.value?.model) {
+    return existingHostedRecordForSelectedModel.value.model;
   }
 
-  return selectedHostCandidate.value;
+  return selectedAccessibleModel.value;
 });
 
 const canOpenHostModal = computed(
@@ -991,7 +1397,11 @@ const canOpenHostModal = computed(
 );
 
 const canSubmitHostModel = computed(
-  () => Boolean(selectedHostCandidate.value) && !isMutatingHosting.value && !isLoadingModels.value,
+  () =>
+    Boolean(selectedHostCandidate.value) &&
+    !existingHostedRecordForSelectedModel.value &&
+    !isMutatingHosting.value &&
+    !isLoadingModels.value,
 );
 
 const selectedStatusFilterLabel = computed(
@@ -1001,9 +1411,45 @@ const selectedStatusFilterLabel = computed(
     )?.label || hostingStatusFilterOptions.value[0]?.label || "",
 );
 
-const selectedHostModelLabel = computed(
-  () => activeModalModel.value ? getModelPrimaryLabel(activeModalModel.value) : t("modelHostingPage.selectModelPlaceholder"),
+const selectedHostOrganizationLabel = computed(() => {
+  if (!isAdmin.value) {
+    return "";
+  }
+  return (
+    selectableOrganizationOptions.value.find(
+      (option) => option.value === normalizeText(hostingOrgKey.value),
+    )?.label || t("modelHostingPage.selectOrganizationPlaceholder")
+  );
+});
+
+const selectedHostDatasetLabel = computed(
+  () => normalizeText(hostingDatasetName.value) || t("modelHostingPage.selectDatasetPlaceholder"),
 );
+
+const selectedHostModelFamilyLabel = computed(
+  () =>
+    selectableModelFamilyOptions.value.find(
+      (option) => option.value === normalizeText(hostingModelFamily.value),
+    )?.label || t("modelHostingPage.selectModelTypePlaceholder"),
+);
+
+const selectedHostVersionLabel = computed(() => {
+  const option = selectableVersionOptions.value.find(
+    (entry) => String(entry.value) === String(hostingModelId.value),
+  );
+  return option?.label || t("modelHostingPage.selectVersionPlaceholder");
+});
+
+const activeModalModelTypeLabel = computed(() =>
+  activeModalModel.value
+    ? getModelTypeLabel(classifyHostingModelFamily(activeModalModel.value), { loose: true })
+    : "-",
+);
+
+const activeModalAccuracyLabel = computed(() => {
+  const accuracy = resolveModelAccuracy(activeModalModel.value);
+  return accuracy === null ? "-" : formatAccuracyLabel(accuracy);
+});
 
 const getHostedByLabel = (hosting) =>
   normalizeText(hosting?.hosted_by?.display_name) || "-";
@@ -1025,6 +1471,52 @@ const getHostedUrl = (hosting) => {
   }
   const hostingId = normalizeText(hosting?.hosting_id);
   return hostingId ? `${API_BASE_URL}/chatbot/model-hosting/${hostingId}/chat` : "";
+};
+
+const resolveDefaultHostableModel = () => {
+  if (hostableModels.value.length === 0) {
+    return null;
+  }
+
+  if (!isAdmin.value) {
+    return hostableModels.value[0] || null;
+  }
+
+  const orderedOrganizationKeys = selectableOrganizationOptions.value.map((option) =>
+    normalizeText(option.value),
+  );
+
+  for (const organizationKey of orderedOrganizationKeys) {
+    const matchedModel = hostableModels.value.find(
+      (model) => getSelectableOrganizationKey(model) === organizationKey,
+    );
+    if (matchedModel) {
+      return matchedModel;
+    }
+  }
+
+  return hostableModels.value[0] || null;
+};
+
+const resetHostModalSelection = () => {
+  const preferredModel = resolveDefaultHostableModel();
+
+  if (!preferredModel) {
+    if (isAdmin.value) {
+      hostingOrgKey.value = selectableOrganizationOptions.value[0]?.value || "";
+    }
+    hostingDatasetName.value = "";
+    hostingModelFamily.value = "";
+    hostingModelId.value = "";
+    return;
+  }
+
+  if (isAdmin.value) {
+    hostingOrgKey.value = getSelectableOrganizationKey(preferredModel);
+  }
+  hostingDatasetName.value = getModelDatasetLabel(preferredModel);
+  hostingModelFamily.value = classifyHostingModelFamily(preferredModel);
+  hostingModelId.value = String(resolveNumericModelId(preferredModel));
 };
 
 const upsertLocalHostingRecord = (rawItem) => {
@@ -1095,16 +1587,14 @@ const copyText = async (value, copyId) => {
 
 const openHostModal = () => {
   isHostModalOpen.value = true;
-  isHostModelMenuOpen.value = false;
+  closeHostModalMenus();
   modalHostedRecord.value = null;
-  if (!hostingModelId.value && hostableModels.value.length > 0) {
-    hostingModelId.value = String(resolveNumericModelId(hostableModels.value[0]));
-  }
+  resetHostModalSelection();
 };
 
 const closeHostModal = () => {
   isHostModalOpen.value = false;
-  isHostModelMenuOpen.value = false;
+  closeHostModalMenus();
   modalHostedRecord.value = null;
 };
 
@@ -1117,11 +1607,63 @@ const selectStatusFilter = (value) => {
   isStatusFilterMenuOpen.value = false;
 };
 
+const closeHostModalMenus = () => {
+  isHostOrgMenuOpen.value = false;
+  isHostDatasetMenuOpen.value = false;
+  isHostModelFamilyMenuOpen.value = false;
+  isHostModelMenuOpen.value = false;
+};
+
+const toggleHostOrgMenu = () => {
+  isHostOrgMenuOpen.value = !isHostOrgMenuOpen.value;
+  isHostDatasetMenuOpen.value = false;
+  isHostModelFamilyMenuOpen.value = false;
+  isHostModelMenuOpen.value = false;
+};
+
+const selectHostOrg = (value) => {
+  hostingOrgKey.value = String(value || "");
+  isHostOrgMenuOpen.value = false;
+};
+
+const toggleHostDatasetMenu = () => {
+  isHostDatasetMenuOpen.value = !isHostDatasetMenuOpen.value;
+  isHostOrgMenuOpen.value = false;
+  isHostModelFamilyMenuOpen.value = false;
+  isHostModelMenuOpen.value = false;
+};
+
+const selectHostDataset = (value) => {
+  hostingDatasetName.value = String(value || "");
+  isHostDatasetMenuOpen.value = false;
+};
+
+const toggleHostModelFamilyMenu = () => {
+  isHostModelFamilyMenuOpen.value = !isHostModelFamilyMenuOpen.value;
+  isHostOrgMenuOpen.value = false;
+  isHostDatasetMenuOpen.value = false;
+  isHostModelMenuOpen.value = false;
+};
+
+const selectHostModelFamily = (value) => {
+  hostingModelFamily.value = String(value || "");
+  isHostModelFamilyMenuOpen.value = false;
+};
+
 const toggleHostModelMenu = () => {
   isHostModelMenuOpen.value = !isHostModelMenuOpen.value;
+  isHostOrgMenuOpen.value = false;
+  isHostDatasetMenuOpen.value = false;
+  isHostModelFamilyMenuOpen.value = false;
 };
 
 const selectHostModel = (value) => {
+  const matchedOption = selectableVersionOptions.value.find(
+    (option) => String(option.value) === String(value || ""),
+  );
+  if (!matchedOption || matchedOption.isHosted) {
+    return;
+  }
   hostingModelId.value = String(value || "");
   isHostModelMenuOpen.value = false;
 };
@@ -1130,7 +1672,7 @@ const fetchModels = async () => {
   isLoadingModels.value = true;
   modelsLoadError.value = "";
   try {
-    const response = await fetchTrainedModelsApi({ timeout: 12000 });
+    const response = await fetchTrainedModelsFullApi({ timeout: 12000 });
     const nextRows = Array.isArray(response?.data?.data)
       ? response.data.data
       : Array.isArray(response?.data)
@@ -1180,9 +1722,10 @@ const hostSelectedModel = async () => {
     if (payload) {
       upsertLocalHostingRecord(payload);
       modalHostedRecord.value = payload;
+    } else {
+      await fetchHostings();
     }
     isHostModelMenuOpen.value = false;
-    await fetchHostings();
   } catch (error) {
     await alertDialog(
       getApiErrorMessage(error, t("modelHostingPage.createHostingFailed")),
@@ -1201,6 +1744,24 @@ const handleDocumentPointerDown = (event) => {
     const filterRoot = statusFilterDropdownRef.value;
     if (!(filterRoot instanceof HTMLElement && filterRoot.contains(event.target))) {
       isStatusFilterMenuOpen.value = false;
+    }
+  }
+  if (isHostOrgMenuOpen.value) {
+    const dropdownRoot = hostOrgDropdownRef.value;
+    if (!(dropdownRoot instanceof HTMLElement && dropdownRoot.contains(event.target))) {
+      isHostOrgMenuOpen.value = false;
+    }
+  }
+  if (isHostDatasetMenuOpen.value) {
+    const dropdownRoot = hostDatasetDropdownRef.value;
+    if (!(dropdownRoot instanceof HTMLElement && dropdownRoot.contains(event.target))) {
+      isHostDatasetMenuOpen.value = false;
+    }
+  }
+  if (isHostModelFamilyMenuOpen.value) {
+    const dropdownRoot = hostModelFamilyDropdownRef.value;
+    if (!(dropdownRoot instanceof HTMLElement && dropdownRoot.contains(event.target))) {
+      isHostModelFamilyMenuOpen.value = false;
     }
   }
   if (isHostModelMenuOpen.value) {
@@ -1295,8 +1856,9 @@ const toggleHostingStatus = async (hosting, enabled) => {
     const payload = normalizeHostingRecord(response?.data);
     if (payload) {
       upsertLocalHostingRecord(payload);
+    } else {
+      await fetchHostings();
     }
-    await fetchHostings();
   } catch (error) {
     await alertDialog(
       getApiErrorMessage(
@@ -1335,7 +1897,6 @@ const deleteHosting = async (hosting) => {
   try {
     await deleteModelHostingApi(hosting.hosting_id, { timeout: 12000 });
     removeLocalHostingRecord(hosting.hosting_id);
-    await fetchHostings();
   } catch (error) {
     await alertDialog(
       getApiErrorMessage(error, t("modelHostingPage.deleteHostingFailed")),
@@ -1350,18 +1911,84 @@ const deleteHosting = async (hosting) => {
 };
 
 watch(
-  hostableModels,
-  (models) => {
-    if (models.length === 0) {
+  selectableOrganizationOptions,
+  (options) => {
+    if (!isAdmin.value) {
+      hostingOrgKey.value = "";
+      return;
+    }
+
+    if (options.length === 0) {
+      hostingOrgKey.value = "";
+      return;
+    }
+
+    const stillExists = options.some((option) => option.value === normalizeText(hostingOrgKey.value));
+    if (!stillExists) {
+      hostingOrgKey.value = options[0].value;
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  selectableDatasetOptions,
+  (options) => {
+    if (options.length === 0) {
+      hostingDatasetName.value = "";
+      return;
+    }
+
+    const stillExists = options.some(
+      (option) => normalizeText(option.value) === normalizeText(hostingDatasetName.value),
+    );
+    if (!stillExists) {
+      hostingDatasetName.value = options[0].value;
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  selectableModelFamilyOptions,
+  (options) => {
+    if (options.length === 0) {
+      hostingModelFamily.value = "";
+      return;
+    }
+
+    const stillExists = options.some(
+      (option) => normalizeText(option.value) === normalizeText(hostingModelFamily.value),
+    );
+    if (!stillExists) {
+      hostingModelFamily.value = options[0].value;
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  selectableVersionOptions,
+  (options) => {
+    if (options.length === 0) {
       hostingModelId.value = "";
       return;
     }
-    const stillExists = models.some(
-      (model) => resolveNumericModelId(model) === selectedHostingModelNumericId.value,
+
+    const selectableOptions = options.filter((option) => !option.isHosted);
+    const currentSelection = options.find(
+      (option) => String(option.value) === String(hostingModelId.value),
     );
-    if (!stillExists) {
-      hostingModelId.value = String(resolveNumericModelId(models[0]));
+    if (currentSelection && !currentSelection.isHosted) {
+      return;
     }
+
+    if (selectableOptions.length === 0) {
+      hostingModelId.value = "";
+      return;
+    }
+
+    hostingModelId.value = String(selectableOptions[0].value);
   },
   { immediate: true },
 );

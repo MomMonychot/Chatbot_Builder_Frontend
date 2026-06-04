@@ -37,10 +37,10 @@
 }
 
 .new-chat-trigger {
-  border: 1px solid #c9d7cf;
+  border: 1px solid #166534;
   border-radius: var(--app-control-radius);
-  background: #ffffff;
-  color: #1f2937;
+  background: #166534;
+  color: #ffffff;
   min-height: var(--app-control-height);
   padding: 0 0.95rem;
   display: inline-flex;
@@ -58,9 +58,9 @@
 }
 
 .new-chat-trigger:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #94a3b8;
-  color: #14532d;
+  background: #14532d;
+  border-color: #14532d;
+  color: #ffffff;
 }
 
 .new-chat-trigger:hover:not(:disabled) .app-icon {
@@ -72,24 +72,33 @@
   cursor: not-allowed;
 }
 
+.chat-toolbar-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  position: relative;
+  z-index: 55;
+  /* margin: 2px 0 10px; */
+}
+
 .chat-config-wrap {
   position: relative;
   flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   min-width: 0;
 }
 
 .chat-config-trigger {
-  border: 1px solid #166534;
+  border: none;
   border-radius: var(--app-control-radius);
-  background: #166534;
-  color: #ffffff;
-  width: var(--app-control-height);
-  min-width: var(--app-control-height);
-  height: var(--app-control-height);
-  min-height: var(--app-control-height);
+  background: transparent;
+  color: #64748b;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
@@ -101,29 +110,62 @@
   color: currentColor;
 }
 
-.chat-config-trigger:hover,
+.chat-config-trigger:hover {
+  background: #eef3ef;
+  color: #166534;
+}
+
 .chat-config-trigger.open {
-  background: #14532d;
-  border-color: #14532d;
-  color: #ffffff;
+  background: transparent;
+  color: #166534;
 }
 
 .chat-config-trigger:focus-visible {
   outline: none;
-  border-color: #86efac;
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
 }
 
 .chat-config-inline {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   min-width: 0;
+  margin-left: 0;
+  padding-left: 1px;
+  position: relative;
+}
+
+.chat-config-inline::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 22px;
+  background: #d7e1da;
+  transform: translateY(-50%);
 }
 
 .chat-config-dropdown {
   width: auto;
   min-width: 0;
+  position: relative;
+}
+
+.chat-config-inline > .chat-config-dropdown + .chat-config-dropdown {
+  margin-left: 0;
+  padding-left: 1px;
+}
+
+.chat-config-inline > .chat-config-dropdown + .chat-config-dropdown::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 22px;
+  background: #d7e1da;
+  transform: translateY(-50%);
 }
 
 .chat-config-inline .dropdown-menu {
@@ -134,31 +176,31 @@
 }
 
 .chat-config-inline .prompt-model-dropdown > .dropdown-menu {
-  left: auto;
-  right: 0;
+  left: 0;
+  right: auto;
   width: max-content;
   min-width: max-content;
   max-width: min(260px, calc(100vw - 28px));
-  transform-origin: top right;
+  transform-origin: top left;
 }
 
 .chat-config-inline
   .prompt-model-dropdown
   > .dropdown-menu.model-version-menu.app-dropdown-menu-right {
-  left: auto !important;
-  right: 0 !important;
+  left: 0 !important;
+  right: auto !important;
 }
 
 .chat-config-inline .prompt-model-dropdown .model-version-submenu {
   top: 0;
   bottom: auto;
-  left: auto;
-  right: calc(100% + 6px);
+  left: calc(100% + 6px);
+  right: auto;
 }
 
 .chat-config-inline .model-version-menu > .model-version-submenu {
-  left: auto !important;
-  right: calc(100% + 6px) !important;
+  left: calc(100% + 6px) !important;
+  right: auto !important;
   top: 0;
 }
 
@@ -1173,6 +1215,11 @@
   padding: var(--dropdown-padding);
 }
 
+.chat-config-inline .prompt-dataset-dropdown .dropdown-menu {
+  max-width: min(320px, calc(100vw - 28px));
+  padding: 0.32rem;
+}
+
 .prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option,
 .chat-config-inline .prompt-dataset-dropdown .dropdown-option.dataset-option {
   width: 100%;
@@ -1184,6 +1231,11 @@
   column-gap: 10px;
   padding: var(--dropdown-item-padding);
   border-radius: var(--dropdown-item-radius);
+}
+
+.chat-config-inline .prompt-dataset-dropdown .dropdown-option.dataset-option {
+  column-gap: 8px;
+  padding: 0.42rem 0.62rem;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-option.dataset-option .option-title,
@@ -1213,7 +1265,8 @@
   max-width: min(260px, calc(100vw - 28px));
   max-height: none;
   overflow: visible;
-  padding: var(--dropdown-padding);
+  padding: 0.32rem;
+  max-width: min(236px, calc(100vw - 28px));
 }
 
 .prompt-controls .prompt-model-dropdown .model-version-submenu,
@@ -1225,11 +1278,20 @@
   padding: var(--dropdown-padding);
 }
 
+.chat-config-inline .prompt-model-dropdown .model-version-submenu {
+  padding: 0.32rem;
+}
+
 .prompt-controls .dropdown-menu .dropdown-option,
 .prompt-controls .dropdown-menu .model-family-option,
 .chat-config-inline .dropdown-menu .dropdown-option,
 .chat-config-inline .dropdown-menu .model-family-option {
   border-radius: var(--dropdown-item-radius);
+}
+
+.chat-config-inline .dropdown-menu .dropdown-option,
+.chat-config-inline .dropdown-menu .model-family-option {
+  padding: 0.42rem 0.62rem;
 }
 
 .prompt-controls .dropdown-menu .dropdown-option:hover,
@@ -1294,6 +1356,15 @@
     box-shadow 0.16s ease;
 }
 
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger {
+  border: none;
+  background: transparent;
+  color: #166534;
+  min-height: 34px;
+  padding: 0 0.6rem;
+}
+
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover,
 .prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover,
 .chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover,
@@ -1301,6 +1372,12 @@
   background: #ffffff;
   border-color: #86efac;
   color: #14532d;
+}
+
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger:hover {
+  background: #edf5ef;
+  border-color: transparent;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:hover .app-icon,
@@ -1325,6 +1402,11 @@
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
 
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger:focus-visible,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger:focus-visible {
+  border-color: transparent;
+}
+
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open,
 .prompt-controls .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open,
 .chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open,
@@ -1332,6 +1414,12 @@
   border-color: #86efac;
   background: #ecf8f1;
   box-shadow: none;
+}
+
+.chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open,
+.chat-config-inline .prompt-model-dropdown .dropdown-trigger.model-version-trigger.open {
+  border-color: transparent;
+  background: transparent;
 }
 
 .prompt-controls .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger.open .app-icon,
@@ -1563,6 +1651,10 @@
 
 @media (max-width: 980px) {
 
+  .chat-toolbar-row {
+    margin: 2px 0 8px;
+  }
+
   .trigger-text {
     max-width: 160px;
   }
@@ -1608,6 +1700,11 @@
   .model-version-submenu {
     left: calc(100% + 6px);
     right: auto;
+  }
+
+  .chat-config-inline {
+    margin-left: 10px;
+    max-width: calc(100vw - 90px);
   }
 
 }
@@ -1705,14 +1802,20 @@
     border-radius: 10px;
   }
 
+  .chat-toolbar-row {
+    margin: 0 0 8px;
+  }
+
   .chat-config-wrap {
-    gap: 6px;
     max-width: 100%;
   }
 
   .chat-config-inline {
+    margin-left: 8px;
+    align-items: center;
     max-width: 100%;
     gap: 6px;
+    width: auto;
   }
 
   .chat-config-inline .prompt-dataset-dropdown .dropdown-trigger.dataset-trigger,

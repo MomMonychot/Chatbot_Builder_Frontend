@@ -102,27 +102,39 @@ const tryRequestVariants = async (attempts) => {
 
 // fetchCurrentUserApi: Verify token with backend and load the local app profile.
 export const fetchCurrentUserApi = (config = {}) =>
-  get("/auth/me", config);
+  get("/users/me", config);
 
 // fetchOrganizationsApi: Load organizations and preset values for registration/profile flows.
 export const fetchOrganizationsApi = (config = {}) =>
-  get("/auth/organizations", config);
+  get("/organizations", config);
+
+// createOrganizationApi: Create one organization record from admin management flows.
+export const createOrganizationApi = (payload, config = {}) =>
+  post("/organizations", payload, config);
 
 // updateOrganizationPresetsApi: Update one organization's preset key list.
 export const updateOrganizationPresetsApi = (organizationId, payload, config = {}) =>
-  patch(`/auth/organizations/${encodeSegment(organizationId)}`, payload, config);
+  patch(`/organizations/${encodeSegment(organizationId)}/preset-values`, payload, config);
+
+// updateOrganizationApi: Update one organization's editable fields.
+export const updateOrganizationApi = (organizationId, payload, config = {}) =>
+  patch(`/organizations/${encodeSegment(organizationId)}`, payload, config);
+
+// deleteOrganizationApi: Delete one organization if it has no dependent users or datasets.
+export const deleteOrganizationApi = (organizationId, config = {}) =>
+  del(`/organizations/${encodeSegment(organizationId)}`, config);
 
 // fetchUsersApi: Load the authenticated user directory from backend database records.
 export const fetchUsersApi = (config = {}) =>
-  get("/auth/users", config);
+  get("/users", config);
 
 // createUserApi: Create one user account from the admin user-management page.
 export const createUserApi = (payload, config = {}) =>
-  post("/auth/users", payload, config);
+  post("/users", payload, config);
 
 // updateUserApi: Update one user's editable fields in the backend users table.
 export const updateUserApi = (userId, payload, config = {}) =>
-  patch(`/auth/users/${encodeSegment(userId)}`, payload, config);
+  patch(`/users/${encodeSegment(userId)}`, payload, config);
 
 // updateUserRoleApi: Backward-compatible alias for inline role updates.
 export const updateUserRoleApi = (userId, payload, config = {}) =>
@@ -130,7 +142,7 @@ export const updateUserRoleApi = (userId, payload, config = {}) =>
 
 // deleteUserApi: Delete one user from the backend users table.
 export const deleteUserApi = (userId, config = {}) =>
-  del(`/auth/users/${encodeSegment(userId)}`, config);
+  del(`/users/${encodeSegment(userId)}`, config);
 
 // uploadProfilePhotoApi: Upload a local profile image file to backend static storage.
 export const uploadProfilePhotoApi = (file, config = {}) => {
@@ -461,10 +473,6 @@ export const fetchDataListSearchSuggestionsApi = (
       limit,
     },
   });
-
-// fetchQuickPresetKeysApi: Fetch dynamic response quick preset groups.
-export const fetchQuickPresetKeysApi = (config = {}) =>
-  get("/datasets/quick-presets/keys", config);
 
 // fetchDatasetIntentByTagApi: Fetch one intent payload by dataset+tag.
 export const fetchDatasetIntentByTagApi = (datasetName, tagName, config = {}) =>

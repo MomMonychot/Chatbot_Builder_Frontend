@@ -121,7 +121,7 @@ export const updateCurrentUserProfile = async (payload: {
     throw new Error("No authenticated session is available.");
   }
 
-  const response = await authClient.patch("/auth/me", payload, {
+  const response = await authClient.patch("/users/me", payload, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },

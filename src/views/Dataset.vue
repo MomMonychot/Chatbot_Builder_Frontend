@@ -812,9 +812,19 @@
         :aria-label="t('datasetPage.modal.addTitle')"
       >
         <header class="dataset-modal-header">
-          <h2 class="dataset-modal-title">
-            {{ t("datasetPage.modal.addTitle") }}
-          </h2>
+          <div class="dataset-modal-copy">
+            <h2 class="dataset-modal-title">
+              {{ t("datasetPage.modal.addTitle") }}
+            </h2>
+          </div>
+          <button
+            type="button"
+            class="dataset-modal-close"
+            :aria-label="t('common.cancel')"
+            @click="closeModal"
+          >
+            <AppIcon name="close" size="sm" />
+          </button>
         </header>
         <form class="dataset-modal-form" @submit.prevent="handleSubmit">
           <div class="dataset-modal-field">
