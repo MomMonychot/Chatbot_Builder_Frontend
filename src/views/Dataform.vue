@@ -642,13 +642,13 @@ import {
 } from "../composables/storageJson";
 import { DATAFORM_ACTIVE_TAB_STORAGE_KEY } from "../composables/storageKeys";
 import { useAppDialog } from "../composables/useAppDialog";
-import { useAuthStore } from "../stores/auth";
+import { useConfiguredAuthStore } from "../auth/runtime/store";
 
 // router: Router instance used for navigation actions.
 const router = useRouter(); // for go to other page
 // route: Current route object (params/query/path info).
 const route = useRoute(); // for accessing route parameters
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const { t, tm, rt } = useI18n();
 const translateList = (key) => {
   const value = tm(key);

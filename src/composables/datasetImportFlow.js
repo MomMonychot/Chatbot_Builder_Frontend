@@ -189,11 +189,12 @@ export const getPreviewDatasetExists = (previewPayload, fallbackValue = false) =
   return Boolean(fallbackValue);
 };
 
-export const buildImportConflictChoiceMessage = (summaryText = "") => {
-  const lines = [
-    "Update: merge changes into this existing dataset.",
-    "Create new: import as a separate dataset.",
-  ];
+export const buildImportConflictChoiceMessage = ({
+  summaryText = "",
+} = {}) => {
+  const lines = [];
+  lines.push("Update existing: merge changes into this dataset.");
+  lines.push("Create new: import as a separate dataset.");
   const normalizedSummary = normalizeText(summaryText);
   if (normalizedSummary) {
     lines.push("", normalizedSummary);

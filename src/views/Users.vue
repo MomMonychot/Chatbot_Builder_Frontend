@@ -938,10 +938,9 @@ import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
-import { useAuthStore } from "../stores/auth";
+import { useConfiguredAuthStore } from "../auth/runtime/store";
 import { useAppDialog } from "../composables/useAppDialog";
 import {
-  createUserApi,
   deleteUserApi,
   fetchOrganizationsApi,
   fetchUsersApi,
@@ -958,7 +957,7 @@ const STATUS_DISABLED = "disabled";
 const USER_MODAL_MODE_CREATE = "create";
 const USER_MODAL_MODE_EDIT = "edit";
 
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const { t } = useI18n();
 const { alertDialog, confirmDialog } = useAppDialog();
 
@@ -1035,14 +1034,9 @@ const createEmptyUserForm = () => ({
   orgId: 0,
   role: ROLE_USER,
   status: STATUS_OFFLINE,
+  authProvider: "local",
   password: "",
   confirmPassword: "",
-});
-
-const createDefaultCreateUserForm = () => ({
-  ...createEmptyUserForm(),
-  orgId: organizations.value[0]?.id || 0,
-  organizationName: organizations.value[0]?.name || "",
 });
 
 const userForm = ref(createEmptyUserForm());
@@ -1234,6 +1228,7 @@ const normalizeBackendUser = (row) => {
     organizationName: String(row?.organization_name || `Organization ${row?.org_id || ""}`).trim(),
     role: nextRole,
     status: nextStatus,
+    authProvider: String(row?.auth_provider || "local").trim().toLowerCase() || "local",
     isCurrentUser,
   };
 };
@@ -1828,6 +1823,14 @@ const openManageUserModal = async (record) => {
     return;
   }
 
+  if (String(record?.authProvider || "").trim().toLowerCase() === "fsa_sso") {
+    await alertDialog(t("userAccessPage.alerts.ssoManagedUserReadonly"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
   if (organizations.value.length === 0) {
     await loadOrganizations();
   }
@@ -1852,6 +1855,7 @@ const openManageUserModal = async (record) => {
         : record.status === STATUS_DISABLED
           ? STATUS_DISABLED
           : STATUS_OFFLINE,
+    authProvider: String(record.authProvider || "local").trim().toLowerCase() || "local",
     password: "",
     confirmPassword: "",
   };
@@ -1870,14 +1874,10 @@ const openCreateUserModal = async () => {
     return;
   }
 
-  if (organizations.value.length === 0) {
-    await loadOrganizations();
-  }
-
-  userModalMode.value = USER_MODAL_MODE_CREATE;
-  editingUserId.value = null;
-  resetCreateUserForm();
-  isUserModalOpen.value = true;
+  await alertDialog(t("userAccessPage.alerts.ssoProvisioningOnly"), {
+    title: t("common.notice"),
+    variant: "warning",
+  });
 };
 
 const openOrganizationPresetModal = async () => {
@@ -1916,13 +1916,6 @@ const closeOrganizationPresetModal = () => {
   isOrganizationPresetModalOpen.value = false;
   organizationPresetError.value = "";
   closeOrganizationPresetMenu();
-};
-
-const resetCreateUserForm = () => {
-  userForm.value = createDefaultCreateUserForm();
-  closeUserModalMenus();
-  resetPasswordVisibility();
-  userFormError.value = "";
 };
 
 const resetUserModalState = () => {
@@ -2006,20 +1999,8 @@ const handleSaveUser = async () => {
   userFormError.value = "";
 
   if (isCreatingUser.value) {
-    if (!userForm.value.orgId) {
-      userFormError.value = t("auth.organizationRequired");
-      return;
-    }
-
-    if (!String(userForm.value.password || "").trim()) {
-      userFormError.value = t("userAccessPage.alerts.saveValidation");
-      return;
-    }
-
-    if (userForm.value.password !== userForm.value.confirmPassword) {
-      userFormError.value = t("auth.passwordMismatch");
-      return;
-    }
+    userFormError.value = t("userAccessPage.alerts.ssoProvisioningOnly");
+    return;
   } else {
     if (!editingUserId.value) {
       resetUserModalState();
@@ -2063,25 +2044,7 @@ const handleSaveUser = async () => {
 
   try {
     if (isCreatingUser.value) {
-      const response = await createUserApi({
-        username: generatedCreateUsername.value || undefined,
-        email: String(userForm.value.email || "").trim() || undefined,
-        password: userForm.value.password,
-        first_name: String(userForm.value.firstName || "").trim() || undefined,
-        last_name: String(userForm.value.lastName || "").trim() || undefined,
-        org_id: Number(userForm.value.orgId),
-        role: userForm.value.role,
-      });
-
-      const createdRecord = normalizeBackendUser(response?.data || {});
-      if (Number(createdRecord.id) > 0) {
-        userRecords.value = [...userRecords.value, createdRecord]
-          .sort((left, right) => Number(left.id) - Number(right.id));
-      } else {
-        await loadUsers();
-      }
-
-      resetCreateUserForm();
+      userFormError.value = t("userAccessPage.alerts.ssoProvisioningOnly");
       return;
     }
 
@@ -2091,9 +2054,6 @@ const handleSaveUser = async () => {
       first_name: String(userForm.value.firstName || "").trim() || undefined,
       last_name: String(userForm.value.lastName || "").trim() || undefined,
       org_id: Number(userForm.value.orgId),
-      ...(String(userForm.value.password || "").trim()
-        ? { password: userForm.value.password }
-        : {}),
     });
 
     await loadUsers();

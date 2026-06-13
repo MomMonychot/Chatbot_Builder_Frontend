@@ -113,14 +113,16 @@ import AuthLanguageSelector from "@/components/auth/AuthLanguageSelector.vue";
 import AppIcon from "@/components/ui/AppIcon.vue";
 import RequiredMark from "@/components/ui/RequiredMark.vue";
 import { getApiErrorMessage } from "@/composables/apiError";
-import { useAuthStore } from "@/stores/auth";
+import { useAuthLocalStore } from "@/auth/local/store";
 
-import "../styles/Auth.css";
+import "../../styles/Auth.css";
+
+// Preserved retired local login UI. Live login starts from FSA SSO.
 
 const router = useRouter();
 const route = useRoute();
 const { t } = useI18n();
-const authStore = useAuthStore();
+const authStore = useAuthLocalStore();
 
 const username = ref("");
 const password = ref("");

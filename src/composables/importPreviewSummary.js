@@ -19,6 +19,33 @@ const readSummaryObject = (previewPayload) =>
   previewPayload?.data?.summary ||
   null;
 
+const isChangeMetricKey = (key) => {
+  const normalizedKey = String(key ?? "").trim().toLowerCase();
+  return (
+    normalizedKey === "added" ||
+    normalizedKey === "updated" ||
+    normalizedKey === "removed" ||
+    normalizedKey === "changed" ||
+    normalizedKey.endsWith("_added") ||
+    normalizedKey.endsWith("_updated") ||
+    normalizedKey.endsWith("_removed") ||
+    normalizedKey.endsWith("_changed")
+  );
+};
+
+const summaryHasMeaningfulChanges = (summaryNode) => {
+  if (!summaryNode || typeof summaryNode !== "object") {
+    return false;
+  }
+
+  return Object.entries(summaryNode).some(([key, value]) => {
+    if (value && typeof value === "object") {
+      return summaryHasMeaningfulChanges(value);
+    }
+    return isChangeMetricKey(key) && toSummaryCount(value) > 0;
+  });
+};
+
 const readSectionObject = (summary, sectionKeys = []) => {
   if (!summary || typeof summary !== "object") {
     return null;
@@ -94,7 +121,13 @@ export const getPreviewHasChangesValue = (previewPayload) => {
     previewPayload?.has_changes ??
     previewPayload?.data?.diff?.has_changes ??
     previewPayload?.data?.has_changes;
-  return candidate === true;
+  if (candidate === true) {
+    return true;
+  }
+  if (candidate === false) {
+    return false;
+  }
+  return summaryHasMeaningfulChanges(readSummaryObject(previewPayload));
 };
 
 export const getPreviewShowRemovedValue = (previewPayload) => {
@@ -319,4 +352,15 @@ export const buildImportSuccessSummaryMessage = (previewPayload) => {
     lines.push("Changes detected, but detailed counts are unavailable.");
   }
   return lines.join("\n");
+};
+
+export const buildImportResultSummaryMessage = (
+  importPayload,
+  fallbackPayload = null
+) => {
+  const importSummary = buildImportSuccessSummaryMessage(importPayload);
+  if (importSummary) {
+    return importSummary;
+  }
+  return buildImportSuccessSummaryMessage(fallbackPayload);
 };

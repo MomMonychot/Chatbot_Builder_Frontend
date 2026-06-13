@@ -152,6 +152,22 @@
                     </div>
                   </div>
                 </div>
+                <div class="file-menu-wrapper merge-dataset-wrapper" @click.stop>
+                  <button
+                    class="model-action-button action menu-toggle import-support-tooltip merge-dataset-action"
+                    :data-tooltip="t('datasetPage.merge.action')"
+                    :disabled="
+                      isImporting ||
+                      isExporting ||
+                      isLoading ||
+                      !hasMergeDatasetPairAvailable
+                    "
+                    @click.stop="openMergeDatasetModal"
+                  >
+                    {{ t("datasetPage.merge.shortAction") }}
+                    <AppIcon name="merge" />
+                  </button>
+                </div>
                 <div
                   class="dataset-view-mode-toggle"
                   role="tablist"
@@ -200,13 +216,6 @@
                     >
                       {{ t("common.excel") }}
                     </button>
-                    <button
-                      class="file-menu-item"
-                      :disabled="isImporting || isExporting"
-                      @click.stop="downloadTemplateFile('csv')"
-                    >
-                      {{ t("common.csv") }}
-                    </button>
                   </div>
                 </div>
                 <div class="file-menu-wrapper import-menu-wrapper" @click.stop>
@@ -223,7 +232,7 @@
                 <input
                   ref="datasetFileInputRef"
                   type="file"
-                  accept=".json,.csv,.xlsx"
+                  accept=".json,.xlsx"
                   class="visually-hidden"
                   @change="handleImportDataset"
                 />
@@ -558,14 +567,6 @@
                                         >
                                           {{ t("common.excel") }}
                                         </button>
-                                        <button
-                                          type="button"
-                                          class="dataset-export-option"
-                                          :disabled="isImporting || isExporting"
-                                          @click.stop="chooseExportFormat(data, 'csv')"
-                                        >
-                                          {{ t("common.csv") }}
-                                        </button>
                                       </div>
                                     </Teleport>
                                   </div>
@@ -776,14 +777,6 @@
                               >
                                 {{ t("common.excel") }}
                               </button>
-                              <button
-                                type="button"
-                                class="dataset-export-option"
-                                :disabled="isImporting || isExporting"
-                                @click.stop="chooseExportFormat(data, 'csv')"
-                              >
-                                {{ t("common.csv") }}
-                              </button>
                             </div>
                           </Teleport>
                         </div>
@@ -876,6 +869,242 @@
       </section>
     </div>
   </Teleport>
+  <Teleport to="body">
+    <div
+      v-if="isMergeModalVisible"
+      class="dataset-modal-overlay"
+    >
+      <section
+        class="dataset-modal-content dataset-merge-modal-content"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('datasetPage.merge.title')"
+      >
+        <header class="dataset-modal-header">
+          <div class="dataset-modal-copy">
+            <h2 class="dataset-modal-title">
+              {{ t("datasetPage.merge.title") }}
+            </h2>
+          </div>
+          <button
+            type="button"
+            class="dataset-modal-close"
+            :aria-label="t('common.cancel')"
+            @click="closeMergeDatasetModal"
+          >
+            <AppIcon name="close" size="sm" />
+          </button>
+        </header>
+        <div class="dataset-modal-form dataset-merge-modal-form">
+          <div
+            v-if="!hasMergeDatasetPairAvailable"
+            class="dataset-merge-empty-state"
+          >
+            {{ t("datasetPage.merge.emptyState") }}
+          </div>
+          <template v-else>
+            <div class="dataset-merge-field-grid">
+              <div class="dataset-modal-field">
+                <label class="dataset-modal-label" for="mergeDatasetSourceA">
+                  {{ t("datasetPage.merge.sourceDatasetA") }}
+                  <RequiredMark />
+                </label>
+                <AppDropdownSelect
+                  id="mergeDatasetSourceA"
+                  v-model="mergeSourceDatasetAId"
+                  :options="mergeSourceDatasetAOptions"
+                  :placeholder="t('datasetPage.merge.selectDataset')"
+                  :aria-label="t('datasetPage.merge.sourceDatasetA')"
+                  description-display="stacked"
+                />
+              </div>
+              <div class="dataset-modal-field">
+                <label class="dataset-modal-label" for="mergeDatasetSourceB">
+                  {{ t("datasetPage.merge.sourceDatasetB") }}
+                  <RequiredMark />
+                </label>
+                <AppDropdownSelect
+                  id="mergeDatasetSourceB"
+                  v-model="mergeSourceDatasetBId"
+                  :options="mergeSourceDatasetBOptions"
+                  :placeholder="t('datasetPage.merge.selectDataset')"
+                  :aria-label="t('datasetPage.merge.sourceDatasetB')"
+                  :disabled="mergeSourceDatasetBOptions.length === 0"
+                  description-display="stacked"
+                />
+              </div>
+            </div>
+
+            <div class="dataset-modal-field">
+              <label class="dataset-modal-label" for="mergeDatasetName">
+                {{ t("datasetPage.merge.mergedDatasetName") }}
+                <RequiredMark />
+              </label>
+              <input
+                id="mergeDatasetName"
+                v-model="mergeDatasetName"
+                class="dataset-modal-input"
+                type="text"
+                :placeholder="t('datasetPage.merge.mergedDatasetNamePlaceholder')"
+                @input="markMergeDatasetNameDirty"
+              />
+            </div>
+
+            <div class="dataset-modal-field">
+              <label class="dataset-modal-label" for="mergeDatasetDescription">
+                {{ t("datasetPage.merge.description") }}
+              </label>
+              <textarea
+                id="mergeDatasetDescription"
+                v-model="mergeDatasetDescription"
+                class="dataset-modal-textarea dataset-merge-description"
+                rows="3"
+                :placeholder="t('datasetPage.merge.descriptionPlaceholder')"
+                @input="markMergeDatasetDescriptionDirty"
+              ></textarea>
+            </div>
+
+            <div class="dataset-merge-modal-actions dataset-merge-modal-actions--preview">
+              <button
+                type="button"
+                class="secondary-action-button dataset-modal-cancel"
+                @click="closeMergeDatasetModal"
+              >
+                {{ t("common.cancel") }}
+              </button>
+              <button
+                type="button"
+                class="primary-action-button dataset-modal-submit"
+                :disabled="!canPreviewMergeDatasets || isMergePreviewLoading"
+                @click="handlePreviewMergeDatasets"
+              >
+                <span v-if="isMergePreviewLoading">
+                  {{ t("datasetPage.merge.previewLoading") }}
+                </span>
+                <span v-else>
+                  {{ t("datasetPage.merge.previewAction") }}
+                </span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </section>
+    </div>
+  </Teleport>
+  <Teleport to="body">
+    <div
+      v-if="isMergePreviewModalVisible"
+      class="dataset-modal-overlay"
+    >
+      <section
+        class="dataset-modal-content dataset-merge-modal-content dataset-merge-preview-modal-content"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('datasetPage.merge.previewTitle')"
+      >
+        <header class="dataset-modal-header">
+          <div class="dataset-modal-copy">
+            <h2 class="dataset-modal-title">
+              {{ t("datasetPage.merge.previewTitle") }}
+            </h2>
+            <p class="dataset-modal-subtitle">
+              {{ mergePreviewTargetName }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="dataset-modal-close"
+            :aria-label="t('common.close')"
+            @click="closeMergeDatasetModal"
+          >
+            <AppIcon name="close" size="sm" />
+          </button>
+        </header>
+        <div class="dataset-modal-form dataset-merge-modal-form dataset-merge-preview-modal-form">
+          <section
+            v-if="mergePreviewPayload"
+            class="dataset-merge-preview"
+          >
+            <div class="dataset-merge-summary-grid">
+              <article
+                v-for="card in mergeSummaryCards"
+                :key="card.key"
+                class="dataset-merge-summary-card"
+              >
+                <span class="dataset-merge-summary-label">{{ card.label }}</span>
+                <strong class="dataset-merge-summary-value">{{ card.value }}</strong>
+              </article>
+            </div>
+
+            <div class="dataset-merge-preview-section">
+              <div class="dataset-merge-preview-section-head">
+                <h4>{{ t("datasetPage.merge.previewListTitle") }}</h4>
+                <span>{{ mergePreviewItems.length }}</span>
+              </div>
+              <div
+                v-if="mergePreviewItems.length === 0"
+                class="dataset-merge-preview-empty"
+              >
+                {{ t("datasetPage.merge.previewEmpty") }}
+              </div>
+              <div v-else class="dataset-merge-preview-list">
+                <article
+                  v-for="item in mergePreviewItems"
+                  :key="item.key"
+                  class="dataset-merge-preview-card"
+                >
+                  <div class="dataset-merge-preview-card-head">
+                    <strong>{{ item.title }}</strong>
+                    <span>{{ item.badge }}</span>
+                  </div>
+                  <p
+                    v-if="item.sourceSummary"
+                    class="dataset-merge-preview-card-tags"
+                  >
+                    {{ item.sourceSummary }}
+                  </p>
+                  <ul
+                    v-if="item.detailLines.length > 0"
+                    class="dataset-merge-preview-card-lines"
+                  >
+                    <li
+                      v-for="(line, lineIndex) in item.detailLines"
+                      :key="`${item.key}-line-${lineIndex}`"
+                    >
+                      {{ line }}
+                    </li>
+                  </ul>
+                </article>
+              </div>
+            </div>
+
+            <div class="dataset-merge-modal-actions">
+              <button
+                type="button"
+                class="secondary-action-button dataset-modal-cancel"
+                @click="returnToMergeDatasetModal"
+              >
+                {{ t("common.back") }}
+              </button>
+              <button
+                type="button"
+                class="primary-action-button dataset-modal-submit"
+                :disabled="!canApplyMergeDatasets || isApplyingMerge"
+                @click="handleApplyMergeDatasets"
+              >
+                <span v-if="isApplyingMerge">
+                  {{ t("datasetPage.merge.merging") }}
+                </span>
+                <span v-else>
+                  {{ t("datasetPage.merge.mergeAction") }}
+                </span>
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -890,6 +1119,7 @@ import { useI18n } from "vue-i18n";
 import AppShell from "../components/AppShell.vue";
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
+import AppDropdownSelect from "../components/ui/AppDropdownSelect.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import HeaderSearchField from "../components/ui/HeaderSearchField.vue";
@@ -906,6 +1136,8 @@ import {
   fetchDatasetSearchSuggestionsApi,
   fetchDatasetsApi,
   importDatasetApi,
+  mergeDatasetsApi,
+  previewMergeDatasetsApi,
   previewDatasetImportApi,
   updateDatasetByNameApi,
 } from "../composables/backendApi";
@@ -940,14 +1172,14 @@ import { DATASET_ACTIVE_ORGANIZATION_TAB_STORAGE_KEY } from "../composables/stor
 import { useClickOutside } from "../composables/useClickOutside";
 import { useAppDialog } from "../composables/useAppDialog";
 import { API_BASE_URL } from "../config/api";
-import { useAuthStore } from "../stores/auth";
+import { useConfiguredAuthStore } from "../auth/runtime/store";
 
 // router: Router instance used for navigation actions.
 const router = useRouter();
 const { t, locale } = useI18n();
 // Dialog actions: alert/confirm helpers from the dialog composable.
 const { alertDialog, confirmDialog, choiceDialog } = useAppDialog();
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const currentUserOrgId = computed(() => Number(authStore.backendUser?.org_id || 0) || 0);
 
 // Core create-modal state and inline rename state for dataset cards.
@@ -957,6 +1189,17 @@ const newDatasetName = ref("");
 // newDatasetDescription: Reactive state bound to template behavior.
 const newDatasetDescription = ref("");
 const newDatasetVisibility = ref("organization");
+const isMergeModalVisible = ref(false);
+const isMergePreviewModalVisible = ref(false);
+const mergeSourceDatasetAId = ref("");
+const mergeSourceDatasetBId = ref("");
+const mergeDatasetName = ref("");
+const mergeDatasetDescription = ref("");
+const isMergeNameDirty = ref(false);
+const isMergeDescriptionDirty = ref(false);
+const isMergePreviewLoading = ref(false);
+const isApplyingMerge = ref(false);
+const mergePreviewPayload = ref(null);
 // inlineRenameDatasetKey: Reactive state bound to template behavior.
 const inlineRenameDatasetKey = ref("");
 // inlineRenameDatasetName: Reactive state bound to template behavior.
@@ -1004,7 +1247,7 @@ const activeDatasetOrganizationTabKey = ref(
 const datasetFileInputRef = ref(null);
 
 // Import/export menu state and in-flight operation guards.
-const supportedFileFormats = ["json", "xlsx", "csv"];
+const supportedFileFormats = ["json", "xlsx"];
 // templateMenuRef: Reactive state bound to template behavior.
 const templateMenuRef = ref(null);
 // isTemplateMenuOpen: Reactive state bound to template behavior.
@@ -1363,6 +1606,275 @@ const compareDatasetRecords = (leftDataset, rightDataset) => {
 const sortedFilteredDatasets = computed(() =>
   [...filteredDatasets.value].sort(compareDatasetRecords),
 );
+
+const buildDefaultMergedDatasetName = (datasetA, datasetB) => {
+  const leftName = normalizeDatasetNameInput(datasetA?.name) || "dataset_a";
+  const rightName = normalizeDatasetNameInput(datasetB?.name) || "dataset_b";
+  return `Merge ${leftName} & ${rightName}`;
+};
+
+const buildDefaultMergedDatasetDescription = (datasetA, datasetB) => {
+  const leftName = normalizeDatasetNameInput(datasetA?.name) || "dataset_a";
+  const rightName = normalizeDatasetNameInput(datasetB?.name) || "dataset_b";
+  return `Merged from ${leftName} and ${rightName}`;
+};
+
+const compareDatasetsForMerge = (leftDataset, rightDataset) => {
+  const leftIsGlobal = getDatasetVisibility(leftDataset) === "global";
+  const rightIsGlobal = getDatasetVisibility(rightDataset) === "global";
+  if (leftIsGlobal !== rightIsGlobal) {
+    return leftIsGlobal ? -1 : 1;
+  }
+
+  const updatedTimestampDiff =
+    getDatasetUpdatedTimestamp(rightDataset) -
+    getDatasetUpdatedTimestamp(leftDataset);
+  if (updatedTimestampDiff !== 0) {
+    return updatedTimestampDiff;
+  }
+
+  const leftId = Number(getDatasetId(leftDataset) || 0);
+  const rightId = Number(getDatasetId(rightDataset) || 0);
+  if (leftId !== rightId) {
+    return rightId - leftId;
+  }
+
+  return compareDatasetLabels(leftDataset?.name, rightDataset?.name);
+};
+
+const datasetsSortedForMerge = computed(() =>
+  [...datasets.value].sort(compareDatasetsForMerge),
+);
+
+const getMergeDatasetPartnerCount = (dataset) => {
+  if (!dataset) {
+    return 0;
+  }
+
+  const currentId = getDatasetId(dataset);
+  const currentScopeKey = getDatasetScopeKey(dataset);
+  return datasetsSortedForMerge.value.filter((candidate) => {
+    const candidateId = getDatasetId(candidate);
+    if (!candidateId || candidateId === currentId) {
+      return false;
+    }
+    return getDatasetScopeKey(candidate) === currentScopeKey;
+  }).length;
+};
+
+const mergeDatasetCandidates = computed(() =>
+  datasetsSortedForMerge.value.filter(
+    (dataset) => getMergeDatasetPartnerCount(dataset) > 0,
+  ),
+);
+
+const hasMergeDatasetPairAvailable = computed(
+  () => mergeDatasetCandidates.value.length > 0,
+);
+
+const mergeSourceDatasetAOptions = computed(() => {
+  const selectedBId = Number(mergeSourceDatasetBId.value || 0);
+  const selectedDatasetB =
+    datasets.value.find((dataset) => getDatasetId(dataset) === selectedBId) ||
+    null;
+  const selectedScopeKey = selectedDatasetB
+    ? getDatasetScopeKey(selectedDatasetB)
+    : "";
+
+  return mergeDatasetCandidates.value
+    .filter((dataset) => {
+      const datasetId = getDatasetId(dataset);
+      if (!datasetId || datasetId === selectedBId) {
+        return false;
+      }
+      if (!selectedDatasetB) {
+        return true;
+      }
+      return getDatasetScopeKey(dataset) === selectedScopeKey;
+    })
+    .map((dataset) => ({
+      value: String(getDatasetId(dataset)),
+      label: dataset.name,
+      description: getDatasetOrganizationName(dataset),
+    }));
+});
+
+const selectedMergeDatasetA = computed(() => {
+  const targetId = Number(mergeSourceDatasetAId.value || 0);
+  return (
+    datasets.value.find((dataset) => getDatasetId(dataset) === targetId) || null
+  );
+});
+
+const mergeSourceDatasetBOptions = computed(() => {
+  const selectedDatasetA = selectedMergeDatasetA.value;
+  if (!selectedDatasetA) {
+    return [];
+  }
+
+  const selectedAId = getDatasetId(selectedDatasetA);
+  const selectedScopeKey = getDatasetScopeKey(selectedDatasetA);
+
+  return datasetsSortedForMerge.value
+    .filter((dataset) => {
+      const datasetId = getDatasetId(dataset);
+      if (!datasetId || datasetId === selectedAId) {
+        return false;
+      }
+      return getDatasetScopeKey(dataset) === selectedScopeKey;
+    })
+    .map((dataset) => ({
+      value: String(getDatasetId(dataset)),
+      label: dataset.name,
+      description: getDatasetOrganizationName(dataset),
+    }));
+});
+
+const selectedMergeDatasetB = computed(() => {
+  const targetId = Number(mergeSourceDatasetBId.value || 0);
+  return (
+    datasets.value.find((dataset) => getDatasetId(dataset) === targetId) || null
+  );
+});
+
+const mergePreviewData = computed(() => mergePreviewPayload.value || null);
+const mergePreviewSummary = computed(
+  () => mergePreviewData.value?.summary || {},
+);
+const mergePreviewMergedIntents = computed(
+  () => mergePreviewData.value?.changes?.merged_intents || [],
+);
+const mergePreviewSourceAOnly = computed(
+  () => mergePreviewData.value?.changes?.source_a_only_intents || [],
+);
+const mergePreviewSourceBOnly = computed(
+  () => mergePreviewData.value?.changes?.source_b_only_intents || [],
+);
+const getMergePreviewBadgeLabel = (matchType) => {
+  const normalizedMatchType = String(matchType || "").trim().toLowerCase();
+  const mergedLabel = t("datasetPage.merge.previewBadge.merged");
+
+  if (normalizedMatchType === "same_tag") {
+    return `${mergedLabel} · ${t("datasetPage.merge.summary.sameTag")}`;
+  }
+
+  if (normalizedMatchType === "exact_logic") {
+    return `${mergedLabel} · ${t("datasetPage.merge.summary.differentTag")}`;
+  }
+
+  return mergedLabel;
+};
+
+const mergePreviewItems = computed(() => {
+  const mergedItems = mergePreviewMergedIntents.value.map((item, index) => ({
+    key: `merged-${index}-${String(item?.final_tag || "").trim() || "intent"}`,
+    title: item?.final_tag || "-",
+    badge: getMergePreviewBadgeLabel(item?.match_type),
+    sourceSummary: `${t("datasetPage.merge.fromLabel")} ${item?.source_a_tag || "-"} ${t(
+      "datasetPage.merge.andLabel",
+    )} ${item?.source_b_tag || "-"}`,
+    detailLines: [
+      `${t("datasetPage.merge.patternsAdded")}: ${formatMergePreviewList(
+        item?.patterns_added,
+      )}`,
+      `${t("datasetPage.merge.staticResponsesAdded")}: ${formatMergePreviewList(
+        item?.static_responses_added,
+      )}`,
+      `${t("datasetPage.merge.dynamicResponsesAdded")}: ${formatMergeDynamicPreviewList(
+        item?.dynamic_responses_added,
+      )}`,
+      `${t("datasetPage.merge.contextResolution")}: ${formatMergeContextResolution(
+        item?.context_resolution,
+      )}`,
+    ],
+  }));
+
+  const sourceAOnlyItems = mergePreviewSourceAOnly.value.map((item, index) => ({
+    key: `source-a-${index}-${String(item?.tag || "").trim() || "intent"}`,
+    title: item?.tag || "-",
+    badge: t("datasetPage.merge.previewBadge.sourceA"),
+    sourceSummary: t("datasetPage.merge.previewKeepSourceA"),
+    detailLines: [t("datasetPage.merge.previewCopiedAsIs")],
+  }));
+
+  const sourceBOnlyItems = mergePreviewSourceBOnly.value.map((item, index) => ({
+    key: `source-b-${index}-${String(item?.tag || "").trim() || "intent"}`,
+    title: item?.tag || "-",
+    badge: t("datasetPage.merge.previewBadge.sourceB"),
+    sourceSummary: t("datasetPage.merge.previewKeepSourceB"),
+    detailLines: [t("datasetPage.merge.previewCopiedAsIs")],
+  }));
+
+  return [...mergedItems, ...sourceAOnlyItems, ...sourceBOnlyItems];
+});
+const mergePreviewTargetName = computed(
+  () =>
+    String(
+      mergePreviewData.value?.target_dataset_name ||
+        mergePreviewData.value?.merged_dataset?.name ||
+        mergeDatasetName.value ||
+        "",
+    ).trim(),
+);
+
+const mergeSummaryCards = computed(() => [
+  {
+    key: "matched",
+    label: t("datasetPage.merge.summary.matched"),
+    value: formatLocalizedNumber(
+      mergePreviewSummary.value?.matched_merged_intents || 0,
+    ),
+  },
+  {
+    key: "sourceAOnly",
+    label: t("datasetPage.merge.summary.sourceAOnly"),
+    value: formatLocalizedNumber(
+      mergePreviewSummary.value?.source_a_only_intents || 0,
+    ),
+  },
+  {
+    key: "sourceBOnly",
+    label: t("datasetPage.merge.summary.sourceBOnly"),
+    value: formatLocalizedNumber(
+      mergePreviewSummary.value?.source_b_only_intents || 0,
+    ),
+  },
+  {
+    key: "sameTag",
+    label: t("datasetPage.merge.summary.sameTag"),
+    value: formatLocalizedNumber(
+      mergePreviewSummary.value?.same_tag_merged_intents || 0,
+    ),
+  },
+  {
+    key: "differentTag",
+    label: t("datasetPage.merge.summary.differentTag"),
+    value: formatLocalizedNumber(
+      mergePreviewSummary.value?.different_tag_exact_match_merged_intents || 0,
+    ),
+  },
+  {
+    key: "result",
+    label: t("datasetPage.merge.summary.result"),
+    value: formatLocalizedNumber(
+      mergePreviewSummary.value?.result_intents || 0,
+    ),
+  },
+]);
+
+const canPreviewMergeDatasets = computed(() => {
+  if (!selectedMergeDatasetA.value || !selectedMergeDatasetB.value) {
+    return false;
+  }
+  return Boolean(normalizeDatasetNameInput(mergeDatasetName.value));
+});
+
+const canApplyMergeDatasets = computed(() => {
+  if (!mergePreviewData.value) {
+    return false;
+  }
+  return canPreviewMergeDatasets.value;
+});
 
 const getCurrentUserOrganizationName = () => {
   return getDatasetOrganizationDisplayName(
@@ -2502,9 +3014,9 @@ const resolveImportTargetDatasetName = async ({
     };
   }
 
-  const conflictMessage = buildImportConflictChoiceMessage(
-    buildImportSuccessSummaryMessage(previewPayload),
-  );
+  const conflictMessage = buildImportConflictChoiceMessage({
+    summaryText: buildImportSuccessSummaryMessage(previewPayload),
+  });
 
   const conflictChoice = await choiceDialog(conflictMessage, {
     title: t("datasetPage.dialogs.datasetExistsTitle", {
@@ -2608,6 +3120,311 @@ const fetchDatasets = async () => {
     isLoading.value = false;
   }
 };
+
+const resetMergePreviewState = () => {
+  mergePreviewPayload.value = null;
+};
+
+const markMergeDatasetNameDirty = () => {
+  isMergeNameDirty.value = true;
+};
+
+const markMergeDatasetDescriptionDirty = () => {
+  isMergeDescriptionDirty.value = true;
+};
+
+const syncMergeDatasetDrafts = () => {
+  const datasetA = selectedMergeDatasetA.value;
+  const datasetB = selectedMergeDatasetB.value;
+  const defaultName =
+    datasetA && datasetB ? buildDefaultMergedDatasetName(datasetA, datasetB) : "";
+  const defaultDescription =
+    datasetA && datasetB
+      ? buildDefaultMergedDatasetDescription(datasetA, datasetB)
+      : "";
+
+  if (!isMergeNameDirty.value) {
+    mergeDatasetName.value = defaultName;
+  }
+  if (!isMergeDescriptionDirty.value) {
+    mergeDatasetDescription.value = defaultDescription;
+  }
+};
+
+const resetMergeDatasetModalState = () => {
+  const defaultSourceA = mergeDatasetCandidates.value[0] || null;
+  const defaultSourceB = defaultSourceA
+    ? datasetsSortedForMerge.value.find(
+        (dataset) =>
+          getDatasetId(dataset) !== getDatasetId(defaultSourceA) &&
+          getDatasetScopeKey(dataset) === getDatasetScopeKey(defaultSourceA),
+      ) || null
+    : null;
+
+  mergeSourceDatasetAId.value = defaultSourceA
+    ? String(getDatasetId(defaultSourceA))
+    : "";
+  mergeSourceDatasetBId.value = defaultSourceB
+    ? String(getDatasetId(defaultSourceB))
+    : "";
+  isMergeNameDirty.value = false;
+  isMergeDescriptionDirty.value = false;
+  syncMergeDatasetDrafts();
+  resetMergePreviewState();
+};
+
+const openMergeDatasetModal = () => {
+  if (!hasMergeDatasetPairAvailable.value) {
+    return;
+  }
+  resetMergeDatasetModalState();
+  isMergeModalVisible.value = true;
+  isMergePreviewModalVisible.value = false;
+};
+
+const closeMergeDatasetModal = () => {
+  isMergeModalVisible.value = false;
+  isMergePreviewModalVisible.value = false;
+  mergeSourceDatasetAId.value = "";
+  mergeSourceDatasetBId.value = "";
+  mergeDatasetName.value = "";
+  mergeDatasetDescription.value = "";
+  isMergeNameDirty.value = false;
+  isMergeDescriptionDirty.value = false;
+  isMergePreviewLoading.value = false;
+  isApplyingMerge.value = false;
+  resetMergePreviewState();
+};
+
+const returnToMergeDatasetModal = () => {
+  isMergePreviewModalVisible.value = false;
+  isMergeModalVisible.value = true;
+};
+
+const formatMergePreviewList = (values) => {
+  if (!Array.isArray(values) || values.length === 0) {
+    return t("datasetPage.merge.none");
+  }
+  return values
+    .map((value) => String(value || "").trim())
+    .filter(Boolean)
+    .join(", ");
+};
+
+const formatMergeDynamicPreviewList = (items) => {
+  if (!Array.isArray(items) || items.length === 0) {
+    return t("datasetPage.merge.none");
+  }
+
+  return items
+    .map((item) => {
+      const keys = Array.isArray(item?.key) ? item.key.filter(Boolean).join(", ") : "";
+      const values = Array.isArray(item?.values_added)
+        ? item.values_added.filter(Boolean).join(", ")
+        : "";
+      if (keys && values) {
+        return `${keys}: ${values}`;
+      }
+      return keys || values || "";
+    })
+    .filter(Boolean)
+    .join(" | ");
+};
+
+const formatMergeContextResolution = (value) => {
+  if (!value || typeof value !== "object") {
+    return t("datasetPage.merge.none");
+  }
+
+  const contextSet = value.context_set;
+  const contextFilter = value.context_filter;
+  const parts = [];
+
+  if (contextSet?.status) {
+    parts.push(
+      `${t("datasetPage.merge.contextSetLabel")}: ${t(
+        `datasetPage.merge.contextStatus.${contextSet.status}`,
+      )}${contextSet.resolved_value ? ` (${contextSet.resolved_value})` : ""}`,
+    );
+  }
+
+  if (contextFilter?.status) {
+    parts.push(
+      `${t("datasetPage.merge.contextFilterLabel")}: ${t(
+        `datasetPage.merge.contextStatus.${contextFilter.status}`,
+      )}${contextFilter.resolved_value ? ` (${contextFilter.resolved_value})` : ""}`,
+    );
+  }
+
+  return parts.join(" | ") || t("datasetPage.merge.none");
+};
+
+const buildMergeDatasetsPayload = () => ({
+  source_dataset_ids: [
+    Number(mergeSourceDatasetAId.value || 0),
+    Number(mergeSourceDatasetBId.value || 0),
+  ],
+  merged_dataset_name: normalizeDatasetNameInput(mergeDatasetName.value),
+  description: String(mergeDatasetDescription.value || "").trim(),
+});
+
+const handlePreviewMergeDatasets = async () => {
+  if (!canPreviewMergeDatasets.value || isMergePreviewLoading.value) {
+    return;
+  }
+
+  isMergePreviewLoading.value = true;
+  try {
+    const response = await previewMergeDatasetsApi(buildMergeDatasetsPayload());
+    mergePreviewPayload.value = response?.data?.data || null;
+    if (mergePreviewPayload.value) {
+      isMergeModalVisible.value = false;
+      isMergePreviewModalVisible.value = true;
+    }
+  } catch (error) {
+    console.error("Dataset merge preview failed:", error);
+    await alertDialog(
+      getApiErrorMessage(error, t("datasetPage.merge.previewFailed")),
+      {
+        title: t("datasetPage.merge.dialogTitle"),
+        variant: "error",
+      },
+    );
+  } finally {
+    isMergePreviewLoading.value = false;
+  }
+};
+
+const handleApplyMergeDatasets = async () => {
+  if (!canApplyMergeDatasets.value || isApplyingMerge.value) {
+    return;
+  }
+
+  const sourceDatasetA = selectedMergeDatasetA.value;
+  const sourceDatasetB = selectedMergeDatasetB.value;
+  if (!sourceDatasetA || !sourceDatasetB) {
+    return;
+  }
+
+  isApplyingMerge.value = true;
+  try {
+    const payload = buildMergeDatasetsPayload();
+    const response = await mergeDatasetsApi(payload);
+    const mergedDataset = response?.data?.data?.dataset || {};
+    const mergedDatasetName =
+      String(mergedDataset?.name || payload.merged_dataset_name || "").trim() ||
+      t("datasetPage.merge.title");
+
+    await fetchDatasets();
+    closeMergeDatasetModal();
+
+    await alertDialog(
+      t("datasetPage.merge.success", { dataset: mergedDatasetName }),
+      {
+        title: t("datasetPage.merge.dialogTitle"),
+        variant: "success",
+      },
+    );
+
+    const shouldDeleteSources = await confirmDialog(
+      t("datasetPage.merge.deleteSourcesConfirm", {
+        datasetA: sourceDatasetA.name,
+        datasetB: sourceDatasetB.name,
+      }),
+      {
+        title: t("datasetPage.merge.deleteSourcesTitle"),
+        variant: "warning",
+        confirmText: t("common.delete"),
+        cancelText: t("datasetPage.merge.keepSourcesAction"),
+      },
+    );
+
+    if (!shouldDeleteSources) {
+      return;
+    }
+
+    const failedDeletes = [];
+    for (const dataset of [sourceDatasetA, sourceDatasetB]) {
+      try {
+        await deleteDatasetByNameApi(dataset.name, {
+          params: getDatasetApiParams(dataset),
+        });
+      } catch (error) {
+        console.error("Failed to delete merged source dataset:", error);
+        failedDeletes.push(dataset.name);
+      }
+    }
+
+    await fetchDatasets();
+
+    if (failedDeletes.length > 0) {
+      await alertDialog(
+        t("datasetPage.merge.deleteSourcesPartialFailed", {
+          datasets: failedDeletes.join(", "),
+        }),
+        {
+          title: t("datasetPage.merge.deleteSourcesTitle"),
+          variant: "warning",
+        },
+      );
+      return;
+    }
+
+    await alertDialog(t("datasetPage.merge.deleteSourcesSuccess"), {
+      title: t("datasetPage.merge.deleteSourcesTitle"),
+      variant: "success",
+    });
+  } catch (error) {
+    console.error("Dataset merge failed:", error);
+    await alertDialog(
+      getApiErrorMessage(error, t("datasetPage.merge.mergeFailed")),
+      {
+        title: t("datasetPage.merge.dialogTitle"),
+        variant: "error",
+      },
+    );
+  } finally {
+    isApplyingMerge.value = false;
+  }
+};
+
+watch(mergeSourceDatasetAOptions, (options) => {
+  if (!isMergeModalVisible.value) {
+    return;
+  }
+  const selectedValue = String(mergeSourceDatasetAId.value || "");
+  if (options.some((option) => String(option.value) === selectedValue)) {
+    return;
+  }
+  mergeSourceDatasetAId.value = options[0]?.value || "";
+});
+
+watch(mergeSourceDatasetBOptions, (options) => {
+  if (!isMergeModalVisible.value) {
+    return;
+  }
+  const selectedValue = String(mergeSourceDatasetBId.value || "");
+  if (options.some((option) => String(option.value) === selectedValue)) {
+    return;
+  }
+  mergeSourceDatasetBId.value = options[0]?.value || "";
+});
+
+watch([selectedMergeDatasetA, selectedMergeDatasetB], () => {
+  syncMergeDatasetDrafts();
+});
+
+watch(
+  [
+    mergeSourceDatasetAId,
+    mergeSourceDatasetBId,
+    mergeDatasetName,
+    mergeDatasetDescription,
+  ],
+  () => {
+    resetMergePreviewState();
+  },
+);
 
 watch(
   () => datasetSearchQuery.value,
@@ -3007,11 +3824,11 @@ async function handleDuplicateDataset(dataset) {
     });
 
     if (res.status >= 200 && res.status < 300) {
+      await fetchDatasets();
       await alertDialog(t("datasetPage.dialogs.duplicateSuccess"), {
         title: t("datasetPage.dialogs.duplicateTitle"),
         variant: "success",
       });
-      await fetchDatasets();
     } else {
       await alertDialog(t("datasetPage.dialogs.duplicateFailed"), {
         title: t("datasetPage.dialogs.duplicateTitle"),
@@ -3090,6 +3907,10 @@ async function handleExportDataset(dataset, exportFormat = "json") {
         ? await normalizeJsonExportPayloadWithoutDatasetInfo(res.data)
         : res.data;
     triggerBrowserDownload(fileName, downloadPayload, mimeType);
+    await alertDialog(t("common.exported"), {
+      title: t("datasetPage.dialogs.exportTitle"),
+      variant: "success",
+    });
   } catch (error) {
     console.error("Dataset export failed:", error);
     await alertDialog(
@@ -3146,6 +3967,10 @@ async function downloadTemplateFile(format = "json") {
         : response.data;
 
     triggerBrowserDownload(fileName, downloadPayload, mimeType);
+    await alertDialog(t("common.downloaded"), {
+      title: t("datasetPage.dialogs.templateTitle"),
+      variant: "success",
+    });
   } catch (error) {
     console.error("Template download failed:", error);
     await alertDialog(
@@ -3160,7 +3985,7 @@ async function downloadTemplateFile(format = "json") {
 
 // IMPORT_FILE_ACCEPT: Local value/helper used by this page.
 const IMPORT_FILE_ACCEPT =
-  ".json,.csv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  ".json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 // triggerImportDataset: Function handling page workflow.
 function triggerImportDataset() {
@@ -3241,9 +4066,6 @@ async function handleImportDataset(event) {
     return;
   }
   const targetImportName = importTarget.datasetName;
-  const importSuccessSummary = buildImportSuccessSummaryMessage(
-    importTarget.previewPayload,
-  );
 
   isImporting.value = true;
 
@@ -3260,20 +4082,16 @@ async function handleImportDataset(event) {
       importResponse,
       targetImportName,
     );
-
     await fetchDatasets();
-    const successMessageParts = [
+    await alertDialog(
       t("datasetPage.dialogs.importSuccess", {
         dataset: importedDatasetName,
       }),
-    ];
-    if (importSuccessSummary) {
-      successMessageParts.push(importSuccessSummary);
-    }
-    await alertDialog(successMessageParts.join("\n\n"), {
-      title: t("datasetPage.dialogs.importTitle"),
-      variant: "success",
-    });
+      {
+        title: t("datasetPage.dialogs.importTitle"),
+        variant: "success",
+      },
+    );
   } catch (error) {
     console.error("Dataset import failed:", error);
     const fallbackMessage = !error?.response

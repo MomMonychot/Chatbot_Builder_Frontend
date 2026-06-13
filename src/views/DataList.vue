@@ -59,7 +59,7 @@
               <input
                 ref="datalistFileInputRef"
                 type="file"
-                accept=".json,.csv,.xlsx"
+                accept=".json,.xlsx"
                 class="visually-hidden"
                 @change="handleImportFileSelected"
               />
@@ -105,14 +105,6 @@
                   @click.stop="chooseExportFormat('xlsx')"
                 >
                   {{ t("common.excel") }}
-                </button>
-                <button
-                  type="button"
-                  class="datalist-export-option"
-                  :disabled="isExporting"
-                  @click.stop="chooseExportFormat('csv')"
-                >
-                  {{ t("common.csv") }}
                 </button>
               </div>
             </div>
@@ -617,10 +609,10 @@ import {
 import { getApiErrorMessage } from "../composables/apiError";
 import {
   buildImportRequestParams,
-  buildImportSuccessSummaryMessage,
 } from "../composables/importPreviewSummary";
 import { getStandardInlineRenameInputSize } from "../composables/inlineRename";
 import {
+  extractImportedDatasetNameFromImportResponse,
   normalizeJsonExportPayloadWithoutDatasetInfo,
   normalizeJsonImportFileForDatasetName,
   previewDatasetImportPayload,
@@ -708,9 +700,9 @@ const isImporting = ref(false);
 // isExporting: Reactive state bound to template behavior.
 const isExporting = ref(false);
 // supportedImportFormats: Constant options/config data for this page.
-const supportedImportFormats = ["json", "xlsx", "csv"];
+const supportedImportFormats = ["json", "xlsx"];
 // supportedExportFormats: Constant options/config data for this page.
-const supportedExportFormats = ["json", "xlsx", "csv"];
+const supportedExportFormats = ["json", "xlsx"];
 // intentSearchDebounceTimer: Local state/helper used by this page.
 let intentSearchDebounceTimer = null;
 
@@ -1523,9 +1515,8 @@ const handleImportFileSelected = async (event) => {
     return;
   }
   const targetDatasetName = datasetName;
-  let previewPayload = null;
   try {
-    previewPayload = await previewDatasetImportPayload({
+    await previewDatasetImportPayload({
       file: importFile,
       datasetName: targetDatasetName,
       format: detectedFormat,
@@ -1577,20 +1568,19 @@ const handleImportFileSelected = async (event) => {
         ...buildDatasetApiConfig().params,
       }),
     });
+    const importedDatasetName = extractImportedDatasetNameFromImportResponse(
+      response,
+      targetDatasetName,
+    );
 
     await loadDataListData();
-    const successMessageParts = [
-      response?.data?.message ||
-        t("dataListPage.dialogs.importSuccess", { dataset: targetDatasetName }),
-    ];
-    const successSummary = buildImportSuccessSummaryMessage(previewPayload);
-    if (successSummary) {
-      successMessageParts.push(successSummary);
-    }
-    await alertDialog(successMessageParts.join("\n\n"), {
-      title: t("dataListPage.dialogs.importTitle"),
-      variant: "success",
-    });
+    await alertDialog(
+      t("dataListPage.dialogs.importSuccess", { dataset: importedDatasetName }),
+      {
+        title: t("dataListPage.dialogs.importTitle"),
+        variant: "success",
+      },
+    );
   } catch (error) {
     await alertDialog(
       getApiErrorMessage(error, t("dataListPage.dialogs.importFailed")),
@@ -1671,6 +1661,10 @@ const handleExportDataset = async (format = "json") => {
         : response.data;
 
     triggerBrowserDownload(fileName, downloadPayload, mimeType);
+    await alertDialog(t("common.exported"), {
+      title: t("dataListPage.dialogs.exportTitle"),
+      variant: "success",
+    });
   } catch (error) {
     await alertDialog(
       getApiErrorMessage(error, t("dataListPage.dialogs.exportFailed")),

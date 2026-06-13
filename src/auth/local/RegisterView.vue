@@ -282,14 +282,16 @@ import RequiredMark from "@/components/ui/RequiredMark.vue";
 import { getApiErrorMessage } from "@/composables/apiError";
 import { useClickOutside } from "@/composables/useClickOutside";
 import { fetchOrganizationsApi } from "@/composables/backendApi";
-import { useAuthStore } from "@/stores/auth";
+import { useAuthLocalStore } from "@/auth/local/store";
 
-import "../styles/Auth.css";
+import "../../styles/Auth.css";
+
+// Preserved retired local registration UI. Live onboarding starts in FSA SSO.
 
 const router = useRouter();
 const route = useRoute();
 const { t } = useI18n();
-const authStore = useAuthStore();
+const authStore = useAuthLocalStore();
 
 const firstName = ref("");
 const lastName = ref("");

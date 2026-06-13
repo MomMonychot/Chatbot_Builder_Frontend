@@ -35,11 +35,12 @@ import { useI18n } from "vue-i18n";
 import AppSidebar from "./AppSidebar.vue";
 import { useLanguageStore } from "@/stores/language";
 import { useNavStore } from "@/stores/navigation";
-import { useAuthStore } from "@/stores/auth";
+import { useConfiguredAuthStore } from "@/auth/runtime/store";
+import { AUTH_MODE } from "@/config/authMode";
 
 const languageStore = useLanguageStore();
 const navStore = useNavStore();
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const router = useRouter();
 const { t } = useI18n();
 
@@ -132,10 +133,10 @@ const sidebarUserName = computed(() => {
 const handleSidebarAuthAction = async () => {
   if (authStore.isAuthenticated) {
     await authStore.logout();
-    await router.replace({ name: "login" });
+    await router.replace({ name: AUTH_MODE === "local" ? "login" : "authFsassoLogin" });
     return;
   }
-  await router.push({ name: "login" });
+  await router.push({ name: AUTH_MODE === "local" ? "login" : "authFsassoLogin" });
 };
 
 watchEffect(() => {

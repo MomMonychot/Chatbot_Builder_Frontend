@@ -1,3 +1,4 @@
+// Local username/password auth client. Use this module when AUTH_MODE is set to local.
 import axios from "axios";
 
 import { API_BASE_URL } from "@/config/api";

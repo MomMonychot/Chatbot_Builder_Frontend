@@ -287,7 +287,6 @@
       role="dialog"
       aria-modal="true"
       :aria-label="t('modelHostingPage.hostingSetupTitle')"
-      @click.self="closeHostModal"
     >
       <div
         class="model-hosting-modal"
@@ -695,10 +694,10 @@ import {
 } from "../composables/modelType";
 import { getModelUpdatedTimestamp, resolveModelId } from "../composables/trainingModelUtils";
 import { API_BASE_URL } from "../config/api";
-import { useAuthStore } from "../stores/auth";
+import { useConfiguredAuthStore } from "../auth/runtime/store";
 
 const { t, te } = useI18n();
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const { alertDialog, confirmDialog } = useAppDialog();
 
 const searchQuery = ref("");

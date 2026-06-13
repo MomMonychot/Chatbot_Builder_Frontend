@@ -1043,7 +1043,7 @@ import AppIconActionButton from "./ui/AppIconActionButton.vue";
 import HistoryItemCard from "./chat/HistoryItemCard.vue";
 import { useNavStore } from "@/stores/navigation";
 import { useLanguageStore } from "@/stores/language";
-import { useAuthStore } from "@/stores/auth";
+import { useConfiguredAuthStore } from "@/auth/runtime/store";
 import {
   clearChatHistoryApi,
   deleteChatHistoryByIdApi,
@@ -1110,7 +1110,7 @@ const router = useRouter();
 const navStore = useNavStore();
 // languageStore: Local value/helper used by this component.
 const languageStore = useLanguageStore();
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const { t, te } = useI18n();
 const { alertDialog, confirmDialog } = useAppDialog();
 const sidebarBrandContentClass = computed(() =>

@@ -36,7 +36,10 @@
         :key="option.key"
         type="button"
         class="app-dropdown-select-option"
-        :class="{ active: isSelected(option.value) }"
+        :class="{
+          active: isSelected(option.value),
+          'description-stacked': hasStackedDescription,
+        }"
         :aria-selected="String(isSelected(option.value))"
         @click.stop="selectOption(option.value)"
       >
@@ -48,7 +51,7 @@
             v-if="option.description"
             class="app-dropdown-select-option-description"
           >
-            ({{ option.description }})
+            {{ hasStackedDescription ? option.description : `(${option.description})` }}
           </span>
         </span>
         <AppIcon
@@ -90,6 +93,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  descriptionDisplay: {
+    type: String,
+    default: "inline",
+  },
 });
 
 const emit = defineEmits(["update:modelValue", "change"]);
@@ -122,6 +129,9 @@ const normalizedOptions = computed(() =>
 const resolvedPlaceholder = computed(() => props.placeholder || t("common.select"));
 const resolvedAriaLabel = computed(
   () => props.ariaLabel || t("common.selectOption"),
+);
+const hasStackedDescription = computed(
+  () => String(props.descriptionDisplay || "").trim().toLowerCase() === "stacked",
 );
 
 const selectedOption = computed(
@@ -307,6 +317,12 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.app-dropdown-select-option.description-stacked .app-dropdown-select-option-copy {
+  display: grid;
+  gap: 2px;
+  white-space: normal;
+}
+
 .app-dropdown-select-option-description {
   min-width: 0;
   overflow: hidden;
@@ -316,6 +332,13 @@ onBeforeUnmount(() => {
   line-height: 1.35;
   font-weight: 400;
   color: #6b7280;
+}
+
+.app-dropdown-select-option.description-stacked .app-dropdown-select-option-description {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .app-dropdown-select-option:hover .app-dropdown-select-option-description,

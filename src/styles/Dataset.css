@@ -1525,6 +1525,14 @@
   text-align: center;
 }
 
+.dataset-modal-subtitle {
+  margin: 0.18rem 0 0;
+  color: #526178;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  font-weight: 400;
+}
+
 .dataset-modal-title {
   margin: 0;
   color: #0f172a;
@@ -1629,6 +1637,203 @@
 .dataset-modal-cancel,
 .dataset-modal-submit {
   min-width: 110px;
+}
+
+.merge-dataset-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dataset-merge-modal-content {
+  width: min(860px, calc(100vw - 32px));
+}
+
+.dataset-merge-preview-modal-content {
+  width: min(960px, calc(100vw - 32px));
+}
+
+.dataset-merge-modal-form {
+  gap: 1rem;
+}
+
+.dataset-merge-preview-modal-form {
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.dataset-merge-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.dataset-merge-field-grid > * {
+  min-width: 0;
+}
+
+.dataset-merge-modal-form .app-dropdown-select-root {
+  min-width: 0;
+}
+
+.dataset-merge-modal-form .app-dropdown-select-trigger {
+  min-height: var(--app-control-height);
+  padding: 0 1rem;
+}
+
+.dataset-merge-modal-form .app-dropdown-select-trigger-text {
+  flex: 1 1 auto;
+}
+
+.dataset-merge-modal-form .app-dropdown-select-option.description-stacked {
+  min-height: var(--app-control-height);
+}
+
+.dataset-merge-description {
+  min-height: 112px;
+}
+
+.dataset-merge-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.dataset-merge-modal-actions--preview {
+  margin-top: 0.25rem;
+}
+
+.dataset-merge-preview {
+  display: grid;
+  gap: 1rem;
+}
+
+.dataset-merge-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.dataset-merge-summary-card {
+  border: 1px solid #dbe4ef;
+  border-radius: 0.9rem;
+  background: #f8fbff;
+  padding: 0.85rem 0.95rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.dataset-merge-summary-label {
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.dataset-merge-summary-value {
+  color: #0f172a;
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.dataset-merge-preview-section {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.dataset-merge-preview-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dataset-merge-preview-section-head h4 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.dataset-merge-preview-section-head span {
+  min-width: 1.85rem;
+  min-height: 1.85rem;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.dataset-merge-preview-list {
+  display: grid;
+  gap: 0.75rem;
+  max-height: 460px;
+  overflow: auto;
+  padding-right: 0.2rem;
+}
+
+.dataset-merge-preview-card {
+  border: 1px solid #dbe4ef;
+  border-radius: 0.9rem;
+  padding: 0.85rem 0.95rem;
+  display: grid;
+  gap: 0.55rem;
+  background: #ffffff;
+}
+
+.dataset-merge-preview-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dataset-merge-preview-card-head strong {
+  color: #0f172a;
+  font-size: 0.96rem;
+}
+
+.dataset-merge-preview-card-head span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.dataset-merge-preview-card-tags {
+  margin: 0;
+  color: #526178;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.dataset-merge-preview-card-lines {
+  margin: 0;
+  padding-left: 1rem;
+  display: grid;
+  gap: 0.3rem;
+  color: #334155;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.dataset-merge-preview-empty,
+.dataset-merge-empty-state {
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.9rem;
+  background: #f8fafc;
+  color: #64748b;
+  padding: 1rem;
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .card-actions {
@@ -1797,6 +2002,15 @@
 
   .dataset-table-shell {
     padding: 1rem;
+  }
+
+  .dataset-merge-field-grid,
+  .dataset-merge-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dataset-merge-modal-content {
+    width: min(100vw - 20px, 860px);
   }
 }
 

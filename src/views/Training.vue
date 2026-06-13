@@ -704,7 +704,7 @@ import TrainingConfigModal from "../components/training/TrainingConfigModal.vue"
 import AppIcon from "../components/ui/AppIcon.vue";
 import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
-import { useAuthStore } from "../stores/auth";
+import { useConfiguredAuthStore } from "../auth/runtime/store";
 import {
   clearTrainingJobsApi,
   cancelTrainingApi,
@@ -764,7 +764,7 @@ const TRAINING_USER_CONFIG_PRESETS_STORAGE_KEY =
 const MAX_SAVED_TRAINING_CONFIGS_PER_MODEL = 3;
 
 const router = useRouter();
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const route = useRoute();
 const { t, locale } = useI18n();
 const { alertDialog, confirmDialog } = useAppDialog();

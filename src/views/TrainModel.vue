@@ -1259,7 +1259,7 @@ import AppIcon from "../components/ui/AppIcon.vue";
 import AppIconActionButton from "../components/ui/AppIconActionButton.vue";
 import AppPageHeader from "../components/ui/AppPageHeader.vue";
 import AppSegmentedTabs from "../components/ui/AppSegmentedTabs.vue";
-import { useAuthStore } from "../stores/auth";
+import { useConfiguredAuthStore } from "../auth/runtime/store";
 import {
   deleteModelApi,
   fetchDatasetsApi,
@@ -1303,7 +1303,7 @@ const TRAIN_MODEL_VIEW_MODE_STORAGE_KEY = "trainModelViewMode";
 const TRAINED_MODELS_PER_PAGE = 10;
 
 const router = useRouter();
-const authStore = useAuthStore();
+const authStore = useConfiguredAuthStore();
 const { t, tm, rt } = useI18n();
 const { alertDialog, confirmDialog } = useAppDialog();
 

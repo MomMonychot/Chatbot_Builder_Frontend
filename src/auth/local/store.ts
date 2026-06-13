@@ -1,3 +1,4 @@
+// Local username/password auth store. Use this module when AUTH_MODE is set to local.
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 
@@ -10,7 +11,7 @@ import {
   registerWithPassword,
   storeAccessToken,
   updateCurrentUserProfile,
-} from "@/services/authService";
+} from "@/auth/local/service";
 import { fetchCurrentUserApi } from "@/composables/backendApi";
 
 interface BackendUserProfile {
@@ -58,8 +59,8 @@ interface AuthProfileUpdatePayload {
   photo_url?: string;
 }
 
-export const useAuthStore = defineStore(
-  "auth",
+export const useAuthLocalStore = defineStore(
+  "auth-local",
   () => {
     const accessToken = ref<string | null>(getStoredAccessToken());
     const backendUser = ref<BackendUserProfile | null>(null);

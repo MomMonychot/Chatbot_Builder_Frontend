@@ -5,7 +5,7 @@
  */
 import axios from "axios";
 import { API_BASE_URL } from "../config/api";
-import { getAccessToken } from "../services/authService";
+import { getConfiguredAccessToken } from "../auth/runtime/service";
 
 // baseRequestConfig: Shared axios options applied to every backend call.
 const baseRequestConfig = {
@@ -24,7 +24,7 @@ apiClient.interceptors.request.use(async (config) => {
   if (config?.headers?.Authorization || config?.headers?.authorization) {
     return config;
   }
-  const accessToken = await getAccessToken();
+  const accessToken = await getConfiguredAccessToken();
   if (!accessToken) {
     return config;
   }
@@ -399,7 +399,15 @@ export const deleteDatasetByNameApi = (datasetName, config = {}) =>
 export const duplicateDatasetByNameApi = (datasetName, config = {}) =>
   post(`/datasets/${encodeURIComponent(String(datasetName || "").trim())}/duplicate`, {}, config);
 
-// importDatasetApi: Import dataset file (json/csv/xlsx).
+// previewMergeDatasetsApi: Preview merge output for exactly two datasets.
+export const previewMergeDatasetsApi = (payload, config = {}) =>
+  post("/datasets/merge/preview", payload, config);
+
+// mergeDatasetsApi: Create a new merged dataset from exactly two source datasets.
+export const mergeDatasetsApi = (payload, config = {}) =>
+  post("/datasets/merge", payload, config);
+
+// importDatasetApi: Import dataset file (json/xlsx).
 export const importDatasetApi = (formData, config = {}) =>
   post("/datasets/import", formData, config);
 
