@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "../styles/model-actions.css";
+@import "../styles/Users.css";
 
 html,
 body,

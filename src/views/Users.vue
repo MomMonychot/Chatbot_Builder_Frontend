@@ -12,18 +12,7 @@
           :info-aria-label="t('page.information')"
           :info-title="t('userAccessPage.infoTitle')"
           :info-lines="userAccessInfoLines"
-        >
-          <template #right>
-            <button
-              type="button"
-              class="primary-action-button users-page-header-button"
-              :disabled="!currentSessionCanManage"
-              @click="openOrganizationPresetModal"
-            >
-              {{ t("userAccessPage.organizationPresets.button") }}
-            </button>
-          </template>
-        </AppPageHeader>
+        />
 
         <div class="content-wrapper">
           <div class="users-page">

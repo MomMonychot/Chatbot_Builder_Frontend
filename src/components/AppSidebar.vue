@@ -745,6 +745,20 @@
                 {{ t("auth.profile.menuLabel") }}
               </span>
             </button>
+            <button
+              v-if="isAdmin"
+              type="button"
+              class="sidebar-auth-menu-item sidebar-auth-menu-item--action"
+              role="menuitem"
+              @click="openOrganizationPresetModal"
+            >
+              <span class="sidebar-auth-menu-item-icon" aria-hidden="true">
+                <AppIcon name="settings" />
+              </span>
+              <span class="sidebar-auth-menu-item-label">
+                {{ t("userAccessPage.organizationPresets.button") }}
+              </span>
+            </button>
             <div class="sidebar-auth-menu-language-wrap">
               <button
                 type="button"
@@ -1026,6 +1040,146 @@
         </div>
       </div>
     </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="isOrganizationPresetModalOpen"
+        class="users-modal-backdrop"
+      >
+        <section
+          class="users-modal users-modal--compact users-org-presets-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="users-org-presets-title"
+        >
+          <header class="users-modal-header">
+            <div class="users-modal-header-copy">
+              <h2 id="users-org-presets-title" class="users-modal-title">
+                {{ t("userAccessPage.organizationPresets.title") }}
+              </h2>
+            </div>
+            <button
+              type="button"
+              class="users-modal-close"
+              :aria-label="t('common.close')"
+              @click="closeOrganizationPresetModal"
+            >
+              <span class="app-close-glyph" aria-hidden="true"></span>
+            </button>
+          </header>
+
+          <form class="users-modal-form" @submit.prevent="handleSaveOrganizationPresets">
+            <div
+              ref="organizationPresetMenuRef"
+              class="users-modal-field users-modal-field--menu"
+            >
+              <span class="users-modal-label">{{ t("auth.organizationLabel") }}</span>
+              <div class="users-modal-select-shell">
+                <button
+                  type="button"
+                  class="users-modal-input users-modal-select-trigger"
+                  :class="{ 'is-open': isOrganizationPresetMenuOpen }"
+                  :aria-expanded="isOrganizationPresetMenuOpen ? 'true' : 'false'"
+                  aria-haspopup="listbox"
+                  :disabled="organizations.length === 0"
+                  @click="toggleOrganizationPresetMenu($event)"
+                >
+                  <span
+                    class="users-modal-select-trigger-text"
+                    :class="{ 'is-placeholder': !selectedOrganizationPresetLabel }"
+                  >
+                    {{ selectedOrganizationPresetLabel || t("auth.organizationPlaceholder") }}
+                  </span>
+                  <AppIcon name="chevron-down" size="sm" />
+                </button>
+
+                <Teleport to="body">
+                  <div
+                    v-if="isOrganizationPresetMenuOpen"
+                    class="users-modal-select-dropdown users-modal-select-dropdown--floating"
+                    :style="organizationPresetMenuStyle"
+                    role="listbox"
+                    :aria-label="t('auth.organizationLabel')"
+                  >
+                    <button
+                      v-for="organization in organizations"
+                      :key="`users-org-preset-${organization.id}`"
+                      type="button"
+                      class="users-modal-select-option"
+                      :class="{ active: Number(organization.id) === Number(selectedOrganizationPresetId) }"
+                      :aria-selected="Number(organization.id) === Number(selectedOrganizationPresetId) ? 'true' : 'false'"
+                      @click="selectOrganizationPresetOrg(organization)"
+                    >
+                      <span>{{ organization.name }}</span>
+                      <AppIcon
+                        name="check"
+                        size="sm"
+                        class="users-modal-select-option-check"
+                        :class="{ visible: Number(organization.id) === Number(selectedOrganizationPresetId) }"
+                      />
+                    </button>
+                  </div>
+                </Teleport>
+              </div>
+            </div>
+
+            <div class="users-org-presets-list">
+              <div
+                v-for="(presetValue, index) in organizationPresetDraft"
+                :key="`users-org-preset-row-${index}`"
+                class="users-org-presets-row"
+              >
+                <input
+                  v-model="organizationPresetDraft[index]"
+                  type="text"
+                  class="users-modal-input users-org-presets-input"
+                  :placeholder="t('userAccessPage.organizationPresets.keysPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="secondary-action-button users-org-presets-remove"
+                  :disabled="organizationPresetDraft.length <= 1"
+                  :aria-label="t('common.delete')"
+                  :title="t('common.delete')"
+                  @click="removeOrganizationPresetField(index)"
+                >
+                  <AppIcon name="delete" size="sm" />
+                </button>
+              </div>
+              <button
+                type="button"
+                class="secondary-action-button users-org-presets-add"
+                @click="addOrganizationPresetField"
+              >
+                {{ t("userAccessPage.organizationPresets.addKey") }}
+              </button>
+            </div>
+
+            <p v-if="organizationPresetError" class="users-modal-error">
+              {{ organizationPresetError }}
+            </p>
+
+            <footer class="users-modal-footer">
+              <button
+                type="button"
+                class="secondary-action-button"
+                :disabled="isSavingOrganizationPresets"
+                @click="closeOrganizationPresetModal"
+              >
+                {{ t("common.cancel") }}
+              </button>
+              <button
+                type="submit"
+                class="primary-action-button"
+                :disabled="isSavingOrganizationPresets"
+              >
+                {{ isSavingOrganizationPresets ? t("userAccessPage.modal.saving") : t("common.save") }}
+              </button>
+            </footer>
+          </form>
+        </section>
+      </div>
+    </Teleport>
   </aside>
 </template>
 
@@ -1051,6 +1205,8 @@ import {
   fetchTrainingJobsApi,
   renameChatHistoryByIdApi,
   uploadProfilePhotoApi,
+  fetchOrganizationsApi,
+  updateOrganizationPresetsApi,
 } from "@/composables/backendApi";
 import { getApiErrorMessage } from "@/composables/apiError";
 import {
@@ -1223,6 +1379,28 @@ const profileForm = ref({
   dateOfBirth: "",
   gender: "",
 });
+
+const isOrganizationPresetModalOpen = ref(false);
+const isOrganizationPresetMenuOpen = ref(false);
+const isSavingOrganizationPresets = ref(false);
+const organizationPresetError = ref("");
+const selectedOrganizationPresetId = ref(0);
+const organizationPresetDraft = ref([]);
+const organizations = ref([]);
+const organizationPresetMenuRef = ref(null);
+
+const organizationPresetMenuStyle = ref({
+  top: "0px",
+  left: "0px",
+  width: "0px",
+  maxHeight: "320px",
+  transform: "none",
+});
+
+const isAdmin = computed(() => {
+  const normalizedRole = String(authStore.backendUser?.role || "").trim().toLowerCase();
+  return normalizedRole === "admin";
+});
 const collapseToggleTop = ref(null);
 const sidebarBrandBlockRef = ref(null);
 const isCollapseToggleVisible = ref(false);
@@ -1291,7 +1469,7 @@ const sidebarItems = computed(() => {
     if (itemId !== "users") {
       return true;
     }
-    return isAdmin;
+    return false;
   });
 
   const visibleItemsById = new Map(
@@ -2619,6 +2797,227 @@ watch(
     profileSaveError.value = "";
   },
 );
+
+const loadOrganizations = async () => {
+  try {
+    const response = await fetchOrganizationsApi();
+    const rows = Array.isArray(response?.data?.data) ? response.data.data : [];
+    organizations.value = rows
+      .map((row) => ({
+        id: Number(row?.id || 0),
+        name: String(row?.name || "").trim(),
+        presetValues: Array.isArray(row?.preset_values)
+          ? row.preset_values
+            .map((candidate) => String(candidate || "").trim())
+            .filter(Boolean)
+          : [],
+      }))
+      .filter((row) => row.id > 0 && row.name);
+  } catch (error) {
+    console.error("[sidebar] Could not load organizations.", error);
+    organizations.value = [];
+  }
+};
+
+const createOrganizationPresetDraft = (values = []) => {
+  const nextValues = Array.isArray(values)
+    ? values
+      .map((candidate) => String(candidate || "").trim())
+      .filter(Boolean)
+    : [];
+
+  return nextValues.length > 0 ? nextValues : [""];
+};
+
+const normalizePresetValues = (value) => {
+  const normalizedValues = [];
+  const seenValues = new Set();
+
+  for (const candidate of Array.isArray(value) ? value : []) {
+    const normalizedCandidate = String(candidate || "").trim();
+    if (!normalizedCandidate) {
+      continue;
+    }
+
+    const dedupeKey = normalizedCandidate.toLowerCase();
+    if (seenValues.has(dedupeKey)) {
+      continue;
+    }
+
+    seenValues.add(dedupeKey);
+    normalizedValues.push(normalizedCandidate);
+  }
+
+  return normalizedValues;
+};
+
+const buildFloatingSelectMenuStyle = (triggerElement) => {
+  const rect = triggerElement?.getBoundingClientRect?.();
+  if (!rect) {
+    return {
+      top: "0px",
+      left: "0px",
+      width: "0px",
+      maxHeight: "320px",
+      transform: "none",
+    };
+  }
+
+  const viewportPadding = 16;
+  const preferredMaxHeight = 320;
+  const availableBelow = Math.max(160, window.innerHeight - rect.bottom - viewportPadding - 8);
+  const availableAbove = Math.max(160, rect.top - viewportPadding - 8);
+  const shouldOpenUpward = availableBelow < 220 && availableAbove > availableBelow;
+  const safeWidth = Math.min(rect.width, window.innerWidth - viewportPadding * 2);
+  const safeLeft = Math.min(
+    window.innerWidth - viewportPadding - safeWidth,
+    Math.max(viewportPadding, rect.left),
+  );
+
+  return {
+    top: `${Math.round(shouldOpenUpward ? rect.top - 8 : rect.bottom + 8)}px`,
+    left: `${Math.round(safeLeft)}px`,
+    width: `${Math.round(safeWidth)}px`,
+    maxHeight: `${Math.round(Math.min(preferredMaxHeight, shouldOpenUpward ? availableAbove : availableBelow))}px`,
+    transform: shouldOpenUpward ? "translateY(-100%)" : "none",
+  };
+};
+
+const closeOrganizationPresetMenu = () => {
+  isOrganizationPresetMenuOpen.value = false;
+};
+
+const applyOrganizationPresetSelection = (organization) => {
+  selectedOrganizationPresetId.value = Number(organization?.id || 0);
+  organizationPresetDraft.value = createOrganizationPresetDraft(organization?.presetValues);
+  organizationPresetError.value = "";
+  closeOrganizationPresetMenu();
+};
+
+const addOrganizationPresetField = () => {
+  organizationPresetDraft.value = [...organizationPresetDraft.value, ""];
+};
+
+const removeOrganizationPresetField = (index) => {
+  const nextValues = organizationPresetDraft.value.filter((_, rowIndex) => rowIndex !== index);
+  organizationPresetDraft.value = nextValues.length > 0 ? nextValues : [""];
+};
+
+const toggleOrganizationPresetMenu = (event) => {
+  if (organizations.value.length === 0) {
+    return;
+  }
+  isOrganizationPresetMenuOpen.value = !isOrganizationPresetMenuOpen.value;
+  if (isOrganizationPresetMenuOpen.value) {
+    organizationPresetMenuStyle.value = buildFloatingSelectMenuStyle(event?.currentTarget);
+  }
+};
+
+const selectOrganizationPresetOrg = (organization) => {
+  applyOrganizationPresetSelection(organization);
+};
+
+const selectedOrganizationPreset = computed(
+  () =>
+    organizations.value.find(
+      (organization) => Number(organization.id) === Number(selectedOrganizationPresetId.value),
+    ) || null,
+);
+
+const selectedOrganizationPresetLabel = computed(
+  () => selectedOrganizationPreset.value?.name || "",
+);
+
+const openOrganizationPresetModal = async () => {
+  isAuthMenuOpen.value = false; // close the profile popover menu when modal opens
+  if (!isAdmin.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (organizations.value.length === 0) {
+    await loadOrganizations();
+  }
+
+  if (organizations.value.length === 0) {
+    organizationPresetError.value = t("userAccessPage.organizationPresets.noOrganizations");
+    isOrganizationPresetModalOpen.value = true;
+    return;
+  }
+
+  const preferredOrganization =
+    organizations.value.find(
+      (organization) => Number(organization.id) === Number(selectedOrganizationPresetId.value),
+    ) || organizations.value[0];
+
+  applyOrganizationPresetSelection(preferredOrganization);
+  isOrganizationPresetModalOpen.value = true;
+};
+
+const closeOrganizationPresetModal = () => {
+  if (isSavingOrganizationPresets.value) {
+    return;
+  }
+
+  isOrganizationPresetModalOpen.value = false;
+  organizationPresetError.value = "";
+  closeOrganizationPresetMenu();
+};
+
+const handleSaveOrganizationPresets = async () => {
+  if (!isAdmin.value) {
+    await alertDialog(t("userAccessPage.alerts.noAdminAccess"), {
+      title: t("common.notice"),
+      variant: "warning",
+    });
+    return;
+  }
+
+  if (!selectedOrganizationPresetId.value) {
+    organizationPresetError.value = t("auth.organizationRequired");
+    return;
+  }
+
+  isSavingOrganizationPresets.value = true;
+  organizationPresetError.value = "";
+
+  try {
+    const presetValues = normalizePresetValues(organizationPresetDraft.value);
+    const response = await updateOrganizationPresetsApi(selectedOrganizationPresetId.value, {
+      preset_values: presetValues,
+    });
+
+    const savedOrganization = {
+      id: Number(response?.data?.id || selectedOrganizationPresetId.value),
+      name: String(
+        response?.data?.name || selectedOrganizationPreset.value?.name || "",
+      ).trim(),
+      presetValues: Array.isArray(response?.data?.preset_values)
+        ? response.data.preset_values
+          .map((candidate) => String(candidate || "").trim())
+          .filter(Boolean)
+        : presetValues,
+    };
+
+    organizations.value = organizations.value.map((organization) =>
+      Number(organization.id) === Number(savedOrganization.id)
+        ? savedOrganization
+        : organization,
+    );
+    applyOrganizationPresetSelection(savedOrganization);
+    closeOrganizationPresetModal();
+  } catch (error) {
+    console.error("[sidebar] Could not update organization presets.", error);
+    organizationPresetError.value =
+      String(error?.response?.data?.detail || "").trim() ||
+      t("userAccessPage.organizationPresets.saveFailed");
+  } finally {
+    isSavingOrganizationPresets.value = false;
+  }
+};
 
 onMounted(() => {
   window.addEventListener("pointerdown", handleGlobalPointerDown);
