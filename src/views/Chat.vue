@@ -30,7 +30,7 @@
           </button>
 
           <section
-            v-if="isHistoryPanelOpen"
+            v-if="isHistoryPanelOpen && !isGuest"
             id="chat-history-panel"
             ref="historyPanelRef"
             class="history-panel"
@@ -127,6 +127,7 @@
             :aria-label="t('chat.configuration')"
           >
             <div
+              v-if="!isGuest"
               ref="datasetDropdownRef"
               class="dropdown model-dropdown dataset-dropdown prompt-dataset-dropdown chat-config-dropdown"
             >
@@ -202,7 +203,7 @@
                   {{ t("chat.modelMenuTitle") }}
                 </div>
                 <button
-                  v-if="!selectedDatasetName"
+                  v-if="!isGuest && !selectedDatasetName"
                   type="button"
                   class="dropdown-option dropdown-item"
                   disabled
@@ -331,6 +332,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import AppShell from "../components/AppShell.vue";
+import { useConfiguredAuthStore } from "../auth/runtime/store";
 import ChatMessageList from "../components/chat/ChatMessageList.vue";
 import ChatPromptComposer from "../components/chat/ChatPromptComposer.vue";
 import HistoryItemCard from "../components/chat/HistoryItemCard.vue";
@@ -391,6 +393,9 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 
+const authStore = useConfiguredAuthStore();
+const isGuest = computed(() => String(authStore.backendUser?.role).trim().toLowerCase() === "guest");
+
 // readRouteQueryValue: Helper function used by this page.
 const readRouteQueryValue = (rawValue) =>
   Array.isArray(rawValue) ? rawValue[0] : rawValue;
@@ -450,7 +455,7 @@ const historyActionMenuStyle = ref({
   left: "0px",
 });
 const isHistoryPanelRequested = computed(() =>
-  isRouteQueryFlagEnabled(route.query.history ?? route.query.historyPanel),
+  !isGuest.value && isRouteQueryFlagEnabled(route.query.history ?? route.query.historyPanel),
 );
 const requestedResumeHistoryId = computed(() =>
   String(
@@ -856,6 +861,9 @@ const selectedDatasetLabel = computed(() => {
 });
 
 const modelsForSelectedDataset = computed(() => {
+  if (isGuest.value) {
+    return availableChatModels.value;
+  }
   const selectedDatasetKey = normalizeDatasetMatchKey(
     selectedDatasetName.value,
   );

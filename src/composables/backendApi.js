@@ -498,3 +498,43 @@ export const updateDatasetIntentByTagApi = (
 // createDatasetIntentsApi: Append one or more intents to dataset.
 export const createDatasetIntentsApi = (datasetName, payload, config = {}) =>
   post(`/datasets/${encodeSegment(datasetName)}/intents/`, payload, config);
+
+// --- New Guest and Account Access Request APIs ---
+
+// submitAccountRequestApi: Submit a request for a new user account.
+export const submitAccountRequestApi = (payload, config = {}) =>
+  post("/account-requests", payload, config);
+
+// fetchAccountRequestsApi: Fetch all pending account requests.
+export const fetchAccountRequestsApi = (config = {}) =>
+  get("/account-requests", config);
+
+// approveAccountRequestApi: Approve a pending account request by ID.
+export const approveAccountRequestApi = (id, config = {}) =>
+  post(`/account-requests/${encodeSegment(id)}/approve`, {}, config);
+
+// rejectAccountRequestApi: Reject a pending account request by ID.
+export const rejectAccountRequestApi = (id, config = {}) =>
+  post(`/account-requests/${encodeSegment(id)}/reject`, {}, config);
+
+// fetchAccountRequestsHistoryApi: Fetch the audit log history of requests.
+export const fetchAccountRequestsHistoryApi = (config = {}) =>
+  get("/account-requests/history", config);
+
+// toggleAllowGuestApi: Toggle whether guest users can access a hosted model.
+export const toggleAllowGuestApi = (hostingId, config = {}) =>
+  post(`/chatbot/model-hosting/${encodeSegment(hostingId)}/toggle-guest`, {}, config);
+
+// loginAsGuestApi: Log in as a guest user dynamically and return local JWT token.
+export const loginAsGuestApi = (config = {}) =>
+  post("/account-requests/guest-login", {}, config);
+
+// exportAccountRequestsCsvApi: Export account requests as a CSV blob.
+export const exportAccountRequestsCsvApi = (config = {}) =>
+  get("/account-requests/export/csv", { responseType: "blob", ...config });
+
+// exportAccountRequestsExcelApi: Export account requests as an Excel blob.
+export const exportAccountRequestsExcelApi = (config = {}) =>
+  get("/account-requests/export/excel", { responseType: "blob", ...config });
+
+

@@ -85,6 +85,11 @@ export const useAuthLocalStore = defineStore(
       accessToken.value = null;
       backendUser.value = null;
       clearStoredAccessToken();
+      try {
+        localStorage.removeItem("fsa:chat:active-session");
+      } catch (err) {
+        console.warn("[auth] Failed to clear chat session from localStorage", err);
+      }
     };
 
     const syncBackendProfile = async () => {

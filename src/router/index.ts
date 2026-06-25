@@ -48,7 +48,7 @@ const router = createRouter({
     { path: "/chat", name: "chat", component: () => import("../views/Chat.vue"), meta: { requiresAuth: true } },
     { path: "/model-hosting", name: "modelHosting", component: () => import("../views/ModelHosting.vue"), meta: { requiresAuth: true } },
     { path: "/get-api", redirect: { name: "modelHosting" }, meta: { requiresAuth: true } },
-    { path: "/users", name: "users", component: () => import("../views/Users.vue"), meta: { requiresAuth: true, requiresAdmin: true } },
+    { path: "/userrequest", name: "userrequest", component: () => import("../views/UserRequests.vue"), meta: { requiresAuth: true, requiresAdmin: true } },
     { path: "/training", name: "training", component: () => import("../views/Training.vue"), meta: { requiresAuth: true } },
     { path: "/train-model", name: "trainModel", component: () => import("../views/TrainModel.vue"), meta: { requiresAuth: true } },
     { path: "/training/new", name: "trainingNew", redirect: { name: "training" }, meta: { requiresAuth: true } },
@@ -71,18 +71,10 @@ router.beforeEach(async (to) => {
       };
     }
 
-    const redirectTarget = to.fullPath;
-    const fsassoStore = useAuthFsassoStore();
-    try {
-      await fsassoStore.beginSsoLogin(redirectTarget);
-    } catch (error) {
-      console.error("[auth] Unable to start FSA SSO login.", error);
-      return {
-        name: "authFsassoLogin",
-        query: { redirect: redirectTarget },
-      };
-    }
-    return false;
+    return {
+      name: "authFsassoLogin",
+      query: { redirect: to.fullPath },
+    };
   }
 
   if (to.meta.requiresAdmin && !isAdmin) {

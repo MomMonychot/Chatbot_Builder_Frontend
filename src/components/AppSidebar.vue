@@ -102,7 +102,7 @@
               {{ item.label }}
             </span>
             <span
-              v-if="item.id === 'chat' && currentSelectedItemId === 'chat' && !navStore.sidebarCollapsed"
+              v-if="item.id === 'chat' && currentSelectedItemId === 'chat' && !navStore.sidebarCollapsed && !isGuest"
               class="sidebar-nav-group-chevron"
               aria-hidden="true"
             >
@@ -733,6 +733,7 @@
             </div>
             <div class="sidebar-auth-menu-divider" aria-hidden="true" />
             <button
+              v-if="!isGuest"
               type="button"
               class="sidebar-auth-menu-item sidebar-auth-menu-item--action"
               role="menuitem"
@@ -1397,10 +1398,25 @@ const organizationPresetMenuStyle = ref({
   transform: "none",
 });
 
+const isGuest = computed(() => {
+  const normalizedRole = String(authStore.backendUser?.role || "").trim().toLowerCase();
+  return normalizedRole === "guest";
+});
+
 const isAdmin = computed(() => {
   const normalizedRole = String(authStore.backendUser?.role || "").trim().toLowerCase();
   return normalizedRole === "admin";
 });
+
+watch(
+  isGuest,
+  (newVal) => {
+    if (newVal) {
+      navStore.setSidebarCollapsed(true);
+    }
+  },
+  { immediate: true },
+);
 const collapseToggleTop = ref(null);
 const sidebarBrandBlockRef = ref(null);
 const isCollapseToggleVisible = ref(false);
@@ -1421,7 +1437,7 @@ const setGlobalCollapsedTooltipSuppressed = (value) => {
 // defaultSidebarItems: Constant options/config data for this component.
 const defaultSidebarItems = [
   {
-    id: "users",
+    id: "userrequest",
     iconName: "users",
   },
   {
@@ -1441,7 +1457,7 @@ const defaultSidebarItems = [
     iconName: "link",
   },
 ];
-const sidebarItemOrder = ["users", "data", "training", "chat", "modelHosting"];
+const sidebarItemOrder = ["userrequest", "data", "training", "chat", "modelHosting"];
 const sidebarItemOrderMap = new Map(
   sidebarItemOrder.map((itemId, index) => [itemId, index]),
 );
@@ -1463,13 +1479,17 @@ const sidebarItems = computed(() => {
       : defaultSidebarItems;
   const normalizedRole = String(authStore.backendUser?.role || "").trim().toLowerCase();
   const isAdmin = normalizedRole === "admin";
+  const isGuestRole = normalizedRole === "guest";
 
   const visibleItems = sourceItems.filter((item) => {
     const itemId = String(item?.id ?? "");
-    if (itemId !== "users") {
-      return true;
+    if (isGuestRole) {
+      return itemId === "chat";
     }
-    return false;
+    if (itemId === "userrequest") {
+      return isAdmin;
+    }
+    return true;
   });
 
   const visibleItemsById = new Map(
@@ -2135,6 +2155,7 @@ const collapseToggleStyle = computed(() => {
 });
 const shouldShowChatHistoryShortcut = computed(
   () =>
+    !isGuest.value &&
     currentSelectedItemId.value === "chat" &&
     isChatHistoryShortcutExpanded.value,
 );

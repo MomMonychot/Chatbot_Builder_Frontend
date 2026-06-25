@@ -144,6 +144,7 @@
                           <div class="get-api-table-centered-header">{{ t("modelHostingPage.hostedDateLabel") }}</div>
                         </th>
                         <th class="get-api-table-col-url">{{ t("modelHostingPage.urlLabel") }}</th>
+                        <th style="text-align: center;">{{ t("modelHostingPage.allowGuestLabel", "Allow Guest") }}</th>
                         <th class="get-api-table-col-status">
                           <div class="get-api-table-centered-header">{{ t("modelHostingPage.statusLabel") }}</div>
                         </th>
@@ -197,6 +198,17 @@
                               />
                             </button>
                           </div>
+                        </td>
+                        <td class="get-api-table-cell-allow-guest" style="text-align: center; vertical-align: middle;">
+                          <input
+                            v-if="getModelVisibility(hosting?.model) === 'global'"
+                            type="checkbox"
+                            :checked="hosting.allow_guest"
+                            :disabled="isMutatingHosting"
+                            @change="toggleAllowGuest(hosting)"
+                            style="width: 18px; height: 18px; cursor: pointer;"
+                          />
+                          <span v-else class="text-slate-400 font-medium">-</span>
                         </td>
                         <td class="get-api-table-cell-status">
                           <div
@@ -679,6 +691,7 @@ import {
   enableModelHostingApi,
   fetchModelHostingsApi,
   fetchTrainedModelsFullApi,
+  toggleAllowGuestApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import {
@@ -1683,6 +1696,21 @@ const fetchModels = async () => {
     modelsLoadError.value = getApiErrorMessage(error, t("modelHostingPage.loadModelsFailed"));
   } finally {
     isLoadingModels.value = false;
+  }
+};
+
+const toggleAllowGuest = async (hosting) => {
+  isMutatingHosting.value = true;
+  try {
+    const response = await toggleAllowGuestApi(hosting.hosting_id);
+    hosting.allow_guest = response?.data?.allow_guest ?? !hosting.allow_guest;
+  } catch (error) {
+    await alertDialog(
+      getApiErrorMessage(error, "Failed to update guest access status."),
+      { title: t("modelHostingPage.pageTitle"), variant: "error" }
+    );
+  } finally {
+    isMutatingHosting.value = false;
   }
 };
 
