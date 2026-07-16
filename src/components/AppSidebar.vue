@@ -212,16 +212,6 @@
                     @cancel-rename="cancelSidebarHistoryRename"
                     @update:rename-draft="sidebarHistoryRenameDraft = $event"
                   />
-                  <p
-                    v-if="sidebarHistoryOverflowCount > 0"
-                    class="sidebar-history-state-text sidebar-history-more-text"
-                  >
-                    {{
-                      t("chat.historyMore", {
-                        count: sidebarHistoryOverflowCount,
-                      })
-                    }}
-                  </p>
                 </template>
               </div>
               <div
@@ -289,16 +279,6 @@
                     @cancel-rename="cancelSidebarHistoryRename"
                     @update:rename-draft="sidebarHistoryRenameDraft = $event"
                   />
-                  <p
-                    v-if="sidebarHistoryOverflowCount > 0"
-                    class="sidebar-history-state-text sidebar-history-more-text"
-                  >
-                    {{
-                      t("chat.historyMore", {
-                        count: sidebarHistoryOverflowCount,
-                      })
-                    }}
-                  </p>
                 </template>
               </div>
               <div
@@ -1425,7 +1405,7 @@ const tooltipHoldId = ref("");
 const suppressCollapsedTooltipsUntilLeave = ref(false);
 let tooltipTimer = null;
 let sidebarTrainingStatusPollerId = null;
-const SIDEBAR_HISTORY_PREVIEW_LIMIT = 7;
+const SIDEBAR_HISTORY_PREVIEW_LIMIT = 6;
 const SIDEBAR_TRAINING_STATUS_PREVIEW_LIMIT = 4;
 const SIDEBAR_TRAINING_STATUS_POLL_INTERVAL_MS = 15000;
 const getGlobalCollapsedTooltipSuppressed = () =>
@@ -1609,12 +1589,17 @@ const closeSidebarHistoryInteractions = ({ closePopup = true } = {}) => {
   }
 };
 
-const loadSidebarHistory = async () => {
+const loadSidebarHistory = async (options) => {
+  const isEvent = options instanceof Event;
+  const silent = isEvent || (options && options.silent === true);
+
   if (!shouldShowChatHistoryShortcut.value) {
     return;
   }
 
-  isSidebarHistoryLoading.value = true;
+  if (!silent) {
+    isSidebarHistoryLoading.value = true;
+  }
   sidebarHistoryLoadError.value = "";
   try {
     const response = await fetchChatHistoryListApi();
@@ -1905,6 +1890,7 @@ const saveSidebarHistoryRename = async (entry) => {
       ),
     );
     cancelSidebarHistoryRename(true);
+    window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
   } catch (error) {
     console.error("Failed to rename sidebar history entry:", error);
     sidebarHistoryLoadError.value = getApiErrorMessage(
@@ -1952,6 +1938,7 @@ const deleteSidebarHistoryEntry = async (entry) => {
     sidebarHistoryItems.value = sidebarHistoryItems.value.filter(
       (item) => item.id !== historyId,
     );
+    window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
   } catch (error) {
     console.error("Failed to delete sidebar history entry:", error);
     sidebarHistoryLoadError.value = getApiErrorMessage(
@@ -1989,6 +1976,7 @@ const clearSidebarHistory = async () => {
   try {
     await clearChatHistoryApi();
     sidebarHistoryItems.value = [];
+    window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
     await alertDialog(t("chat.historyCleared"), {
       title: t("chat.historyPanelTitle"),
       variant: "success",
@@ -2176,9 +2164,6 @@ const isChatHistorySelected = computed(
 );
 const sidebarHistoryItemsPreview = computed(() =>
   sidebarHistoryItems.value.slice(0, SIDEBAR_HISTORY_PREVIEW_LIMIT),
-);
-const sidebarHistoryOverflowCount = computed(() =>
-  Math.max(0, sidebarHistoryItems.value.length - sidebarHistoryItemsPreview.value.length),
 );
 const isSidebarTrainingStatusInlineVisible = computed(
   () => shouldShowTrainingStatusShortcut.value && !navStore.sidebarCollapsed,
@@ -3045,6 +3030,7 @@ onMounted(() => {
   window.addEventListener("pointermove", handleWindowPointerMove);
   window.addEventListener("keydown", handleGlobalKeydown);
   window.addEventListener("resize", handleWindowResize);
+  window.addEventListener("chatbot-history-updated", loadSidebarHistory);
   nextTick(() => {
     resetCollapseTogglePosition();
     resetMobileSidebarScrollPosition();
@@ -3058,6 +3044,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("pointermove", handleWindowPointerMove);
   window.removeEventListener("keydown", handleGlobalKeydown);
   window.removeEventListener("resize", handleWindowResize);
+  window.removeEventListener("chatbot-history-updated", loadSidebarHistory);
   clearTooltipTimer();
 });
 </script>

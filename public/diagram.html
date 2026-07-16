@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Physical Architecture Diagram</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .canvas {
+      position: relative;
+      width: 900px;
+      height: 400px;
+      background-color: #ffffff;
+      box-sizing: border-box;
+      padding: 20px;
+    }
+    .title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ff5500; /* Orange-red title */
+      margin: 0 0 50px 10px;
+    }
+    .flow-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0 20px;
+    }
+    .node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 150px;
+      position: relative;
+    }
+    .node-icon-wrapper {
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+    .node-icon {
+      height: 75px;
+      width: 75px;
+    }
+    .node-label {
+      font-size: 15px;
+      font-weight: 500;
+      color: #1f2937;
+      text-align: center;
+    }
+    .node-tech {
+      position: absolute;
+      top: -30px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4b5563;
+      white-space: nowrap;
+      text-align: center;
+    }
+    /* Block Arrows Container */
+    .arrows-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 80px;
+      align-items: center;
+    }
+    /* SVG block arrows */
+    .block-arrow {
+      width: 60px;
+      height: 18px;
+    }
+    .arrow-path {
+      fill: #ffffff;
+      stroke: #000000;
+      stroke-width: 1.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    <div class="title">Physical Architecture</div>
+    
+    <div class="flow-container">
+      <!-- 1. User Interface -->
+      <div class="node">
+        <div class="node-icon-wrapper">
+          <!-- Monitor SVG Icon -->
+          <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.5">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+            <path d="M 6 8 L 10 12 L 18 4" stroke-width="2" stroke="#10b981"/>
+          </svg>
+        </div>
+        <div class="node-label">User Interface</div>
+      </div>
+
+      <!-- Arrow 1 (UI <-> Internet) -->
+      <div class="arrows-container">
+        <!-- Right Arrow -->
+        <svg class="block-arrow" viewBox="0 0 60 18">
+          <path class="arrow-path" d="M 0 5 L 45 5 L 45 1 L 59 9 L 45 17 L 45 13 L 0 13 Z"/>
+        </svg>
+        <!-- Left Arrow -->
+        <svg class="block-arrow" viewBox="0 0 60 18">
+          <path class="arrow-path" d="M 60 5 L 15 5 L 15 1 L 1 9 L 15 17 L 15 13 L 60 13 Z"/>
+        </svg>
+      </div>
+
+      <!-- 2. Internet -->
+      <div class="node">
+        <div class="node-icon-wrapper">
+          <!-- Web Globe SVG Icon -->
+          <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            <path d="M2 12h20"/>
+          </svg>
+        </div>
+        <div class="node-label">Internet</div>
+      </div>
+
+      <!-- Arrow 2 (Internet <-> Web Server) -->
+      <div class="arrows-container">
+        <!-- Right Arrow -->
+        <svg class="block-arrow" viewBox="0 0 60 18">
+          <path class="arrow-path" d="M 0 5 L 45 5 L 45 1 L 59 9 L 45 17 L 45 13 L 0 13 Z"/>
+        </svg>
+        <!-- Left Arrow -->
+        <svg class="block-arrow" viewBox="0 0 60 18">
+          <path class="arrow-path" d="M 60 5 L 15 5 L 15 1 L 1 9 L 15 17 L 15 13 L 60 13 Z"/>
+        </svg>
+      </div>
+
+      <!-- 3. Web Server -->
+      <div class="node">
+        <div class="node-tech">Vite, FastAPI, Python</div>
+        <div class="node-icon-wrapper">
+          <!-- Server Screen SVG Icon -->
+          <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.5">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3-3a1 1 0 0 0-1.4-1.4l-2.3 2.3-1.6-1.6a1 1 0 0 0-1.4 0z" fill="#0d9488"/>
+          </svg>
+        </div>
+        <div class="node-label">Web Server(Application)</div>
+      </div>
+
+      <!-- Arrow 3 (Web Server <-> Database) -->
+      <div class="arrows-container">
+        <!-- Right Arrow -->
+        <svg class="block-arrow" viewBox="0 0 60 18">
+          <path class="arrow-path" d="M 0 5 L 45 5 L 45 1 L 59 9 L 45 17 L 45 13 L 0 13 Z"/>
+        </svg>
+        <!-- Left Arrow -->
+        <svg class="block-arrow" viewBox="0 0 60 18">
+          <path class="arrow-path" d="M 60 5 L 15 5 L 15 1 L 1 9 L 15 17 L 15 13 L 60 13 Z"/>
+        </svg>
+      </div>
+
+      <!-- 4. Database -->
+      <div class="node">
+        <div class="node-icon-wrapper">
+          <!-- Database SVG Cylinder Icon -->
+          <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.5">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
+          </svg>
+        </div>
+        <div class="node-label">Database</div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

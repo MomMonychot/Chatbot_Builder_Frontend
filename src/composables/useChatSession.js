@@ -263,6 +263,11 @@ export const useChatSession = ({
         map: extractMapDataFromPayload(response?.data, assistantText),
       });
 
+      // Notify the sidebar and other components to reload the conversation histories list
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
+      }
+
       return { status: "sent" };
     } catch (error) {
       if (isCanceledSendError(error)) {

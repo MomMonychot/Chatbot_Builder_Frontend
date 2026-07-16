@@ -522,7 +522,7 @@ const extractAddressHintFromText = (rawText) => {
     /located\s+at\s+(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
     /location\s*(?:is|:)\s*(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
     /(?:address|location)\s*[:-]\s*(.+?)(?:\s+(?:or|and)\s+via\s+google\s+map.*)?$/i,
-    /(?:អាសយដ្ឋាន|ទីតាំង)\s*(?:គឺ|នៅ|:)?\s*(.+?)(?:\s+(?:តាម|via)\s+(?:google\s*map|map).*)?$/i,
+    /(?:អាសយដ្ឋាន|ទីតាំង)\s*(?:គឺ|នៅ|:)\s*(.+?)(?:\s+(?:តាម|via)\s+(?:google\s*map|map).*)?$/i,
     /ស្ថិតនៅ\s+(.+?)(?:\s+(?:តាម|via)\s+(?:google\s*map|map).*)?$/i,
   ];
 

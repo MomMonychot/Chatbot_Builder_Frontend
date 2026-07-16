@@ -1675,6 +1675,22 @@ watch(
   { deep: true },
 );
 
+watch(
+  currentConversationId,
+  async (newId, oldId) => {
+    if (newId && newId !== oldId) {
+      try {
+        const items = await fetchHistoryList();
+        const sortedItems = sortHistoryItems(items);
+        chatHistoryItems.value = await cleanupHistoryItemsForDeletedModels(sortedItems);
+        window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
+      } catch (error) {
+        console.error("Failed to reload chat history:", error);
+      }
+    }
+  }
+);
+
 const toggleDatasetMenu = () => {
   isChatConfigPanelOpen.value = true;
   isDatasetMenuOpen.value = !isDatasetMenuOpen.value;
@@ -2021,6 +2037,7 @@ const saveHistoryRename = async (entry) => {
       ),
     );
     cancelHistoryRename(true);
+    window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
   } catch (error) {
     console.error("Failed to rename history entry:", error);
     historyLoadError.value = getApiErrorMessage(
@@ -2084,6 +2101,7 @@ const deleteHistoryEntry = async (entry) => {
       currentConversationId.value = "";
     }
     removeCachedConversationMessages(entryConversationId, entryHistoryId);
+    window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
   } catch (error) {
     console.error("Failed to delete history entry:", error);
     historyLoadError.value = getApiErrorMessage(
@@ -2128,6 +2146,7 @@ const clearAllHistory = async () => {
     currentConversationId.value = "";
     clearStoredChatSession();
     writeHistoryMessageCache({});
+    window.dispatchEvent(new CustomEvent("chatbot-history-updated"));
     await alertDialog(t("chat.historyCleared"), {
       title: t("chat.historyPanelTitle"),
       variant: "success",
@@ -2240,13 +2259,14 @@ useClickOutside([], (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
 
-  if (
-    isChatConfigPanelOpen.value &&
-    !chatConfigPanelRef.value?.contains(target) &&
-    !chatConfigButtonRef.value?.contains(target)
-  ) {
-    closeChatConfigPanel();
-  }
+  // Disable closing config panel on click outside
+  // if (
+  //   isChatConfigPanelOpen.value &&
+  //   !chatConfigPanelRef.value?.contains(target) &&
+  //   !chatConfigButtonRef.value?.contains(target)
+  // ) {
+  //   closeChatConfigPanel();
+  // }
 
   // 1. Dataset Selection Menu
   if (isDatasetMenuOpen.value && !datasetDropdownRef.value?.contains(target)) {
@@ -2467,11 +2487,23 @@ const sendMessage = async () => {
   await sendSessionMessage({
     selectedModelId: selectedChatModelId.value,
   });
-  closeChatConfigPanel({ force: true });
+  // Keep settings panel open after sending a message
+  // closeChatConfigPanel({ force: true });
   nextTick(autoResizePromptInput);
 };
 
+const syncHistoryFromEvent = async () => {
+  try {
+    const items = await fetchHistoryList();
+    const sortedItems = sortHistoryItems(items);
+    chatHistoryItems.value = await cleanupHistoryItemsForDeletedModels(sortedItems);
+  } catch (error) {
+    console.error("Failed to sync chat history from event:", error);
+  }
+};
+
 onMounted(async () => {
+  window.addEventListener("chatbot-history-updated", syncHistoryFromEvent);
   const launchSelection = readChatLaunchSelection();
   const shouldForceFreshChat =
     launchSelection.forceNewChat || launchSelection.hasLaunchTarget;
@@ -2531,6 +2563,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  window.removeEventListener("chatbot-history-updated", syncHistoryFromEvent);
   activeSendAbortController.value?.abort();
 });
 </script>

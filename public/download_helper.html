@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Downloader</title>
+</head>
+<body>
+    <textarea id="output" style="width: 100%; height: 300px;"></textarea>
+    <script>
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                const dataURL = canvas.toDataURL('image/png');
+                document.getElementById('output').value = dataURL;
+            } catch (e) {
+                document.getElementById('output').value = 'Error: ' + e.message;
+            }
+        };
+        img.onerror = function() {
+            document.getElementById('output').value = 'Error loading image';
+        };
+        img.src = 'https://mermaid.ink/img/pako:eNqNkrFugzAQhl_lZCmdkqVjhg6UVqpUSFYYMpAOrrmAhfEhY0KrJO9egQ1J6NAy-f8--84-cWKSMmRrdtDUyUJYB-_bvQEAaNrP3Iq6AG4pa6XbCCNyrNA4SAOCK_vwh_qPR5OPhCw15UGiyfZmVjyprTKOa2GMMjmkPsMIbsomfC5hg-comic62aZClH7QMwXGJyl4GjS07Go9ahjDftwSzF-8VHB59m1fxQp_DeiTJfm571dHSegwElrYs3A1Jl9xF3-pZ3HnBTqtL-SUDBPdcZa9Vi9FeFEvqI6WJGLZa91rPLIzQvfrI_7JSjx-v0V3BCF162VNMA5hSOidNpu-ZDtPhj75ieWU65BTX65-wbLWGSJYjlXpTonMFlruxhxWmuvAY7Ym4waIgCz5QxHGSA14xkZ7QD6IkmuALBFSlKAmqyHbMuatxRFij2MK_gVJSlgqCw2MVfSsTzr3vuyfa8vkB1O9I4AcqHfAIDQpWFC-F83k104Q6I7dtUTjKmk-UElYEkUKkRKL9vmMbebsVo_NV5ty9_FrB1sdmEsumpobW5KhUHzPwOXJD3U1p1zu7oMHs2W_g2_V19wHlZvcldYV8s9NaPr1prT-IaekUg7kyDcUG2ZrFu-kdmYURajWiM1fGeb8zC1Oj2FXEg5iPj_8egoj4';
+    </script>
+</body>
+</html>

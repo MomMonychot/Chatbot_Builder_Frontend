@@ -1030,23 +1030,22 @@
   flex-wrap: nowrap;
 }
 
-.preset-toggle-label {
+.preset-tickbox-label {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   font-size: var(--app-text-sm);
   color: #334155;
   font-weight: 500;
-  line-height: 1;
+  cursor: pointer;
+  user-select: none;
 }
 
-.preset-toggle-label.active {
-  color: #111827;
-  font-weight: 600;
-}
-
-.preset-toggle-switch-container .toggle-switch {
-  flex: 0 0 36px;
-  margin: 0 2px;
+.preset-tickbox-input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #166534;
 }
 
 .key-preset-chip {

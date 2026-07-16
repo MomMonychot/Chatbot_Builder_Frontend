@@ -336,6 +336,7 @@
                                   t('dataFormPage.questionPlaceholder')
                                 "
                                 required
+                                @keydown.enter.prevent="handleQuestionEnter(item.index)"
                               ></textarea>
                               <button
                                 type="button"
@@ -386,6 +387,7 @@
                                   :placeholder="
                                     t('dataFormPage.answerPlaceholder')
                                   "
+                                  @enter-pressed="handleStaticAnswerEnter(index)"
                                 />
                               </div>
                               <button
@@ -451,25 +453,14 @@
                                     {{ t("dataFormPage.quickPresets") }}
                                   </span>
                                   <div class="preset-toggle-switch-container">
-                                    <span
-                                      class="preset-toggle-label"
-                                      :class="{ active: !allowMultiPresetAdd }"
-                                    >
-                                      {{ t("dataFormPage.single") }}
-                                    </span>
-                                    <label class="toggle-switch">
+                                    <label class="preset-tickbox-label">
                                       <input
                                         type="checkbox"
                                         v-model="allowMultiPresetAdd"
+                                        class="preset-tickbox-input"
                                       />
-                                      <span class="slider"></span>
+                                      <span>{{ t("dataFormPage.multiple") }}</span>
                                     </label>
-                                    <span
-                                      class="preset-toggle-label"
-                                      :class="{ active: allowMultiPresetAdd }"
-                                    >
-                                      {{ t("dataFormPage.multiple") }}
-                                    </span>
                                     <div
                                       class="question-preset-help-wrap key-presets-help-wrap"
                                       @click.stop
@@ -531,10 +522,10 @@
                                           kIndex
                                         ]
                                       "
-                                      @input="clearPresetSelection(gIndex)"
                                       :placeholder="
                                         t('dataFormPage.keyPlaceholder')
                                       "
+                                      @keydown.enter.prevent="handleKeyEnter(gIndex, kIndex)"
                                     />
                                     <button
                                       class="delete-item-btn"
@@ -633,6 +624,7 @@ import {
   createDatasetIntentsApi,
   fetchDatasetIntentByTagApi,
   updateDatasetIntentByTagApi,
+  fetchOrganizationsApi,
 } from "../composables/backendApi";
 import { getApiErrorMessage } from "../composables/apiError";
 import { parsePositiveInt } from "../composables/numberParsing";
@@ -1564,6 +1556,10 @@ const navigateBackToDataList = () => {
 const allowMultiPresetAdd = ref(false);
 // groupPresetSelections: Reactive state bound to template behavior.
 const groupPresetSelections = ref({});
+// organizations: Reactive list of all organizations.
+const organizations = ref([]);
+// presetAddedKeys: Reactive state keeping track of keys added by each preset per group index.
+const presetAddedKeys = ref({});
 
 // normalizePresetValue: Helper function used by this page.
 const normalizePresetValue = (value) =>
@@ -1581,34 +1577,23 @@ const normalizePresetId = (value) =>
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-// buildKeyPresetsFromOrganizationPresetValues: Convert org preset keys into the grouped
-// preset shape already used by the Dataform UI.
-const buildKeyPresetsFromOrganizationPresetValues = (rawValues) => {
-  const normalized = [];
-  const idSet = new Set();
-
-  for (const rawValue of Array.isArray(rawValues) ? rawValues : []) {
-    const label = String(rawValue ?? "").trim();
-    const idCandidate = normalizePresetId(label);
-    if (!label || !idCandidate || idSet.has(idCandidate)) continue;
-
-    normalized.push({
-      id: idCandidate,
-      label,
-      values: [label],
-    });
-    idSet.add(idCandidate);
-  }
-
-  return normalized;
-};
-
 // keyPresets: Reactive list of the current user's organization preset keys.
-const keyPresets = computed(() =>
-  buildKeyPresetsFromOrganizationPresetValues(
-    authStore.backendUser?.organization_preset_values,
-  ),
-);
+const keyPresets = computed(() => {
+  return organizations.value
+    .filter((org) => {
+      const vals = org.preset_values || org.presetValues;
+      return org.id > 0 && Array.isArray(vals) && vals.length > 0;
+    })
+    .map((org) => {
+      const shortcut = String(org.shortcut || org.name || `Org ${org.id}`).trim();
+      const vals = org.preset_values || org.presetValues || [];
+      return {
+        id: normalizePresetId(shortcut),
+        label: shortcut,
+        values: vals,
+      };
+    });
+});
 
 // getSelectedPresetIds: Function handling page workflow.
 function getSelectedPresetIds(groupIndex) {
@@ -1630,52 +1615,95 @@ function clearPresetSelection(groupIndex) {
   groupPresetSelections.value = next;
 }
 
-// syncGroupKeysFromPresets: Function handling page workflow.
-function syncGroupKeysFromPresets(groupIndex) {
+// applyPresetDiff: Adds or removes preset values surgically, avoiding duplicates and preserving manual entries.
+function applyPresetDiff(groupIndex, presetId, isSelecting) {
   const group = currentTag.value.answerGroups[groupIndex];
   if (!group) return;
 
-  const selectedPresetIds = getSelectedPresetIds(groupIndex);
-  if (selectedPresetIds.length === 0) {
-    group.key = [""];
-    return;
+  if (!presetAddedKeys.value[groupIndex]) {
+    presetAddedKeys.value[groupIndex] = {};
   }
 
-  const mergedKeys = [];
-  const seen = new Set();
-  for (const presetId of selectedPresetIds) {
-    const preset = keyPresets.value.find((item) => item.id === presetId);
-    if (!preset) continue;
+  const preset = keyPresets.value.find((item) => item.id === presetId);
+  if (!preset) return;
 
-    for (const rawValue of preset.values) {
-      const value = String(rawValue ?? "").trim();
-      const normalized = normalizePresetValue(value);
-      if (!value || seen.has(normalized)) continue;
-      mergedKeys.push(value);
-      seen.add(normalized);
+  if (!Array.isArray(group.key)) {
+    group.key = [];
+  }
+
+  if (isSelecting) {
+    const valuesToAdd = preset.values || [];
+    const addedThisTime = [];
+
+    for (const rawVal of valuesToAdd) {
+      const val = String(rawVal ?? "").trim();
+      if (!val) continue;
+
+      const normalizedVal = normalizePresetValue(val);
+      const exists = group.key.some(
+        (existingVal) => normalizePresetValue(existingVal) === normalizedVal
+      );
+
+      if (!exists) {
+        if (group.key.length === 1 && group.key[0] === "") {
+          group.key[0] = val;
+        } else {
+          group.key.push(val);
+        }
+        addedThisTime.push(val);
+      }
+    }
+
+    presetAddedKeys.value[groupIndex][presetId] = addedThisTime;
+  } else {
+    const addedValues = presetAddedKeys.value[groupIndex][presetId] || [];
+    const normalizedAddedValues = addedValues.map(normalizePresetValue);
+
+    group.key = group.key.filter((existingVal) => {
+      const norm = normalizePresetValue(existingVal);
+      return !normalizedAddedValues.includes(norm);
+    });
+
+    delete presetAddedKeys.value[groupIndex][presetId];
+
+    if (group.key.length === 0) {
+      group.key = [""];
     }
   }
-
-  group.key = mergedKeys.length ? mergedKeys : [""];
 }
 
 // toggleKeyPreset: Function handling page workflow.
 function toggleKeyPreset(groupIndex, presetId) {
   const selected = [...getSelectedPresetIds(groupIndex)];
+  const isCurrentlySelected = selected.includes(presetId);
 
   if (allowMultiPresetAdd.value) {
-    const index = selected.indexOf(presetId);
-    if (index >= 0) selected.splice(index, 1);
-    else selected.push(presetId);
+    if (isCurrentlySelected) {
+      const idx = selected.indexOf(presetId);
+      selected.splice(idx, 1);
+      applyPresetDiff(groupIndex, presetId, false);
+    } else {
+      selected.push(presetId);
+      applyPresetDiff(groupIndex, presetId, true);
+    }
   } else {
-    const isSameSelection = selected.length === 1 && selected[0] === presetId;
-    selected.splice(0, selected.length, ...(isSameSelection ? [] : [presetId]));
+    if (isCurrentlySelected) {
+      selected.splice(0, selected.length);
+      applyPresetDiff(groupIndex, presetId, false);
+    } else {
+      for (const prevPresetId of selected) {
+        applyPresetDiff(groupIndex, prevPresetId, false);
+      }
+      selected.splice(0, selected.length, presetId);
+      applyPresetDiff(groupIndex, presetId, true);
+    }
   }
 
-  if (selected.length) setSelectedPresetIds(groupIndex, selected);
-  else clearPresetSelection(groupIndex);
-
-  syncGroupKeysFromPresets(groupIndex);
+  if (selected.length) {
+    setSelectedPresetIds(groupIndex, selected);
+  } else {
+    clearPresetSelection(groupIndex);
+  }
 }
 
 // isPresetSelected: Function handling page workflow.
@@ -1686,6 +1714,7 @@ function isPresetSelected(groupIndex, presetId) {
 // shiftPresetSelectionsAfterGroupRemoval: Function handling page workflow.
 function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
   const next = {};
+  const nextAdded = {};
   for (const [rawIndex, selected] of Object.entries(
     groupPresetSelections.value,
   )) {
@@ -1694,8 +1723,177 @@ function shiftPresetSelectionsAfterGroupRemoval(removedGroupIndex) {
     if (index < removedGroupIndex) next[index] = selected;
     if (index > removedGroupIndex) next[index - 1] = selected;
   }
+  for (const [rawIndex, added] of Object.entries(
+    presetAddedKeys.value,
+  )) {
+    const index = Number(rawIndex);
+    if (Number.isNaN(index)) continue;
+    if (index < removedGroupIndex) nextAdded[index] = added;
+    if (index > removedGroupIndex) nextAdded[index - 1] = added;
+  }
   groupPresetSelections.value = next;
+  presetAddedKeys.value = nextAdded;
 }
+
+// focusInputAt: Focus a specific input field after DOM updates.
+async function focusInputAt(type, index, extraIndex) {
+  await nextTick();
+  if (type === "question") {
+    const el = questionItemRefs.value[index];
+    const textarea = el?.querySelector("textarea");
+    textarea?.focus();
+  } else if (type === "staticAnswer") {
+    const el = staticAnswerItemRefs.value[index];
+    const editorEl = el?.querySelector(".ProseMirror");
+    editorEl?.focus();
+  } else if (type === "key") {
+    const key = makeGroupedItemRefKey(index, extraIndex);
+    const el = groupKeyItemRefs.value[key];
+    const input = el?.querySelector("input");
+    input?.focus();
+  }
+}
+
+// handleQuestionEnter: Auto create and move focus on Enter key press in question input.
+function handleQuestionEnter(index) {
+  const currentVal = currentTag.value.questions[index] || "";
+  if (!currentVal.trim()) return;
+
+  const blankIndex = currentTag.value.questions.findIndex((q) => !q.trim());
+  if (blankIndex >= 0) {
+    focusInputAt("question", blankIndex);
+  } else {
+    addQuestion();
+    focusInputAt("question", currentTag.value.questions.length - 1);
+  }
+}
+
+// handleKeyEnter: Auto create and move focus on Enter key press in key input.
+function handleKeyEnter(groupIndex, keyIndex) {
+  const group = currentTag.value.answerGroups[groupIndex];
+  if (!group) return;
+  const currentVal = group.key[keyIndex] || "";
+  if (!currentVal.trim()) return;
+
+  const blankIndex = group.key.findIndex((k) => !k.trim());
+  if (blankIndex >= 0) {
+    focusInputAt("key", groupIndex, blankIndex);
+  } else {
+    addKey(groupIndex);
+    focusInputAt("key", groupIndex, group.key.length - 1);
+  }
+}
+
+// handleStaticAnswerEnter: Auto create and move focus on Enter key press in static answer editor.
+function handleStaticAnswerEnter(index) {
+  const currentVal = currentTag.value.answers[index] || "";
+  const isBlank = !currentVal.replace(/<[^>]*>/g, "").trim();
+  if (isBlank) return;
+
+  const blankIndex = currentTag.value.answers.findIndex((a) => !a.replace(/<[^>]*>/g, "").trim());
+  if (blankIndex >= 0) {
+    focusInputAt("staticAnswer", blankIndex);
+  } else {
+    addAnswer();
+    focusInputAt("staticAnswer", currentTag.value.answers.length - 1);
+  }
+}
+
+// 10-second empty inputs cleanup timers and watchers
+const questionTimers = ref({});
+const answerTimers = ref({});
+const keyTimers = ref({});
+
+watch(
+  () => [...currentTag.value.questions],
+  (newQuestions) => {
+    for (const timer of Object.values(questionTimers.value)) {
+      clearTimeout(timer);
+    }
+    questionTimers.value = {};
+
+    if (newQuestions.length <= 1) return;
+
+    newQuestions.forEach((q, index) => {
+      if (!String(q || "").trim()) {
+        questionTimers.value[index] = setTimeout(() => {
+          const currentVal = currentTag.value.questions[index];
+          if (
+            currentVal !== undefined &&
+            !String(currentVal || "").trim() &&
+            currentTag.value.questions.length > 1
+          ) {
+            removeQuestion(index);
+          }
+        }, 10000);
+      }
+    });
+  },
+  { deep: true, immediate: true }
+);
+
+watch(
+  () => [...currentTag.value.answers],
+  (newAnswers) => {
+    for (const timer of Object.values(answerTimers.value)) {
+      clearTimeout(timer);
+    }
+    answerTimers.value = {};
+
+    if (newAnswers.length <= 1) return;
+
+    newAnswers.forEach((ans, index) => {
+      const textVal = String(ans || "").replace(/<[^>]*>/g, "").trim();
+      if (!textVal) {
+        answerTimers.value[index] = setTimeout(() => {
+          const currentVal = currentTag.value.answers[index];
+          const currentTextVal = String(currentVal || "").replace(/<[^>]*>/g, "").trim();
+          if (
+            currentVal !== undefined &&
+            !currentTextVal &&
+            currentTag.value.answers.length > 1
+          ) {
+            removeAnswer(index);
+          }
+        }, 10000);
+      }
+    });
+  },
+  { deep: true, immediate: true }
+);
+
+watch(
+  () => currentTag.value.answerGroups.map((g) => [...g.key]),
+  (newGroupsKeys) => {
+    for (const timer of Object.values(keyTimers.value)) {
+      clearTimeout(timer);
+    }
+    keyTimers.value = {};
+
+    newGroupsKeys.forEach((keys, groupIndex) => {
+      if (keys.length <= 1) return;
+
+      keys.forEach((k, keyIndex) => {
+        if (!String(k || "").trim()) {
+          const timerKey = `${groupIndex}:${keyIndex}`;
+          keyTimers.value[timerKey] = setTimeout(() => {
+            const group = currentTag.value.answerGroups[groupIndex];
+            if (!group) return;
+            const currentVal = group.key[keyIndex];
+            if (
+              currentVal !== undefined &&
+              !String(currentVal || "").trim() &&
+              group.key.length > 1
+            ) {
+              removeKey(groupIndex, keyIndex);
+            }
+          }, 10000);
+        }
+      });
+    });
+  },
+  { deep: true, immediate: true }
+);
 
 watch(
   keyPresets,
@@ -1722,21 +1920,10 @@ watch(
 
       if (selected.length > 0) {
         nextSelections[index] = selected;
-        continue;
-      }
-
-      if (Array.isArray(selectedPresetIds) && selectedPresetIds.length > 0) {
-        const group = currentTag.value.answerGroups[index];
-        if (group) {
-          group.key = [""];
-        }
       }
     }
 
     groupPresetSelections.value = nextSelections;
-    for (const rawIndex of Object.keys(nextSelections)) {
-      syncGroupKeysFromPresets(Number(rawIndex));
-    }
   },
   { immediate: true },
 );
@@ -1744,6 +1931,13 @@ watch(
 onMounted(async () => {
   window.addEventListener("pointerdown", handleGlobalPointerDown);
   window.addEventListener("resize", updatePatternJumpButtonVisibility);
+
+  try {
+    const response = await fetchOrganizationsApi();
+    organizations.value = response.data?.data || [];
+  } catch (error) {
+    console.error("Failed to load organizations:", error);
+  }
 
   //read data when in edit mode
   if (isEditMode) {
@@ -1826,6 +2020,10 @@ onUnmounted(() => {
     "scroll",
     updatePatternJumpButtonVisibility,
   );
+
+  for (const timer of Object.values(questionTimers.value)) clearTimeout(timer);
+  for (const timer of Object.values(answerTimers.value)) clearTimeout(timer);
+  for (const timer of Object.values(keyTimers.value)) clearTimeout(timer);
 });
 // Cancel
 function cancelEdit() {

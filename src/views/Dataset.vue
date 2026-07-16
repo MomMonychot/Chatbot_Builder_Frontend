@@ -369,19 +369,60 @@
                         <Column
                           v-if="showDatasetTableOrganizationColumn"
                           field="organization"
-                          :header-style="{ width: '16rem' }"
-                          :body-style="{ width: '16rem' }"
+                          :header-style="{ width: '16rem', textAlign: 'center' }"
+                          :body-style="{ width: '16rem', textAlign: 'center' }"
                         >
                           <template #header>
                             <div class="dataset-table-organization-header">
-                              {{ t("userAccessPage.table.organization") }}
+                              {{ t("common.type") }}
                             </div>
                           </template>
                           <template #body="{ data }">
                             <div class="dataset-table-organization-cell-wrap">
-                              <span class="dataset-table-organization-cell">
-                                {{ getDatasetScopeLabel(data) }}
-                              </span>
+                              <div class="file-menu-wrapper" @click.stop>
+                                <!-- If admin: clickable standard status pill dropdown -->
+                                <button
+                                  v-if="isAdmin"
+                                  type="button"
+                                  class="get-api-status-pill"
+                                  :class="{ 'is-disabled': getDatasetVisibility(data) !== 'global' }"
+                                  @click.stop="toggleVisibilityMenu(data.id, $event)"
+                                >
+                                  <span>{{ getDatasetVisibility(data) === 'global' ? t("common.public") : t("common.private") }}</span>
+                                  <span class="visibility-chevron">&#9662;</span>
+                                </button>
+                                <!-- If not admin: normal static status pill -->
+                                <span
+                                  v-else
+                                  class="get-api-status-pill"
+                                  :class="{ 'is-disabled': getDatasetVisibility(data) !== 'global' }"
+                                >
+                                  {{ getDatasetVisibility(data) === 'global' ? t("common.public") : t("common.private") }}
+                                </span>
+
+                                <!-- Standard Pop up dropdown for admin -->
+                                <div
+                                  v-if="activeVisibilityMenuDatasetId === data.id"
+                                  class="file-menu app-dropdown-menu visibility-dropdown-menu"
+                                >
+                                  <button
+                                    type="button"
+                                    class="file-menu-item"
+                                    :class="{ active: getDatasetVisibility(data) === 'global' }"
+                                    @click="changeDatasetVisibility(data, 'global')"
+                                  >
+                                    {{ t("common.public") }}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="file-menu-item"
+                                    :class="{ active: getDatasetVisibility(data) !== 'global' }"
+                                    @click="changeDatasetVisibility(data, 'private')"
+                                  >
+                                    {{ t("common.private") }}
+                                  </button>
+                                </div>
+                              </div>
                             </div>
                           </template>
                         </Column>
@@ -690,12 +731,50 @@
                             @keydown.esc.stop.prevent="cancelInlineDatasetRename()"
                           />
                         </div>
-                        <span
-                          v-if="getDatasetVisibility(data) === 'global'"
-                          class="dataset-card-scope-chip"
-                        >
-                          {{ t("common.global") }}
-                        </span>
+                        <div class="file-menu-wrapper" @click.stop>
+                          <!-- If admin: clickable chip button dropdown -->
+                          <button
+                            v-if="isAdmin"
+                            type="button"
+                            class="dataset-card-scope-chip"
+                            :class="{ 'private-scope': getDatasetVisibility(data) !== 'global' }"
+                            @click.stop="toggleVisibilityMenu(data.id, $event)"
+                          >
+                            {{ getDatasetVisibility(data) === 'global' ? t("common.global") : t("common.private") }}
+                            <span class="visibility-chevron">&#9662;</span>
+                          </button>
+                          <!-- If not admin: normal static chip -->
+                          <span
+                            v-else
+                            class="dataset-card-scope-chip"
+                            :class="{ 'private-scope': getDatasetVisibility(data) !== 'global' }"
+                          >
+                            {{ getDatasetVisibility(data) === 'global' ? t("common.global") : t("common.private") }}
+                          </span>
+
+                          <!-- Standard Pop up dropdown for admin -->
+                          <div
+                            v-if="activeVisibilityMenuDatasetId === data.id"
+                            class="file-menu app-dropdown-menu visibility-dropdown-menu"
+                          >
+                            <button
+                              type="button"
+                              class="file-menu-item"
+                              :class="{ active: getDatasetVisibility(data) === 'global' }"
+                              @click="changeDatasetVisibility(data, 'global')"
+                            >
+                              {{ t("common.global") }}
+                            </button>
+                            <button
+                              type="button"
+                              class="file-menu-item"
+                              :class="{ active: getDatasetVisibility(data) !== 'global' }"
+                              @click="changeDatasetVisibility(data, 'private')"
+                            >
+                              {{ t("common.private") }}
+                            </button>
+                          </div>
+                        </div>
                       </div>
                       <p>
                         <strong>{{ t("datasetPage.card.numberOfIntent") }}:</strong>
@@ -2204,10 +2283,7 @@ const datasetTableEndItem = computed(() =>
 );
 
 const showDatasetTableOrganizationColumn = computed(() => {
-  const scopeKeys = new Set(
-    datasetTableRows.value.map((dataset) => getDatasetScopeKey(dataset)),
-  );
-  return scopeKeys.size > 1;
+  return true;
 });
 
 const getDatasetTableRowClass = (dataset) => ({
@@ -3504,6 +3580,7 @@ onMounted(() => {
   fetchDatasets();
   window.addEventListener("resize", handleFloatingExportMenuViewportChange);
   document.addEventListener("scroll", handleFloatingExportMenuViewportChange, true);
+  document.addEventListener("click", handleGlobalClick);
 });
 
 onUnmounted(() => {
@@ -3514,6 +3591,7 @@ onUnmounted(() => {
   }
   window.removeEventListener("resize", handleFloatingExportMenuViewportChange);
   document.removeEventListener("scroll", handleFloatingExportMenuViewportChange, true);
+  document.removeEventListener("click", handleGlobalClick);
 });
 
 // toggleTemplateMenu: Helper function used by this page.
@@ -3568,11 +3646,62 @@ function closeModal() {
   newDatasetVisibility.value = "organization";
 }
 
+const isAdmin = computed(() => {
+  const role = String(authStore.backendUser?.role || "").trim().toLowerCase();
+  return role === "admin" || role === "superadmin";
+});
+
+const activeVisibilityMenuDatasetId = ref(null);
+
+function toggleVisibilityMenu(datasetId, event) {
+  event.stopPropagation();
+  if (activeVisibilityMenuDatasetId.value === datasetId) {
+    activeVisibilityMenuDatasetId.value = null;
+  } else {
+    activeVisibilityMenuDatasetId.value = datasetId;
+    closeFloatingExportMenu();
+    isTemplateMenuOpen.value = false;
+    isDatasetSearchModeMenuOpen.value = false;
+    activeDatasetTableActionMenuKey.value = "";
+  }
+}
+
+function closeVisibilityMenu() {
+  activeVisibilityMenuDatasetId.value = null;
+}
+
+const handleGlobalClick = (event) => {
+  if (!event.target.closest(".file-menu-wrapper")) {
+    closeVisibilityMenu();
+  }
+};
+
+async function changeDatasetVisibility(dataset, nextVisibility) {
+  try {
+    closeVisibilityMenu();
+    await updateDatasetMetadataByName(dataset, {
+      name: dataset.name,
+      description: dataset.description,
+      visibility: nextVisibility,
+    });
+    await fetchDatasets();
+  } catch (error) {
+    console.error("Failed to update dataset visibility:", error);
+    await alertDialog(
+      getApiErrorMessage(error, "Failed to update dataset visibility."),
+      {
+        title: t("datasetPage.dialogs.datasetTitle"),
+      }
+    );
+  }
+}
+
 // updateDatasetMetadataByName: Async function handling page workflow.
 async function updateDatasetMetadataByName(dataset, payload) {
   const requestBody = {
-    name: payload.name,
-    description: payload.description,
+    name: payload.name ?? dataset.name,
+    description: payload.description ?? dataset.description,
+    visibility: payload.visibility ?? dataset.visibility,
   };
 
   await updateDatasetByNameApi(dataset.name, requestBody, {

@@ -949,9 +949,12 @@
   box-sizing: border-box;
 }
 
-.dataset-table-name-header,
-.dataset-table-organization-header {
+.dataset-table-name-header {
   justify-content: flex-start;
+}
+
+.dataset-table-organization-header {
+  justify-content: center;
 }
 
 .dataset-table-metric-header,
@@ -964,10 +967,17 @@
   box-sizing: border-box;
 }
 
-.dataset-table-name-cell,
+.dataset-table-name-cell {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
 .dataset-table-organization-cell-wrap {
   display: flex;
   align-items: center;
+  justify-content: center;
   width: 100%;
   min-width: 0;
 }
@@ -1451,6 +1461,112 @@
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.dataset-card-scope-chip.private-scope {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+
+button.dataset-card-scope-chip {
+  cursor: pointer;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+  font-family: inherit;
+  margin: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+button.dataset-card-scope-chip:hover {
+  background-color: #dcfce7;
+  border-color: #86efac;
+}
+
+button.dataset-card-scope-chip.private-scope {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+
+button.dataset-card-scope-chip.private-scope:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.dataset-card-scope-chip .visibility-chevron {
+  font-size: 8px;
+  margin-left: 4px;
+  opacity: 0.8;
+  display: inline-block;
+  transform: translateY(-1px);
+}
+
+.file-menu-item.active {
+  background-color: #ecfdf5;
+  color: #047857;
+  font-weight: 600;
+}
+
+.visibility-dropdown-menu {
+  min-width: 90px;
+  padding: 4px;
+}
+
+.visibility-dropdown-menu .file-menu-item {
+  font-size: var(--app-text-xs) !important;
+  padding: 0.35rem 0.55rem !important;
+  font-weight: 500;
+  text-align: center;
+  justify-content: center;
+}
+
+.get-api-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 0.65rem;
+  border: 1px solid #b9e7c8;
+  border-radius: 999px;
+  background: #f1fbf4;
+  color: #15803d;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  gap: 8px;
+}
+
+button.get-api-status-pill {
+  cursor: pointer;
+  font-family: inherit;
+  margin: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+button.get-api-status-pill:hover {
+  background-color: #dcfce7;
+  border-color: #86efac;
+}
+
+.get-api-status-pill.is-disabled {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+
+button.get-api-status-pill.is-disabled:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.get-api-status-pill .visibility-chevron {
+  font-size: 8px;
+  opacity: 0.8;
+  display: inline-block;
+  transform: translateY(-1px);
 }
 
 .dataset-card p {

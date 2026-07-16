@@ -298,8 +298,18 @@ const LiftListOnBackspace = Extension.create({
             return commands.liftListItem("listItem");
           }
         }
+      },
+    };
+  },
+});
 
-        return false;
+const EnterKeyHandler = Extension.create({
+  name: "enterKeyHandler",
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => {
+        emit("enter-pressed");
+        return true;
       },
     };
   },
@@ -316,7 +326,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["update:modelValue"]);
+const emit = defineEmits(["update:modelValue", "enter-pressed"]);
 
 const { t } = useI18n();
 const { promptDialog } = useAppDialog();
@@ -371,6 +381,7 @@ const editor = useEditor({
       placeholder: props.placeholder,
     }),
     LiftListOnBackspace,
+    EnterKeyHandler,
   ],
   onUpdate: ({ editor }) => {
     emit("update:modelValue", editor.getHTML());

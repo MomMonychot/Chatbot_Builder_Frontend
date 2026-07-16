@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Logical Architecture Diagram</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .canvas {
+      position: relative;
+      width: 900px;
+      height: 480px;
+      background-color: #ffffff;
+      box-sizing: border-box;
+      padding: 20px;
+    }
+    .title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ff5500; /* Orange-red title */
+      margin: 0 0 10px 10px;
+    }
+    /* Outer border frame around content as shown in reference */
+    .diagram-frame {
+      position: relative;
+      width: 860px;
+      height: 380px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      margin-left: 10px;
+    }
+    /* Red rounded boxes for Logical elements */
+    .logical-box {
+      position: absolute;
+      width: 160px;
+      height: 45px;
+      background-color: #ff2a2a; /* Vibrant red */
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    /* Label text formatting */
+    .step-label {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 600;
+      color: #000000;
+      white-space: nowrap;
+    }
+    .browser-icon-wrapper {
+      position: absolute;
+      left: 140px;
+      top: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .browser-icon {
+      width: 120px;
+      height: 85px;
+    }
+    .database-wrapper {
+      position: absolute;
+      left: 730px;
+      top: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .database-icon {
+      width: 45px;
+      height: 50px;
+    }
+    .database-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1f2937;
+      margin-top: 5px;
+    }
+    svg.connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .arrow-path {
+      stroke: #ff2a2a; /* Red arrow paths */
+      stroke-width: 1.5px;
+      fill: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    <div class="title">Logical Architecture</div>
+    
+    <div class="diagram-frame">
+      <!-- SVG Arrow Connections -->
+      <svg class="connections" viewBox="0 0 860 380">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff2a2a"/>
+          </marker>
+          <marker id="double-arrow-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 8 1.5 L 0 5 L 8 8.5 z" fill="#ff2a2a"/>
+          </marker>
+        </defs>
+
+        <!-- 1. Browser -> Routing -->
+        <path class="edge-path arrow-path" d="M 230 90 L 370 60" marker-end="url(#arrow)"/>
+
+        <!-- 2. Routing -> Controller -->
+        <path class="edge-path arrow-path" d="M 470 85 L 470 125" marker-end="url(#arrow)"/>
+
+        <!-- 3. Controller -> Model -->
+        <path class="edge-path arrow-path" d="M 500 175 L 590 230" marker-end="url(#arrow)"/>
+
+        <!-- 4. Controller -> View -->
+        <path class="edge-path arrow-path" d="M 440 175 L 350 230" marker-end="url(#arrow)"/>
+
+        <!-- 5. View -> Browser -->
+        <path class="edge-path arrow-path" d="M 270 230 L 200 195" marker-end="url(#arrow)"/>
+
+        <!-- 6. Model <-> Database (Bidirectional) -->
+        <path class="edge-path arrow-path" d="M 700 255 L 720 255" marker-start="url(#double-arrow-start)" marker-end="url(#arrow)"/>
+      </svg>
+
+      <!-- 1. Browser Icon -->
+      <div class="browser-icon-wrapper">
+        <div class="step-label" style="top: -20px;">1. Submit User Request</div>
+        <!-- Browser graphic mockup -->
+        <svg class="browser-icon" viewBox="0 0 120 85">
+          <!-- Window frame -->
+          <rect x="2" y="2" width="116" height="81" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Window header -->
+          <rect x="2" y="2" width="116" height="15" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Window dots -->
+          <circle cx="10" cy="9.5" r="2.5" fill="#ff5f56"/>
+          <circle cx="18" cy="9.5" r="2.5" fill="#ffbd2e"/>
+          <circle cx="26" cy="9.5" r="2.5" fill="#27c93f"/>
+          <!-- Internal wireframe layout -->
+          <rect x="10" y="25" width="100" height="20" rx="2" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+          <rect x="10" y="52" width="45" height="20" rx="2" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+          <rect x="65" y="52" width="45" height="20" rx="2" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+        </svg>
+      </div>
+
+      <!-- 2. Routing Box -->
+      <div class="step-label" style="left: 350px; top: 15px;">2. Route to appropriate FastAPI Router</div>
+      <div class="logical-box" style="left: 390px; top: 35px;">Routing</div>
+
+      <!-- 3. Controller Box -->
+      <div class="logical-box" style="left: 390px; top: 135px;">Controller</div>
+
+      <!-- Labels for controller data relationships -->
+      <div class="step-label" style="left: 560px; top: 150px;">3. Interact with Data Model</div>
+      <div class="step-label" style="left: 350px; top: 310px;">5. Render view in users browser</div>
+      <div class="step-label" style="left: 380px; top: 200px;">4. Interact with Data Model</div>
+
+      <!-- 4. View Box -->
+      <div class="logical-box" style="left: 230px; top: 235px;">View</div>
+
+      <!-- 5. Model Box -->
+      <div class="logical-box" style="left: 540px; top: 235px;">Model</div>
+
+      <!-- 6. Database Icon -->
+      <div class="database-wrapper">
+        <svg class="database-icon" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.5">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+          <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
+        </svg>
+        <div class="database-label">Database</div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
