@@ -1309,3 +1309,72 @@ html[lang="km"] .model-hosting-modal-option-description,
 html[lang="km"] .model-hosting-filter-option-label {
   line-height: 1.45;
 }
+
+/* Stateful checkbox styles */
+.model-hosting-modal-field--checkbox {
+  display: flex;
+  align-items: center;
+  margin: 0.25rem 0;
+}
+
+.stateful-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.stateful-checkbox-input {
+  width: 18px;
+  height: 18px;
+  accent-color: #166534;
+  cursor: pointer;
+}
+
+.stateful-checkbox-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.stateful-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  cursor: help;
+  transition: color 0.2s ease;
+}
+
+.stateful-info-icon:hover {
+  color: #374151;
+}
+
+/* Stateful & Stateless badges in table */
+.stateful-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: help;
+}
+
+.stateless-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+

@@ -474,6 +474,11 @@ export default {
     urlLabel: "Hosted URL",
     accuracyLabel: "Accuracy",
     accuracyNa: "N/A",
+    statefulLabel: "Host with stateful memory",
+    statefulInfoTooltip: "Enables state management (maintains conversation context, tracks pronouns like 'he'/'it', and retains chat history across interactions).",
+    statefulHeader: "Stateful",
+    statefulEnabled: "Stateful",
+    statefulDisabled: "Stateless",
     urlTitle: "Hosted URL",
     usageNotice:
       "Use this hosted URL directly in your frontend interface to send chat requests to the hosted model.",

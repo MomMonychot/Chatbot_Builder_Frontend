@@ -210,6 +210,7 @@
                           />
                           <span v-else class="text-slate-400 font-medium">-</span>
                         </td>
+
                         <td class="get-api-table-cell-status">
                           <div
                             v-if="hosting.can_manage"
@@ -569,6 +570,8 @@
             </div>
           </div>
 
+
+
           <div v-if="activeModalModel" class="model-hosting-modal-summary">
             <article class="get-api-summary-card">
               <span class="get-api-summary-label">
@@ -725,6 +728,7 @@ const activeHostingOrganizationTabKey = ref(
   ).trim(),
 );
 const isHostModalOpen = ref(false);
+
 const isHostOrgMenuOpen = ref(false);
 const isHostDatasetMenuOpen = ref(false);
 const isHostModelFamilyMenuOpen = ref(false);
@@ -1005,6 +1009,7 @@ const normalizeHostingRecord = (rawItem) => {
     model,
     hosted_by: hostedBy,
     can_manage: Boolean(rawItem.can_manage),
+    is_stateful: Boolean(rawItem.is_stateful || rawItem.stateful),
   };
 };
 
@@ -1477,12 +1482,18 @@ const getHostingStatusLabel = (hosting) =>
 const getHostingStatusValue = (hosting) => (isHostingEnabled(hosting) ? "active" : "disabled");
 
 const getHostedUrl = (hosting) => {
+  let url = "";
   const chatPath = normalizeText(hosting?.chat_path);
   if (chatPath) {
-    return `${API_BASE_URL}${chatPath}`;
+    url = `${API_BASE_URL}${chatPath}`;
+  } else {
+    const hostingId = normalizeText(hosting?.hosting_id);
+    url = hostingId ? `${API_BASE_URL}/chatbot/model-hosting/${hostingId}/chat` : "";
   }
-  const hostingId = normalizeText(hosting?.hosting_id);
-  return hostingId ? `${API_BASE_URL}/chatbot/model-hosting/${hostingId}/chat` : "";
+  if (url) {
+    url += url.includes("?") ? "&stateful=true" : "?stateful=true";
+  }
+  return url;
 };
 
 const resolveDefaultHostableModel = () => {
@@ -1742,6 +1753,7 @@ const hostSelectedModel = async () => {
     const response = await createModelHostingApi(
       {
         model_id: selectedHostingModelNumericId.value,
+        is_stateful: true,
       },
       { timeout: 12000 },
     );

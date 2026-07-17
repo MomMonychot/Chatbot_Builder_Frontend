@@ -476,6 +476,11 @@ export default {
     urlLabel: "Hosted URL",
     accuracyLabel: "ភាពត្រឹមត្រូវ",
     accuracyNa: "មិនមាន",
+    statefulLabel: "ដាក់ឱ្យប្រើប្រាស់ជាមួយអង្គចងចាំ (Stateful)",
+    statefulInfoTooltip: "បើកការគ្រប់គ្រងស្ថានភាព (រក្សាបរិបទនៃការសន្ទនា តាមដានសព្វនាមដូចជា 'he'/'it' និងរក្សាទុកប្រវត្តិនៃការជជែកគ្នាក្នុងការសន្ទនា)។",
+    statefulHeader: "អង្គចងចាំ",
+    statefulEnabled: "រក្សាស្ថានភាព",
+    statefulDisabled: "មិនរក្សាស្ថានភាព",
     urlTitle: "Hosted URL",
     usageNotice:
       "ប្រើ Hosted URL នេះដោយផ្ទាល់ក្នុង frontend interface របស់អ្នក ដើម្បីផ្ញើសំណើជជែកទៅកាន់ម៉ូដែលដែលបានដាក់ឲ្យប្រើ។",
