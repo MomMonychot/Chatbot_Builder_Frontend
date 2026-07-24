@@ -1405,7 +1405,6 @@ const tooltipHoldId = ref("");
 const suppressCollapsedTooltipsUntilLeave = ref(false);
 let tooltipTimer = null;
 let sidebarTrainingStatusPollerId = null;
-const SIDEBAR_HISTORY_PREVIEW_LIMIT = 6;
 const SIDEBAR_TRAINING_STATUS_PREVIEW_LIMIT = 4;
 const SIDEBAR_TRAINING_STATUS_POLL_INTERVAL_MS = 15000;
 const getGlobalCollapsedTooltipSuppressed = () =>
@@ -2163,7 +2162,7 @@ const isChatHistorySelected = computed(
   () => isSidebarHistoryInlineVisible.value || isSidebarHistoryPopupVisible.value,
 );
 const sidebarHistoryItemsPreview = computed(() =>
-  sidebarHistoryItems.value.slice(0, SIDEBAR_HISTORY_PREVIEW_LIMIT),
+  sidebarHistoryItems.value,
 );
 const isSidebarTrainingStatusInlineVisible = computed(
   () => shouldShowTrainingStatusShortcut.value && !navStore.sidebarCollapsed,
@@ -3977,7 +3976,7 @@ onBeforeUnmount(() => {
 .sidebar-history-panel-body {
   display: flex;
   min-width: 0;
-  max-height: 340px;
+  max-height: 272px;
   flex-direction: column;
   gap: 6px;
   overflow-y: auto;

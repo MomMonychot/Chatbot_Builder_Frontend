@@ -938,7 +938,7 @@ export default {
       sgd: "គំរូមូលដ្ឋានលឿនសម្រាប់ការបែងចែកចេតនាលើ TF-IDF features។",
       svm: "ម៉ូដែលផ្អែកលើ margin ដែលខ្លាំងលើ sparse text features។",
       mnb: "Naive Bayes baseline សម្រាប់ token-count style vectors។",
-      mlp: "Feed-forward dense neural network (MLP) ដែលអនុវត្តដោយ PyTorch។",
+      mlp: "(ណែនាំ) Feed-forward dense neural network (MLP) ដែលអនុវត្តដោយ PyTorch។",
       bilstm: "Bidirectional LSTM sequence model ដែលអនុវត្តដោយ PyTorch។",
     },
     scope: {

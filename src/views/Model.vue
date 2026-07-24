@@ -121,107 +121,184 @@
                           <span class="app-close-glyph" aria-hidden="true"></span>
                         </button>
                       </div>
-                      <div v-if="hasTrainingConfiguration" class="config-grid">
-                        <div
-                          v-if="
-                            isObjectWithKeys(
-                              fullTrainingConfiguration.data_config,
-                            )
-                          "
-                          class="config-card"
+                      <div class="flex gap-4 border-b border-gray-200 mb-4 pb-2">
+                        <button
+                          type="button"
+                          class="tab-btn px-4 py-2 font-medium text-sm transition-all border-b-2"
+                          :class="configModalTab === 'grouped' ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                          @click="configModalTab = 'grouped'"
                         >
-                          <p class="config-card-title">data_config</p>
-                          <pre class="config-json">{{
-                            formatJson(fullTrainingConfiguration.data_config)
-                          }}</pre>
+                          Parameters View
+                        </button>
+                        <button
+                          type="button"
+                          class="tab-btn px-4 py-2 font-medium text-sm transition-all border-b-2"
+                          :class="configModalTab === 'raw' ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                          @click="configModalTab = 'raw'"
+                        >
+                          Raw JSON
+                        </button>
+                      </div>
+
+                      <div v-if="hasTrainingConfiguration">
+                        <!-- Grouped Parameters View -->
+                        <div v-if="configModalTab === 'grouped'" class="space-y-4">
+                          <div
+                            v-if="isObjectWithKeys(fullTrainingConfiguration.model_config)"
+                            class="config-card p-4 bg-slate-50 border border-slate-200 rounded-lg"
+                          >
+                            <h4 class="text-sm font-bold text-green-800 border-b pb-1 mb-2">Model Config</h4>
+                            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                              <div v-for="(val, key) in fullTrainingConfiguration.model_config" :key="key" class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="font-medium text-slate-500">{{ key }}</span>
+                                <span class="text-slate-800 font-semibold">{{ val }}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            v-if="isObjectWithKeys(fullTrainingConfiguration.training_config)"
+                            class="config-card p-4 bg-slate-50 border border-slate-200 rounded-lg"
+                          >
+                            <h4 class="text-sm font-bold text-green-800 border-b pb-1 mb-2">Training Config</h4>
+                            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                              <div v-for="(val, key) in fullTrainingConfiguration.training_config" :key="key" class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="font-medium text-slate-500">{{ key }}</span>
+                                <span class="text-slate-800 font-semibold">{{ val }}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            v-if="isObjectWithKeys(fullTrainingConfiguration.imbalance_config)"
+                            class="config-card p-4 bg-slate-50 border border-slate-200 rounded-lg"
+                          >
+                            <h4 class="text-sm font-bold text-green-800 border-b pb-1 mb-2">Imbalance Config</h4>
+                            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                              <div v-for="(val, key) in fullTrainingConfiguration.imbalance_config" :key="key" class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="font-medium text-slate-500">{{ key }}</span>
+                                <span class="text-slate-800 font-semibold">{{ val }}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            v-if="isObjectWithKeys(fullTrainingConfiguration.data_config)"
+                            class="config-card p-4 bg-slate-50 border border-slate-200 rounded-lg"
+                          >
+                            <h4 class="text-sm font-bold text-green-800 border-b pb-1 mb-2">Data Config</h4>
+                            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                              <div v-for="(val, key) in fullTrainingConfiguration.data_config" :key="key" class="flex justify-between py-1 border-b border-slate-100">
+                                <span class="font-medium text-slate-500">{{ key }}</span>
+                                <span class="text-slate-800 font-semibold">{{ val }}</span>
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <div
-                          v-if="
-                            isObjectWithKeys(
-                              fullTrainingConfiguration.model_config,
-                            )
-                          "
-                          class="config-card"
-                        >
-                          <p class="config-card-title">model_config</p>
-                          <pre class="config-json">{{
-                            formatJson(fullTrainingConfiguration.model_config)
-                          }}</pre>
-                        </div>
-                        <div
-                          v-if="
-                            isObjectWithKeys(
-                              fullTrainingConfiguration.training_config,
-                            )
-                          "
-                          class="config-card"
-                        >
-                          <p class="config-card-title">training_config</p>
-                          <pre class="config-json">{{
-                            formatJson(
-                              fullTrainingConfiguration.training_config,
-                            )
-                          }}</pre>
-                        </div>
-                        <div
-                          v-if="
-                            isObjectWithKeys(
-                              fullTrainingConfiguration.imbalance_config,
-                            )
-                          "
-                          class="config-card"
-                        >
-                          <p class="config-card-title">imbalance_config</p>
-                          <pre class="config-json">{{
-                            formatJson(
-                              fullTrainingConfiguration.imbalance_config,
-                            )
-                          }}</pre>
-                        </div>
-                        <div
-                          v-if="
-                            isObjectWithKeys(
-                              fullTrainingConfiguration.oversampler_config,
-                            )
-                          "
-                          class="config-card"
-                        >
-                          <p class="config-card-title">oversampler_config</p>
-                          <pre class="config-json">{{
-                            formatJson(
-                              fullTrainingConfiguration.oversampler_config,
-                            )
-                          }}</pre>
-                        </div>
-                        <div
-                          v-if="
-                            isObjectWithKeys(
-                              fullTrainingConfiguration.undersampler_config,
-                            )
-                          "
-                          class="config-card"
-                        >
-                          <p class="config-card-title">undersampler_config</p>
-                          <pre class="config-json">{{
-                            formatJson(
-                              fullTrainingConfiguration.undersampler_config,
-                            )
-                          }}</pre>
-                        </div>
-                        <div
-                          v-if="
-                            isObjectWithKeys(
-                              fullTrainingConfiguration.hybridsampler_config,
-                            )
-                          "
-                          class="config-card"
-                        >
-                          <p class="config-card-title">hybridsampler_config</p>
-                          <pre class="config-json">{{
-                            formatJson(
-                              fullTrainingConfiguration.hybridsampler_config,
-                            )
-                          }}</pre>
+
+                        <!-- Raw JSON View -->
+                        <div v-else class="config-grid">
+                          <div
+                            v-if="
+                              isObjectWithKeys(
+                                fullTrainingConfiguration.data_config,
+                              )
+                            "
+                            class="config-card"
+                          >
+                            <p class="config-card-title">data_config</p>
+                            <pre class="config-json">{{
+                              formatJson(fullTrainingConfiguration.data_config)
+                            }}</pre>
+                          </div>
+                          <div
+                            v-if="
+                              isObjectWithKeys(
+                                fullTrainingConfiguration.model_config,
+                              )
+                            "
+                            class="config-card"
+                          >
+                            <p class="config-card-title">model_config</p>
+                            <pre class="config-json">{{
+                              formatJson(fullTrainingConfiguration.model_config)
+                            }}</pre>
+                          </div>
+                          <div
+                            v-if="
+                              isObjectWithKeys(
+                                fullTrainingConfiguration.training_config,
+                              )
+                            "
+                            class="config-card"
+                          >
+                            <p class="config-card-title">training_config</p>
+                            <pre class="config-json">{{
+                              formatJson(
+                                fullTrainingConfiguration.training_config,
+                              )
+                            }}</pre>
+                          </div>
+                          <div
+                            v-if="
+                              isObjectWithKeys(
+                                fullTrainingConfiguration.imbalance_config,
+                              )
+                            "
+                            class="config-card"
+                          >
+                            <p class="config-card-title">imbalance_config</p>
+                            <pre class="config-json">{{
+                              formatJson(
+                                fullTrainingConfiguration.imbalance_config,
+                              )
+                            }}</pre>
+                          </div>
+                          <div
+                            v-if="
+                              isObjectWithKeys(
+                                fullTrainingConfiguration.oversampler_config,
+                              )
+                            "
+                            class="config-card"
+                          >
+                            <p class="config-card-title">oversampler_config</p>
+                            <pre class="config-json">{{
+                              formatJson(
+                                fullTrainingConfiguration.oversampler_config,
+                              )
+                            }}</pre>
+                          </div>
+                          <div
+                            v-if="
+                              isObjectWithKeys(
+                                fullTrainingConfiguration.undersampler_config,
+                              )
+                            "
+                            class="config-card"
+                          >
+                            <p class="config-card-title">undersampler_config</p>
+                            <pre class="config-json">{{
+                              formatJson(
+                                fullTrainingConfiguration.undersampler_config,
+                              )
+                            }}</pre>
+                          </div>
+                          <div
+                            v-if="
+                              isObjectWithKeys(
+                                fullTrainingConfiguration.hybridsampler_config,
+                              )
+                            "
+                            class="config-card"
+                          >
+                            <p class="config-card-title">hybridsampler_config</p>
+                            <pre class="config-json">{{
+                              formatJson(
+                                fullTrainingConfiguration.hybridsampler_config,
+                              )
+                            }}</pre>
+                          </div>
                         </div>
                       </div>
                       <p v-else class="config-empty-state">
@@ -663,6 +740,7 @@ const summary = ref();
 const isLoading = ref(true);
 // isConfigurationDetailsModalOpen: Reactive state bound to template behavior.
 const isConfigurationDetailsModalOpen = ref(false);
+const configModalTab = ref("grouped");
 // modelLoadError: Reactive state bound to template behavior.
 const modelLoadError = ref("");
 const activeModelTab = ref(

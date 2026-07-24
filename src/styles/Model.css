@@ -362,6 +362,16 @@
   background: #ffffff;
 }
 
+.tab-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+}
+.tab-btn.border-green-600 {
+  border-bottom-color: #166534 !important;
+}
+
 .config-detail-trigger {
   min-width: 0;
 }

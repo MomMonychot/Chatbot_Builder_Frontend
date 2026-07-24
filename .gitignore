@@ -29,3 +29,6 @@ coverage
 
 *.tsbuildinfo
 .env
+.venv/
+query_backend.js
+get_models.py

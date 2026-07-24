@@ -188,222 +188,309 @@
             <div style="border-top: 2px dashed #d7dde5; margin: 10px 0 16px;"></div>
           </template>
 
-          <div v-if="selectedTrainingModel === 'sgdclassifier'" class="hyperparameter-grid">
-            <p v-if="sgdModelConfigEntries.length > 0" class="config-section-title">Model Config</p>
-            <template v-for="entry in sgdModelConfigEntries" :key="`sgd-model-${entry.key}`">
-              <div class="form-group compact">
-                <label>{{ entry.label }}</label>
-                <AppDropdownSelect
-                  v-if="entry.controlType === 'boolean'"
-                  :model-value="readConfigField('model_config', entry.key)"
-                  :options="booleanSelectOptions"
-                  :aria-label="entry.label"
-                  @update:model-value="writeBooleanField('model_config', entry.key, $event)"
-                />
-                <input
-                  v-else-if="entry.controlType === 'number'"
-                  :value="readConfigField('model_config', entry.key)"
-                  class="form-input"
-                  type="number"
-                  step="any"
-                  @input="writeNumberField('model_config', entry.key, $event.target.value)"
-                />
-                <input
-                  v-else
-                  :value="readConfigField('model_config', entry.key)"
-                  class="form-input"
-                  type="text"
-                  @input="writeTextField('model_config', entry.key, $event.target.value)"
-                />
-              </div>
-            </template>
-
-            <p v-if="sgdTrainingConfigEntries.length > 0" class="config-section-title">Training Config</p>
-            <template v-for="entry in sgdTrainingConfigEntries" :key="`sgd-training-${entry.key}`">
-              <div class="form-group compact">
-                <label>{{ entry.label }}</label>
-                <AppDropdownSelect
-                  v-if="entry.controlType === 'boolean'"
-                  :model-value="readConfigField('training_config', entry.key)"
-                  :options="booleanSelectOptions"
-                  :aria-label="entry.label"
-                  @update:model-value="writeBooleanField('training_config', entry.key, $event)"
-                />
-                <input
-                  v-else-if="entry.controlType === 'number'"
-                  :value="readConfigField('training_config', entry.key)"
-                  class="form-input"
-                  type="number"
-                  step="any"
-                  @input="writeNumberField('training_config', entry.key, $event.target.value)"
-                />
-                <input
-                  v-else
-                  :value="readConfigField('training_config', entry.key)"
-                  class="form-input"
-                  type="text"
-                  @input="writeTextField('training_config', entry.key, $event.target.value)"
-                />
-              </div>
-            </template>
-
-            <p
-              v-if="isConfigDefaultsLoading"
-              class="config-hint"
+          <!-- Redesigned Grouped Layout -->
+          <div class="advanced-config-tabs flex gap-4 border-b border-gray-200 mb-4 pb-2">
+            <button
+              type="button"
+              class="tab-btn px-4 py-2 font-medium text-sm transition-all border-b-2"
+              :class="activeSubTab === 'network' ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'"
+              @click="activeSubTab = 'network'"
             >
-              Loading SGD defaults...
-            </p>
-            <p
-              v-else-if="sgdModelConfigEntries.length === 0 && sgdTrainingConfigEntries.length === 0"
-              class="config-hint"
+              Network & Optimization
+            </button>
+            <button
+              type="button"
+              class="tab-btn px-4 py-2 font-medium text-sm transition-all border-b-2"
+              :class="activeSubTab === 'imbalance' ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'"
+              @click="activeSubTab = 'imbalance'"
             >
-              No editable SGD fields were returned by backend defaults.
-            </p>
+              Imbalance Strategy & Data
+            </button>
           </div>
 
-          <div v-else-if="selectedTrainingModel === 'svm'" class="hyperparameter-grid">
-            <div class="form-group compact">
-              <label>Max Iter</label>
-              <input v-model.number="trainingConfig.training_config.max_iter" class="form-input" type="number" min="1" />
+          <div v-show="activeSubTab === 'network'">
+            <!-- SGD Hyperparameters -->
+            <div v-if="selectedTrainingModel === 'sgdclassifier'" class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4 mb-4">
+              <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                <AppIcon name="settings" size="sm" /> Linear Model Configurations
+              </h4>
+              <div class="hyperparameter-grid">
+                <template v-for="entry in sgdModelConfigEntries" :key="`sgd-model-${entry.key}`">
+                  <div class="form-group compact">
+                    <label>{{ entry.label }}</label>
+                    <AppDropdownSelect
+                      v-if="entry.controlType === 'boolean'"
+                      :model-value="readConfigField('model_config', entry.key)"
+                      :options="booleanSelectOptions"
+                      :aria-label="entry.label"
+                      @update:model-value="writeBooleanField('model_config', entry.key, $event)"
+                    />
+                    <input
+                      v-else-if="entry.controlType === 'number'"
+                      :value="readConfigField('model_config', entry.key)"
+                      class="form-input"
+                      type="number"
+                      step="any"
+                      @input="writeNumberField('model_config', entry.key, $event.target.value)"
+                    />
+                    <input
+                      v-else
+                      :value="readConfigField('model_config', entry.key)"
+                      class="form-input"
+                      type="text"
+                      @input="writeTextField('model_config', entry.key, $event.target.value)"
+                    />
+                  </div>
+                </template>
+
+                <template v-for="entry in sgdTrainingConfigEntries" :key="`sgd-training-${entry.key}`">
+                  <div class="form-group compact">
+                    <label>{{ entry.label }}</label>
+                    <AppDropdownSelect
+                      v-if="entry.controlType === 'boolean'"
+                      :model-value="readConfigField('training_config', entry.key)"
+                      :options="booleanSelectOptions"
+                      :aria-label="entry.label"
+                      @update:model-value="writeBooleanField('training_config', entry.key, $event)"
+                    />
+                    <input
+                      v-else-if="entry.controlType === 'number'"
+                      :value="readConfigField('training_config', entry.key)"
+                      class="form-input"
+                      type="number"
+                      step="any"
+                      @input="writeNumberField('training_config', entry.key, $event.target.value)"
+                    />
+                    <input
+                      v-else
+                      :value="readConfigField('training_config', entry.key)"
+                      class="form-input"
+                      type="text"
+                      @input="writeTextField('training_config', entry.key, $event.target.value)"
+                    />
+                  </div>
+                </template>
+              </div>
+              <p v-if="isConfigDefaultsLoading" class="config-hint text-xs text-gray-500 mt-2">Loading SGD defaults...</p>
+              <p v-else-if="sgdModelConfigEntries.length === 0 && sgdTrainingConfigEntries.length === 0" class="config-hint text-xs text-gray-500 mt-2">No editable SGD fields found.</p>
+            </div>
+
+            <!-- SVM Hyperparameters -->
+            <div v-else-if="selectedTrainingModel === 'svm'" class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4 mb-4">
+              <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                <AppIcon name="settings" size="sm" /> SVM Solver parameters
+              </h4>
+              <div class="hyperparameter-grid">
+                <div class="form-group compact">
+                  <label>Max Iter</label>
+                  <input v-model.number="trainingConfig.training_config.max_iter" class="form-input" type="number" min="1" />
+                </div>
+              </div>
+            </div>
+
+            <!-- MNB Hyperparameters -->
+            <div v-else-if="selectedTrainingModel === 'mnb'" class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4 mb-4">
+              <p class="config-hint text-sm text-gray-600">MNB uses standard backend defaults. No extra architectural configurations are required.</p>
+            </div>
+
+            <!-- MLP/DNN Hyperparameters -->
+            <div v-else-if="selectedTrainingModel === 'dnn'" class="space-y-4">
+              <div class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4">
+                <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                  <AppIcon name="activity" size="sm" /> Optimizer & Convergence
+                </h4>
+                <div class="hyperparameter-grid">
+                  <div class="form-group compact">
+                    <label>Optimizer</label>
+                    <AppDropdownSelect v-model="trainingConfig.training_config.optimizer" :options="dnnOptimizerOptions" aria-label="Optimizer" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Learning Rate</label>
+                    <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Batch Size</label>
+                    <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Epochs</label>
+                    <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4">
+                <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                  <AppIcon name="shield" size="sm" /> Early Stopping & Regularization
+                </h4>
+                <div class="hyperparameter-grid">
+                  <div class="form-group compact">
+                    <label>Early Stopping</label>
+                    <AppDropdownSelect v-model="trainingConfig.training_config.early_stopping" :options="booleanSelectOptions" aria-label="Early Stopping" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Early Stopping Patience</label>
+                    <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Gradient Clipping</label>
+                    <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BiLSTM Hyperparameters -->
+            <div v-else class="space-y-4">
+              <div class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4">
+                <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                  <AppIcon name="activity" size="sm" /> Optimizer & Scheduler
+                </h4>
+                <div class="hyperparameter-grid">
+                  <div class="form-group compact">
+                    <label>Optimizer</label>
+                    <AppDropdownSelect v-model="trainingConfig.training_config.optimizer" :options="bilstmOptimizerOptions" aria-label="Optimizer" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Scheduler</label>
+                    <AppDropdownSelect v-model="trainingConfig.training_config.scheduler" :options="schedulerOptions" aria-label="Scheduler" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Learning Rate</label>
+                    <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Batch Size</label>
+                    <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Epochs</label>
+                    <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Weight Decay</label>
+                    <input v-model.number="trainingConfig.training_config.weight_decay" class="form-input" type="number" min="0" step="0.01" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Warmup Ratio</label>
+                    <input v-model.number="trainingConfig.training_config.warmup_ratio" class="form-input" type="number" min="0" max="1" step="0.01" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4">
+                <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                  <AppIcon name="shield" size="sm" /> Early Stopping & Regularization
+                </h4>
+                <div class="hyperparameter-grid">
+                  <div class="form-group compact">
+                    <label>Early Stopping Patience</label>
+                    <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
+                  </div>
+                  <div class="form-group compact">
+                    <label>Gradient Clipping</label>
+                    <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div v-else-if="selectedTrainingModel === 'mnb'" class="hyperparameter-grid">
-            <p class="config-hint">MNB uses backend defaults and does not need training hyperparameters.</p>
-          </div>
+          <div v-show="activeSubTab === 'imbalance'">
+            <!-- Imbalance / Sampling Strategy Panel -->
+            <div class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4 mb-4">
+              <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                <AppIcon name="bar-chart" size="sm" /> Imbalanced Dataset Balancing Policy
+              </h4>
+              <div class="hyperparameter-grid">
+                <div class="form-group compact">
+                  <label>Imbalance Strategy</label>
+                  <AppDropdownSelect
+                    :model-value="selectedImbalanceStrategy"
+                    :options="imbalanceStrategyOptions"
+                    aria-label="Imbalance Strategy"
+                    @update:model-value="handleImbalanceStrategyChange"
+                  />
+                </div>
 
-          <div v-else-if="selectedTrainingModel === 'dnn'" class="hyperparameter-grid">
-            <div class="form-group compact">
-              <label>Optimizer</label>
-              <AppDropdownSelect
-                v-model="trainingConfig.training_config.optimizer"
-                :options="dnnOptimizerOptions"
-                aria-label="Optimizer"
-              />
-            </div>
-            <div class="form-group compact">
-              <label>Learning Rate</label>
-              <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
-            </div>
-            <div class="form-group compact">
-              <label>Batch Size</label>
-              <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
-            </div>
-            <div class="form-group compact">
-              <label>Epochs</label>
-              <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
-            </div>
-            <div class="form-group compact">
-              <label>Early Stopping</label>
-              <AppDropdownSelect
-                v-model="trainingConfig.training_config.early_stopping"
-                :options="booleanSelectOptions"
-                aria-label="Early Stopping"
-              />
-            </div>
-            <div class="form-group compact">
-              <label>Early Stopping Patience</label>
-              <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
-            </div>
-            <div class="form-group compact">
-              <label>Gradient Clipping</label>
-              <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
-            </div>
-          </div>
+                <div v-if="selectedImbalanceStrategy === 'oversampler'" class="form-group compact">
+                  <label>Oversampler Algorithm</label>
+                  <AppDropdownSelect
+                    :model-value="selectedOversamplerAlgorithm"
+                    :options="oversamplerAlgorithmOptions"
+                    aria-label="Oversampler algorithm"
+                    @update:model-value="handleOversamplerAlgorithmChange"
+                  />
+                </div>
 
-          <div v-else class="hyperparameter-grid">
-            <div class="form-group compact">
-              <label>Learning Rate</label>
-              <input v-model.number="trainingConfig.training_config.learning_rate" class="form-input" type="number" min="0" step="0.000001" />
+                <div v-if="selectedImbalanceStrategy === 'undersampler'" class="form-group compact">
+                  <label>Undersampler Algorithm</label>
+                  <AppDropdownSelect
+                    :model-value="selectedUndersamplerAlgorithm"
+                    :options="undersamplerAlgorithmOptions"
+                    aria-label="Undersampler algorithm"
+                    @update:model-value="handleUndersamplerAlgorithmChange"
+                  />
+                </div>
+
+                <div v-if="selectedImbalanceStrategy === 'hybridsampler'" class="form-group compact">
+                  <label>Hybrid Sampler Algorithm</label>
+                  <AppDropdownSelect
+                    :model-value="selectedHybridsamplerAlgorithm"
+                    :options="hybridsamplerAlgorithmOptions"
+                    aria-label="Hybrid sampler algorithm"
+                    @update:model-value="handleHybridsamplerAlgorithmChange"
+                  />
+                </div>
+              </div>
             </div>
-            <div class="form-group compact">
-              <label>Batch Size</label>
-              <input v-model.number="trainingConfig.training_config.batch_size" class="form-input" type="number" min="1" />
-            </div>
-            <div class="form-group compact">
-              <label>Epochs</label>
-              <input v-model.number="trainingConfig.training_config.epochs" class="form-input" type="number" min="1" />
-            </div>
-            <div class="form-group compact">
-              <label>Weight Decay</label>
-              <input v-model.number="trainingConfig.training_config.weight_decay" class="form-input" type="number" min="0" step="0.01" />
-            </div>
-            <div class="form-group compact">
-              <label>Warmup Ratio</label>
-              <input v-model.number="trainingConfig.training_config.warmup_ratio" class="form-input" type="number" min="0" max="1" step="0.01" />
-            </div>
-            <div class="form-group compact">
-              <label>Optimizer</label>
-              <AppDropdownSelect
-                v-model="trainingConfig.training_config.optimizer"
-                :options="bilstmOptimizerOptions"
-                aria-label="Optimizer"
-              />
-            </div>
-            <div class="form-group compact">
-              <label>Scheduler</label>
-              <AppDropdownSelect
-                v-model="trainingConfig.training_config.scheduler"
-                :options="schedulerOptions"
-                aria-label="Scheduler"
-              />
-            </div>
-            <div class="form-group compact">
-              <label>Early Stopping Patience</label>
-              <input v-model.number="trainingConfig.training_config.early_stopping_patience" class="form-input" type="number" min="1" />
-            </div>
-            <div class="form-group compact">
-              <label>Gradient Clipping</label>
-              <input v-model.number="trainingConfig.training_config.gradient_clipping" class="form-input" type="number" min="0" step="0.1" />
+
+            <!-- Deep Learning specific loss and weighting config -->
+            <div v-if="!isSklearnModelSelected && trainingConfig.imbalance_config" class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4">
+              <h4 class="text-green-800 font-semibold mb-3 flex items-center gap-2 text-sm">
+                <AppIcon name="activity" size="sm" /> Loss & Class Weighting (DNN / RNN)
+              </h4>
+              <div class="hyperparameter-grid">
+                <div class="form-group compact">
+                  <label>Loss Function</label>
+                  <AppDropdownSelect
+                    v-model="trainingConfig.imbalance_config.loss"
+                    :options="[{value: 'cross_entropy', label: 'cross_entropy'}, {value: 'focal', label: 'focal'}]"
+                    aria-label="Loss Function"
+                  />
+                </div>
+                <div v-if="trainingConfig.imbalance_config.loss === 'focal'" class="form-group compact">
+                  <label>Focal Gamma</label>
+                  <input v-model.number="trainingConfig.imbalance_config.focal_gamma" class="form-input" type="number" min="0" step="0.5" />
+                </div>
+                <div class="form-group compact">
+                  <label>Use Class Weight</label>
+                  <AppDropdownSelect
+                    v-model="trainingConfig.imbalance_config.use_class_weight"
+                    :options="booleanSelectOptions"
+                    aria-label="Use Class Weight"
+                  />
+                </div>
+                <div class="form-group compact">
+                  <label>Use Weighted Sampler</label>
+                  <AppDropdownSelect
+                    v-model="trainingConfig.imbalance_config.use_weighted_sampler"
+                    :options="booleanSelectOptions"
+                    aria-label="Use Weighted Sampler"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
-          <div v-if="isSklearnModelSelected" class="hyperparameter-grid">
-            <p class="config-section-title">Imbalance Strategy</p>
-            <div class="form-group compact">
-              <label>Strategy</label>
-              <AppDropdownSelect
-                :model-value="selectedImbalanceStrategy"
-                :options="imbalanceStrategyOptions"
-                aria-label="Imbalance Strategy"
-                @update:model-value="handleImbalanceStrategyChange"
-              />
+          <!-- Bottom Meta Controls -->
+          <div class="grouped-config-card bg-slate-50 border border-slate-200 rounded-lg p-4 mt-4">
+            <div class="hyperparameter-grid">
+              <div class="form-group compact">
+                <label>Model Version</label>
+                <input v-model.trim="trainingConfig.version" class="form-input" type="text" placeholder="e.g. 1.0.0" />
+              </div>
             </div>
-
-            <div v-if="selectedImbalanceStrategy === 'oversampler'" class="form-group compact">
-              <label>Oversampler</label>
-              <AppDropdownSelect
-                :model-value="selectedOversamplerAlgorithm"
-                :options="oversamplerAlgorithmOptions"
-                aria-label="Oversampler algorithm"
-                @update:model-value="handleOversamplerAlgorithmChange"
-              />
-            </div>
-
-            <div v-if="selectedImbalanceStrategy === 'undersampler'" class="form-group compact">
-              <label>Undersampler</label>
-              <AppDropdownSelect
-                :model-value="selectedUndersamplerAlgorithm"
-                :options="undersamplerAlgorithmOptions"
-                aria-label="Undersampler algorithm"
-                @update:model-value="handleUndersamplerAlgorithmChange"
-              />
-            </div>
-
-            <div v-if="selectedImbalanceStrategy === 'hybridsampler'" class="form-group compact">
-              <label>Hybridsampler</label>
-              <AppDropdownSelect
-                :model-value="selectedHybridsamplerAlgorithm"
-                :options="hybridsamplerAlgorithmOptions"
-                aria-label="Hybrid sampler algorithm"
-                @update:model-value="handleHybridsamplerAlgorithmChange"
-              />
-            </div>
-          </div>
-
-          <div class="form-group compact config-version-group">
-            <label>Version</label>
-            <input v-model.trim="trainingConfig.version" class="form-input" type="text" />
           </div>
         </section>
       </div>
@@ -444,6 +531,7 @@ const trainingModelDropdownRef = ref(null);
 const trainingDatasetDropdownRef = ref(null);
 const isTrainingModelMenuOpen = ref(false);
 const isTrainingDatasetMenuOpen = ref(false);
+const activeSubTab = ref("network");
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

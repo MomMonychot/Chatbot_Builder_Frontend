@@ -931,7 +931,7 @@ export default {
       sgd: "Linear baseline for fast intent classification on TF-IDF features.",
       svm: "Margin-based classifier that is strong on sparse text features.",
       mnb: "Naive Bayes baseline optimized for token-count style vectors.",
-      mlp: "Feed-forward dense neural network (MLP) implemented with PyTorch.",
+      mlp: "(Recommended) Feed-forward dense neural network (MLP) implemented with PyTorch.",
       bilstm: "Bidirectional LSTM sequence model implemented with PyTorch.",
     },
     scope: {

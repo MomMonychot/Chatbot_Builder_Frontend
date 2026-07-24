@@ -15,6 +15,16 @@
   overflow: visible;
 }
 
+.tab-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+}
+.tab-btn.border-green-600 {
+  border-bottom-color: #166534 !important;
+}
+
 .main-container {
   display: flex;
   flex-direction: column;
